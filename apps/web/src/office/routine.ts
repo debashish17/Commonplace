@@ -1,18 +1,24 @@
-import { OFFICE_WALK, type LayoutPart, type Point, type WalkMap } from '@office/shared'
+import { FURNITURE, OFFICE_WALK, type LayoutPart, type Point, type WalkMap } from '@office/shared'
 import type { Pose } from './Person'
 
 /**
  * Colleagues' days: typing at their desk for a while, then up and out along the office's paths to
  * the tea point (a drink at the counter, then a chat at one of the standing spots) or to the windows
- * for a phone call, and back to sit down again. Spots are reserved while someone is on their way or
+ * for a phone call, and back to sit down again. As the stock moves they play are made, people sit
+ * down by stepping round beside the chair, backing onto it and swivelling to the desk, and stand up
+ * the same way in reverse. Spots are reserved while someone is on their way or
  * there, so two people never stand in one place. Pure state, advanced by time, so it can be tested;
  * Colleagues.tsx draws it. Scenery only: in M3 real people come from the server.
  */
 
 export type Spot = { id: string; x: number; z: number; facing: number; pose: 'interact' | 'talk' | 'phone' }
-export type Seat = { x: number; z: number; facing: number; pose: 'type' | 'sit_talk'; aisle: Point }
+/** `side` is the unit direction from the seat to where one stands to sit down: across the chair, to
+ * the side away from the next chair along the desk. */
+export type Seat = { x: number; z: number; facing: number; pose: 'type' | 'sit_talk'; aisle: Point; side: Point }
 
-type Hold = { kind: 'hold'; pose: Pose; seconds: number; facing: number; release?: string }
+/** `at` moves the person there as the hold starts: sitting down and standing up play with the
+ * person placed on the seat, the moves carrying the body between it and the spot beside it. */
+type Hold = { kind: 'hold'; pose: Pose; seconds: number; facing: number; release?: string; at?: Point }
 type Walk = { kind: 'walk'; path: Point[]; to?: string; i?: number }
 type Step = Hold | Walk
 
@@ -20,6 +26,7 @@ export type Routine = {
   x: number; z: number; facing: number
   pose: Pose; speed: number
   seat: Seat
+  rise: number                 // metres from the seat to where they stand to sit down, at their height
   spot: string | null          // the spot this person holds (on the way there or standing on it)
   steps: Step[]
   current: Step | null
@@ -37,6 +44,9 @@ export type RoutineWorld = {
 const SPEED = 1.3            // m/s, an unhurried office walk
 const TURN = 7               // how quickly people turn to face where they are going (1/s)
 const BEHIND_CHAIR = 0.85    // metres behind the seat to the aisle
+const SWIVEL = 0.8           // seconds turning in the chair between the desk and the side
+const SETTLE = 0.7           // ... turning your back to the chair before sitting down
+const STEADY = 0.4           // ... standing still after getting up
 const facingOf = (dx: number, dz: number) => Math.atan2(dx, dz)
 
 // The tea point (counter of the kitchenette, standing spots by the high table and the lounge chairs)
@@ -55,42 +65,58 @@ const RAW: Spot[] = [
 export const OFFICE_SPOTS: readonly Spot[] = RAW.map((s) =>
   OFFICE_WALK.isWalkable(s.x, s.z) ? s : { ...s, ...(OFFICE_WALK.nearestWalkable(s, 1.2) ?? s) })
 
+const OTHER_SEATS = FURNITURE.filter((p) => p.part.startsWith('seating.'))
+
 /** A desk chair as a seat: where the person sits, which way they face (the chair's front, towards
- * the desk) and the open floor behind the chair they step out to. */
+ * the desk), the open floor behind the chair they step out to, and the side they sit down from. */
 export function seatFor(chair: LayoutPart, pose: Seat['pose'], walk: WalkMap): Seat {
   const facing = (chair.rotY * Math.PI) / 180
   const back = { x: chair.x - Math.sin(facing) * BEHIND_CHAIR, z: chair.z - Math.cos(facing) * BEHIND_CHAIR }
   const aisle = walk.isWalkable(back.x, back.z) ? back : walk.nearestWalkable(back, 0.6) ?? walk.nearestWalkable(back, 1.5) ?? back
-  return { x: chair.x, z: chair.z, facing, pose, aisle }
+  const room = (side: Point) => Math.min(...OTHER_SEATS.filter((p) => p.x !== chair.x || p.z !== chair.z)
+    .map((p) => Math.hypot(p.x - (chair.x + side.x * 0.5), p.z - (chair.z + side.z * 0.5))))
+  const right = { x: Math.cos(facing), z: -Math.sin(facing) }, left = { x: -right.x, z: -right.z }
+  return { x: chair.x, z: chair.z, facing, pose, aisle, side: room(right) >= room(left) ? right : left }
 }
 
+/** Where someone `rise` metres from the seat stands to sit down, and is after standing up. */
+export const besideOf = (seat: Seat, rise: number): Point => ({ x: seat.x + seat.side.x * rise, z: seat.z + seat.side.z * rise })
+
+/** From the aisle round to beside the chair: along the aisle, then forward to its side. */
+export const roundTheChair = (seat: Seat, rise: number): Point[] =>
+  [seat.aisle, { x: seat.aisle.x + seat.side.x * rise, z: seat.aisle.z + seat.side.z * rise }, besideOf(seat, rise)]
+
 /** Someone at their desk, getting up for the first time after `firstTripIn` seconds. */
-export function routineAtDesk(seat: Seat, firstTripIn: number): Routine {
+export function routineAtDesk(seat: Seat, firstTripIn: number, rise: number): Routine {
   return {
-    x: seat.x, z: seat.z, facing: seat.facing, pose: seat.pose, speed: 0, seat, spot: null,
+    x: seat.x, z: seat.z, facing: seat.facing, pose: seat.pose, speed: 0, seat, rise, spot: null,
     steps: [{ kind: 'hold', pose: seat.pose, seconds: firstTripIn, facing: seat.facing }], current: null, left: 0,
   }
 }
 
 /** Someone already out at `spot`, heading back to their desk after `seconds`. */
-export function routineAway(seat: Seat, spot: Spot, seconds: number, w: RoutineWorld): Routine {
+export function routineAway(seat: Seat, spot: Spot, seconds: number, rise: number, w: RoutineWorld): Routine {
   w.taken.add(spot.id)
   const path = w.walk.findPath(spot, seat.aisle)
   const r: Routine = {
-    x: spot.x, z: spot.z, facing: spot.facing, pose: spot.pose, speed: 0, seat, spot: spot.id,
+    x: spot.x, z: spot.z, facing: spot.facing, pose: spot.pose, speed: 0, seat, rise, spot: spot.id,
     steps: [{ kind: 'hold', pose: spot.pose, seconds, facing: spot.facing, release: spot.id }], current: null, left: 0,
   }
-  r.steps.push(...backToDesk(seat, path.length ? path : [spot, seat.aisle], w))
+  r.steps.push(...backToDesk(r, path.length ? path : [spot, seat.aisle], w))
   return r
 }
 
-/** The way back: along open floor to the aisle, into the chair, sit down, work. `path` is the route
- * from `from` to the aisle (planned before leaving the desk, so it is known to exist). */
-function backToDesk(seat: Seat, path: Point[], w: RoutineWorld): Step[] {
+/** The way back: along open floor to the aisle, round beside the chair, back onto it, swivel to the
+ * desk, work. `path` is the route to the aisle (planned before leaving the desk, so it is known to
+ * exist). */
+function backToDesk(r: Routine, path: Point[], w: RoutineWorld): Step[] {
+  const seat = r.seat, away = facingOf(seat.side.x, seat.side.z)
   return [
     { kind: 'walk', path },
-    { kind: 'walk', path: [seat.aisle, { x: seat.x, z: seat.z }] },
-    { kind: 'hold', pose: 'sit_down', seconds: w.clips.sit_down, facing: seat.facing },
+    { kind: 'walk', path: roundTheChair(seat, r.rise) },
+    { kind: 'hold', pose: 'stand', seconds: SETTLE, facing: away },
+    { kind: 'hold', pose: 'sit_down', seconds: w.clips.sit_down, facing: away, at: { x: seat.x, z: seat.z } },
+    { kind: 'hold', pose: 'seated', seconds: SWIVEL, facing: seat.facing },
     { kind: 'hold', pose: seat.pose, seconds: 40 + w.rand() * 60, facing: seat.facing },
   ]
 }
@@ -102,11 +128,13 @@ const free = (w: RoutineWorld, pose: Spot['pose']) => {
 
 /** Plan the next outing from the desk; if nowhere is free (or reachable), stay a little longer. */
 function planOuting(r: Routine, w: RoutineWorld): Step[] {
-  const seat = r.seat
+  const seat = r.seat, away = facingOf(seat.side.x, seat.side.z)
   const stay: Step[] = [{ kind: 'hold', pose: seat.pose, seconds: 10 + w.rand() * 15, facing: seat.facing }]
   const leave: Step[] = [
-    { kind: 'hold', pose: 'stand_up', seconds: w.clips.stand_up, facing: seat.facing },
-    { kind: 'walk', path: [{ x: seat.x, z: seat.z }, seat.aisle] },
+    { kind: 'hold', pose: 'seated', seconds: SWIVEL, facing: away },
+    { kind: 'hold', pose: 'stand_up', seconds: w.clips.stand_up, facing: away },
+    { kind: 'hold', pose: 'stand', seconds: STEADY, facing: away, at: besideOf(seat, r.rise) },
+    { kind: 'walk', path: roundTheChair(seat, r.rise).reverse() },
   ]
   if (w.rand() < 0.25) {
     const call = free(w, 'phone')
@@ -117,7 +145,7 @@ function planOuting(r: Routine, w: RoutineWorld): Step[] {
     return [...leave,
       { kind: 'walk', path, to: call.id },
       { kind: 'hold', pose: 'phone', seconds: 15 + w.rand() * 15, facing: call.facing, release: call.id },
-      ...backToDesk(seat, back, w)]
+      ...backToDesk(r, back, w)]
   }
   const counter = free(w, 'interact'), chat = free(w, 'talk')
   const there = counter && w.walk.findPath(seat.aisle, counter)
@@ -132,7 +160,7 @@ function planOuting(r: Routine, w: RoutineWorld): Step[] {
     { kind: 'hold', pose: 'stand', seconds: 1.5 + w.rand() * 2, facing: counter.facing, release: counter.id },
     { kind: 'walk', path: across, to: chat.id },
     { kind: 'hold', pose: 'talk', seconds: 12 + w.rand() * 18, facing: chat.facing, release: chat.id },
-    ...backToDesk(seat, back, w)]
+    ...backToDesk(r, back, w)]
 }
 
 function turnTowards(r: Routine, target: number, dt: number) {
@@ -156,8 +184,10 @@ export function advance(r: Routine, dt: number, w: RoutineWorld) {
       if (!r.steps.length) r.steps.push(...planOuting(r, w))
       const next = r.steps.shift()!
       r.current = next
-      if (next.kind === 'hold') r.left = next.seconds
-      else {
+      if (next.kind === 'hold') {
+        r.left = next.seconds
+        if (next.at) { r.x = next.at.x; r.z = next.at.z }
+      } else {
         next.i = 0
         if (next.to) r.spot = next.to
       }
