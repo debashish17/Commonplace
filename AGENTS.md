@@ -1,8 +1,12 @@
-# AGENTS.md — Rules for the coding agent (Muse)
+# AGENTS.md — Rules for the coding agents
 
-Read this file first, every session. Then read `docs/PROJECT_BRIEF.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN_SPEC.md` and `docs/IMPLEMENTATION_PLAN.md`, in that order.
+Read this file first, every session. Then read, in order:
+1. `docs/HANDOFF.md`: current state, how the agents work together, setup quirks.
+2. `docs/PROJECT_BRIEF.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN_SPEC.md`.
+3. `docs/IMPLEMENTATION_PLAN.md`: phases, gates, owner decisions.
+4. Your work package in `docs/WORK_PACKAGES.md`.
 
-> Filename note: `AGENTS.md` is a common convention for agent instructions. If Muse loads instructions from a different filename or settings location, copy this content there.
+> Filename note: `AGENTS.md` is a common convention for agent instructions. If your agent loads instructions from a different filename or settings location, copy this content there.
 
 ## 1. What this project is
 
@@ -10,80 +14,110 @@ Virtual Office: a real-time, fixed-isometric 3D office where a team's meetings u
 
 The visual authority is `docs/reference/office-reference.png`. Do not substitute another aesthetic (no pixel art, no game-style assets, no cartoon outlines).
 
-## 2. Operating mode: autonomous with checkpoints
+## 2. Operating mode: work packages with checkpoints
+
+Work is split into work packages (`docs/WORK_PACKAGES.md`) grouped in phases that end at gates (`docs/IMPLEMENTATION_PLAN.md`). Several agents may work at once, each on its own package, branch and git worktree (`docs/HANDOFF.md` section 5).
 
 You may, without asking:
-- Create, edit and delete files inside this repository to complete the current milestone.
-- Install project dependencies with pnpm.
-- Run builds, linters, unit tests and the local dev servers.
-- Make small commits on a feature branch.
+- Create, edit and delete files that your work package owns (its "Owns" list).
+- Install the project's dependencies with pnpm (`pnpm install`).
+- Run builds, linters, unit and e2e tests, the local dev servers and the local Supabase.
+- Reset the **local** database (`pnpm db:reset`), when you are the agent the plan allows to.
+- Make small commits on your package's branch.
 
 You must stop and report before:
 - Changing anything listed under "Locked decisions" (section 4).
-- Adding a new service, paid dependency or external account.
-- Running destructive database commands (drop, truncate, reset against any non-local database).
-- Deploying anything publicly.
+- Adding a dependency, a new service, a paid tool or an external account.
+- Editing a file your package does not own, or a shared contract (`packages/shared/src/{net,api,sim,demo}`) after Gate P1. Write it as a request in your report.
+- Running destructive database commands (drop, truncate, reset) against any non-local database.
+- Deploying anything publicly, or changing a hosted service's settings.
 - Changing or deleting tests to make them pass.
-- Starting the next milestone (each milestone ends at a gate in `docs/IMPLEMENTATION_PLAN.md`).
+- Starting another package, or the next phase.
+- Merging into `main` (only the lead merges).
 
 Never:
 - Print, log or commit secrets. Only `.env.example` (placeholders) is committed.
 - Silently reduce scope, skip a failing test, or mark a task done when its acceptance criteria are not met.
 - Rewrite files unrelated to the current task.
 - Invent facts in AI outputs (see section 6).
+- Force-push, or rewrite the history of `main`.
 
 ## 3. Repository layout
 
 ```
-virtual-office/
+meta-virtual/                      # the pnpm workspace "virtual-office"
 ├── AGENTS.md
 ├── README.md
 ├── .env.example
-├── docs/                      # brief, architecture, design spec, plan, reference image
+├── docs/
+│   ├── PROJECT_BRIEF.md, ARCHITECTURE.md, DESIGN_SPEC.md
+│   ├── IMPLEMENTATION_PLAN.md, WORK_PACKAGES.md, HANDOFF.md
+│   ├── reports/                   # one report per work package
+│   ├── reference/                 # office-reference.png and the asset boards (never modify)
+│   └── screenshots/
 ├── apps/
-│   ├── web/                   # React + R3F client (Vite)
-│   └── server/                # Colyseus room + HTTP API (one Node process)
+│   ├── web/                       # React + R3F client (Vite)
+│   │   ├── src/office/            # the scene: OfficeScene, Avatar, Person, Colleagues, Hud, ...
+│   │   ├── scripts/               # screenshot.mjs, people/bake.mjs
+│   │   └── public/assets/         # catalogue/ (kit GLBs, review sheet), models/, people/, sprites/
+│   └── server/                    # Colyseus room + HTTP API (one Node process)
 ├── packages/
-│   └── shared/                # world map, event types, Zod schemas, constants
-└── supabase/
-    ├── migrations/
-    └── seed.sql
+│   └── shared/                    # @office/shared: world, layouts, catalogue, people, and from P1-A net, api, sim, demo
+├── blender-asset-pipeline/        # builds the furniture kit (Python + Blender); not needed for M3 to M6
+└── supabase/                      # config, migrations, seed (from P1-B / P2-C)
 ```
 
 Rules:
-- Code that both client and server need (map, zones, obstacles, event payloads, schemas) lives in `packages/shared`. Never duplicate it.
-- The client never decides final positions and never talks to the LLM or holds service keys.
+- Code that both client and server need (map, zones, obstacles, movement, people logic, message and record schemas, demo data) lives in `packages/shared`. Never duplicate it.
+- `apps/web` and `apps/server` never import from each other.
+- The client never decides final positions (it predicts, the server decides), never talks to the LLM, and never holds service keys.
 - One reusable component per furniture type; placements come from data in `packages/shared`.
 
-## 4. Locked decisions (do not change without approval)
+## 4. Locked decisions (do not change without the owner's approval)
 
 - Package manager: pnpm workspaces. Turborepo for task running.
-- Language: TypeScript, strict mode, everywhere.
+- Language: TypeScript, strict mode, everywhere (Python only in `blender-asset-pipeline/`).
 - Client: React, Vite, Three.js, React Three Fiber, Drei, Zustand.
-- Camera: fixed orthographic, no orbit, no free camera, no first person.
-- Scene: procedural geometry (boxes, simple meshes). GLB assets only for small props and only if procedural is clearly insufficient.
-- Multiplayer: Colyseus. Server-authoritative movement.
+- Camera: fixed orthographic isometric angle. It follows the local avatar with wheel zoom (`DESIGN_SPEC.md` section 2). No orbit, no rotation, no free camera, no first person.
+- Scene: procedural architecture (floor, walls, glass, windows, city) plus the GLB furniture kit built by `blender-asset-pipeline/` from the reference boards and approved on the review sheet. People are the stock characters baked by `apps/web/scripts/people/bake.mjs`. No other asset sources. (Updated 2026-11-01 to record what the owner asked for during M1 and M2; it replaces "procedural geometry, GLB only for small props".)
+- Multiplayer: Colyseus 0.18 (`@colyseus/core` on the server, `@colyseus/sdk` on the client). Server-authoritative movement at a fixed tick.
 - Validation: Zod schemas in `packages/shared`, used for socket messages, HTTP bodies and LLM output.
 - Data: Supabase Postgres, with row-level security on every table that holds workspace data.
 - AI writes to records only through approved `proposed_changes`. No autonomous writes.
+- Tests: Vitest for unit and integration, Playwright for e2e.
 - No physics engine.
 - Voice (LiveKit), GitHub, calendar, screen share and the snippet pad are out of scope until the memory demo passes.
 
 ## 5. Commands
 
-Commands below are the intended ones. During bootstrap, verify each against the real tool versions and update this section and `README.md` if they differ.
+Verified on the owner's machine (Windows 11, Node 22.22, pnpm 12.8.1). Lines marked *(P1-B)* arrive with work package P1-B, which verifies them and removes the mark.
 
 ```bash
 pnpm install
-pnpm dev            # web + server together
+pnpm dev            # web + server together (web :5173, server :2567)
 pnpm build
 pnpm lint
 pnpm typecheck
 pnpm test           # unit tests (Vitest)
-pnpm test:e2e       # two-browser tests (Playwright)
+pnpm test:e2e       # two-browser tests (Playwright)            (P1-B)
+pnpm db:start       # local Supabase in Docker                  (P1-B)
+pnpm db:reset       # local only: migrations + seed             (P1-B)
+pnpm db:stop        #                                           (P1-B)
 ```
 
-Asset pipeline (Windows, Blender 5.2, Python 3.11+; see `blender-asset-pipeline/README.md`):
+Ports come from env so several agents can run the app at once *(P1-B)*: `WEB_PORT`, `PORT` (server), `VITE_SERVER_URL`, `CHROME_DEBUG_PORT` (screenshot script). Slot numbers are in `docs/HANDOFF.md` section 5.
+
+URLs (default ports):
+- **Office** (the app's only page): `http://localhost:5173/`. Walk with WASD or arrows (Shift jogs), click to walk, click a desk chair to sit or the tea counter for a drink (E nearby), scroll to zoom. `?view=overview` frames the whole floor.
+- **Server health:** `http://localhost:2567/health`.
+- **Asset library review sheet** (approve builds, export `reviews.json`): `http://localhost:5173/assets/catalogue/review.html`, also linked from the office in development.
+
+**Screenshot** (needs `pnpm dev`):
+`pnpm --filter @office/web screenshot -- --url "<url>" --out <file.png> [--before "__officeDebug.teleport(x, z)"]`
+- Renders at 1440 x 810. `--before` runs in the page once the scene is ready.
+- Headless Chrome renders in software, so measure frame rate in a normal browser.
+
+Asset pipeline (Windows, Blender 5.2, Python 3.11+; see `blender-asset-pipeline/README.md`). Not needed for M3 to M6:
 
 ```bash
 python blender-asset-pipeline/run.py catalog   # board labels -> catalogue (fails on unused corrections)
@@ -92,47 +126,45 @@ python blender-asset-pipeline/run.py qa        # re-score builds and apply data/
 python blender-asset-pipeline/run.py test      # pipeline unit tests
 ```
 
-Asset library review sheet (approve builds, export `reviews.json`): `pnpm dev`, then
-`http://localhost:5173/assets/catalogue/review.html` (also linked from the office in development).
-Office (the app's only page): `http://localhost:5173/` (walk with WASD / arrows, click to walk, scroll to zoom;
-`?view=overview` frames the whole floor). Screenshot (needs `pnpm dev`):
-`pnpm --filter @office/web screenshot -- --url "<url>" --out <file.png> [--before "__officeDebug.teleport(x, z)"]`
-(1440 x 810; `--before` runs in the page once the scene is ready; headless Chrome renders in software, so measure
-frame rate in a normal browser).
-People (stock characters and moves, downloaded by the owner from the character library; the raw FBX files are not kept in the repo):
-`node apps/web/scripts/people/bake.mjs --src <folder with Ch13/Ch23/Ch33_nonPBR.fbx and the move FBX files>` writes
-`apps/web/public/assets/people/` (one GLB per character, moves.glb, LICENSE.txt) and
-`packages/shared/src/people/bodies.generated.json`. the library's terms forbid redistributing the files on their own:
-keep the repository private, or leave `apps/web/public/assets/people/` out of any public copy.
+**People** (stock characters and moves): downloaded by the owner from the character library. The raw FBX files are not kept in the repo; ask the owner for them before re-baking.
+- Command: `node apps/web/scripts/people/bake.mjs --src <folder with Ch13/Ch23/Ch33_nonPBR.fbx and the move FBX files listed in bake.html>`.
+- It writes `apps/web/public/assets/people/` (one GLB per character, `moves.glb`, `LICENSE.txt`) and `packages/shared/src/people/bodies.generated.json`.
+- Licence: the library's terms forbid redistributing the files on their own. Keep the repository (and any remote) private, or leave `apps/web/public/assets/people/` out of any public copy. Using them inside the deployed app is the intended use (as a game ships its assets); ask the owner if a use looks like redistribution.
 
 ## 6. AI behaviour rules (product code)
 
-- All LLM calls go through the `LlmClient` interface in `apps/server`. Provider and key come from env.
+- All LLM calls go through the `LlmClient` interface in `apps/server`. Provider, model and key come from env.
 - Every LLM response is validated with Zod. On failure: retry once with the validation error, then fall back (plain summary or "could not extract").
 - Answers to "ask the office" use only retrieved records. Every claim carries source record IDs, and cited IDs must exist in the retrieved set.
 - If no relevant record exists, the answer is an explicit "I don't have a record of that". Never guess.
 - A deterministic `FixtureLlm` must exist so the demo and tests work with no network and no API key.
+- Never log API keys, tokens, or prompts that contain workspace records.
 
-## 7. Definition of done for any task
+## 7. Definition of done for a work package
 
-1. Acceptance criteria in `docs/IMPLEMENTATION_PLAN.md` are met.
-2. `pnpm typecheck`, `pnpm lint` and relevant tests pass.
+1. Every acceptance item of the package in `docs/WORK_PACKAGES.md` is met.
+2. `pnpm typecheck`, `pnpm lint` and `pnpm test` pass, and `pnpm test:e2e` too if the package has e2e tests.
 3. The app runs (`pnpm dev`) and the changed behaviour was exercised.
 4. For visual work: a screenshot was captured and compared with the reference.
-5. Changes are committed with a clear message.
+5. Only files the package owns were changed (or the exceptions were approved by the lead).
+6. Changes are committed on the package's branch with clear messages.
+7. The report is written to `docs/reports/<ID>.md`.
 
 ## 8. Checkpoint report format
 
-At the end of each milestone, reply with:
+At the end of each work package (in `docs/reports/<ID>.md`) and at each gate (to the owner):
 
 ```
-Milestone: <name>
+Work package / gate: <ID and name>
 Status: passed | blocked | partial
 Done: <bullets>
 Evidence: <test output summary, screenshot paths, commands run>
 Deviations: <anything that differs from the plan, and why>
-Open questions: <decisions needed from the owner>
-Next: <the next milestone, not started>
+Files changed outside "Owns": <none, or list with reason>
+Requests: <contract changes, dependencies, files owned by others>
+How to verify: <commands, URLs>
+Open questions: <decisions needed from the owner or the lead>
+Next: <what is unblocked by this; not started>
 ```
 
 ## 9. Working style
@@ -142,3 +174,4 @@ Next: <the next milestone, not started>
 - Write tests first for movement, collision, validation, extraction and approval logic.
 - If the reference image and the written spec disagree, the image wins. Report the discrepancy.
 - If blocked for more than a short attempt, stop and report instead of working around the problem.
+- Windows quirks (heredocs in Git Bash, Vite serving stale modules, throttled DevTools windows) are listed in `docs/HANDOFF.md` section 4. Read them before you lose an hour to one.
