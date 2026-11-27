@@ -21,19 +21,21 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
-- Branch: `codex/v2-0a-baseline`; baseline tag: `v2-baseline-d6ed27f`.
-- V2-0A is partial. Typecheck/lint/build passed. Shared tests passed serially.
-  Standard concurrent tests failed; later server tests recorded an NPC timeout.
-  The serial run and demo have no final result. Local database is unavailable.
-- Dependencies and Playwright Chromium were installed. Check before reinstalling.
-- Original product code, migrations, demo and lockfile have not changed.
-- Existing root roadmap and master implementation plan were untracked at the
-  original checkpoint. Inspect Git state; preserve all unrelated user edits.
-- No corpus, retrieval or product implementation has begun.
-- Baseline commit attempt failed because Git author name/email is not configured.
-  Four baseline files are staged; no commit was created. Preserve that staging,
-  and obtain the owner's intended identity rather than inventing one.
-- First task: **0A.1** in [Phase 0](PHASE_0_BASELINE.md).
+- Branch: `codex/v2-0a-baseline`; original tag: `v2-baseline-d6ed27f`.
+- Phase 0 corrections are committed in `7799e9d`; scorer `v0-corpus-4`
+  distinguishes fixture diagnostics from unverified semantic quality. Saved
+  serial checks and original demo passed; environment/live-quality gaps remain.
+- Phase 1 implementation was submitted through `9f24cb0`. Lead review:
+  `docs/reports/v2/PHASE_1-review.md`. Phase 1 is **partial**, not ready for Phase 2.
+  Complete reliable history/revisions, transactional durable indexing and scoped
+  Postgres retrieval; the report distinguishes missing code from missing evidence.
+- Small excerpt-offset and authoritative-context-selection fixes were completed
+  during review. Use the review's verification section for current results.
+- Dependencies/browser are installed and Git identity is configured locally.
+  Check existing state before installing or configuring anything; preserve edits.
+- Local DB execution and embedding-provider configuration remain prerequisites
+  for their respective acceptance checks. Do not convert skipped tests into passes.
+- Next assignment: complete Phase 1 against its brief and the consolidated review.
 
 ## Phase map and review boundaries
 

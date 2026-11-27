@@ -26,7 +26,9 @@ export function reciprocalRoundRank(ranks: number[]): number {
 export function applyContextBudget(hits: HybridHit[], tokenBudget = CONTEXT_TOKEN_BUDGET): HybridHit[] {
   let used = 0;
   const out: HybridHit[] = [];
-  for (const hit of [...hits].sort((a, b) => b.rank - a.rank)) {
+  const priority = (hit: HybridHit): number =>
+    hit.document.authority === "current" ? 2 : hit.document.authority === "approved" ? 1 : 0;
+  for (const hit of [...hits].sort((a, b) => priority(b) - priority(a) || b.rank - a.rank)) {
     const cost = Math.ceil(hit.document.text.length / CHARS_PER_TOKEN);
     if (used + cost > tokenBudget) continue;
     used += cost;
@@ -92,5 +94,6 @@ export async function hybridSearch(
   }));
   const deduped = [...new Map(hits.map((h) => [h.document.id, h])).values()];
   const budgeted = applyContextBudget(deduped);
-  return budgeted.sort((a, b) => b.rank - a.rank).slice(0, Math.max(1, Math.min(50, opts.limit ?? 50)));
+  // Keep the authority ordering when applying the result-count budget too.
+  return budgeted.slice(0, Math.max(1, Math.min(50, opts.limit ?? 50)));
 }
