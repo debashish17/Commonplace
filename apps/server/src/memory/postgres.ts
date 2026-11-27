@@ -60,10 +60,10 @@ export function createPostgresMemoryStore(repo: PostgresRepo): MemoryStore {
           await tx`
             INSERT INTO evidence_documents
               (id, workspace_id, source_type, source_id, revision, authority,
-               text, speaker, start_offset, end_offset, occurred_at, content_hash)
+               text, speaker, start_offset, end_offset, occurred_at, content_hash, deleted)
             VALUES (${doc.id}, ${doc.workspaceId}, ${doc.sourceType}, ${doc.sourceId},
               ${doc.revision}, ${doc.authority}, ${doc.text}, ${doc.speaker},
-              ${doc.startOffset}, ${doc.endOffset}, ${doc.occurredAt}, ${doc.contentHash})
+              ${doc.startOffset}, ${doc.endOffset}, ${doc.occurredAt}, ${doc.contentHash}, FALSE)
             ON CONFLICT (id, workspace_id) DO UPDATE SET
               revision = EXCLUDED.revision,
               authority = EXCLUDED.authority,
@@ -72,7 +72,10 @@ export function createPostgresMemoryStore(repo: PostgresRepo): MemoryStore {
               start_offset = EXCLUDED.start_offset,
               end_offset = EXCLUDED.end_offset,
               occurred_at = EXCLUDED.occurred_at,
-              content_hash = EXCLUDED.content_hash
+              content_hash = EXCLUDED.content_hash,
+              deleted = FALSE
+            WHERE evidence_documents.revision <= EXCLUDED.revision
+              AND evidence_documents.deleted = FALSE
           `;
         }
       });
@@ -82,7 +85,7 @@ export function createPostgresMemoryStore(repo: PostgresRepo): MemoryStore {
       return repo.withUser(claims, async (tx) => {
         const rows = await tx`
           SELECT * FROM evidence_documents
-          WHERE workspace_id = ${claims.workspaceId}
+          WHERE workspace_id = ${claims.workspaceId} AND deleted = FALSE
           ORDER BY id
         `;
         return rows.map((r) => mapDoc(r));
@@ -92,7 +95,7 @@ export function createPostgresMemoryStore(repo: PostgresRepo): MemoryStore {
     async deleteDocuments(claims: AuthClaims, sourceId: string): Promise<void> {
       await repo.withService(async (tx) => {
         await requireMember(tx, claims);
-        await tx`DELETE FROM evidence_documents WHERE workspace_id = ${claims.workspaceId} AND source_id = ${sourceId}`;
+        await tx`UPDATE evidence_documents SET deleted = TRUE WHERE workspace_id = ${claims.workspaceId} AND source_id = ${sourceId}`;
         await tx`DELETE FROM entity_links WHERE workspace_id = ${claims.workspaceId} AND meeting_id = ${sourceId}`;
       });
     },
@@ -103,6 +106,18 @@ export function createPostgresMemoryStore(repo: PostgresRepo): MemoryStore {
         await requireMember(tx, claims);
         if (link.workspaceId !== claims.workspaceId) {
           throw new UnauthorizedError("not a member of this workspace");
+        }
+        // Authorised endpoints: meeting and entity must exist in-workspace.
+        const meeting = await tx`
+          SELECT id FROM meetings WHERE workspace_id = ${link.workspaceId} AND id = ${link.meetingId}
+        `;
+        if (meeting.length === 0) {
+          throw new UnauthorizedError(`unknown meeting ${link.meetingId}`);
+        }
+        const table = link.entityKind === "project" ? "projects" : link.entityKind === "account" ? "accounts" : "tasks";
+        const entity = await tx`SELECT id FROM ${tx(table)} WHERE workspace_id = ${link.workspaceId} AND id = ${link.entityId}`;
+        if (entity.length === 0) {
+          throw new UnauthorizedError(`unknown ${link.entityKind} ${link.entityId}`);
         }
         await tx`
           INSERT INTO entity_links
@@ -122,6 +137,12 @@ export function createPostgresMemoryStore(repo: PostgresRepo): MemoryStore {
         `;
         return rows.map((r) => mapLink(r));
       });
+    },
+
+    async registerSource(claims: AuthClaims, _kind: string, _id: string): Promise<void> {
+      void claims;
+      void _kind;
+      void _id;
     },
   };
 }

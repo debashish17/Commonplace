@@ -23,6 +23,8 @@ import {
   type Task,
 } from "@office/shared";
 import { UnauthorizedError } from "../auth/verify.js";
+import { InMemoryJobBackend, type JobBackend } from "../indexing/jobs.js";
+import { contentHash as memoryContentHash } from "../memory/documents.js";
 
 export class NotFoundError extends Error {
   constructor(message: string) {
@@ -80,6 +82,8 @@ export interface AuditRow {
   after: unknown;
   /** Owning change id; null for pre-V2 legacy rows (unknown provenance). */
   changeId: string | null;
+  /** Target revision after the event; null for legacy rows. */
+  revision?: number | null;
   ts: number;
 }
 
@@ -160,8 +164,15 @@ export class InMemoryRepo implements Repo {
   private readonly revisions = new Map<string, number>();
   /** Target revision captured when each proposal was saved (1B.2 stale check). */
   private readonly expectedAtProposal = new Map<string, number>();
+  /** Initial + per-approval snapshots for as-of history (1B.3). */
+  private readonly snapshots: Array<{ id: string; rowId: string; revision: number; values: Record<string, unknown>; ts: number }> = [];
+  /** Indexing outbox (transactional enqueue, task 1D.1 mirror). */
+  private readonly jobs: JobBackend;
+  private readonly jobModelKey: string;
 
-  constructor() {
+  constructor(opts?: { jobs?: JobBackend; modelKey?: string }) {
+    this.jobs = opts?.jobs ?? new InMemoryJobBackend();
+    this.jobModelKey = opts?.modelKey ?? "fake-1";
     this.accountsById.set(DEMO_ACCOUNT.id, structuredClone(DEMO_ACCOUNT));
     this.contactsList.push(structuredClone(DEMO_CONTACT));
     this.projectsById.set(DEMO_PROJECT.id, structuredClone(DEMO_PROJECT));
@@ -297,6 +308,13 @@ export class InMemoryRepo implements Repo {
       ...(input.agenda !== undefined ? { agenda: input.agenda } : {}),
     };
     this.meetingsById.set(meeting.id, meeting);
+    void this.jobs.enqueue(claims.workspaceId, {
+      id: meeting.id,
+      sourceId: meeting.id,
+      revision: 1,
+      contentHash: memoryContentHash(meeting.transcript),
+      modelKey: this.jobModelKey,
+    });
     return structuredClone(meeting);
   }
 
@@ -320,6 +338,14 @@ export class InMemoryRepo implements Repo {
       this.changesById.set(change.id, structuredClone(change));
       if (change.targetId !== null) {
         this.expectedAtProposal.set(change.id, this.revisions.get(change.targetId) ?? 1);
+        // Transactional outbox: queued with the proposal, before approval.
+        void this.jobs.enqueue(claims.workspaceId, {
+          id: change.id,
+          sourceId: change.targetId,
+          revision: this.expectedAtProposal.get(change.id) ?? 1,
+          contentHash: memoryContentHash(JSON.stringify(change.after)),
+          modelKey: this.jobModelKey,
+        });
       }
     }
   }
@@ -362,7 +388,10 @@ export class InMemoryRepo implements Repo {
         throw new StaleConflictError(change.id, current, expected);
       }
       const target = this.targetRecord(change);
-      if (target !== null && change.before !== null) {
+      if (target === null) {
+        throw new NotFoundError(`change ${change.id} matches no target`);
+      }
+      if (change.before !== null) {
         for (const [key, value] of Object.entries(change.before)) {
           if ((target as Record<string, unknown>)[key] !== value) {
             throw new StaleConflictError(change.id, current, expected);
@@ -373,7 +402,23 @@ export class InMemoryRepo implements Repo {
     const actualBefore = this.snapshotFor(change);
     const rowId = this.applyChange(change);
     this.revisions.set(rowId, (this.revisions.get(rowId) ?? 0) + 1);
+    void this.jobs.enqueue(claims.workspaceId, {
+      id: `${change.id}:${rowId}`,
+      sourceId: rowId,
+      revision: this.revisions.get(rowId) ?? 1,
+      contentHash: memoryContentHash(JSON.stringify(change.after)),
+      modelKey: this.jobModelKey,
+    });
     change.status = "approved";
+    // Initial snapshot + per-approval snapshot for scoped as-of reads.
+    const snapshotValues = this.snapshotAfter(change, rowId);
+    this.snapshots.push({
+      id: randomUUID(),
+      rowId,
+      revision: this.revisions.get(rowId) ?? 1,
+      values: (snapshotValues as Record<string, unknown> | unknown) as Record<string, unknown>,
+      ts: Date.now(),
+    });
     this.auditRows.push({
       id: randomUUID(),
       workspaceId: claims.workspaceId,
@@ -384,6 +429,7 @@ export class InMemoryRepo implements Repo {
       before: actualBefore,
       after: this.snapshotAfter(change, rowId),
       changeId: change.id,
+      revision: this.revisions.get(rowId) ?? 1,
       ts: Date.now(),
     });
   }

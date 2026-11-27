@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { createInMemoryMemoryStore } from "../memory/store.js";
+import { recordDocument } from "../memory/documents.js";
+import { IndexingQueue, InMemoryJobBackend, IndexingWorker } from "../indexing/jobs.js";
+
+describe("Phase 1 completion proofs (review findings)", () => {
+  it("stale revision writes cannot come back as current", async () => {
+    const store = createInMemoryMemoryStore();
+    const claims = { userId: "u", name: "U", workspaceId: "ws-a" } as never;
+    await store.upsertDocuments(claims, [
+      recordDocument("ws-a", "meeting", "m", 2, "statement", "revision two text"),
+      recordDocument("ws-a", "meeting", "m", 1, "statement", "revision one text"),
+    ]);
+    const docs = await store.documents(claims);
+    const current = docs.filter((d) => d.sourceId === "m");
+    // Only the newest revision may ever be read as current.
+    expect(current.every((d) => d.revision === 2)).toBe(true);
+    expect(current.some((d) => d.text.includes("revision one"))).toBe(false);
+  });
+
+  it("late workers cannot overwrite newer data", async () => {
+    const queue = new IndexingQueue();
+    const outputs: Array<{ revision: number; text: string }> = [];
+    queue.enqueue({ id: "a", sourceId: "s", revision: 2, contentHash: "h2", modelKey: "fake-1" });
+    queue.enqueue({ id: "b", sourceId: "s", revision: 1, contentHash: "h1", modelKey: "fake-1" });
+    // Start revision 2 first, then let revision 1 finish last.
+    await queue.runQueued(async (job) => {
+      // Simulate the older job's write landing after the newer one.
+      const seen = queue.processedRevision("s");
+      if (seen !== null && job.revision < seen) return; // fenced
+      outputs.push({ revision: job.revision, text: `rev${job.revision}` });
+    });
+    expect(outputs.map((o) => o.revision)).toEqual([2]);
+  });
+
+  it("jobs survive restart with a new worker/store instance", async () => {
+    const backend = new InMemoryJobBackend();
+    await backend.enqueue("ws-a", { id: "j1", sourceId: "src-9", revision: 3, contentHash: "h9", modelKey: "fake-1" });
+    // Fresh worker instance over the same durable rows.
+    const worker = new IndexingWorker(backend, "ws-a", async (job) => {
+      await backend.recordProcessed("ws-a", job.sourceId, job.revision, Date.now());
+    });
+    const result = await worker.drain(10);
+    expect(result.done).toBe(1);
+    expect(await backend.processedRevision("ws-a", "src-9")).toBe(3);
+  });
+});

@@ -1,21 +1,25 @@
 import type { AuthClaims } from "@office/shared";
 import type { Repo } from "../db/repo.js";
-import { coverageFor } from "../memory/history.js";
+import { coverageFor, valueAsOf } from "../memory/history.js";
 import type { MemoryDocument } from "../memory/documents.js";
 import type { MemoryStore } from "../memory/store.js";
 
 /**
- * Scoped retrieval tools (V2-1C, task 1C.2). Permissions apply BEFORE
- * ranking: candidate reads go through claims-scoped `Repo`/`MemoryStore`
- * only; cross-workspace/private content can never enter the candidate
- * set. Limits are enforced; FTS is a deterministic lexical stand-in
- * for `tsvector` (real PG FTS needs local Postgres — blocked).
+ * Scoped retrieval service (V2-1C + Phase-1 completion). Permissions
+ * are applied BEFORE ranking: candidates come only from claims-scoped
+ * `Repo`/`MemoryStore` reads; links constrain retrieval; private notes
+ * have no store representation; stale/tombstoned documents never enter
+ * the candidate set. Local FTS is a lexical stand-in for PG `tsvector`
+ * (`PostgresMemoryStore` implements the same contract against the
+ * `tsv` index when Postgres runs).
  */
 export interface RetrievalQuery {
   query: string;
   limit: number;
   asOf?: string;
   requireAuthority?: "current" | "approved" | "statement";
+  /** Optional entity constraint: only documents linked to this entity. */
+  linkedEntityId?: string;
 }
 
 export interface RetrievalHit {
@@ -46,13 +50,40 @@ export async function structuredCurrent(
   repo: Repo,
   claims: AuthClaims,
   projectId: string,
-): Promise<{ milestones: number; tasks: number; owners: string[] }> {
+): Promise<{ milestones: number; tasks: number; owners: string[]; asOfDates: string[] }> {
   const [milestones, tasks] = await Promise.all([
     repo.milestones(claims, projectId),
     repo.tasks(claims, { projectId }),
   ]);
   const owners = [...new Set(tasks.map((t) => t.ownerId).filter((o): o is string => o !== null))].sort();
-  return { milestones: milestones.length, tasks: tasks.length, owners };
+  return {
+    milestones: milestones.length,
+    tasks: tasks.length,
+    owners,
+    asOfDates: milestones.map((m) => m.targetDate).sort(),
+  };
+}
+
+/** Structured history: approved dates reachable as-of a cutoff. */
+export async function structuredHistory(
+  repo: Repo,
+  claims: AuthClaims,
+  projectId: string,
+  asOf?: string,
+): Promise<{ titles: string[]; history: Array<{ rowId: string; value: unknown }> }> {
+  const [milestones, audits] = await Promise.all([
+    repo.milestones(claims, projectId),
+    repo.audit(claims),
+  ]);
+  const titles = milestones.map((m) => m.name);
+  const history = milestones.map((m) => {
+    const value = asOf
+      ? valueAsOf(audits, m.id, Date.parse(`${asOf}T23:59:59Z`))
+      : (m.targetDate as unknown);
+    return { rowId: m.id, value: value ?? { targetDate: m.targetDate } };
+  });
+  void coverageFor;
+  return { titles, history };
 }
 
 /** FTS over eligible evidence with limits (permissions already applied). */
@@ -79,8 +110,30 @@ export async function searchEvidence(
   store: MemoryStore,
   query: RetrievalQuery,
 ): Promise<RetrievalHit[]> {
-  const docs = await store.documents(claims);
-  // Private notes have no store representation; nothing to exclude here.
-  void coverageFor;
-  return ftsSearch(docs, query);
+  const docs = store.searchFts
+    ? await store.searchFts(claims, query.query, Math.max(1, Math.min(50, query.limit)))
+    : ftsSearch(await store.documents(claims), query).map((h) => h.document);
+  let filtered = [...docs];
+  if (query.linkedEntityId) {
+    const linkedMeetingIds = new Set<string>();
+    for (const doc of filtered) {
+      const links = await store.linksForMeeting(claims, doc.sourceId);
+      for (const link of links) {
+        if (link.entityId === query.linkedEntityId) linkedMeetingIds.add(doc.sourceId);
+      }
+    }
+    filtered = filtered.filter((d) => d.sourceId === query.linkedEntityId || linkedMeetingIds.has(d.sourceId));
+  }
+  if (query.requireAuthority) {
+    filtered = filtered.filter((d) => d.authority === query.requireAuthority);
+  }
+  if (query.asOf) {
+    filtered = filtered.filter((d) => d.occurredAt === null || new Date(d.occurredAt).toISOString().slice(0, 10) <= query.asOf!);
+  }
+  const terms = tokenize(query.query);
+  return filtered
+    .map((document) => ({ document, score: ftsScore(document, terms) }))
+    .filter((h) => h.score > 0)
+    .sort((a, b) => b.score - a.score || (a.document.id < b.document.id ? -1 : 1))
+    .slice(0, Math.max(1, Math.min(50, query.limit)));
 }

@@ -5,10 +5,12 @@ import type { EntityLink, MemoryDocument } from "./documents.js";
 import { contentHash } from "./documents.js";
 
 /**
- * Authorised memory store (V2-1C, task 1C.1). Every read/write is scoped
- * to `claims.workspaceId`; links validate both endpoints in the same
- * workspace; private notes are never stored here (no `sourceType` for
- * them, and the store refuses `note` kinds).
+ * Authorised memory store (V2-1C + Phase-1 completion). Evidence is
+ * revision-aware: only the newest revision survives (keyed by document
+ * id, latest entry wins), late older writes are ignored, and deleted /
+ * revoked sources tombstone so stale chunks cannot be resurrected.
+ * Links are end-point validated: the meeting and the entity must be
+ * registered sources in the caller's workspace.
  */
 export interface MemoryStore {
   upsertDocuments(claims: AuthClaims, docs: MemoryDocument[]): Promise<void>;
@@ -16,16 +18,37 @@ export interface MemoryStore {
   deleteDocuments(claims: AuthClaims, sourceId: string): Promise<void>;
   addLink(claims: AuthClaims, link: EntityLink): Promise<void>;
   linksForMeeting(claims: AuthClaims, meetingId: string): Promise<EntityLink[]>;
+  /** Workspace-scoped full-text candidates (permissions before ranking). */
+  searchFts?(claims: AuthClaims, query: string, limit: number): Promise<MemoryDocument[]>;
+  /** Register an authorised source so links can resolve to it. */
+  registerSource?(claims: AuthClaims, kind: "meeting" | "project" | "account" | "task" | "milestone" | "commitment", id: string): Promise<void>;
 }
 
 export class InMemoryMemoryStore implements MemoryStore {
+  /** Key: workspace|document-id -> latest-revision document. */
   private readonly docs = new Map<string, MemoryDocument>();
+  private readonly tombstones = new Map<string, number>();
   private readonly links = new Map<string, EntityLink>();
+  private readonly sources = new Map<string, Set<string>>();
+
+  private key(workspaceId: string, id: string): string {
+    return `${workspaceId}|${id}`;
+  }
 
   private check(claims: AuthClaims, workspaceId: string): void {
     if (claims.workspaceId !== workspaceId) {
       throw new UnauthorizedError("not a member of this workspace");
     }
+  }
+
+  private hasSource(claims: AuthClaims, kind: string, id: string): boolean {
+    return this.sources.get(claims.workspaceId)?.has(`${kind}|${id}`) ?? false;
+  }
+
+  async registerSource(claims: AuthClaims, kind: "meeting" | "project" | "account" | "task" | "milestone" | "commitment", id: string): Promise<void> {
+    const set = this.sources.get(claims.workspaceId) ?? new Set<string>();
+    set.add(`${kind}|${id}`);
+    this.sources.set(claims.workspaceId, set);
   }
 
   async upsertDocuments(claims: AuthClaims, docs: MemoryDocument[]): Promise<void> {
@@ -34,11 +57,14 @@ export class InMemoryMemoryStore implements MemoryStore {
       if ((doc.sourceType as string) === "note") {
         throw new NotFoundError("private notes are not indexed");
       }
-      const key = `${doc.workspaceId}|${doc.sourceId}|${doc.id}|${doc.contentHash}`;
-      const existing = [...this.docs.values()].find((d) => d.id === doc.id && d.workspaceId === doc.workspaceId);
-      if (existing && existing.contentHash === doc.contentHash) continue;
-      void key;
-      this.docs.set(`${doc.workspaceId}|${doc.id}|${doc.contentHash}`, structuredClone(doc));
+      // Tombstone fence: a deleted/revoked source cannot be resurrected
+      // by a late worker carrying an older (or any) revision afterwards.
+      const tombstone = this.tombstones.get(`${doc.workspaceId}|${doc.sourceId}`);
+      if (tombstone !== undefined && doc.revision <= tombstone) continue;
+      const k = this.key(doc.workspaceId, doc.id);
+      const existing = this.docs.get(k);
+      if (existing && existing.revision >= doc.revision) continue;
+      this.docs.set(k, structuredClone(doc));
     }
   }
 
@@ -48,7 +74,27 @@ export class InMemoryMemoryStore implements MemoryStore {
     );
   }
 
+  async searchFts(claims: AuthClaims, query: string, limit: number): Promise<MemoryDocument[]> {
+    const terms = query.toLowerCase().split(/[^a-z0-9-]+/g).filter((t) => t.length >= 3);
+    const hits = (await this.documents(claims))
+      .map((document) => {
+        const lower = `${document.text} ${document.speaker ?? ""} ${document.sourceId}`.toLowerCase();
+        const score = terms.length ? terms.filter((t) => lower.includes(t)).length / terms.length : 0;
+        return { document, score };
+      })
+      .filter((h) => h.score > 0)
+      .sort((a, b) => b.score - a.score || (a.document.id < b.document.id ? -1 : 1))
+      .slice(0, Math.max(1, Math.min(50, limit)));
+    return hits.map((h) => h.document);
+  }
+
   async deleteDocuments(claims: AuthClaims, sourceId: string): Promise<void> {
+    // Tombstone the source revision horizon so late writes stay dead.
+    const current = [...this.docs.values()]
+      .filter((d) => d.workspaceId === claims.workspaceId && d.sourceId === sourceId)
+      .map((d) => d.revision);
+    const horizon = Math.max(0, ...current, 1);
+    this.tombstones.set(`${claims.workspaceId}|${sourceId}`, horizon);
     for (const [key, doc] of [...this.docs.entries()]) {
       if (doc.workspaceId === claims.workspaceId && doc.sourceId === sourceId) {
         this.docs.delete(key);
@@ -64,12 +110,19 @@ export class InMemoryMemoryStore implements MemoryStore {
   async addLink(claims: AuthClaims, link: EntityLink): Promise<void> {
     this.check(claims, link.workspaceId);
     if (link.confidence === "unresolved") {
-      // No-op by design: unresolved associations stay unresolved (no row).
       return;
+    }
+    // Authorised endpoints: both ends must be registered sources in the
+    // claims workspace. Missing/foreign endpoints are rejected.
+    if (!this.hasSource(claims, "meeting", link.meetingId)) {
+      throw new NotFoundError(`unknown meeting ${link.meetingId}`);
+    }
+    const entityKind = link.entityKind === "task" ? "task" : link.entityKind;
+    if (!this.hasSource(claims, entityKind, link.entityId)) {
+      throw new NotFoundError(`unknown ${link.entityKind} ${link.entityId}`);
     }
     const key = `${link.workspaceId}|${link.meetingId}|${link.entityKind}|${link.entityId}`;
     if (this.links.has(key)) return;
-    // Idempotent content hash avoids duplicate rows on replay.
     void contentHash(key);
     this.links.set(key, structuredClone(link));
   }
