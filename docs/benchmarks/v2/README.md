@@ -35,3 +35,33 @@ Source inspection found conditional database suites in server `db/postgres.test.
 - Existing audit history does not provide a demonstrated complete historical snapshot boundary. Historical reconstruction must not assume completeness.
 
 See `../../reports/V2-0A.md` for the current checkpoint and blockers. No benchmark or quality score is implied by these source findings.
+
+## Reproduce the V2-0B eval baseline (deterministic, no live calls)
+
+From the repository root with provider keys unset (bare `pnpm` may be
+absent; prepend the Codex fallback shim dir if so):
+
+```powershell
+pnpm --filter @office/server exec vitest run src/eval/
+pnpm --filter @office/server exec tsx src/eval/generate.ts
+pnpm --filter @office/server exec tsx src/eval/evaluate.ts
+```
+
+This regenerates `corpus.json`, `questions.json`, `labels.json`,
+`corpus-manifest.json` (scorer `v0-corpus-4`, corpus `e2ea3fea…`, seed
+`20261127`) and `baseline.json` (original pipeline via `FixtureLlm(fixtureAnswer)` +
+`EvalRepo`). The high-level `pnpm test` / `test:e2e` flows above are
+unchanged; do not edit the Acme demo or pipeline to raise scores.
+Superseded v0 artifacts (`b2c99b36…`) are under `archive/v0-corpus-1/`;
+v0-corpus-2 under `archive/v0-corpus-2/`, v0-corpus-3 under `archive/v0-corpus-3/`.
+
+Current scores distinguish retrieval/citation measurements from fixture phrase
+matching. `fixtureFactMatchRate` requires complete ordered fact phrases and their
+evidence; it preserves task numbers and rejects swapped owners. It is deliberately
+conservative: paraphrases may fail and extra narrative claims are not certified.
+`factualSupport` and `answerableSuccess` are null until judged; do not compare the
+older token-based support percentages with semantic quality targets. The stronger
+injection regression verifies a prohibited canary stays out of the fixture answer
+and citations belong to the question workspace, with failing negative controls.
+Live-model resistance, database enforcement and conversational support are still
+unverified or known baseline limitations, not claims made by this fixture run.

@@ -1,6 +1,16 @@
 # AGENTS.md — Rules for the coding agents
 
-Read this file first, every session. Then read, in order:
+Read this file first, every session.
+
+For a task explicitly assigned from `docs/v2/`, use the V2 reading path: read
+`docs/v2/START_HERE.md`, the assigned phase brief, its named prerequisite reports,
+and the architecture sections listed there. The brief replaces the legacy
+full-document reading sequence below for that task only; every operating rule,
+locked decision, ownership restriction and definition of done in this file still
+applies. Read additional source files as the task requires. Never treat a brief
+as permission to skip a required check or an unresolved gate.
+
+For all other tasks, read in order:
 1. `docs/HANDOFF.md`: current state, how the agents work together, setup quirks.
 2. `docs/PROJECT_BRIEF.md`, `docs/ARCHITECTURE.md` (section 12 settles the designs the packages share), `docs/DESIGN_SPEC.md`.
 3. `docs/IMPLEMENTATION_PLAN.md`: phases, gates, owner decisions.

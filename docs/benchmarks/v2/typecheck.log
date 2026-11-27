@@ -1,0 +1,25 @@
+$ turbo run typecheck
+
+Attention:
+Turborepo now collects completely anonymous telemetry regarding usage.
+This information is used to shape the Turborepo roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://turborepo.dev/docs/telemetry
+
+
+   • turbo 2.11.10
+   • Packages in scope: @office/server, @office/shared, @office/web
+   • Running typecheck in 3 packages
+   • Remote caching disabled
+
+@office/web:typecheck: cache miss, executing e7c993885b0aeba6
+@office/shared:typecheck: cache miss, executing f98212db8867595e
+@office/server:typecheck: cache miss, executing 010b96e549bce565
+@office/web:typecheck: $ tsc --noEmit -p tsconfig.json
+@office/shared:typecheck: $ tsc --noEmit -p tsconfig.json
+@office/server:typecheck: $ tsc --noEmit -p tsconfig.json
+
+ Tasks:    3 successful, 3 total
+Cached:    0 cached, 3 total
+  Time:    58.111s 
+

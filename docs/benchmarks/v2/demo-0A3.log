@@ -1,0 +1,16 @@
+﻿node : [WebServer] $ tsx watch src/index.ts
+At line:1 char:340
++ ... watch]::StartNew(); node scripts/e2e.mjs -- demo.spec.ts *>&1 | Out-F ...
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] $ tsx watch src/index.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] $ vite
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] ΓÇ║ e2e\demo.spec.ts:42:1 ΓÇ║ the demo, end to end (11.3m)
+
+  Slow test file: [chromium] ΓÇ║ e2e\demo.spec.ts (11.3m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 passed (11.6m)
