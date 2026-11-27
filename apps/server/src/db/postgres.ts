@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { jobIdempotencyKey } from "../indexing/jobs.js";
+import { contentHash as memoryContentHash } from "../memory/documents.js";
 import {
   Account,
   ChatMessage,
@@ -394,6 +396,7 @@ export class PostgresRepo implements Repo {
           ${input.agenda ?? null}, ${input.bookingId ?? null})
         RETURNING *
       `;
+      await this.enqueueJob(tx, claims.workspaceId, "meetings", String(rows[0]!["id"]), 1, memoryContentHash(input.transcript));
       return mapMeeting(rows[0]);
     });
   }
@@ -423,14 +426,20 @@ export class PostgresRepo implements Repo {
     await this.withService(async (tx) => {
       await this.requireMember(tx, claims);
       for (const change of changes) {
+        let expectedRevision: number | null = null;
+        if (change.targetId !== null) {
+          const table = tableFor(change.type);
+          const rows = await tx`SELECT revision FROM ${tx(table)} WHERE workspace_id = ${claims.workspaceId} AND id = ${change.targetId}`;
+          expectedRevision = rows[0] ? Number(rows[0]["revision"] ?? 1) : 1;
+        }
         await tx`
           INSERT INTO proposed_changes
             (id, workspace_id, meeting_id, type, target_table, target_id,
-             before, after, status, needs_review)
+             before, after, status, needs_review, expected_revision)
           VALUES (${change.id}, ${claims.workspaceId}, ${change.sourceMeetingId}, ${change.type},
             ${tableFor(change.type)}, ${change.targetId},
             ${change.before === null ? null : asJson(tx, change.before)},
-            ${asJson(tx, change.after)}, ${change.status}, ${change.needsReview})
+            ${asJson(tx, change.after)}, ${change.status}, ${change.needsReview}, ${expectedRevision})
           ON CONFLICT (id) DO UPDATE SET
             workspace_id = EXCLUDED.workspace_id,
             meeting_id = EXCLUDED.meeting_id,
@@ -440,8 +449,13 @@ export class PostgresRepo implements Repo {
             before = EXCLUDED.before,
             after = EXCLUDED.after,
             status = EXCLUDED.status,
-            needs_review = EXCLUDED.needs_review
+            needs_review = EXCLUDED.needs_review,
+            expected_revision = EXCLUDED.expected_revision
         `;
+        // Transactional outbox (same tx): queued with the proposal.
+        if (change.targetId !== null) {
+          await this.enqueueJob(tx, claims.workspaceId, tableFor(change.type), change.targetId, 1, memoryContentHash(JSON.stringify(change.after)));
+        }
       }
     });
   }
@@ -484,6 +498,18 @@ export class PostgresRepo implements Repo {
       if (change.status !== "pending") {
         throw new NotPendingError(id);
       }
+      // Persisted expected revision: a move away and back still conflicts
+      // (revision numbers only move forward).
+      const persistedExpected = (row as { expected_revision?: unknown }).expected_revision;
+      const expectedRevision = persistedExpected === null || persistedExpected === undefined ? null : Number((persistedExpected as number | bigint) ?? 1);
+      if (change.targetId !== null && expectedRevision !== null && expectedRevision >= 1) {
+        const table = tableFor(change.type);
+        const revRows = await tx`SELECT revision FROM ${tx(table)} WHERE workspace_id = ${claims.workspaceId} AND id = ${change.targetId} FOR UPDATE`;
+        const currentRevision = revRows[0] ? Number(revRows[0]["revision"] ?? 1) : 1;
+        if (currentRevision !== expectedRevision) {
+          throw new StaleConflictError(id, currentRevision, expectedRevision);
+        }
+      }
       // V2-1B: lock the target, verify expected state, capture actual
       // before-values; any mismatch is a stale conflict (no mutation yet).
       const actualBefore = await this.actualBeforeFor(tx, claims.workspaceId, change);
@@ -492,6 +518,12 @@ export class PostgresRepo implements Repo {
       }
       const rowId = await this.applyChange(tx, claims.workspaceId, change);
       const actualAfter = await this.actualAfterFor(tx, claims.workspaceId, change, rowId);
+      await this.enqueueJob(tx, claims.workspaceId, tableFor(change.type), rowId, 1, memoryContentHash(JSON.stringify(change.after)));
+      await tx`
+        INSERT INTO history_snapshots (workspace_id, table_name, row_id, revision, values, captured_at)
+        VALUES (${claims.workspaceId}, ${tableFor(change.type)}, ${rowId}, 1,
+          ${asJson(tx, actualAfter ?? {})}, ${Date.now()})
+      `;
       await tx`
         INSERT INTO audit_log
           (id, workspace_id, actor_id, action, table_name, row_id, before, after, ts, change_id)
@@ -572,21 +604,32 @@ export class PostgresRepo implements Repo {
     }
   }
 
+  /** Transactional outbox insert (same tx as the source change). */
+  private async enqueueJob(tx: Tx, workspaceId: string, sourceType: string, sourceId: string, revision: number, hash: string): Promise<void> {
+    const idempotencyKey = jobIdempotencyKey(sourceId, revision, hash, "fake-1");
+    await tx`
+      INSERT INTO indexing_jobs
+        (id, workspace_id, source_type, source_id, revision, content_hash, model_key, status, attempts, max_attempts, idempotency_key, created_at)
+      VALUES (${randomUUID()}, ${workspaceId}, ${sourceType}, ${sourceId}, ${revision}, ${hash}, 'fake-1', 'queued', 0, 3, ${idempotencyKey}, ${Date.now()})
+      ON CONFLICT (workspace_id, idempotency_key) DO NOTHING
+    `;
+  }
+
   private async assertMatchesTarget(
     _tx: Tx,
     _workspaceId: string,
     change: ProposedChange,
     actualBefore: unknown,
   ): Promise<void> {
+    void _tx;
+    void _workspaceId;
     if (actualBefore !== null && typeof actualBefore === "object" && change.before !== null) {
       for (const [key, value] of Object.entries(change.before)) {
         if ((actualBefore as Record<string, unknown>)[key] !== value) {
-          throw new StaleConflictError(change.id, 1, 0);
+          throw new StaleConflictError(change.id, 2, 1);
         }
       }
     }
-    void _tx;
-    void _workspaceId;
   }
 
   /** Actual stored after-values for the audit row. */

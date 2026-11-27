@@ -67,6 +67,67 @@ describe("atomic approval and stale conflicts (V2-1B)", () => {
     expect(row.rowId).toBe(DEMO_MILESTONE.id);
   });
 
+  it("change away and back still conflicts (revision monotonic)", async () => {
+    const repo = createInMemoryRepo();
+    const back = {
+      id: "11111111-1111-4111-8111-000000000006",
+      type: "milestone_date",
+      status: "pending",
+      targetId: DEMO_MILESTONE.id,
+      before: { targetDate: "2026-11-15" },
+      after: { targetDate: "2026-11-22" },
+      needsReview: false,
+      sourceMeetingId: MEETING_ID,
+    } as ProposedChange;
+    const away = {
+      id: "11111111-1111-4111-8111-000000000007",
+      type: "milestone_date",
+      status: "pending",
+      targetId: DEMO_MILESTONE.id,
+      before: { targetDate: "2026-11-15" },
+      after: { targetDate: "2026-11-20" },
+      needsReview: false,
+      sourceMeetingId: MEETING_ID,
+    } as ProposedChange;
+    const andBack = {
+      id: "11111111-1111-4111-8111-000000000008",
+      type: "milestone_date",
+      status: "pending",
+      targetId: DEMO_MILESTONE.id,
+      before: { targetDate: "2026-11-20" },
+      after: { targetDate: "2026-11-15" },
+      needsReview: false,
+      sourceMeetingId: MEETING_ID,
+    } as ProposedChange;
+    await repo.saveChanges(CLAIMS, [back]);
+    // Move away then back via approved proposals: revision advances twice.
+    await repo.saveChanges(CLAIMS, [away]);
+    await repo.approveChange(CLAIMS, away.id);
+    await repo.saveChanges(CLAIMS, [andBack]);
+    await repo.approveChange(CLAIMS, andBack.id);
+    expect((await repo.milestone(CLAIMS, DEMO_MILESTONE.id))?.targetDate).toBe("2026-11-15");
+    // The first proposal still expects revision 1: stale despite same values.
+    await expect(repo.approveChange(CLAIMS, back.id)).rejects.toBeInstanceOf(StaleConflictError);
+  });
+
+  it("incomplete proposal-before keys do not spuriously block", async () => {
+    const repo = createInMemoryRepo();
+    const partial = {
+      id: "11111111-1111-4111-8111-000000000009",
+      type: "milestone_date",
+      status: "pending",
+      targetId: DEMO_MILESTONE.id,
+      before: {},
+      after: { targetDate: "2026-11-22" },
+      needsReview: false,
+      sourceMeetingId: MEETING_ID,
+    } as ProposedChange;
+    await repo.saveChanges(CLAIMS, [partial]);
+    // Empty before-object imposes no content constraint.
+    await repo.approveChange(CLAIMS, partial.id);
+    expect((await repo.milestone(CLAIMS, DEMO_MILESTONE.id))?.targetDate).toBe("2026-11-22");
+  });
+
   it("rejection performs no state transition and writes no approve audit", async () => {
     const repo = createInMemoryRepo();
     const change = milestoneChange("11111111-1111-4111-8111-000000000004", "2026-11-22");

@@ -22,6 +22,10 @@ import { createInMemoryNoteStore, type NoteStore } from "./notes/store.js";
 import { createReceiptStore, type ReceiptStore } from "./receipts/store.js";
 import { RegistryBus, type RoomBus } from "./room/bus.js";
 import type { ChatStore } from "./room/chat.js";
+import { createInMemoryMemoryStore } from "./memory/store.js";
+import { createPostgresMemoryStore } from "./memory/postgres.js";
+import { InMemoryJobBackend } from "./indexing/jobs.js";
+import { SqlJobBackend } from "./indexing/sql.js";
 
 /**
  * The server's dependencies, built from env. `createServer`, the room and the HTTP routes all
@@ -41,6 +45,9 @@ export interface Deps {
   notes?: NoteStore;
   board?: BoardStore;
   receipts?: ReceiptStore;
+  /** V2 memory/retrieval feed (Phase 1 completion); absent when offline/unwired. */
+  memory?: import("./memory/store.js").MemoryStore;
+  indexing?: { backend: import("./indexing/jobs.js").JobBackend };
   /**
    * V2 slot (Phase 1, task 1A.2): present only when `V2_ENABLED`; the feed
    * itself (1B+ retrieval/memory) is not built in 1A. `v2Enabled` mirrors
@@ -115,6 +122,12 @@ export function buildDeps(env: Env): Deps {
     board:
       repo instanceof PostgresRepo ? createPostgresBoardStore(repo) : createInMemoryBoardStore(),
     receipts: createReceiptStore(repo),
+    memory: env.V2_ENABLED
+      ? repo instanceof PostgresRepo
+        ? createPostgresMemoryStore(repo)
+        : createInMemoryMemoryStore()
+      : undefined,
+    indexing: { backend: repo instanceof PostgresRepo ? new SqlJobBackend(repo) : new InMemoryJobBackend() },
     v2Enabled: env.V2_ENABLED,
   };
 }

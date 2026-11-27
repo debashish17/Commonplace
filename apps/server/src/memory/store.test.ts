@@ -12,6 +12,9 @@ const PROJECT_A = "11111111-1111-4111-8111-0000000000aa";
 describe("authorised memory store (V2-1C)", () => {
   it("keeps same-room unrelated meetings distinct and links explicit", async () => {
     const store = createInMemoryMemoryStore();
+    await store.registerSource!(CLAIMS, "meeting", MEETING_A);
+    await store.registerSource!(CLAIMS, "meeting", MEETING_B);
+    await store.registerSource!(CLAIMS, "project", PROJECT_A);
     await store.upsertDocuments(CLAIMS, [
       recordDocument(CLAIMS.workspaceId, "meeting", MEETING_A, 1, "statement", "Acme sync A"),
       recordDocument(CLAIMS.workspaceId, "meeting", MEETING_B, 1, "statement", "Northwind sync B"),
@@ -31,6 +34,8 @@ describe("authorised memory store (V2-1C)", () => {
 
   it("scopes by workspace and never stores private notes", async () => {
     const store = createInMemoryMemoryStore();
+    await store.registerSource!(CLAIMS, "meeting", MEETING_A);
+    await store.registerSource!(CLAIMS, "project", PROJECT_A);
     await store.upsertDocuments(CLAIMS, [
       recordDocument(CLAIMS.workspaceId, "meeting", MEETING_A, 1, "statement", "Private note text must not index"),
     ]);
