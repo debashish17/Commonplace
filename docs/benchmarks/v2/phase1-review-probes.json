@@ -1,0 +1,49 @@
+{
+  "commit": "9f24cb0",
+  "results": [
+    {
+      "probe": "out-of-order job writes",
+      "expectedRevision": 2,
+      "storedRevision": 1,
+      "queueReportsRevision": 2
+    },
+    {
+      "probe": "queue restart",
+      "before": 1,
+      "after": 0
+    },
+    {
+      "probe": "current retrieval after update",
+      "returnedRevisions": [
+        1,
+        2
+      ]
+    },
+    {
+      "probe": "unchecked link endpoints",
+      "links": [
+        {
+          "workspaceId": "ws1",
+          "meetingId": "nonexistent-meeting",
+          "entityKind": "project",
+          "entityId": "foreign-project",
+          "confidence": "explicit",
+          "source": "record-link"
+        }
+      ]
+    },
+    {
+      "probe": "unknown legacy history",
+      "value": {
+        "ownerId": "unverified-legacy-owner"
+      }
+    },
+    {
+      "probe": "event revisions",
+      "revisions": [
+        1,
+        1
+      ]
+    }
+  ]
+}

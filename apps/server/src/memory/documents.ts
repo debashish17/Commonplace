@@ -51,21 +51,23 @@ export function contentHash(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-function chunk(text: string, meeting: Meeting, startBase: number): Array<{ text: string; start: number; end: number; speaker: string | null }> {
-  const paragraphs = text.split("\n").filter((p) => p.trim().length > 0);
+function chunk(text: string): Array<{ text: string; start: number; end: number; speaker: string | null }> {
   const out: Array<{ text: string; start: number; end: number; speaker: string | null }> = [];
-  let base = startBase;
-  for (const para of paragraphs) {
+  // Match against the original text so blank lines, CRLF and speaker prefixes
+  // remain part of the coordinate system used by evidence citations.
+  for (const paragraph of text.matchAll(/[^\r\n]+/g)) {
+    const para = paragraph[0];
     const trim = para.trim();
     // Explicit "Name: ..." speaker prefixes only.
     const speakerMatch = /^([A-Za-z][A-Za-z .()-]{0,40}):\s+(.*)$/.exec(trim);
     const speaker = speakerMatch ? (speakerMatch[1] ?? null) : null;
     const body = speakerMatch ? (speakerMatch[2] ?? trim) : trim;
     if (body.length === 0) continue;
+    const bodyStart = paragraph.index + para.length - para.trimStart().length + trim.length - body.length;
     // Bounded chunks split on sentence boundaries first, then hard cap.
-    const sentences = body.match(/[^.!?]+[.!?]?\s*/g) ?? [body];
-    for (const sentence of sentences) {
-      let piece = sentence;
+    for (const sentence of body.matchAll(/[^.!?]+[.!?]?\s*/g)) {
+      let base = bodyStart + sentence.index;
+      let piece = sentence[0];
       while (piece.length > SEGMENT_MAX_CHARS) {
         out.push({
           text: piece.slice(0, SEGMENT_MAX_CHARS),
@@ -78,8 +80,6 @@ function chunk(text: string, meeting: Meeting, startBase: number): Array<{ text:
       }
       if (piece.trim().length === 0) continue;
       out.push({ text: piece, start: base, end: base + piece.length, speaker });
-      base += piece.length;
-      void meeting;
     }
   }
   return out;
@@ -91,7 +91,7 @@ function chunk(text: string, meeting: Meeting, startBase: number): Array<{ text:
  * per-segment times appear only when the transcript supplies them.
  */
 export function segmentMeeting(meeting: Meeting): MemoryDocument[] {
-  const parts = chunk(meeting.transcript, meeting, 0);
+  const parts = chunk(meeting.transcript);
   const sum = `${meeting.summary}`.trim();
   if (sum.length > 0) {
     parts.push({ text: sum, start: 0, end: sum.length, speaker: null });

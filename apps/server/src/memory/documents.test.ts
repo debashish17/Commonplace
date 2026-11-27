@@ -14,6 +14,19 @@ function meeting(transcript: string): Meeting {
 }
 
 describe("evidence document segmentation (V2-1C)", () => {
+  it("preserves exact transcript offsets across speakers, whitespace and long chunks", () => {
+    const m = meeting(`  Maya: Hello. Second sentence.\r\n\r\n  Arjun: ${"x".repeat(1100)}!\n  Plain paragraph.  `);
+    m.summary = "";
+    const docs = segmentMeeting(m);
+    expect(docs.length).toBeGreaterThan(3);
+    for (const doc of docs) {
+      expect(m.transcript.slice(doc.startOffset, doc.endOffset)).toBe(doc.text);
+      expect(doc.text.length).toBeLessThanOrEqual(500);
+    }
+    expect(docs[0]?.speaker).toBe("Maya");
+    expect(docs.find((d) => d.text.startsWith("x"))?.speaker).toBe("Arjun");
+  });
+
   it("segments by paragraph and explicit speakers, bounded size", () => {
     const docs = segmentMeeting(meeting("Maya: Go-live moves to Friday.\nWe reassign the webhook.\nArjun: Confirmed."));
     const withSpeaker = docs.filter((d) => d.speaker !== null);

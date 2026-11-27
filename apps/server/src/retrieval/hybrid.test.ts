@@ -4,6 +4,21 @@ import { FakeEmbeddingClient, cosine } from "../embeddings/provider.js";
 import { applyContextBudget, hybridSearch } from "./hybrid.js";
 
 describe("hybrid rank fusion (V2-1D)", () => {
+  it("keeps current values ahead of higher-ranked statements under tight budgets", async () => {
+    const current = recordDocument("ws", "milestone", "m", 2, "current", "Current date");
+    const statement = recordDocument("ws", "meeting", "old", 1, "statement", "Old estimate");
+    const limited = applyContextBudget([
+      { document: statement, rank: 10, source: "fts" },
+      { document: current, rank: 1, source: "structured" },
+    ], 3);
+    expect(limited.map((h) => h.document.id)).toEqual([current.id]);
+    const hits = await hybridSearch({
+      docs: [statement, current], structuredIds: [current.sourceId],
+      query: "estimate", queryVector: [1], vectorFor: () => [1], limit: 1,
+    });
+    expect(hits.map((h) => h.document.id)).toEqual([current.id]);
+  });
+
   it("RRF fuses lists and the context budget preserves authoritative values", async () => {
     const docs = [
       recordDocument("ws", "milestone", "m", 1, "current", "Go-live is 2026-11-22"),
