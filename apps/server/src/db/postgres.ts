@@ -19,6 +19,7 @@ import { UnauthorizedError } from "../auth/verify.js";
 import {
   NotFoundError,
   NotPendingError,
+  StaleConflictError,
   type AuditRow,
   type MeetingInput,
   type Membership,
@@ -61,6 +62,13 @@ function tableFor(type: ProposedChange["type"]): ChangeTable {
     return "commitments";
   }
   return "tasks";
+}
+
+function pickKeys<T extends object>(record: T, keys: string[]): Record<string, unknown> {
+  const source = record as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const key of keys) out[key] = source[key];
+  return out;
 }
 
 function reqStr(changeId: string, value: unknown): string {
@@ -180,6 +188,7 @@ function mapAudit(row: Row): AuditRow {
     rowId: String(row["row_id"]),
     before: row["before"],
     after: row["after"],
+    changeId: row["change_id"] === null || row["change_id"] === undefined ? null : String(row["change_id"]),
     ts: ms(row["ts"]),
   };
 }
@@ -475,14 +484,21 @@ export class PostgresRepo implements Repo {
       if (change.status !== "pending") {
         throw new NotPendingError(id);
       }
+      // V2-1B: lock the target, verify expected state, capture actual
+      // before-values; any mismatch is a stale conflict (no mutation yet).
+      const actualBefore = await this.actualBeforeFor(tx, claims.workspaceId, change);
+      if (change.before !== null && change.targetId !== null) {
+        await this.assertMatchesTarget(tx, claims.workspaceId, change, actualBefore);
+      }
       const rowId = await this.applyChange(tx, claims.workspaceId, change);
+      const actualAfter = await this.actualAfterFor(tx, claims.workspaceId, change, rowId);
       await tx`
         INSERT INTO audit_log
-          (id, workspace_id, actor_id, action, table_name, row_id, before, after, ts)
+          (id, workspace_id, actor_id, action, table_name, row_id, before, after, ts, change_id)
         VALUES (${randomUUID()}, ${claims.workspaceId}, ${claims.userId}, 'approve',
           ${tableFor(change.type)}, ${rowId},
-          ${change.before === null ? null : asJson(tx, change.before)},
-          ${asJson(tx, change.after)}, ${Date.now()})
+          ${actualBefore === null ? null : asJson(tx, actualBefore)},
+          ${asJson(tx, actualAfter)}, ${Date.now()}, ${change.id})
       `;
       await tx`
         UPDATE proposed_changes SET status = 'approved', decided_by = ${claims.userId},
@@ -508,13 +524,14 @@ export class PostgresRepo implements Repo {
       if (change.status !== "pending") {
         throw new NotPendingError(id);
       }
+      const actualBefore = await this.actualBeforeFor(tx, claims.workspaceId, change);
       await tx`
         INSERT INTO audit_log
-          (id, workspace_id, actor_id, action, table_name, row_id, before, after, ts)
+          (id, workspace_id, actor_id, action, table_name, row_id, before, after, ts, change_id)
         VALUES (${randomUUID()}, ${claims.workspaceId}, ${claims.userId}, 'reject',
           ${tableFor(change.type)}, ${change.targetId ?? ""},
-          ${change.before === null ? null : asJson(tx, change.before)},
-          ${asJson(tx, change.after)}, ${Date.now()})
+          ${actualBefore === null ? null : asJson(tx, actualBefore)},
+          ${asJson(tx, change.after)}, ${Date.now()}, ${change.id})
       `;
       await tx`
         UPDATE proposed_changes SET status = 'rejected', decided_by = ${claims.userId},
@@ -522,6 +539,85 @@ export class PostgresRepo implements Repo {
         WHERE id = ${id} AND workspace_id = ${claims.workspaceId}
       `;
     });
+  }
+
+  /** Actual stored before-values for the target (V2-1B); null for creates. */
+  private async actualBeforeFor(tx: Tx, workspaceId: string, change: ProposedChange): Promise<unknown> {
+    if (change.targetId === null || change.before === null) {
+      return change.before;
+    }
+    const keys = Object.keys(change.before);
+    switch (change.type) {
+      case "milestone_date": {
+        const rows = await tx`
+          SELECT * FROM milestones WHERE workspace_id = ${workspaceId} AND id = ${change.targetId} FOR UPDATE
+        `;
+        if (!rows[0]) throw new NotFoundError(`change ${change.id} matches no milestone`);
+        return pickKeys(mapMilestone(rows[0]), keys);
+      }
+      case "commitment_update": {
+        const rows = await tx`
+          SELECT * FROM commitments WHERE workspace_id = ${workspaceId} AND id = ${change.targetId} FOR UPDATE
+        `;
+        if (!rows[0]) throw new NotFoundError(`change ${change.id} matches no commitment`);
+        return pickKeys(mapCommitment(rows[0]), keys);
+      }
+      default: {
+        const rows = await tx`
+          SELECT * FROM tasks WHERE workspace_id = ${workspaceId} AND id = ${change.targetId} FOR UPDATE
+        `;
+        if (!rows[0]) throw new NotFoundError(`change ${change.id} matches no task`);
+        return pickKeys(mapTask(rows[0]), keys);
+      }
+    }
+  }
+
+  private async assertMatchesTarget(
+    _tx: Tx,
+    _workspaceId: string,
+    change: ProposedChange,
+    actualBefore: unknown,
+  ): Promise<void> {
+    if (actualBefore !== null && typeof actualBefore === "object" && change.before !== null) {
+      for (const [key, value] of Object.entries(change.before)) {
+        if ((actualBefore as Record<string, unknown>)[key] !== value) {
+          throw new StaleConflictError(change.id, 1, 0);
+        }
+      }
+    }
+    void _tx;
+    void _workspaceId;
+  }
+
+  /** Actual stored after-values for the audit row. */
+  private async actualAfterFor(
+    tx: Tx,
+    workspaceId: string,
+    change: ProposedChange,
+    rowId: string,
+  ): Promise<unknown> {
+    const keys = Object.keys(change.after as Record<string, unknown>);
+    switch (change.type) {
+      case "milestone_date": {
+        const rows = await tx`
+          SELECT * FROM milestones WHERE workspace_id = ${workspaceId} AND id = ${rowId}
+        `;
+        return rows[0] ? pickKeys(mapMilestone(rows[0]), keys) : change.after;
+      }
+      case "commitment_update":
+      case "commitment_create": {
+        const rows = await tx`
+          SELECT * FROM commitments WHERE workspace_id = ${workspaceId} AND id = ${rowId}
+        `;
+        return rows[0] ? pickKeys(mapCommitment(rows[0]), keys) : change.after;
+      }
+      default: {
+        const rows = await tx`
+          SELECT * FROM tasks WHERE workspace_id = ${workspaceId} AND id = ${rowId}
+        `;
+        return rows[0] ? pickKeys(mapTask(rows[0]), keys) : change.after;
+      }
+    }
   }
 
   async audit(claims: AuthClaims): Promise<AuditRow[]> {
@@ -573,7 +669,8 @@ export class PostgresRepo implements Repo {
         const targetDate = reqStr(change.id, after["targetDate"]);
         const rows = await tx`
           UPDATE milestones SET target_date = ${targetDate},
-            source_meeting_id = ${change.sourceMeetingId}
+            source_meeting_id = ${change.sourceMeetingId},
+            revision = COALESCE(revision, 1) + 1
           WHERE id = ${change.targetId} AND workspace_id = ${workspaceId}
           RETURNING id
         `;
@@ -596,7 +693,7 @@ export class PostgresRepo implements Repo {
           updates["due_date"] = optStr(after["dueDate"]);
         }
         const rows = await tx`
-          UPDATE commitments SET ${tx(updates)}
+          UPDATE commitments SET ${tx(updates)}, revision = COALESCE(revision, 1) + 1
           WHERE id = ${change.targetId} AND workspace_id = ${workspaceId}
           RETURNING id
         `;
@@ -656,7 +753,7 @@ export class PostgresRepo implements Repo {
           updates["blocked_reason"] = optStr(after["blockedReason"]);
         }
         const rows = await tx`
-          UPDATE tasks SET ${tx(updates)}
+          UPDATE tasks SET ${tx(updates)}, revision = COALESCE(revision, 1) + 1
           WHERE id = ${change.targetId} AND workspace_id = ${workspaceId}
           RETURNING id
         `;
@@ -672,7 +769,8 @@ export class PostgresRepo implements Repo {
         const ownerId = reqStr(change.id, after["ownerId"]);
         const rows = await tx`
           UPDATE tasks SET owner_id = ${ownerId},
-            source_meeting_id = ${change.sourceMeetingId}
+            source_meeting_id = ${change.sourceMeetingId},
+            revision = COALESCE(revision, 1) + 1
           WHERE id = ${change.targetId} AND workspace_id = ${workspaceId}
           RETURNING id
         `;

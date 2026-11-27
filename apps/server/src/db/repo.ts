@@ -42,6 +42,26 @@ export class NotPendingError extends Error {
   }
 }
 
+/**
+ * V2 stale conflict (Phase 1, task 1B.2; 1A.1 D11): the proposal's
+ * expected state no longer matches the target's stored state. HTTP 409
+ * `stale_conflict`; the caller must review afresh. Distinct from
+ * `NotPendingError` (change no longer pending).
+ */
+export class StaleConflictError extends Error {
+  readonly changeId: string;
+  readonly currentRevision: number;
+  readonly expectedRevision: number;
+
+  constructor(changeId: string, currentRevision: number, expectedRevision: number) {
+    super(`change ${changeId} is stale (current ${currentRevision}, expected ${expectedRevision})`);
+    this.name = "StaleConflictError";
+    this.changeId = changeId;
+    this.currentRevision = currentRevision;
+    this.expectedRevision = expectedRevision;
+  }
+}
+
 export interface Membership {
   userId: string;
   workspaceId: string;
@@ -55,8 +75,11 @@ export interface AuditRow {
   action: "approve" | "reject";
   table: string;
   rowId: string;
+  /** Actual stored before/after (V2-1B), never a copy of the proposal. */
   before: unknown;
   after: unknown;
+  /** Owning change id; null for pre-V2 legacy rows (unknown provenance). */
+  changeId: string | null;
   ts: number;
 }
 
@@ -133,6 +156,10 @@ export class InMemoryRepo implements Repo {
   private readonly changesById = new Map<string, ProposedChange>();
   private readonly auditRows: AuditRow[] = [];
   private readonly chatMessages: ChatMessage[] = [];
+  /** Per-record revision (V2-1B); seeded records start at 1. */
+  private readonly revisions = new Map<string, number>();
+  /** Target revision captured when each proposal was saved (1B.2 stale check). */
+  private readonly expectedAtProposal = new Map<string, number>();
 
   constructor() {
     this.accountsById.set(DEMO_ACCOUNT.id, structuredClone(DEMO_ACCOUNT));
@@ -143,6 +170,9 @@ export class InMemoryRepo implements Repo {
       this.tasksById.set(task.id, structuredClone(task));
     }
     this.commitmentsById.set(DEMO_COMMITMENT.id, structuredClone(DEMO_COMMITMENT));
+    for (const id of [DEMO_MILESTONE.id, ...DEMO_TASKS.map((t) => t.id), DEMO_COMMITMENT.id]) {
+      this.revisions.set(id, 1);
+    }
   }
 
   private allowed(claims: AuthClaims): boolean {
@@ -288,6 +318,9 @@ export class InMemoryRepo implements Repo {
     this.checkMember(claims);
     for (const change of changes) {
       this.changesById.set(change.id, structuredClone(change));
+      if (change.targetId !== null) {
+        this.expectedAtProposal.set(change.id, this.revisions.get(change.targetId) ?? 1);
+      }
     }
   }
 
@@ -320,7 +353,26 @@ export class InMemoryRepo implements Repo {
     if (change.status !== "pending") {
       throw new NotPendingError(id);
     }
+    // V2-1B stale guard: expected revision must match the stored revision
+    // before ANY mutation (rollback = no mutation, no audit).
+    if (change.targetId !== null) {
+      const expected = this.expectedAtProposal.get(change.id) ?? this.revisions.get(change.targetId) ?? 1;
+      const current = this.revisions.get(change.targetId) ?? 1;
+      if (current !== expected) {
+        throw new StaleConflictError(change.id, current, expected);
+      }
+      const target = this.targetRecord(change);
+      if (target !== null && change.before !== null) {
+        for (const [key, value] of Object.entries(change.before)) {
+          if ((target as Record<string, unknown>)[key] !== value) {
+            throw new StaleConflictError(change.id, current, expected);
+          }
+        }
+      }
+    }
+    const actualBefore = this.snapshotFor(change);
     const rowId = this.applyChange(change);
+    this.revisions.set(rowId, (this.revisions.get(rowId) ?? 0) + 1);
     change.status = "approved";
     this.auditRows.push({
       id: randomUUID(),
@@ -329,10 +381,72 @@ export class InMemoryRepo implements Repo {
       action: "approve",
       table: tableFor(change.type),
       rowId,
-      before: change.before,
-      after: change.after,
+      before: actualBefore,
+      after: this.snapshotAfter(change, rowId),
+      changeId: change.id,
       ts: Date.now(),
     });
+  }
+
+  /** Current stored record for a change target (null for creates). */
+  private targetRecord(change: ProposedChange): Milestone | Task | Commitment | null {
+    if (change.targetId === null) {
+      return null;
+    }
+    switch (change.type) {
+      case "milestone_date":
+        return this.milestonesById.get(change.targetId) ?? null;
+      case "commitment_update":
+      case "commitment_create":
+        return change.type === "commitment_update"
+          ? (this.commitmentsById.get(change.targetId) ?? null)
+          : null;
+      default:
+        return this.tasksById.get(change.targetId) ?? null;
+    }
+  }
+
+  private pickKeys(record: unknown, keys: string[]): Record<string, unknown> | null {
+    if (record === null || typeof record !== "object") {
+      return null;
+    }
+    const source = record as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const key of keys) out[key] = source[key];
+    return out;
+  }
+
+  /** Actual stored before-values for the audit row (never a proposal copy). */
+  private snapshotFor(change: ProposedChange): unknown {
+    const target = this.targetRecord(change);
+    if (target === null) {
+      return change.before;
+    }
+    if (change.before === null) {
+      return null;
+    }
+    return this.pickKeys(target, Object.keys(change.before));
+  }
+
+  /** Actual stored after-values for the audit row. */
+  private snapshotAfter(change: ProposedChange, rowId: string): unknown {
+    const afterObj = change.after as Record<string, unknown>;
+    const keys = Object.keys(afterObj);
+    switch (change.type) {
+      case "milestone_date": {
+        const record = this.milestonesById.get(rowId);
+        return this.pickKeys(record, keys) ?? change.after;
+      }
+      case "commitment_update":
+      case "commitment_create": {
+        const record = this.commitmentsById.get(rowId);
+        return this.pickKeys(record, keys) ?? change.after;
+      }
+      default: {
+        const record = this.tasksById.get(rowId);
+        return this.pickKeys(record, keys) ?? change.after;
+      }
+    }
   }
 
   async rejectChange(claims: AuthClaims, id: string): Promise<void> {
@@ -352,8 +466,9 @@ export class InMemoryRepo implements Repo {
       action: "reject",
       table: tableFor(change.type),
       rowId: change.targetId ?? "",
-      before: change.before,
+      before: this.snapshotFor(change) ?? change.before,
       after: change.after,
+      changeId: change.id,
       ts: Date.now(),
     });
   }

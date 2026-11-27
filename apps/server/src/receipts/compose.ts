@@ -47,16 +47,35 @@ function auditKey(action: string, table: string, before: unknown, after: unknown
 }
 
 /**
- * The audit row each decision wrote. Audit rows carry no change id, so a decided change
- * matches on its decision (approve/reject), its table and its before/after; when several
- * identical changes hit one record, `rowId` disambiguates and the oldest row wins.
+ * The audit row each decision wrote. V2 rows link directly by
+ * `changeId`; legacy rows fall back to decision/table/before-after
+ * matching (unknown provenance stays flagged in `matchAudits` callers
+ * via `coverageFor`). When several identical changes hit one record,
+ * `rowId` disambiguates and the oldest row wins.
  */
 function matchAudits(
   decided: ProposedChange[],
   audits: AuditRow[],
 ): Map<string, AuditRow> {
+  const byChange = new Map<string, AuditRow>();
+  for (const audit of audits) {
+    if (audit.changeId !== null && !byChange.has(audit.changeId)) {
+      byChange.set(audit.changeId, audit);
+    }
+  }
+  const matched = new Map<string, AuditRow>();
+  for (const change of decided) {
+    const direct = byChange.get(change.id);
+    if (direct) {
+      matched.set(change.id, direct);
+    }
+  }
+  const remaining = decided.filter((c) => !matched.has(c.id));
   const queues = new Map<string, AuditRow[]>();
   for (const audit of [...audits].sort((a, b) => a.ts - b.ts)) {
+    if (audit.changeId !== null && byChange.get(audit.changeId) === audit) {
+      continue;
+    }
     const key = auditKey(audit.action, audit.table, audit.before, audit.after);
     const queue = queues.get(key);
     if (queue) {
@@ -65,8 +84,7 @@ function matchAudits(
       queues.set(key, [audit]);
     }
   }
-  const matched = new Map<string, AuditRow>();
-  for (const change of decided) {
+  for (const change of remaining) {
     const action = change.status === "approved" ? "approve" : "reject";
     const queue = queues.get(auditKey(action, tableFor(change.type), change.before, change.after));
     if (!queue || queue.length === 0) {

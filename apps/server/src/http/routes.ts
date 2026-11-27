@@ -35,7 +35,7 @@ import { mountBoardRoutes } from "../board/routes.js";
 import { mountBookingRoutes } from "../bookings/routes.js";
 import { mountNoteRoutes } from "../notes/routes.js";
 import { mountReceiptRoutes } from "../receipts/routes.js";
-import { NotFoundError, NotPendingError, type Repo } from "../db/repo.js";
+import { NotFoundError, NotPendingError, StaleConflictError, type Repo } from "../db/repo.js";
 import type { MeetingContext } from "../llm/types.js";
 import { FixtureLlm } from "../llm/fixture.js";
 import { processMeeting } from "../meetings/pipeline.js";
@@ -104,6 +104,15 @@ function sendError(res: Response, error: unknown): void {
     res.status(409).json({ error: "conflict", message: error.message });
     return;
   }
+  if (error instanceof StaleConflictError) {
+    res.status(409).json({
+      error: "stale_conflict",
+      message: error.message,
+      currentRevision: error.currentRevision,
+      expectedRevision: error.expectedRevision,
+    });
+    return;
+  }
   if (error instanceof CallsOffError) {
     res.status(503).json({ error: "calls_off", message: error.message });
     return;
@@ -121,6 +130,7 @@ async function handle(req: Request, res: Response, run: () => Promise<unknown>):
   } catch (error) {
     if (!(error instanceof UnauthorizedError) && !(error instanceof BadRequestError) &&
       !(error instanceof NotFoundError) && !(error instanceof NotPendingError) &&
+      !(error instanceof StaleConflictError) &&
       !(error instanceof CallsOffError) && !(error instanceof CallForbiddenError)) {
       console.error(
         `[http] ${req.method} ${req.path} failed: ${error instanceof Error ? error.message : "unknown error"}`,
