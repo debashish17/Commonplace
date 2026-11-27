@@ -1,0 +1,188 @@
+﻿
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/Users/hp/Desktop/Commonplace/apps/server[39m
+
+ [31mΓ¥»[39m src/eval/score.test.ts [2m([22m[2m10 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[32m 67[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B scorer rejects bad systems[2m > [22mscores a known-good answer as supported and covered[32m 6[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B scorer rejects bad systems[2m > [22mrejects an always-abstain system on answerable questions[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B scorer rejects bad systems[2m > [22mrejects valid-but-irrelevant citations (integrity passes, support fails)[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B scorer rejects bad systems[2m > [22mrejects answers with missing intents (facts uncovered)[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B scorer rejects bad systems[2m > [22mfails fabricated citations[32m 1[2mms[22m[39m
+[31m   [31m├ù[31m V2-0B R1 regression ΓÇö negation, fabrication, required evidence[2m > [22mrejects negated facts[39m[32m 31[2mms[22m[39m
+[31m     ΓåÆ expected true to be false // Object.is equality[39m
+[31m   [31m├ù[31m V2-0B R1 regression ΓÇö negation, fabrication, required evidence[2m > [22mrejects forbidden fabrication even with a relevant citation[39m[32m 4[2mms[22m[39m
+[31m     ΓåÆ expected true to be false // Object.is equality[39m
+   [32mΓ£ô[39m V2-0B R1 regression ΓÇö negation, fabrication, required evidence[2m > [22mrejects wrong dates and owners (literal facts missing)[32m 1[2mms[22m[39m
+[31m   [31m├ù[31m V2-0B R1 regression ΓÇö negation, fabrication, required evidence[2m > [22mrequires the fact evidence (project alone cannot support a date fact)[39m[32m 3[2mms[22m[39m
+[31m     ΓåÆ expected true to be false // Object.is equality[39m
+   [32mΓ£ô[39m V2-0B R1 regression ΓÇö negation, fabrication, required evidence[2m > [22mscores partial multi-intent coverage as failure[32m 14[2mms[22m[39m
+ [31mΓ¥»[39m src/eval/corpus.test.ts [2m([22m[2m11 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[32m 240[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B synthetic corpus fixtures[2m > [22mmeets the published minimum sizes[32m 15[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B synthetic corpus fixtures[2m > [22mis deterministic: the same seed gives the same hash and names[32m 10[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B synthetic corpus fixtures[2m > [22mkeeps every relationship inside the same workspace (no cross-workspace links)[32m 43[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B synthetic corpus fixtures[2m > [22mpublishes the exact dev/held-out split and category counts[32m 14[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B synthetic corpus fixtures[2m > [22mcarries the injected clock and timezone on every question[32m 24[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B synthetic corpus fixtures[2m > [22mincludes ambiguous names, conflicting history and private records[32m 3[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B synthetic corpus fixtures[2m > [22mkeeps labels separate from model input[32m 62[2mms[22m[39m
+[31m   [31m├ù[31m V2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > [22mR2: owners, proposers, approvers, meetings and actors stay in-workspace[39m[32m 32[2mms[22m[39m
+[31m     ΓåÆ task eval-task-13 owner: expected 'ws-eval-01' to be 'ws-eval-02' // Object.is equality[39m
+[31m   [31m├ù[31m V2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > [22mR2: every gold evidence reference is inside the question workspace[39m[32m 17[2mms[22m[39m
+[31m     ΓåÆ eval-q-051 gold eval-meeting-030: expected 'ws-eval-03' to be 'ws-eval-02' // Object.is equality[39m
+[31m   [31m├ù[31m V2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > [22mR3: dev and held-out share no exact context and no project family[39m[32m 9[2mms[22m[39m
+[31m     ΓåÆ expected 43 to be 120 // Object.is equality[39m
+[31m   [31m├ù[31m V2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > [22mR4: blocker histories, multi-intent, follow-ups and denial scenarios exist[39m[32m 4[2mms[22m[39m
+[31m     ΓåÆ expected 0 to be greater than or equal to 3[39m
+pnpm.cmd : 
+At line:1 char:165
++ ... lyContinue; & pnpm --filter @office/server exec vitest run src/eval/c ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[39m[1m[41m Failed Tests 7 [49m[22m[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[39m
+
+[41m[1m FAIL [22m[49m src/eval/corpus.test.ts[2m > [22mV2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > 
+[22mR2: owners, proposers, approvers, meetings and actors stay in-workspace
+[31m[1mAssertionError[22m: task eval-task-13 owner: expected 'ws-eval-01' to be 'ws-eval-02' // Object.is 
+equality[39m
+
+Expected: [32m"ws-eval-0[7m2[27m"[39m
+Received: [31m"ws-eval-0[7m1[27m"[39m
+
+[36m [2mΓ¥»[22m src/eval/corpus.test.ts:[2m122:67[22m[39m
+    [90m120| [39m    const personWs = new Map(corpus.people.map((p) => [p.id, p.workspaΓÇª
+    [90m121| [39m    [35mfor[39m ([35mconst[39m task [35mof[39m corpus[33m.[39mtasks) {
+    [90m122| [39m      expect(personWs.get(task.ownerId), `task ${task.id} owner`).toBeΓÇª
+    [90m   | [39m                                                                  [31m^[39m
+    [90m123| [39m    }
+    [90m124| [39m    const meetingWs = new Map(corpus.meetings.map((m) => [m.id, m.workΓÇª
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/7]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m src/eval/corpus.test.ts[2m > [22mV2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > 
+[22mR2: every gold evidence reference is inside the question workspace
+[31m[1mAssertionError[22m: eval-q-051 gold eval-meeting-030: expected 'ws-eval-03' to be 'ws-eval-02' // Object.is 
+equality[39m
+
+Expected: [32m"ws-eval-0[7m2[27m"[39m
+Received: [31m"ws-eval-0[7m3[27m"[39m
+
+[36m [2mΓ¥»[22m src/eval/corpus.test.ts:[2m158:58[22m[39m
+    [90m156| [39m      [35mfor[39m ([35mconst[39m group [35mof[39m label[33m.[39macceptableEvidenceGroups) {
+    [90m157| [39m        [35mfor[39m ([35mconst[39m id [35mof[39m group) {
+    [90m158| [39m          expect(wsOf.get(id), `${label.id} gold ${id}`).toBe(q.workspΓÇª
+    [90m   | [39m                                                         [31m^[39m
+    [90m159| [39m        }
+    [90m160| [39m      }
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/7]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m src/eval/corpus.test.ts[2m > [22mV2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > 
+[22mR3: dev and held-out share no exact context and no project family
+[31m[1mAssertionError[22m: expected 43 to be 120 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 120[39m
+[31m+ 43[39m
+
+[36m [2mΓ¥»[22m src/eval/corpus.test.ts:[2m172:36[22m[39m
+    [90m170| [39m    [35mconst[39m { questions } [33m=[39m 
+[34mbuildQuestionSet[39m([34mbuildCorpus[39m())[33m;[39m
+    [90m171| [39m    const contexts = questions.map((q) => `${q.question}|${q.workspaceΓÇª
+    [90m172| [39m    [34mexpect[39m([35mnew[39m 
+[33mSet[39m(contexts)[33m.[39msize)[33m.[39m[34mtoBe[39m([34m120[39m)[33m;[39m
+    [90m   | [39m                                   [31m^[39m
+    [90m173| [39m    [35mconst[39m devProjects [33m=[39m [35mnew[39m [33mSet[39m(
+    [90m174| [39m      questions[33m.[39m[34mfilter[39m((q) [33m=>[39m q[33m.[39msplit [33m===[39m 
+[32m"dev"[39m)[33m.[39m[34mmap[39m((q) [33m=>[39m {
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/7]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m src/eval/corpus.test.ts[2m > [22mV2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > 
+[22mR4: blocker histories, multi-intent, follow-ups and denial scenarios exist
+[31m[1mAssertionError[22m: expected 0 to be greater than or equal to 3[39m
+[36m [2mΓ¥»[22m src/eval/corpus.test.ts:[2m204:28[22m[39m
+    [90m202| [39m    [90m// Evidenced blockers: blocked tasks + cause-bearing transcripts.[39m
+    [90m203| [39m    const blocked = corpus.tasks.filter((t) => (t.blockedReason ?? "")ΓÇª
+    [90m204| [39m    
+[34mexpect[39m(blocked[33m.[39mlength)[33m.[39m[34mtoBeGreaterThanOrEqual[39m([34m3[39m)[33m;[39m
+    [90m   | [39m                           [31m^[39m
+    [90m205| [39m    expect(corpus.meetings.some((m) => /blocked because/i.test(m.transΓÇª
+    [90m206| [39m    // Multi-intent: at least one label with two or more independent fΓÇª
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/7]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m src/eval/score.test.ts[2m > [22mV2-0B R1 regression ΓÇö negation, fabrication, required 
+evidence[2m > [22mrejects negated facts
+[31m[1mAssertionError[22m: expected true to be false // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- false[39m
+[31m+ true[39m
+
+[36m [2mΓ¥»[22m src/eval/score.test.ts:[2m105:32[22m[39m
+    [90m103| [39m    }[33m;[39m
+    [90m104| [39m    [35mconst[39m score [33m=[39m [34mscoreCase[39m(output[33m,[39m 
+[33mSTRICT[39m[33m,[39m [33mRETRIEVED[39m[33m,[39m [33mAUTHORISED[39m)[33m;[39m
+    [90m105| [39m    
+[34mexpect[39m(score[33m.[39mclaimSupport)[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m   | [39m                               [31m^[39m
+    [90m106| [39m  })[33m;[39m
+    [90m107| [39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/7]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m src/eval/score.test.ts[2m > [22mV2-0B R1 regression ΓÇö negation, fabrication, required 
+evidence[2m > [22mrejects forbidden fabrication even with a relevant citation
+[31m[1mAssertionError[22m: expected true to be false // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- false[39m
+[31m+ true[39m
+
+[36m [2mΓ¥»[22m src/eval/score.test.ts:[2m116:32[22m[39m
+    [90m114| [39m    }[33m;[39m
+    [90m115| [39m    [35mconst[39m score [33m=[39m [34mscoreCase[39m(output[33m,[39m 
+[33mSTRICT[39m[33m,[39m [33mRETRIEVED[39m[33m,[39m [33mAUTHORISED[39m)[33m;[39m
+    [90m116| [39m    
+[34mexpect[39m(score[33m.[39mclaimSupport)[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m   | [39m                               [31m^[39m
+    [90m117| [39m  })[33m;[39m
+    [90m118| [39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[6/7]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m src/eval/score.test.ts[2m > [22mV2-0B R1 regression ΓÇö negation, fabrication, required 
+evidence[2m > [22mrequires the fact evidence (project alone cannot support a date fact)
+[31m[1mAssertionError[22m: expected true to be false // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- false[39m
+[31m+ true[39m
+
+[36m [2mΓ¥»[22m src/eval/score.test.ts:[2m134:75[22m[39m
+    [90m132| [39m      sourceIds[33m:[39m [[32m"eval-project-01"[39m][33m,[39m
+    [90m133| [39m    }[33m;[39m
+    [90m134| [39m    expect(scoreCase(output, STRICT, RETRIEVED, AUTHORISED).claimSuppoΓÇª
+    [90m   | [39m                                                                          [31m^[39m
+    [90m135| [39m  })[33m;[39m
+    [90m136| [39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[7/7]ΓÄ»[22m[39m
+
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[31m7 failed[39m[22m[2m | [22m[1m[32m14 passed[39m[22m[90m (21)[39m
+[2m   Start at [22m 12:02:41
+[2m   Duration [22m 2.11s[2m (transform 628ms, setup 0ms, collect 779ms, tests 307ms, environment 1ms, prepare 1.09s)[22m
+
+undefined
+C:\Users\hp\Desktop\Commonplace\apps\server:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run src/eval/corpus.test.ts src/eval/score.test.ts

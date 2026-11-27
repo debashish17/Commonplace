@@ -1,0 +1,853 @@
+﻿pnpm.cmd : $ vitest run
+At line:1 char:165
++ ... on SilentlyContinue; & pnpm --filter @office/server test *>&1 | Out-F ...
++                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ vitest run:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/Users/hp/Desktop/Commonplace/apps/server[39m
+
+ [32mΓ£ô[39m src/auth/supabase.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 957[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m SupabaseAuth[2m > [22mplugs into the room join seam [33m 666[2mms[22m[39m
+[90mstdout[2m | src/calls/transcript.test.ts
+[22m[39mΓä╣∩╕Å  optional .env file not found: .env.test, .env
+
+[90mstdout[2m | src/room/office.room.test.ts
+[22m[39mΓä╣∩╕Å  optional .env file not found: .env.test, .env
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mrefuses bad tokens, wrong workspaces and stale protocols
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstdout[2m | src/calls/transcript.test.ts[2m > [22m[2mcaption transport[2m > [22m[2mbroadcasts a caption to the speaker's zone with the speaker's name
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mrefuses bad tokens, wrong 
+workspaces and stale protocols
+[22m[39mError: unauthorized: workspace mismatch
+    at OfficeRoom.onJoin (C:\Users\hp\Desktop\Commonplace\apps\server\src\room\office.room.ts:258:13)
+    at OfficeRoom._onJoin (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb43
+2f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Room.mjs:1126:22)
+    at connectClientToRoom (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb4
+32f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Transport.mjs:132:24)
+    at WebSocketServer.onConnection (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@
+0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:192:13)
+    at WebSocketServer.emit (node:events:519:28)
+    at file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bc
+ceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:120
+    at WebSocketServer.completeUpgrade 
+(C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:450:5)
+    at WebSocketServer.handleUpgrade 
+(C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:356:10)
+    at completeUpgrade (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f49793
+0751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:70)
+    at Server.<anonymous> (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f49
+7930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:129:9)
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mrefuses bad tokens, wrong 
+workspaces and stale protocols
+[22m[39mRoom connection was closed unexpectedly (4002): 
+
+[90mstdout[2m | src/calls/transcript.test.ts[2m > [22m[2mcaption transport[2m > [22m[2mscopes broadcasts and buffers by zone
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mrefuses bad tokens, wrong 
+workspaces and stale protocols
+[22m[39mError: protocol_mismatch: expected 2
+    at OfficeRoom.onJoin (C:\Users\hp\Desktop\Commonplace\apps\server\src\room\office.room.ts:255:13)
+    at OfficeRoom._onJoin (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb43
+2f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Room.mjs:1126:22)
+    at connectClientToRoom (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb4
+32f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Transport.mjs:132:24)
+    at WebSocketServer.onConnection (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@
+0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:192:13)
+    at WebSocketServer.emit (node:events:519:28)
+    at file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bc
+ceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:120
+    at WebSocketServer.completeUpgrade 
+(C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:450:5)
+    at WebSocketServer.handleUpgrade 
+(C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:356:10)
+    at completeUpgrade (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f49793
+0751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:70)
+    at Server.<anonymous> (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f49
+7930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:129:9)
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mrefuses bad tokens, wrong 
+workspaces and stale protocols
+[22m[39mRoom connection was closed unexpectedly (4002): 
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mrefuses bad tokens, wrong 
+workspaces and stale protocols
+[22m[39mError: invalid_message: bad join options (displayName)
+    at OfficeRoom.onJoin (C:\Users\hp\Desktop\Commonplace\apps\server\src\room\office.room.ts:252:13)
+    at OfficeRoom._onJoin (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb43
+2f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Room.mjs:1126:22)
+    at connectClientToRoom (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb4
+32f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Transport.mjs:132:24)
+    at WebSocketServer.onConnection (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@
+0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:192:13)
+    at WebSocketServer.emit (node:events:519:28)
+    at file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bc
+ceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:120
+    at WebSocketServer.completeUpgrade 
+(C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:450:5)
+    at WebSocketServer.handleUpgrade 
+(C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:356:10)
+    at completeUpgrade (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f49793
+0751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:70)
+    at Server.<anonymous> (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f49
+7930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:129:9)
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mlets two clients see each other
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mlets two clients see each other
+[22m[39mRoom connection was closed unexpectedly (4002): 
+
+[90mstderr[2m | src/calls/transcript.test.ts[2m > [22m[2mcaption transport[2m > [22m[2mscopes broadcasts and 
+buffers by zone
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstderr[2m | src/calls/transcript.test.ts[2m > [22m[2mcaption transport[2m > [22m[2mscopes broadcasts and 
+buffers by zone
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mmoves with intent, reporting lastSeq, pose and speed
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mroutes a move_target and rejects an unwalkable one
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstdout[2m | src/calls/transcript.test.ts[2m > [22m[2mcaption transport[2m > [22m[2massembles final segments with speaker names and takes them once
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mroutes a move_target and 
+rejects an unwalkable one
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstdout[2m | src/calls/transcript.test.ts[2m > [22m[2mcaption transport[2m > [22m[2mrejects invalid captions and rate-limits floods
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mrejects tampered input without moving
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+ [32mΓ£ô[39m src/calls/transcript.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 2787[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m caption transport[2m > [22mbroadcasts a caption to the speaker's zone with the speaker's name [33m 1178[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m caption transport[2m > [22mscopes broadcasts and buffers by zone [33m 1048[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m caption transport[2m > [22mrejects invalid captions and rate-limits floods [33m 436[2mms[22m[39m
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mrate-limits a flood and recovers
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mrate-limits a flood and 
+recovers
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mclamps speed and never crosses walls over 10 s
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mclamps speed and never crosses 
+walls over 10 s
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+ [32mΓ£ô[39m src/http/routes.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 693[2mms[22m[39m
+[90mstdout[2m | src/server.test.ts[2m > [22m[2mcreateServer[2m > [22m[2mboots and answers /health with the deployed configuration
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstdout[2m | src/server.test.ts[2m > [22m[2mcreateServer[2m > [22m[2mreports the configured version and LLM provider
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+ [32mΓ£ô[39m src/server.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 598[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m createServer[2m > [22mboots and answers /health with the deployed configuration [33m 554[2mms[22m[39m
+ [32mΓ£ô[39m src/calls/calls.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 386[2mms[22m[39m
+ [32mΓ£ô[39m src/board/routes.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 355[2mms[22m[39m
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mwalks at WALK_SPEED in wall-clock time, whatever the timer granularity
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mwalks at WALK_SPEED in 
+wall-clock time, whatever the timer granularity
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+ [32mΓ£ô[39m src/receipts/routes.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 414[2mms[22m[39m
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mapplies every held input once, even when several arrive between ticks
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+(node:5496) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 uncaughtException listeners 
+added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2msyncs the reservations, so clients offer only free seats
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mrestores the player and their seat on reconnect
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+(node:5496) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGINT listeners added to 
+[process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:5496) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGTERM listeners added to 
+[process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:5496) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGUSR2 listeners added to 
+[process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mrestores the player and their seat on reconnect
+[22m[39m[Colyseus reconnection]: Γ¥î Room has not been up for long enough for automatic reconnection. (min uptime: 5000ms)
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mreplaces a person's dropped session when they join again (a page refresh)
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mreplaces a person's dropped session when they join again (a page refresh)
+[22m[39m[Colyseus reconnection]: Γ¥î Room has not been up for long enough for automatic reconnection. (min uptime: 5000ms)
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mkeeps every connected session of the same person (two tabs)
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mrefuses a seat one player holds to another
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+ [32mΓ£ô[39m src/notes/routes.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 420[2mms[22m[39m
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2msits down and stands up through the tick
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+ [32mΓ£ô[39m src/eval/corpus.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 245[2mms[22m[39m
+ [32mΓ£ô[39m src/bookings/routes.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 387[2mms[22m[39m
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2msits down and stands up 
+through the tick
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2msits down and stands up 
+through the tick
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+ [32mΓ£ô[39m src/http/scripted-meeting.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 265[2mms[22m[39m
+ [32mΓ£ô[39m src/http/room-names.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 269[2mms[22m[39m
+ [32mΓ£ô[39m src/eval/run.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 198[2mms[22m[39m
+ [32mΓ£ô[39m src/room/npcs.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 215[2mms[22m[39m
+ [32mΓ£ô[39m src/eval/score.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 78[2mms[22m[39m
+ [32mΓ£ô[39m src/room/inputs.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 120[2mms[22m[39m
+ [32mΓ£ô[39m src/llm/meta.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 109[2mms[22m[39m
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2msends zone_event on zone change
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+ [32mΓ£ô[39m src/receipts/store.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 57[2mms[22m[39m
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mbroadcasts chat and replays history to late joiners
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mbroadcasts chat and replays 
+history to late joiners
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'chat'.
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mbroadcasts chat and replays 
+history to late joiners
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'chat'.
+@colyseus/sdk: onMessage() not registered for type 'chat'.
+@colyseus/sdk: onMessage() not registered for type 'chat'.
+@colyseus/sdk: onMessage() not registered for type 'chat'.
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mteleports in dev, refuses walls and production
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mteleports in dev, refuses 
+walls and production
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mupdates status and look
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mbroadcasts records_changed through the registry bus
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mholds home desks for their owners, present or not
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mlets the owner sit at their own home desk
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+ [32mΓ£ô[39m src/ask/ask.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 63[2mms[22m[39m
+ [32mΓ£ô[39m src/status/status.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 61[2mms[22m[39m
+ [32mΓ£ô[39m src/eval/repo.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 48[2mms[22m[39m
+ [32mΓ£ô[39m src/meetings/map.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32mΓ£ô[39m src/meetings/pipeline.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32mΓ£ô[39m src/calls/tokens.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mlets the owner sit at their 
+own home desk
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+ [32mΓ£ô[39m src/db/repo.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32mΓ£ô[39m src/notes/store.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32mΓ£ô[39m src/bookings/store.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32mΓ£ô[39m src/board/store.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+[90mstderr[2m | src/bookings/meeting-agenda.test.ts[2m > [22m[2mmeeting agenda in Postgres (skipped)[2m > 
+[22m[2mneeds local Supabase with the bookings migration
+[22m[39m[bookings] skipping: local Supabase is not reachable or unmigrated
+
+ [32mΓ£ô[39m src/bookings/meeting-agenda.test.ts [2m([22m[2m5 tests[22m[2m | [22m[33m1 skipped[39m[2m)[22m[32m 39[2mms[22m[39m
+ [32mΓ£ô[39m src/http/chatStore.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32mΓ£ô[39m src/room/schema.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32mΓ£ô[39m src/llm/factory.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mchecks in with go_to desk: status working, seated and typing, lastSeq untouched
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+ [32mΓ£ô[39m src/llm/fixture.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32mΓ£ô[39m src/env.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32mΓ£ô[39m src/auth/verify.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32mΓ£ô[39m src/http/rateLimit.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+[90mstderr[2m | src/db/postgres.test.ts[2m > [22m[2mPostgresRepo (skipped)[2m > [22m[2mneeds local Supabase
+[22m[39m[db] skipping: local Supabase is not reachable (`pnpm db:start`)
+
+ [32mΓ£ô[39m src/db/postgres.test.ts [2m([22m[2m12 tests[22m[2m | [22m[33m10 skipped[39m[2m)[22m[32m 9[2mms[22m[39m
+ [32mΓ£ô[39m src/room/bus.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mchecks in with go_to desk: 
+status working, seated and typing, lastSeq untouched
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+ [32mΓ£ô[39m src/room/fixedStep.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+[90mstderr[2m | src/notes/postgres.test.ts[2m > [22m[2mPostgresNoteStore (skipped)[2m > [22m[2mneeds local 
+Supabase with the notes migration
+[22m[39m[notes] skipping: local Supabase is not reachable (`pnpm db:start`)
+
+ [32mΓ£ô[39m src/notes/postgres.test.ts [2m([22m[2m7 tests[22m[2m | [22m[33m6 skipped[39m[2m)[22m[32m 10[2mms[22m[39m
+[90mstderr[2m | src/db/seed.test.ts[2m > [22m[2mseed (skipped)[2m > [22m[2mneeds local Supabase
+[22m[39m[db] skipping: local Supabase is not reachable (`pnpm db:start`)
+
+ [32mΓ£ô[39m src/db/seed.test.ts [2m([22m[2m3 tests[22m[2m | [22m[33m2 skipped[39m[2m)[22m[32m 9[2mms[22m[39m
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mtakes a break with go_to break and comes back with go_to desk
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstderr[2m | src/bookings/postgres.test.ts[2m > [22m[2mPostgresBookingStore (skipped)[2m > [22m[2mneeds 
+local Supabase with the bookings migration
+[22m[39m[bookings] skipping: local Supabase is not reachable (`pnpm db:start`)
+
+ [32mΓ£ô[39m src/bookings/postgres.test.ts [2m([22m[2m9 tests[22m[2m | [22m[33m8 skipped[39m[2m)[22m[32m 9[2mms[22m[39m
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mtakes a break with go_to break 
+and comes back with go_to desk
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstderr[2m | src/board/postgres.test.ts[2m > [22m[2mPostgresBoardStore (skipped)[2m > [22m[2mneeds local 
+Supabase with the board migration
+[22m[39m[board] skipping: local Supabase is not reachable (`pnpm db:start`)
+
+ [32mΓ£ô[39m src/board/postgres.test.ts [2m([22m[2m8 tests[22m[2m | [22m[33m7 skipped[39m[2m)[22m[32m 11[2mms[22m[39m
+ [32mΓ£ô[39m src/index.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+[90mstderr[2m | src/http/integration.test.ts[2m > [22m[2mHTTP API over Postgres (skipped)[2m > [22m[2mneeds 
+local Supabase
+[22m[39m[db] skipping: local Supabase is not reachable (`pnpm db:start`)
+
+ [32mΓ£ô[39m src/http/integration.test.ts [2m([22m[2m6 tests[22m[2m | [22m[33m5 skipped[39m[2m)[22m[32m 8[2mms[22m[39m
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mtakes a break with go_to break 
+and comes back with go_to desk
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mtakes a break with go_to break 
+and comes back with go_to desk
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mtakes a break with go_to break 
+and comes back with go_to desk
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mtakes a break with go_to break 
+and comes back with go_to desk
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2manswers go_to desk without a home desk with no_home_desk and the status only
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mnever moves anyone on status_set
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2muses a wired verifier, and fails closed without one
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstdout[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mlets anyone sit on a free seat, with no owner check
+[22m[39m
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             ┬╖ Multiplayer Framework for Node.js ┬╖
+
+≡ƒÆû Consider becoming a Sponsor on GitHub ΓåÆ https://github.com/sponsors/endel
+≡ƒîƒ Give us a star on GitHub ΓåÆ https://github.com/colyseus/colyseus
+Γÿü∩╕Å  Deploy and scale your project on Colyseus Cloud ΓåÆ https://cloud.colyseus.io
+
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mlets anyone sit on a free 
+seat, with no owner check
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mlets anyone sit on a free 
+seat, with no owner check
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mlets anyone sit on a free 
+seat, with no owner check
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mlets anyone sit on a free 
+seat, with no owner check
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mlets anyone sit on a free 
+seat, with no owner check
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+[90mstderr[2m | src/room/office.room.test.ts[2m > [22m[2mOfficeRoom[2m > [22m[2mlets anyone sit on a free 
+seat, with no owner check
+[22m[39m@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+ [32mΓ£ô[39m src/room/office.room.test.ts [2m([22m[2m28 tests[22m[2m)[22m[33m 133286[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mrefuses bad tokens, wrong workspaces and stale protocols [33m 1191[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mroutes a move_target and rejects an unwalkable one [33m 928[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mrejects tampered input without moving [33m 351[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mrate-limits a flood and recovers [33m 1389[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mclamps speed and never crosses walls over 10 s [33m 10056[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mwalks at WALK_SPEED in wall-clock time, whatever the timer granularity [33m 1630[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mrestores the player and their seat on reconnect [33m 364[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mreplaces a person's dropped session when they join again (a page refresh) [33m 1893[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mkeeps every connected session of the same person (two tabs) [33m 356[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mrefuses a seat one player holds to another [33m 419[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22msits down and stands up through the tick [33m 13504[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22msends zone_event on zone change [33m 604[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mlets the owner sit at their own home desk [33m 20514[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mchecks in with go_to desk: status working, seated and typing, lastSeq untouched [33m 15544[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mtakes a break with go_to break and comes back with go_to desk [33m 28077[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22manswers go_to desk without a home desk with no_home_desk and the status only [33m 1068[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mnever moves anyone on status_set [33m 1198[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeRoom[2m > [22mlets anyone sit on a free seat, with no owner check [33m 32579[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m46 passed[39m[22m[90m (46)[39m
+[2m      Tests [22m [1m[32m283 passed[39m[22m[2m | [22m[33m39 skipped[39m[90m (322)[39m
+[2m   Start at [22m 12:28:42
+[2m   Duration [22m 142.17s[2m (transform 3.47s, setup 0ms, collect 124.88s, tests 142.50s, environment 26ms, prepare 19.04s)[22m
+

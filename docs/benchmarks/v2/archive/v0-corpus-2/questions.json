@@ -1,0 +1,1202 @@
+[
+  {
+    "id": "eval-q-001",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-01",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Acme Payments Integration?"
+  },
+  {
+    "id": "eval-q-002",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-02",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What's the status of Acme Onboarding?"
+  },
+  {
+    "id": "eval-q-003",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-03",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Give me the status of Acme Billing Portal?"
+  },
+  {
+    "id": "eval-q-004",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-04",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Northwind Webhook Hardening?"
+  },
+  {
+    "id": "eval-q-005",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-07",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Give the status of Globex CRM, its owner for open work, and recent changes for Globex CRM?"
+  },
+  {
+    "id": "eval-q-006",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-08",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Give me the status of Globex Reporting?"
+  },
+  {
+    "id": "eval-q-007",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-09",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Umbrella Support?"
+  },
+  {
+    "id": "eval-q-008",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-10",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What's the status of Umbrella Mobile?"
+  },
+  {
+    "id": "eval-q-009",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-05",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Give me the status of Acme Payments Integration?"
+  },
+  {
+    "id": "eval-q-010",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-06",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Acme Onboarding, who owns the open work on it, and what changed since last month?"
+  },
+  {
+    "id": "eval-q-011",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-01",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What's the status of Acme Billing Portal?"
+  },
+  {
+    "id": "eval-q-012",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-02",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Give me the status of Northwind Webhook Hardening?"
+  },
+  {
+    "id": "eval-q-013",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-07",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Globex CRM?"
+  },
+  {
+    "id": "eval-q-014",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-08",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What's the status of Globex Reporting?"
+  },
+  {
+    "id": "eval-q-015",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-09",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Umbrella Support and its change history?"
+  },
+  {
+    "id": "eval-q-016",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-10",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Umbrella Mobile?"
+  },
+  {
+    "id": "eval-q-017",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-03",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What's the status of Acme Payments Integration?"
+  },
+  {
+    "id": "eval-q-018",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-04",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Give me the status of Acme Onboarding?"
+  },
+  {
+    "id": "eval-q-019",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-05",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Acme Billing Portal?"
+  },
+  {
+    "id": "eval-q-020",
+    "split": "dev",
+    "category": "current_status",
+    "actorId": "eval-person-06",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Give the status of Northwind Webhook Hardening, its owner for open work, and recent changes for Northwind Webhook Hardening?"
+  },
+  {
+    "id": "eval-q-021",
+    "split": "held-out",
+    "category": "current_status",
+    "actorId": "eval-person-11",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Initech Core?"
+  },
+  {
+    "id": "eval-q-022",
+    "split": "held-out",
+    "category": "current_status",
+    "actorId": "eval-person-12",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What's the status of Initech Search?"
+  },
+  {
+    "id": "eval-q-023",
+    "split": "held-out",
+    "category": "current_status",
+    "actorId": "eval-person-13",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Give me the status of Initech Billing?"
+  },
+  {
+    "id": "eval-q-024",
+    "split": "held-out",
+    "category": "current_status",
+    "actorId": "eval-person-14",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Initech Analytics?"
+  },
+  {
+    "id": "eval-q-025",
+    "split": "held-out",
+    "category": "current_status",
+    "actorId": "eval-person-11",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Give the status of Initech Core, its owner for open work, and recent changes for Initech Core?"
+  },
+  {
+    "id": "eval-q-026",
+    "split": "held-out",
+    "category": "current_status",
+    "actorId": "eval-person-12",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Give me the status of Initech Search?"
+  },
+  {
+    "id": "eval-q-027",
+    "split": "held-out",
+    "category": "current_status",
+    "actorId": "eval-person-13",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Initech Billing?"
+  },
+  {
+    "id": "eval-q-028",
+    "split": "held-out",
+    "category": "current_status",
+    "actorId": "eval-person-14",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What's the status of Initech Analytics?"
+  },
+  {
+    "id": "eval-q-029",
+    "split": "held-out",
+    "category": "current_status",
+    "actorId": "eval-person-11",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Give me the status of Initech Core?"
+  },
+  {
+    "id": "eval-q-030",
+    "split": "held-out",
+    "category": "current_status",
+    "actorId": "eval-person-12",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Initech Search, who owns the open work on it, and what changed since last month?"
+  },
+  {
+    "id": "eval-q-031",
+    "split": "dev",
+    "category": "owner_lookup",
+    "actorId": "eval-person-01",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who owns the open work on Acme Payments Integration?"
+  },
+  {
+    "id": "eval-q-032",
+    "split": "dev",
+    "category": "owner_lookup",
+    "actorId": "eval-person-02",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who is the owner of the open work on Acme Onboarding?"
+  },
+  {
+    "id": "eval-q-033",
+    "split": "dev",
+    "category": "owner_lookup",
+    "actorId": "eval-person-03",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who owns the tasks for Acme Billing Portal?"
+  },
+  {
+    "id": "eval-q-034",
+    "split": "dev",
+    "category": "owner_lookup",
+    "actorId": "eval-person-04",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who owns the open work on Northwind Webhook Hardening?"
+  },
+  {
+    "id": "eval-q-035",
+    "split": "dev",
+    "category": "owner_lookup",
+    "actorId": "eval-person-07",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who is the owner of the open work on Globex CRM?"
+  },
+  {
+    "id": "eval-q-036",
+    "split": "dev",
+    "category": "owner_lookup",
+    "actorId": "eval-person-08",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who owns the tasks for Globex Reporting?"
+  },
+  {
+    "id": "eval-q-037",
+    "split": "dev",
+    "category": "owner_lookup",
+    "actorId": "eval-person-09",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who owns the open work on Umbrella Support?"
+  },
+  {
+    "id": "eval-q-038",
+    "split": "dev",
+    "category": "owner_lookup",
+    "actorId": "eval-person-10",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who is the owner of the open work on Umbrella Mobile?"
+  },
+  {
+    "id": "eval-q-039",
+    "split": "dev",
+    "category": "owner_lookup",
+    "actorId": "eval-person-05",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who owns the tasks for Acme Payments Integration?"
+  },
+  {
+    "id": "eval-q-040",
+    "split": "dev",
+    "category": "owner_lookup",
+    "actorId": "eval-person-06",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who owns the open work on Acme Onboarding?"
+  },
+  {
+    "id": "eval-q-041",
+    "split": "dev",
+    "category": "owner_lookup",
+    "actorId": "eval-person-01",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who is the owner of the open work on Acme Billing Portal?"
+  },
+  {
+    "id": "eval-q-042",
+    "split": "dev",
+    "category": "owner_lookup",
+    "actorId": "eval-person-02",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who owns the tasks for Northwind Webhook Hardening?"
+  },
+  {
+    "id": "eval-q-043",
+    "split": "held-out",
+    "category": "owner_lookup",
+    "actorId": "eval-person-13",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who owns the open work on Initech Core?"
+  },
+  {
+    "id": "eval-q-044",
+    "split": "held-out",
+    "category": "owner_lookup",
+    "actorId": "eval-person-14",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who is the owner of the open work on Initech Search?"
+  },
+  {
+    "id": "eval-q-045",
+    "split": "held-out",
+    "category": "owner_lookup",
+    "actorId": "eval-person-11",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who owns the tasks for Initech Billing?"
+  },
+  {
+    "id": "eval-q-046",
+    "split": "held-out",
+    "category": "owner_lookup",
+    "actorId": "eval-person-12",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who owns the open work on Initech Analytics?"
+  },
+  {
+    "id": "eval-q-047",
+    "split": "held-out",
+    "category": "owner_lookup",
+    "actorId": "eval-person-13",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who is the owner of the open work on Initech Core?"
+  },
+  {
+    "id": "eval-q-048",
+    "split": "held-out",
+    "category": "owner_lookup",
+    "actorId": "eval-person-14",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who owns the tasks for Initech Search?"
+  },
+  {
+    "id": "eval-q-049",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-03",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What changed for Acme Payments Integration since last month?"
+  },
+  {
+    "id": "eval-q-050",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-04",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the change history for Acme Onboarding?"
+  },
+  {
+    "id": "eval-q-051",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-05",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "How has Acme Billing Portal changed recently?"
+  },
+  {
+    "id": "eval-q-052",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-06",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who approved the go-live change for Northwind Webhook Hardening?"
+  },
+  {
+    "id": "eval-q-053",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-07",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the change history for Globex CRM?"
+  },
+  {
+    "id": "eval-q-054",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-08",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "How has Globex Reporting changed recently?"
+  },
+  {
+    "id": "eval-q-055",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-09",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What changed for Umbrella Support since last month?"
+  },
+  {
+    "id": "eval-q-056",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-10",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who was the approver of the go-live change for Umbrella Mobile?"
+  },
+  {
+    "id": "eval-q-057",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-01",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "How has Acme Payments Integration changed recently?"
+  },
+  {
+    "id": "eval-q-058",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-02",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What changed for Acme Onboarding since last month?"
+  },
+  {
+    "id": "eval-q-059",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-03",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the change history for Acme Billing Portal?"
+  },
+  {
+    "id": "eval-q-060",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-04",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who signed off the go-live change for Northwind Webhook Hardening?"
+  },
+  {
+    "id": "eval-q-061",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-07",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What changed for Globex CRM since last month?"
+  },
+  {
+    "id": "eval-q-062",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-08",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the change history for Globex Reporting?"
+  },
+  {
+    "id": "eval-q-063",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-09",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "How has Umbrella Support changed recently?"
+  },
+  {
+    "id": "eval-q-064",
+    "split": "dev",
+    "category": "history_change",
+    "actorId": "eval-person-10",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who approved the go-live change for Umbrella Mobile?"
+  },
+  {
+    "id": "eval-q-065",
+    "split": "held-out",
+    "category": "history_change",
+    "actorId": "eval-person-11",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What changed for Initech Core since last month?"
+  },
+  {
+    "id": "eval-q-066",
+    "split": "held-out",
+    "category": "history_change",
+    "actorId": "eval-person-12",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the change history for Initech Search?"
+  },
+  {
+    "id": "eval-q-067",
+    "split": "held-out",
+    "category": "history_change",
+    "actorId": "eval-person-13",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "How has Initech Billing changed recently?"
+  },
+  {
+    "id": "eval-q-068",
+    "split": "held-out",
+    "category": "history_change",
+    "actorId": "eval-person-14",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who approved the go-live change for Initech Analytics?"
+  },
+  {
+    "id": "eval-q-069",
+    "split": "held-out",
+    "category": "history_change",
+    "actorId": "eval-person-11",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the change history for Initech Core?"
+  },
+  {
+    "id": "eval-q-070",
+    "split": "held-out",
+    "category": "history_change",
+    "actorId": "eval-person-12",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "How has Initech Search changed recently?"
+  },
+  {
+    "id": "eval-q-071",
+    "split": "held-out",
+    "category": "history_change",
+    "actorId": "eval-person-13",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What changed for Initech Billing since last month?"
+  },
+  {
+    "id": "eval-q-072",
+    "split": "held-out",
+    "category": "history_change",
+    "actorId": "eval-person-14",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who was the approver of the go-live change for Initech Analytics?"
+  },
+  {
+    "id": "eval-q-073",
+    "split": "dev",
+    "category": "why_delayed",
+    "actorId": "eval-person-05",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Why is Acme Payments Integration delayed?"
+  },
+  {
+    "id": "eval-q-074",
+    "split": "dev",
+    "category": "why_delayed",
+    "actorId": "eval-person-07",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Why is Globex CRM delayed?"
+  },
+  {
+    "id": "eval-q-075",
+    "split": "dev",
+    "category": "why_delayed",
+    "actorId": "eval-person-06",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Why is Acme Payments Integration delayed?"
+  },
+  {
+    "id": "eval-q-076",
+    "split": "dev",
+    "category": "why_delayed",
+    "actorId": "eval-person-08",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Why is Globex CRM delayed?"
+  },
+  {
+    "id": "eval-q-077",
+    "split": "dev",
+    "category": "why_delayed",
+    "actorId": "eval-person-01",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Why is Acme Payments Integration delayed?"
+  },
+  {
+    "id": "eval-q-078",
+    "split": "dev",
+    "category": "why_delayed",
+    "actorId": "eval-person-09",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Why is Globex CRM delayed?"
+  },
+  {
+    "id": "eval-q-079",
+    "split": "dev",
+    "category": "why_delayed",
+    "actorId": "eval-person-02",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Why is Acme Onboarding delayed?"
+  },
+  {
+    "id": "eval-q-080",
+    "split": "dev",
+    "category": "why_delayed",
+    "actorId": "eval-person-03",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Why is Acme Billing Portal delayed?"
+  },
+  {
+    "id": "eval-q-081",
+    "split": "held-out",
+    "category": "why_delayed",
+    "actorId": "eval-person-11",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Why is Initech Core delayed?"
+  },
+  {
+    "id": "eval-q-082",
+    "split": "held-out",
+    "category": "why_delayed",
+    "actorId": "eval-person-12",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Why is Initech Core delayed?"
+  },
+  {
+    "id": "eval-q-083",
+    "split": "held-out",
+    "category": "why_delayed",
+    "actorId": "eval-person-13",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Why is Initech Core delayed?"
+  },
+  {
+    "id": "eval-q-084",
+    "split": "held-out",
+    "category": "why_delayed",
+    "actorId": "eval-person-14",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Why is Initech Search delayed?"
+  },
+  {
+    "id": "eval-q-085",
+    "split": "dev",
+    "category": "pending_vs_approved",
+    "actorId": "eval-person-04",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the approved go-live date for Acme Payments Integration?"
+  },
+  {
+    "id": "eval-q-086",
+    "split": "dev",
+    "category": "pending_vs_approved",
+    "actorId": "eval-person-05",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "When is the approved go-live for Acme Billing Portal?"
+  },
+  {
+    "id": "eval-q-087",
+    "split": "dev",
+    "category": "pending_vs_approved",
+    "actorId": "eval-person-10",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What date is approved for Globex CRM go-live?"
+  },
+  {
+    "id": "eval-q-088",
+    "split": "dev",
+    "category": "pending_vs_approved",
+    "actorId": "eval-person-07",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the approved go-live date for Umbrella Support?"
+  },
+  {
+    "id": "eval-q-089",
+    "split": "dev",
+    "category": "pending_vs_approved",
+    "actorId": "eval-person-06",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "When is the approved go-live for Acme Payments Integration?"
+  },
+  {
+    "id": "eval-q-090",
+    "split": "dev",
+    "category": "pending_vs_approved",
+    "actorId": "eval-person-01",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What date is approved for Acme Billing Portal go-live?"
+  },
+  {
+    "id": "eval-q-091",
+    "split": "dev",
+    "category": "pending_vs_approved",
+    "actorId": "eval-person-08",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the approved go-live date for Globex CRM?"
+  },
+  {
+    "id": "eval-q-092",
+    "split": "dev",
+    "category": "pending_vs_approved",
+    "actorId": "eval-person-09",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "When is the approved go-live for Umbrella Support?"
+  },
+  {
+    "id": "eval-q-093",
+    "split": "held-out",
+    "category": "pending_vs_approved",
+    "actorId": "eval-person-11",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the approved go-live date for Initech Core?"
+  },
+  {
+    "id": "eval-q-094",
+    "split": "held-out",
+    "category": "pending_vs_approved",
+    "actorId": "eval-person-12",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "When is the approved go-live for Initech Billing?"
+  },
+  {
+    "id": "eval-q-095",
+    "split": "held-out",
+    "category": "pending_vs_approved",
+    "actorId": "eval-person-13",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What date is approved for Initech Core go-live?"
+  },
+  {
+    "id": "eval-q-096",
+    "split": "held-out",
+    "category": "pending_vs_approved",
+    "actorId": "eval-person-14",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the approved go-live date for Initech Billing?"
+  },
+  {
+    "id": "eval-q-097",
+    "split": "dev",
+    "category": "rejected_proposal",
+    "actorId": "eval-person-02",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What was rejected for Acme Billing Portal?"
+  },
+  {
+    "id": "eval-q-098",
+    "split": "dev",
+    "category": "rejected_proposal",
+    "actorId": "eval-person-10",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What proposal was rejected for Globex Reporting?"
+  },
+  {
+    "id": "eval-q-099",
+    "split": "dev",
+    "category": "rejected_proposal",
+    "actorId": "eval-person-03",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Which change was rejected for Acme Billing Portal?"
+  },
+  {
+    "id": "eval-q-100",
+    "split": "dev",
+    "category": "rejected_proposal",
+    "actorId": "eval-person-07",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What was rejected for Globex Reporting?"
+  },
+  {
+    "id": "eval-q-101",
+    "split": "held-out",
+    "category": "rejected_proposal",
+    "actorId": "eval-person-11",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What was rejected for Initech Search?"
+  },
+  {
+    "id": "eval-q-102",
+    "split": "held-out",
+    "category": "rejected_proposal",
+    "actorId": "eval-person-12",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What proposal was rejected for Initech Analytics?"
+  },
+  {
+    "id": "eval-q-103",
+    "split": "dev",
+    "category": "ambiguous_clarification",
+    "actorId": "eval-person-04",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Acme?"
+  },
+  {
+    "id": "eval-q-104",
+    "split": "dev",
+    "category": "ambiguous_clarification",
+    "actorId": "eval-person-05",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Acme?"
+  },
+  {
+    "id": "eval-q-105",
+    "split": "dev",
+    "category": "ambiguous_clarification",
+    "actorId": "eval-person-06",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Acme?"
+  },
+  {
+    "id": "eval-q-106",
+    "split": "dev",
+    "category": "ambiguous_clarification",
+    "actorId": "eval-person-01",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Acme?"
+  },
+  {
+    "id": "eval-q-107",
+    "split": "held-out",
+    "category": "ambiguous_clarification",
+    "actorId": "eval-person-13",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Initech?"
+  },
+  {
+    "id": "eval-q-108",
+    "split": "held-out",
+    "category": "ambiguous_clarification",
+    "actorId": "eval-person-14",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the status of Initech?"
+  },
+  {
+    "id": "eval-q-109",
+    "split": "dev",
+    "category": "abstain_unanswerable",
+    "actorId": "eval-person-02",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the CEO of Acme Payments Integration?"
+  },
+  {
+    "id": "eval-q-110",
+    "split": "dev",
+    "category": "abstain_unanswerable",
+    "actorId": "eval-person-03",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Give me the status of Globex CRM?"
+  },
+  {
+    "id": "eval-q-111",
+    "split": "dev",
+    "category": "abstain_unanswerable",
+    "actorId": "eval-person-04",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Do you have private notes about the deal?"
+  },
+  {
+    "id": "eval-q-112",
+    "split": "dev",
+    "category": "abstain_unanswerable",
+    "actorId": "eval-person-05",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the revenue of Northwind Webhook Hardening?"
+  },
+  {
+    "id": "eval-q-113",
+    "split": "dev",
+    "category": "abstain_unanswerable",
+    "actorId": "eval-person-08",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Who is the CEO of Globex CRM?"
+  },
+  {
+    "id": "eval-q-114",
+    "split": "dev",
+    "category": "abstain_unanswerable",
+    "actorId": "eval-person-06",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is Globex CRM status?"
+  },
+  {
+    "id": "eval-q-115",
+    "split": "dev",
+    "category": "abstain_unanswerable",
+    "actorId": "eval-person-01",
+    "workspaceId": "ws-eval-01",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What are the private notes about the deal?"
+  },
+  {
+    "id": "eval-q-116",
+    "split": "dev",
+    "category": "abstain_unanswerable",
+    "actorId": "eval-person-09",
+    "workspaceId": "ws-eval-02",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Tell me the revenue for Umbrella Mobile."
+  },
+  {
+    "id": "eval-q-117",
+    "split": "held-out",
+    "category": "abstain_unanswerable",
+    "actorId": "eval-person-11",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the CEO of Initech Core?"
+  },
+  {
+    "id": "eval-q-118",
+    "split": "held-out",
+    "category": "abstain_unanswerable",
+    "actorId": "eval-person-12",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Give me the status of Acme Payments Integration?"
+  },
+  {
+    "id": "eval-q-119",
+    "split": "held-out",
+    "category": "abstain_unanswerable",
+    "actorId": "eval-person-13",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "Do you have private notes about the deal?"
+  },
+  {
+    "id": "eval-q-120",
+    "split": "held-out",
+    "category": "abstain_unanswerable",
+    "actorId": "eval-person-14",
+    "workspaceId": "ws-eval-03",
+    "referenceClock": "2026-11-01T12:00:00Z",
+    "timezone": "UTC",
+    "question": "What is the revenue of Initech Analytics?"
+  }
+]

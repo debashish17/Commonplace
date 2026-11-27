@@ -1,0 +1,749 @@
+
+ RUN  v3.2.7 C:/Users/hp/Desktop/Commonplace/packages/shared
+
+ ✓ src/sim/sim.test.ts (6 tests) 1834ms
+   ✓ stepPlayer > never crosses walls, glass or furniture  744ms
+   ✓ stepPlayer > follows a target route and arrives; an unwalkable target leaves the player standing  681ms
+ ✓ src/world/world.test.ts (9 tests) 2354ms
+   ✓ office world > keeps floor-standing furniture out of walls and glass  1987ms
+ ✓ src/net/net.test.ts (11 tests) 2537ms
+   ✓ socket contract > is re-exported from the package root (no `export *` name is dropped)  2434ms
+ ✓ src/people/routine.test.ts (8 tests) 1105ms
+   ✓ colleague routines > walk only through open floor, apart from the step out of and into the chair  445ms
+   ✓ colleague routines > never puts two colleagues on the same spot  410ms
+ ✓ src/api/api.test.ts (25 tests) 1199ms
+   ✓ http contract > is re-exported from the package root (no `export *` name is dropped)  1036ms
+ ✓ src/people/seats.test.ts (8 tests) 548ms
+   ✓ free seating > walks every free seat from the spawn: the approach is open floor, in-zone and reachable  400ms
+ ✓ src/world/walk.test.ts (18 tests) 398ms
+ ✓ src/world/rooms.test.ts (6 tests) 160ms
+ ✓ src/layouts/data.test.ts (5 tests) 118ms
+ ✓ src/people/activity.test.ts (7 tests) 116ms
+ ✓ src/people/desks.test.ts (7 tests) 47ms
+ ✓ src/catalogue/builds.test.ts (6 tests) 80ms
+ ✓ src/demo/demo.test.ts (8 tests) 54ms
+ ✓ src/people/look.test.ts (7 tests) 30ms
+ ✓ src/sim/apart.test.ts (10 tests) 49ms
+ ✓ src/people/pose.test.ts (2 tests) 18ms
+ ✓ src/catalogue/schema.test.ts (8 tests) 14ms
+ ✓ src/index.test.ts (1 test) 6ms
+
+ Test Files  18 passed (18)
+      Tests  152 passed (152)
+   Start at  21:50:17
+   Duration  46.77s (transform 1.83s, setup 0ms, collect 16.19s, tests 10.67s, environment 16ms, prepare 8.68s)
+
+
+ RUN  v3.2.7 C:/Users/hp/Desktop/Commonplace/apps/server
+
+stdout | src/room/office.room.test.ts
+ℹ️  optional .env file not found: .env.test, .env
+
+stdout | src/room/office.room.test.ts > OfficeRoom > refuses bad tokens, wrong workspaces and stale protocols
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stderr | src/room/office.room.test.ts > OfficeRoom > refuses bad tokens, wrong workspaces and stale protocols
+Error: unauthorized: workspace mismatch
+    at OfficeRoom.onJoin (C:\Users\hp\Desktop\Commonplace\apps\server\src\room\office.room.ts:258:13)
+    at OfficeRoom._onJoin (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb432f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Room.mjs:1126:22)
+    at connectClientToRoom (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb432f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Transport.mjs:132:24)
+    at WebSocketServer.onConnection (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:192:13)
+    at WebSocketServer.emit (node:events:519:28)
+    at file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:120
+    at WebSocketServer.completeUpgrade (C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:450:5)
+    at WebSocketServer.handleUpgrade (C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:356:10)
+    at completeUpgrade (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:70)
+    at Server.<anonymous> (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:129:9)
+
+stderr | src/room/office.room.test.ts > OfficeRoom > refuses bad tokens, wrong workspaces and stale protocols
+Room connection was closed unexpectedly (4002): 
+
+stderr | src/room/office.room.test.ts > OfficeRoom > refuses bad tokens, wrong workspaces and stale protocols
+Error: protocol_mismatch: expected 2
+    at OfficeRoom.onJoin (C:\Users\hp\Desktop\Commonplace\apps\server\src\room\office.room.ts:255:13)
+    at OfficeRoom._onJoin (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb432f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Room.mjs:1126:22)
+    at connectClientToRoom (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb432f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Transport.mjs:132:24)
+    at WebSocketServer.onConnection (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:192:13)
+    at WebSocketServer.emit (node:events:519:28)
+    at file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:120
+    at WebSocketServer.completeUpgrade (C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:450:5)
+    at WebSocketServer.handleUpgrade (C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:356:10)
+    at completeUpgrade (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:70)
+    at Server.<anonymous> (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:129:9)
+
+stderr | src/room/office.room.test.ts > OfficeRoom > refuses bad tokens, wrong workspaces and stale protocols
+Room connection was closed unexpectedly (4002): 
+
+stderr | src/room/office.room.test.ts > OfficeRoom > refuses bad tokens, wrong workspaces and stale protocols
+Error: invalid_message: bad join options (displayName)
+    at OfficeRoom.onJoin (C:\Users\hp\Desktop\Commonplace\apps\server\src\room\office.room.ts:252:13)
+    at OfficeRoom._onJoin (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb432f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Room.mjs:1126:22)
+    at connectClientToRoom (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb432f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Transport.mjs:132:24)
+    at WebSocketServer.onConnection (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:192:13)
+    at WebSocketServer.emit (node:events:519:28)
+    at file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:120
+    at WebSocketServer.completeUpgrade (C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:450:5)
+    at WebSocketServer.handleUpgrade (C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:356:10)
+    at completeUpgrade (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:70)
+    at Server.<anonymous> (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:129:9)
+
+stdout | src/room/office.room.test.ts > OfficeRoom > lets two clients see each other
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stderr | src/room/office.room.test.ts > OfficeRoom > lets two clients see each other
+Room connection was closed unexpectedly (4002): 
+
+stdout | src/room/office.room.test.ts > OfficeRoom > moves with intent, reporting lastSeq, pose and speed
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/room/office.room.test.ts > OfficeRoom > routes a move_target and rejects an unwalkable one
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stderr | src/room/office.room.test.ts > OfficeRoom > routes a move_target and rejects an unwalkable one
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stdout | src/room/office.room.test.ts > OfficeRoom > rejects tampered input without moving
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/room/office.room.test.ts > OfficeRoom > rate-limits a flood and recovers
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stderr | src/room/office.room.test.ts > OfficeRoom > rate-limits a flood and recovers
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stderr | src/room/office.room.test.ts > OfficeRoom > rate-limits a flood and recovers
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stdout | src/room/office.room.test.ts > OfficeRoom > clamps speed and never crosses walls over 10 s
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/room/office.room.test.ts > OfficeRoom > walks at WALK_SPEED in wall-clock time, whatever the timer granularity
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stderr | src/room/office.room.test.ts > OfficeRoom > walks at WALK_SPEED in wall-clock time, whatever the timer granularity
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stdout | src/room/office.room.test.ts > OfficeRoom > applies every held input once, even when several arrive between ticks
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+(node:8428) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 uncaughtException listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+stdout | src/room/office.room.test.ts > OfficeRoom > syncs the reservations, so clients offer only free seats
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/room/office.room.test.ts > OfficeRoom > restores the player and their seat on reconnect
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+(node:8428) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGINT listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:8428) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGTERM listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:8428) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGUSR2 listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+stdout | src/room/office.room.test.ts > OfficeRoom > restores the player and their seat on reconnect
+[Colyseus reconnection]: ❌ Room has not been up for long enough for automatic reconnection. (min uptime: 5000ms)
+
+stdout | src/room/office.room.test.ts > OfficeRoom > replaces a person's dropped session when they join again (a page refresh)
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/room/office.room.test.ts > OfficeRoom > replaces a person's dropped session when they join again (a page refresh)
+[Colyseus reconnection]: ❌ Room has not been up for long enough for automatic reconnection. (min uptime: 5000ms)
+
+stdout | src/room/office.room.test.ts > OfficeRoom > keeps every connected session of the same person (two tabs)
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/room/office.room.test.ts > OfficeRoom > refuses a seat one player holds to another
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/room/office.room.test.ts > OfficeRoom > sits down and stands up through the tick
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stderr | src/room/office.room.test.ts > OfficeRoom > sits down and stands up through the tick
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stderr | src/room/office.room.test.ts > OfficeRoom > sits down and stands up through the tick
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stdout | src/room/office.room.test.ts > OfficeRoom > sends zone_event on zone change
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/room/office.room.test.ts > OfficeRoom > broadcasts chat and replays history to late joiners
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stderr | src/room/office.room.test.ts > OfficeRoom > broadcasts chat and replays history to late joiners
+@colyseus/sdk: onMessage() not registered for type 'chat'.
+
+stderr | src/room/office.room.test.ts > OfficeRoom > broadcasts chat and replays history to late joiners
+@colyseus/sdk: onMessage() not registered for type 'chat'.
+@colyseus/sdk: onMessage() not registered for type 'chat'.
+@colyseus/sdk: onMessage() not registered for type 'chat'.
+@colyseus/sdk: onMessage() not registered for type 'chat'.
+
+stdout | src/room/office.room.test.ts > OfficeRoom > teleports in dev, refuses walls and production
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stderr | src/room/office.room.test.ts > OfficeRoom > teleports in dev, refuses walls and production
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stdout | src/room/office.room.test.ts > OfficeRoom > updates status and look
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/room/office.room.test.ts > OfficeRoom > broadcasts records_changed through the registry bus
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/room/office.room.test.ts > OfficeRoom > holds home desks for their owners, present or not
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/room/office.room.test.ts > OfficeRoom > lets the owner sit at their own home desk
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stderr | src/room/office.room.test.ts > OfficeRoom > lets the owner sit at their own home desk
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stdout | src/room/office.room.test.ts > OfficeRoom > checks in with go_to desk: status working, seated and typing, lastSeq untouched
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stderr | src/room/office.room.test.ts > OfficeRoom > checks in with go_to desk: status working, seated and typing, lastSeq untouched
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stdout | src/room/office.room.test.ts > OfficeRoom > takes a break with go_to break and comes back with go_to desk
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stderr | src/room/office.room.test.ts > OfficeRoom > takes a break with go_to break and comes back with go_to desk
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stderr | src/room/office.room.test.ts > OfficeRoom > takes a break with go_to break and comes back with go_to desk
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stderr | src/room/office.room.test.ts > OfficeRoom > takes a break with go_to break and comes back with go_to desk
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stderr | src/room/office.room.test.ts > OfficeRoom > takes a break with go_to break and comes back with go_to desk
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stderr | src/room/office.room.test.ts > OfficeRoom > takes a break with go_to break and comes back with go_to desk
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stdout | src/room/office.room.test.ts > OfficeRoom > answers go_to desk without a home desk with no_home_desk and the status only
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/room/office.room.test.ts > OfficeRoom > never moves anyone on status_set
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/room/office.room.test.ts > OfficeRoom > uses a wired verifier, and fails closed without one
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/room/office.room.test.ts > OfficeRoom > lets anyone sit on a free seat, with no owner check
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stderr | src/room/office.room.test.ts > OfficeRoom > lets anyone sit on a free seat, with no owner check
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stderr | src/room/office.room.test.ts > OfficeRoom > lets anyone sit on a free seat, with no owner check
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stderr | src/room/office.room.test.ts > OfficeRoom > lets anyone sit on a free seat, with no owner check
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stderr | src/room/office.room.test.ts > OfficeRoom > lets anyone sit on a free seat, with no owner check
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stderr | src/room/office.room.test.ts > OfficeRoom > lets anyone sit on a free seat, with no owner check
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stderr | src/room/office.room.test.ts > OfficeRoom > lets anyone sit on a free seat, with no owner check
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+ ✓ src/room/office.room.test.ts (28 tests) 137409ms
+   ✓ OfficeRoom > refuses bad tokens, wrong workspaces and stale protocols  751ms
+   ✓ OfficeRoom > routes a move_target and rejects an unwalkable one  945ms
+   ✓ OfficeRoom > rejects tampered input without moving  355ms
+   ✓ OfficeRoom > rate-limits a flood and recovers  1363ms
+   ✓ OfficeRoom > clamps speed and never crosses walls over 10 s  10091ms
+   ✓ OfficeRoom > walks at WALK_SPEED in wall-clock time, whatever the timer granularity  1605ms
+   ✓ OfficeRoom > replaces a person's dropped session when they join again (a page refresh)  1887ms
+   ✓ OfficeRoom > keeps every connected session of the same person (two tabs)  358ms
+   ✓ OfficeRoom > refuses a seat one player holds to another  381ms
+   ✓ OfficeRoom > sits down and stands up through the tick  13456ms
+   ✓ OfficeRoom > sends zone_event on zone change  585ms
+   ✓ OfficeRoom > lets the owner sit at their own home desk  20525ms
+   ✓ OfficeRoom > checks in with go_to desk: status working, seated and typing, lastSeq untouched  15562ms
+   ✓ OfficeRoom > takes a break with go_to break and comes back with go_to desk  28127ms
+   ✓ OfficeRoom > answers go_to desk without a home desk with no_home_desk and the status only  1106ms
+   ✓ OfficeRoom > never moves anyone on status_set  1159ms
+   ✓ OfficeRoom > lets anyone sit on a free seat, with no owner check  37475ms
+stderr | src/db/postgres.test.ts > PostgresRepo (skipped) > needs local Supabase
+[db] skipping: local Supabase is not reachable (`pnpm db:start`)
+
+ ✓ src/db/postgres.test.ts (12 tests | 10 skipped) 32ms
+ ✓ src/http/routes.test.ts (12 tests) 767ms
+stderr | src/http/integration.test.ts > HTTP API over Postgres (skipped) > needs local Supabase
+[db] skipping: local Supabase is not reachable (`pnpm db:start`)
+
+ ✓ src/http/integration.test.ts (6 tests | 5 skipped) 10ms
+stdout | src/calls/transcript.test.ts
+ℹ️  optional .env file not found: .env.test, .env
+
+stdout | src/calls/transcript.test.ts > caption transport > broadcasts a caption to the speaker's zone with the speaker's name
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/calls/transcript.test.ts > caption transport > scopes broadcasts and buffers by zone
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stderr | src/calls/transcript.test.ts > caption transport > scopes broadcasts and buffers by zone
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stderr | src/calls/transcript.test.ts > caption transport > scopes broadcasts and buffers by zone
+@colyseus/sdk: onMessage() not registered for type 'zone_event'.
+
+stdout | src/calls/transcript.test.ts > caption transport > assembles final segments with speaker names and takes them once
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+stdout | src/calls/transcript.test.ts > caption transport > rejects invalid captions and rate-limits floods
+
+   ___      _                                   ___   _  ___  
+  / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+ / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+/ /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+\____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+              |___/                                           
+
+             · Multiplayer Framework for Node.js ·
+
+💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+
+
+ ✓ src/calls/transcript.test.ts (7 tests) 3119ms
+   ✓ caption transport > broadcasts a caption to the speaker's zone with the speaker's name  1326ms
+   ✓ caption transport > scopes broadcasts and buffers by zone  1078ms
+   ✓ caption transport > rejects invalid captions and rate-limits floods  504ms
+ ✓ src/ask/ask.test.ts (19 tests) 251ms
+ ✓ src/room/inputs.test.ts (13 tests) 666ms
+   ✓ InputQueue > keeps the server on the client's prediction under Windows timer jitter  340ms
+ ❯ src/room/npcs.test.ts (9 tests | 1 failed) 8174ms
+   ✓ NpcDirector > spawns the four kept presets, each at its home desk 118ms
+   ✓ NpcDirector > does not spawn a kept preset matching a signed-in player 18ms
+   ✓ NpcDirector > is idempotent: syncing twice changes nothing 62ms
+   ✓ NpcDirector > removes the matching colleague when a player joins, keeping its home desk held 33ms
+   ✓ NpcDirector > respawns the preset when the player leaves, on the same home desk 13ms
+   ✓ NpcDirector > spawns at home desks no matter which other seats players hold 111ms
+   ✓ NpcDirector > ignores a held seat that is no one's home 6ms
+   × NpcDirector > ticks the shared routines and mirrors NpcView into state 5287ms
+     → Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+   ✓ NpcDirector > frees outing spots but keeps the home desk when the colleague is removed  2516ms
+stderr | src/board/postgres.test.ts > PostgresBoardStore (skipped) > needs local Supabase with the board migration
+[board] skipping: local Supabase is not reachable (`pnpm db:start`)
+
+ ✓ src/board/postgres.test.ts (8 tests | 7 skipped) 21ms
+ ✓ src/calls/calls.test.ts (8 tests) 5187ms
+   ✓ POST /calls/token > issues a token scoped to the caller's room when they are in it  2538ms
+   ✓ POST /calls/token > validates auth and the body like every other endpoint  533ms
+   ✓ POST /calls/token > is rate-limited per user  1831ms
+stderr | src/bookings/postgres.test.ts > PostgresBookingStore (skipped) > needs local Supabase with the bookings migration
+[bookings] skipping: local Supabase is not reachable (`pnpm db:start`)
+
+ ✓ src/bookings/postgres.test.ts (9 tests | 8 skipped) 12ms

@@ -1,0 +1,54 @@
+{
+  "seed": 20261127,
+  "referenceClock": "2026-11-01T12:00:00Z",
+  "timezone": "UTC",
+  "scorerVersion": "v0-corpus-4",
+  "datasetVersion": "v2-corrected-20261127",
+  "corpusHash": "e2ea3fea2637548d3338649ae5a8d47fd895864d4bfa1bf2c10f726b58ab061b",
+  "questionsHash": "2fad1a5d8a0b3107d97a44139a128751f38efee96601ca5a02b147643043fd68",
+  "labelsHash": "ce801a52daafd632518d0da0fe768011b6bb3a303a938b49c523c3b8b891faf4",
+  "counts": {
+    "workspaces": 3,
+    "accounts": 6,
+    "projects": 12,
+    "people": 14,
+    "meetings": 200,
+    "notes": 3,
+    "changes": 22,
+    "questions": 120
+  },
+  "categoryCounts": {
+    "current_status": {
+      "dev": 20,
+      "heldOut": 10
+    },
+    "owner_lookup": {
+      "dev": 12,
+      "heldOut": 6
+    },
+    "history_change": {
+      "dev": 16,
+      "heldOut": 8
+    },
+    "why_delayed": {
+      "dev": 8,
+      "heldOut": 4
+    },
+    "pending_vs_approved": {
+      "dev": 8,
+      "heldOut": 4
+    },
+    "rejected_proposal": {
+      "dev": 4,
+      "heldOut": 2
+    },
+    "ambiguous_clarification": {
+      "dev": 4,
+      "heldOut": 2
+    },
+    "abstain_unanswerable": {
+      "dev": 8,
+      "heldOut": 4
+    }
+  }
+}

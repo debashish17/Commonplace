@@ -1,0 +1,681 @@
+$ turbo run test && pnpm test:scripts
+
+   • turbo 2.11.10
+   • Packages in scope: @office/server, @office/shared, @office/web
+   • Running test in 3 packages
+   • Remote caching disabled
+
+@office/shared:test: cache miss, executing 199e0adf0ced1c08
+@office/web:test: cache miss, executing d62d6351c0b782a3
+@office/server:test: cache miss, executing 4d5310bae2266795
+@office/shared:test: $ vitest run
+@office/web:test: $ vitest run
+@office/server:test: $ vitest run
+@office/server:test: 
+@office/server:test:  RUN  v3.2.7 C:/Users/hp/Desktop/Commonplace/apps/server
+@office/server:test: 
+@office/shared:test: 
+@office/shared:test:  RUN  v3.2.7 C:/Users/hp/Desktop/Commonplace/packages/shared
+@office/shared:test: 
+@office/web:test: 
+@office/web:test:  RUN  v3.2.7 C:/Users/hp/Desktop/Commonplace/apps/web
+@office/web:test: 
+@office/shared:test:  ✓ src/world/walk.test.ts (18 tests) 1533ms
+@office/shared:test:    ✓ step > never ends inside an obstacle, whatever the input  600ms
+@office/shared:test:    ✓ office walkability > reaches every room from the entrance  712ms
+@office/shared:test:  ❯ src/api/api.test.ts (25 tests | 1 failed) 5821ms
+@office/shared:test:    ✓ http contract > accepts record ids and the record shapes 63ms
+@office/shared:test:    ✓ http contract > rejects bad records 14ms
+@office/shared:test:    ✓ http contract > accepts every proposed-change type and status 5ms
+@office/shared:test:    ✓ http contract > rejects bad proposed changes 8ms
+@office/shared:test:    ✓ http contract > accepts extraction results, minimal and full 18ms
+@office/shared:test:    ✓ http contract > rejects bad extraction results 6ms
+@office/shared:test:    ✓ http contract > accepts day items and the status shapes 20ms
+@office/shared:test:    ✓ http contract > rejects bad day items and statuses 11ms
+@office/shared:test:    ✓ http contract > accepts ask requests and results 44ms
+@office/shared:test:    ✓ http contract > rejects bad ask requests and results 2ms
+@office/shared:test:    ✓ http contract > accepts both meeting-create variants 9ms
+@office/shared:test:    ✓ http contract > rejects bad meeting creates 4ms
+@office/shared:test:    ✓ http contract > accepts the endpoint envelopes 38ms
+@office/shared:test:    ✓ http contract > rejects bad envelopes 3ms
+@office/shared:test:    ✓ http contract > accepts bookings, notes and board pins 94ms
+@office/shared:test:    ✓ http contract > rejects bad bookings, notes and board pins 6ms
+@office/shared:test:    ✓ http contract > accepts the meeting agenda and booking link 3ms
+@office/shared:test:    ✓ http contract > rejects a bad meeting agenda and booking link 63ms
+@office/shared:test:    ✓ http contract > accepts ask sources with receipt details 1ms
+@office/shared:test:    ✓ http contract > rejects bad receipt details on ask sources 1ms
+@office/shared:test:    ✓ http contract > accepts receipts and receipt queries 17ms
+@office/shared:test:    ✓ http contract > rejects bad receipts and receipt queries 8ms
+@office/shared:test:    ✓ http contract > re-exports the net RecordKind 1ms
+@office/shared:test:    ✓ http contract > rejects unknown fields on every object schema 106ms
+@office/shared:test:    × http contract > is re-exported from the package root (no `export *` name is dropped) 5250ms
+@office/shared:test:      → Test timed out in 5000ms.
+@office/shared:test: If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+@office/shared:test:  ❯ src/net/net.test.ts (11 tests | 1 failed) 5840ms
+@office/shared:test:    ✓ socket contract > accepts a join and claims, and trims the display name 11ms
+@office/shared:test:    ✓ socket contract > rejects bad joins and claims 4ms
+@office/shared:test:    ✓ socket contract > accepts every client message 18ms
+@office/shared:test:    ✓ socket contract > rejects bad client messages 8ms
+@office/shared:test:    ✓ socket contract > accepts every server message 15ms
+@office/shared:test:    ✓ socket contract > rejects bad server messages 4ms
+@office/shared:test:    ✓ socket contract > accepts the synced state views 73ms
+@office/shared:test:    ✓ socket contract > rejects bad state views 7ms
+@office/shared:test:    ✓ socket contract > rejects unknown fields on every object schema 7ms
+@office/shared:test:    × socket contract > is re-exported from the package root (no `export *` name is dropped) 5685ms
+@office/shared:test:      → Test timed out in 5000ms.
+@office/shared:test: If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+@office/shared:test:    ✓ socket contract > maps screen directions onto world axes 2ms
+@office/server:test: stdout | src/room/office.room.test.ts
+@office/server:test: ℹ️  optional .env file not found: .env.test, .env
+@office/server:test: 
+@office/shared:test:  ✓ src/demo/demo.test.ts (8 tests) 130ms
+@office/shared:test:  ✓ src/people/routine.test.ts (8 tests) 2648ms
+@office/shared:test:    ✓ colleague routines > walk only through open floor, apart from the step out of and into the chair  1078ms
+@office/shared:test:    ✓ colleague routines > never puts two colleagues on the same spot  1143ms
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > refuses bad tokens, wrong workspaces and stale protocols
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > refuses bad tokens, wrong workspaces and stale protocols
+@office/server:test: Error: unauthorized: workspace mismatch
+@office/server:test:     at OfficeRoom.onJoin (C:\Users\hp\Desktop\Commonplace\apps\server\src\room\office.room.ts:258:13)
+@office/server:test:     at OfficeRoom._onJoin (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb432f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Room.mjs:1126:22)
+@office/server:test:     at connectClientToRoom (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb432f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Transport.mjs:132:24)
+@office/server:test:     at WebSocketServer.onConnection (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:192:13)
+@office/server:test:     at WebSocketServer.emit (node:events:519:28)
+@office/server:test:     at file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:120
+@office/server:test:     at WebSocketServer.completeUpgrade (C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:450:5)
+@office/server:test:     at WebSocketServer.handleUpgrade (C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:356:10)
+@office/server:test:     at completeUpgrade (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:70)
+@office/server:test:     at Server.<anonymous> (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:129:9)
+@office/server:test: 
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > refuses bad tokens, wrong workspaces and stale protocols
+@office/server:test: Room connection was closed unexpectedly (4002): 
+@office/server:test: 
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > refuses bad tokens, wrong workspaces and stale protocols
+@office/server:test: Error: protocol_mismatch: expected 2
+@office/server:test:     at OfficeRoom.onJoin (C:\Users\hp\Desktop\Commonplace\apps\server\src\room\office.room.ts:255:13)
+@office/server:test:     at OfficeRoom._onJoin (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb432f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Room.mjs:1126:22)
+@office/server:test:     at connectClientToRoom (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb432f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Transport.mjs:132:24)
+@office/server:test:     at WebSocketServer.onConnection (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:192:13)
+@office/server:test:     at WebSocketServer.emit (node:events:519:28)
+@office/server:test:     at file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:120
+@office/server:test:     at WebSocketServer.completeUpgrade (C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:450:5)
+@office/server:test:     at WebSocketServer.handleUpgrade (C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:356:10)
+@office/server:test:     at completeUpgrade (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:70)
+@office/server:test:     at Server.<anonymous> (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:129:9)
+@office/server:test: 
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > refuses bad tokens, wrong workspaces and stale protocols
+@office/server:test: Room connection was closed unexpectedly (4002): 
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > lets two clients see each other
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > refuses bad tokens, wrong workspaces and stale protocols
+@office/server:test: Error: invalid_message: bad join options (displayName)
+@office/server:test:     at OfficeRoom.onJoin (C:\Users\hp\Desktop\Commonplace\apps\server\src\room\office.room.ts:252:13)
+@office/server:test:     at OfficeRoom._onJoin (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb432f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Room.mjs:1126:22)
+@office/server:test:     at connectClientToRoom (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+core@0.18.23_@col_2bb432f250097febbf76f4a36fce8300/node_modules/@colyseus/core/build/Transport.mjs:132:24)
+@office/server:test:     at WebSocketServer.onConnection (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:192:13)
+@office/server:test:     at WebSocketServer.emit (node:events:519:28)
+@office/server:test:     at file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:120
+@office/server:test:     at WebSocketServer.completeUpgrade (C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:450:5)
+@office/server:test:     at WebSocketServer.handleUpgrade (C:\Users\hp\Desktop\Commonplace\node_modules\.pnpm\ws@8.22.0\node_modules\ws\lib\websocket-server.js:356:10)
+@office/server:test:     at completeUpgrade (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:123:70)
+@office/server:test:     at Server.<anonymous> (file:///C:/Users/hp/Desktop/Commonplace/node_modules/.pnpm/@colyseus+ws-transport@0.18_a3f497930751707cc531f90bcceec651/node_modules/@colyseus/ws-transport/build/WebSocketTransport.mjs:129:9)
+@office/server:test: 
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > lets two clients see each other
+@office/server:test: Room connection was closed unexpectedly (4002): 
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > moves with intent, reporting lastSeq, pose and speed
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > routes a move_target and rejects an unwalkable one
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/shared:test:  ✓ src/sim/sim.test.ts (6 tests) 5907ms
+@office/shared:test:    ✓ stepPlayer > never crosses walls, glass or furniture  2315ms
+@office/shared:test:    ✓ stepPlayer > never exceeds the maximum speed, whatever the input  339ms
+@office/shared:test:    ✓ stepPlayer > follows a target route and arrives; an unwalkable target leaves the player standing  2167ms
+@office/shared:test:    ✓ stepPlayer > keeps every intent combination in range  811ms
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > routes a move_target and rejects an unwalkable one
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'zone_event'.
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > rejects tampered input without moving
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > rate-limits a flood and recovers
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > rate-limits a flood and recovers
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'zone_event'.
+@office/server:test: 
+@office/shared:test:  ✓ src/people/activity.test.ts (7 tests) 308ms
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > clamps speed and never crosses walls over 10 s
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > clamps speed and never crosses walls over 10 s
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'zone_event'.
+@office/server:test: 
+@office/shared:test:  ✓ src/people/seats.test.ts (8 tests) 1847ms
+@office/shared:test:    ✓ free seating > walks every free seat from the spawn: the approach is open floor, in-zone and reachable  1433ms
+@office/server:test: stderr | src/db/postgres.test.ts > PostgresRepo (skipped) > needs local Supabase
+@office/server:test: [db] skipping: local Supabase is not reachable (`pnpm db:start`)
+@office/server:test: 
+@office/server:test:  ✓ src/db/postgres.test.ts (12 tests | 10 skipped) 15ms
+@office/server:test:  ✓ src/http/routes.test.ts (12 tests) 2905ms
+@office/server:test:    ✓ http routes > answers /health with the deployed configuration, no auth needed  497ms
+@office/server:test:    ✓ http routes > serves my day and the status endpoints  364ms
+@office/server:test:    ✓ http routes > processes the fixture meeting into the four expected changes  352ms
+@office/server:test:    ✓ http routes > answers the demo status question with citations, and abstains for the CEO  465ms
+@office/server:test:    ✓ http routes > stores the booking agenda with the meeting  413ms
+@office/shared:test:  ✓ src/sim/apart.test.ts (10 tests) 78ms
+@office/shared:test:  ✓ src/world/world.test.ts (9 tests) 5687ms
+@office/shared:test:    ✓ office world > places only built catalogue parts, inside the floor  778ms
+@office/shared:test:    ✓ office world > keeps floor-standing furniture out of walls and glass  4639ms
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > walks at WALK_SPEED in wall-clock time, whatever the timer granularity
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > walks at WALK_SPEED in wall-clock time, whatever the timer granularity
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'zone_event'.
+@office/server:test: 
+@office/server:test: (node:10396) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 uncaughtException listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+@office/server:test: (Use `node --trace-warnings ...` to show where the warning was created)
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > applies every held input once, even when several arrive between ticks
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > syncs the reservations, so clients offer only free seats
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: (node:10396) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGINT listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > restores the player and their seat on reconnect
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/shared:test:  ✓ src/people/desks.test.ts (7 tests) 223ms
+@office/server:test: 
+@office/server:test: (node:10396) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGTERM listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+@office/server:test: (node:10396) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGUSR2 listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+@office/shared:test:  ✓ src/people/look.test.ts (7 tests) 129ms
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > restores the player and their seat on reconnect
+@office/server:test: [Colyseus reconnection]: ❌ Room has not been up for long enough for automatic reconnection. (min uptime: 5000ms)
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > replaces a person's dropped session when they join again (a page refresh)
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > replaces a person's dropped session when they join again (a page refresh)
+@office/server:test: [Colyseus reconnection]: ❌ Room has not been up for long enough for automatic reconnection. (min uptime: 5000ms)
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > keeps every connected session of the same person (two tabs)
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > refuses a seat one player holds to another
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > sits down and stands up through the tick
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/shared:test:  ✓ src/catalogue/schema.test.ts (8 tests) 23ms
+@office/server:test: stdout | src/calls/transcript.test.ts
+@office/server:test: ℹ️  optional .env file not found: .env.test, .env
+@office/server:test: 
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > sits down and stands up through the tick
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'zone_event'.
+@office/server:test: 
+@office/shared:test:  ✓ src/catalogue/builds.test.ts (6 tests) 156ms
+@office/shared:test:  ✓ src/world/rooms.test.ts (6 tests) 402ms
+@office/shared:test:    ✓ bookable rooms > keeps every entry point walkable, inside its zone and reachable from the spawn  375ms
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > sits down and stands up through the tick
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'zone_event'.
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'zone_event'.
+@office/server:test: 
+@office/web:test: stderr | src/auth/AuthGate.test.tsx > AuthGate dev mode > rejoins with the picked name
+@office/web:test: [net] join failed: fetch failed
+@office/web:test: 
+@office/web:test: stderr | src/auth/AuthGate.test.tsx > AuthGate dev mode > accepts a custom name
+@office/web:test: [net] join failed: fetch failed
+@office/web:test: 
+@office/web:test:  ✓ src/auth/AuthGate.test.tsx (11 tests) 3534ms
+@office/web:test:    ✓ AuthGate dev mode > joins straight in and offers a name picker  1265ms
+@office/web:test:    ✓ AuthGate dev mode > rejoins with the picked name  551ms
+@office/web:test:    ✓ AuthGate dev mode > accepts a custom name  416ms
+@office/web:test:    ✓ AuthGate dev mode, deployed build (first visit) > asks who you are before the office loads, and joins with a typed name  359ms
+@office/shared:test:  ✓ src/layouts/data.test.ts (5 tests) 329ms
+@office/server:test: stdout | src/calls/transcript.test.ts > caption transport > broadcasts a caption to the speaker's zone with the speaker's name
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stdout | src/calls/transcript.test.ts > caption transport > scopes broadcasts and buffers by zone
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/shared:test:  ✓ src/people/pose.test.ts (2 tests) 25ms
+@office/server:test: stderr | src/calls/transcript.test.ts > caption transport > scopes broadcasts and buffers by zone
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'zone_event'.
+@office/server:test: 
+@office/server:test: stderr | src/calls/transcript.test.ts > caption transport > scopes broadcasts and buffers by zone
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'zone_event'.
+@office/server:test: 
+@office/server:test: stdout | src/calls/transcript.test.ts > caption transport > assembles final segments with speaker names and takes them once
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stdout | src/calls/transcript.test.ts > caption transport > rejects invalid captions and rate-limits floods
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test:  ✓ src/calls/transcript.test.ts (7 tests) 5084ms
+@office/server:test:    ✓ caption transport > broadcasts a caption to the speaker's zone with the speaker's name  2680ms
+@office/server:test:    ✓ caption transport > scopes broadcasts and buffers by zone  1282ms
+@office/server:test:    ✓ caption transport > assembles final segments with speaker names and takes them once  373ms
+@office/server:test:    ✓ caption transport > rejects invalid captions and rate-limits floods  723ms
+@office/shared:test:  ✓ src/index.test.ts (1 test) 11ms
+@office/shared:test: 
+@office/shared:test: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+@office/shared:test: 
+@office/shared:test:  FAIL  src/api/api.test.ts > http contract > is re-exported from the package root (no `export *` name is dropped)
+@office/shared:test: Error: Test timed out in 5000ms.
+@office/shared:test: If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+@office/shared:test:  ❯ src/api/api.test.ts:484:3
+@office/shared:test:     482|   });
+@office/shared:test:     483| 
+@office/shared:test:     484|   it("is re-exported from the package root (no `export *` name is drop…
+@office/shared:test:        |   ^
+@office/shared:test:     485|     const root = await import("../index.js") as Record<string, unknown…
+@office/shared:test:     486|     for (const name of ["RecordId", "Account", "Contact", "Project", "…
+@office/shared:test: 
+@office/shared:test: ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+@office/shared:test: 
+@office/shared:test:  FAIL  src/net/net.test.ts > socket contract > is re-exported from the package root (no `export *` name is dropped)
+@office/shared:test: Error: Test timed out in 5000ms.
+@office/shared:test: If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+@office/shared:test:  ❯ src/net/net.test.ts:223:3
+@office/shared:test:     221|   });
+@office/shared:test:     222| 
+@office/shared:test:     223|   it("is re-exported from the package root (no `export *` name is drop…
+@office/shared:test:        |   ^
+@office/shared:test:     224|     const root = await import("../index.js") as Record<string, unknown…
+@office/shared:test:     225|     for (const name of ["PROTOCOL_VERSION", "TICK_HZ", "TICK_DT", "INT…
+@office/shared:test: 
+@office/shared:test: ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+@office/shared:test: 
+@office/shared:test: 
+@office/shared:test:  Test Files  2 failed | 16 passed (18)
+@office/shared:test:       Tests  2 failed | 150 passed (152)
+@office/shared:test:    Start at  21:47:35
+@office/shared:test:    Duration  59.83s (transform 14.22s, setup 0ms, collect 50.20s, tests 31.10s, environment 70ms, prepare 27.87s)
+@office/shared:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > sends zone_event on zone change
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/shared:test: [ELIFECYCLE] Test failed. See above for more details.
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > broadcasts chat and replays history to late joiners
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > broadcasts chat and replays history to late joiners
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'chat'.
+@office/server:test: 
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > broadcasts chat and replays history to late joiners
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'chat'.
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'chat'.
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'chat'.
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'chat'.
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > teleports in dev, refuses walls and production
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stderr | src/room/office.room.test.ts > OfficeRoom > teleports in dev, refuses walls and production
+@office/server:test: @colyseus/sdk: onMessage() not registered for type 'zone_event'.
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > updates status and look
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > broadcasts records_changed through the registry bus
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > holds home desks for their owners, present or not
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/server:test: stdout | src/room/office.room.test.ts > OfficeRoom > lets the owner sit at their own home desk
+@office/server:test: 
+@office/server:test:    ___      _                                   ___   _  ___  
+@office/server:test:   / __\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \ / |( _ ) 
+@office/server:test:  / /  / _ \| | | | / __|/ _ \ | | / __| \ \ / / | | || |/ _ \ 
+@office/server:test: / /__| (_) | | |_| \__ \  __/ |_| \__ \  \ V /| |_| || | (_) |
+@office/server:test: \____/\___/|_|\__, |___/\___|\__,_|___/   \_/  \___(_)_|\___/ 
+@office/server:test:               |___/                                           
+@office/server:test: 
+@office/server:test:              · Multiplayer Framework for Node.js ·
+@office/server:test: 
+@office/server:test: 💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel
+@office/server:test: 🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus
+@office/server:test: ☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io
+@office/server:test: 
+@office/server:test: 
+@office/shared#test:  ERROR  command (C:\Users\hp\Desktop\Commonplace\packages\shared) C:\Users\hp\.cache\codex-runtimes\codex-primary-runtime\dependencies\bin\fallback\pnpm.cmd run test exited (1)
+
+ Tasks:    0 successful, 3 total
+Cached:    0 cached, 3 total
+  Time:    1m12.612s 
+Failed:    @office/shared#test
+
+ ERROR  run failed: command  exited (1)
+[ELIFECYCLE] Test failed. See above for more details.
