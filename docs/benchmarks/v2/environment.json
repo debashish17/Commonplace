@@ -1,0 +1,25 @@
+{
+  "capturedAt": "2026-11-26T16:11:48.654Z",
+  "sourceCommit": "d6ed27f209876b8f003cf6d3c7b2786402530518",
+  "branch": "codex/v2-0a-baseline",
+  "baselineTag": "d6ed27f209876b8f003cf6d3c7b2786402530518",
+  "workingTree": [
+    "?? Commonplace_V2_Technical_Improvement_Plan.md",
+    "?? docs/V2_IMPLEMENTATION_PLAN.md",
+    "?? docs/benchmarks/",
+    "?? scripts/v2-baseline/"
+  ],
+  "node": "v22.23.5",
+  "declaredPackageManager": "pnpm@12.8.1",
+  "lockfileSha256": "38cf62249c72a75a68e78c56d6c62afd532e8561907daa3dd743657936fc5220",
+  "originalDemoSha256": "d5b4f717a981d9e395caa55c6d8b62ae7e25f747ee9f5086d90fe8547c42ffd6",
+  "machine": {
+    "platform": "win32",
+    "release": "10.0.19045",
+    "arch": "x64",
+    "cpu": "Intel(R) Core(TM) i3-6006U CPU @ 2.00GHz",
+    "logicalCpus": 4,
+    "memoryBytes": 8502808576
+  },
+  "runtimeChecks": "not measured by this inventory"
+}
