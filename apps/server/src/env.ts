@@ -33,6 +33,11 @@ export interface Env {
   LLM_BASE_URL: string;
   LLM_API_KEY: string;
   LLM_MODEL: string;
+  /** Phase 1 (V2-1A): V2 Ask/retrieval gating. Everything starts off. */
+  V2_ENABLED: boolean;
+  V2_EMBEDDING_PROVIDER: string;
+  V2_EMBEDDING_MODEL: string;
+  V2_EMBEDDING_DIMENSION: number;
   /** Live calls (P5-A): all three set means calls are on; anything missing means off. */
   LIVEKIT_URL: string;
   LIVEKIT_API_KEY: string;
@@ -51,6 +56,21 @@ function fail(name: string, why: string): never {
 
 function text(raw: Record<string, string>, name: string, fallback: string): string {
   return raw[name] ?? fallback;
+}
+
+function flag(raw: Record<string, string>, name: string): boolean {
+  const value = raw[name];
+  return value === "1" || value?.toLowerCase() === "true";
+}
+
+function int(raw: Record<string, string>, name: string, fallback: number): number {
+  const value = raw[name];
+  if (value === undefined) return fallback;
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    return fail(name, "expected a positive integer");
+  }
+  return parsed;
 }
 
 function oneOf<T extends string>(raw: Record<string, string>, name: string, options: readonly T[], fallback: T): T {
@@ -116,6 +136,10 @@ export function loadEnv(from: NodeJS.ProcessEnv = process.env): Env {
     LLM_BASE_URL: url(raw, "LLM_BASE_URL", "https://api.meta.ai/v1"),
     LLM_API_KEY: text(raw, "LLM_API_KEY", ""),
     LLM_MODEL: nonEmpty(raw, "LLM_MODEL", "muse-spark-1.3"),
+    V2_ENABLED: flag(raw, "V2_ENABLED"),
+    V2_EMBEDDING_PROVIDER: text(raw, "V2_EMBEDDING_PROVIDER", ""),
+    V2_EMBEDDING_MODEL: text(raw, "V2_EMBEDDING_MODEL", ""),
+    V2_EMBEDDING_DIMENSION: int(raw, "V2_EMBEDDING_DIMENSION", 0),
     LIVEKIT_URL: text(raw, "LIVEKIT_URL", ""),
     LIVEKIT_API_KEY: text(raw, "LIVEKIT_API_KEY", ""),
     LIVEKIT_API_SECRET: text(raw, "LIVEKIT_API_SECRET", ""),

@@ -85,4 +85,19 @@ export class FixtureLlm implements LlmClient {
   async answer(question: string, records: unknown[]): Promise<unknown> {
     return this.answerFn(question, records);
   }
+
+  /**
+   * V2 slots (task 1A.2): deterministic placeholders that fail schema
+   * validation in the pipeline and fall back to abstention — never fake
+   * success. Only `answer` above serves the legacy path.
+   */
+  async plan(_input: { question: string; priorTurns?: string[]; timezone?: string; asOf?: string }): Promise<unknown> {
+    void _input;
+    return { intents: [] };
+  }
+
+  async answerV2(_input: { question: string; priorTurns?: string[]; evidence: unknown[] }): Promise<unknown> {
+    void _input;
+    return { kind: "abstained", answer: FIXTURE_ABSTAIN_MESSAGE };
+  }
 }

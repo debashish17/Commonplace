@@ -41,6 +41,12 @@ export interface Deps {
   notes?: NoteStore;
   board?: BoardStore;
   receipts?: ReceiptStore;
+  /**
+   * V2 slot (Phase 1, task 1A.2): present only when `V2_ENABLED`; the feed
+   * itself (1B+ retrieval/memory) is not built in 1A. `v2Enabled` mirrors
+   * the flag so routes can answer `503 v2_disabled` without env access.
+   */
+  v2Enabled?: boolean;
 }
 
 function packageVersion(): string {
@@ -109,6 +115,7 @@ export function buildDeps(env: Env): Deps {
     board:
       repo instanceof PostgresRepo ? createPostgresBoardStore(repo) : createInMemoryBoardStore(),
     receipts: createReceiptStore(repo),
+    v2Enabled: env.V2_ENABLED,
   };
 }
 

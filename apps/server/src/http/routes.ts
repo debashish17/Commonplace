@@ -3,6 +3,8 @@ import {
   AccountStatus,
   AskRequest,
   AskResult,
+  AskV2Request,
+  AskV2Response,
   CallTokenRequest,
   FIXTURE_TRANSCRIPTS,
   Meeting,
@@ -432,5 +434,31 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
         }),
       );
     });
+  });
+
+  /**
+   * V2 ask slot (Phase 1, task 1A.2): gated off by default. When disabled,
+   * answers `503 v2_disabled` (same shape as `calls_off`); when enabled,
+   * returns a schema-valid abstention stub until 1B+ retrieval lands.
+   * The legacy `/ask` above is untouched.
+   */
+  app.post("/ask/v2", auth, limit, (req, res) => {
+    void (async () => {
+      try {
+        if (!deps.v2Enabled) {
+          res.status(503).json({ error: "v2_disabled", message: "V2 ask is disabled (V2_ENABLED)" });
+          return;
+        }
+        const parsed = AskV2Request.safeParse(req.body);
+        if (!parsed.success) {
+          throw new BadRequestError(`bad v2 question: ${issuesText(parsed.error.issues)}`);
+        }
+        res.json(
+          AskV2Response.parse({ kind: "abstained", answer: "V2 retrieval is not yet implemented (1A.3 gate pending)." }),
+        );
+      } catch (error) {
+        sendError(res, error);
+      }
+    })();
   });
 }
