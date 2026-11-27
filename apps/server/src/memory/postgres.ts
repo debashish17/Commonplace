@@ -1,0 +1,127 @@
+import type { AuthClaims } from "@office/shared";
+import type { Row, TransactionSql } from "postgres";
+import { UnauthorizedError } from "../auth/verify.js";
+import type { PostgresRepo } from "../db/postgres.js";
+import type { EntityLink, MemoryDocument } from "./documents.js";
+import type { MemoryStore } from "./store.js";
+
+/**
+ * Postgres memory store (V2-1C, task 1C.1; migration
+ * `20261127000001_v2_documents.sql`). Reads through
+ * `PostgresRepo.withUser` so RLS applies; writes through `withService`
+ * after a membership check — same shape as the notes store.
+ * Blocked for live validation until local Postgres runs.
+ */
+function mapDoc(row: Row): MemoryDocument {
+  return {
+    id: String(row["id"]),
+    workspaceId: String(row["workspace_id"]),
+    sourceType: row["source_type"] as MemoryDocument["sourceType"],
+    sourceId: String(row["source_id"]),
+    revision: Number(row["revision"] ?? 1),
+    authority: row["authority"] as MemoryDocument["authority"],
+    text: String(row["text"]),
+    speaker: (row["speaker"] as string | null) ?? null,
+    startOffset: Number(row["start_offset"] ?? 0),
+    endOffset: Number(row["end_offset"] ?? 0),
+    occurredAt: row["occurred_at"] === null || row["occurred_at"] === undefined ? null : Number(row["occurred_at"]),
+    contentHash: String(row["content_hash"]),
+  };
+}
+
+function mapLink(row: Row): EntityLink {
+  return {
+    workspaceId: String(row["workspace_id"]),
+    meetingId: String(row["meeting_id"]),
+    entityKind: row["entity_kind"] as EntityLink["entityKind"],
+    entityId: String(row["entity_id"]),
+    confidence: row["confidence"] as EntityLink["confidence"],
+    source: row["source"] as EntityLink["source"],
+  };
+}
+
+export function createPostgresMemoryStore(repo: PostgresRepo): MemoryStore {
+  async function requireMember(tx: TransactionSql, claims: AuthClaims): Promise<void> {
+    const rows = await tx`
+      SELECT 1 FROM memberships
+      WHERE workspace_id = ${claims.workspaceId} AND user_id = ${claims.userId}
+    `;
+    if (rows.length === 0) throw new UnauthorizedError("not a member of this workspace");
+  }
+
+  return {
+    async upsertDocuments(claims: AuthClaims, docs: MemoryDocument[]): Promise<void> {
+      await repo.withService(async (tx) => {
+        await requireMember(tx, claims);
+        for (const doc of docs) {
+          if (doc.workspaceId !== claims.workspaceId) {
+            throw new UnauthorizedError("not a member of this workspace");
+          }
+          await tx`
+            INSERT INTO evidence_documents
+              (id, workspace_id, source_type, source_id, revision, authority,
+               text, speaker, start_offset, end_offset, occurred_at, content_hash)
+            VALUES (${doc.id}, ${doc.workspaceId}, ${doc.sourceType}, ${doc.sourceId},
+              ${doc.revision}, ${doc.authority}, ${doc.text}, ${doc.speaker},
+              ${doc.startOffset}, ${doc.endOffset}, ${doc.occurredAt}, ${doc.contentHash})
+            ON CONFLICT (id, workspace_id) DO UPDATE SET
+              revision = EXCLUDED.revision,
+              authority = EXCLUDED.authority,
+              text = EXCLUDED.text,
+              speaker = EXCLUDED.speaker,
+              start_offset = EXCLUDED.start_offset,
+              end_offset = EXCLUDED.end_offset,
+              occurred_at = EXCLUDED.occurred_at,
+              content_hash = EXCLUDED.content_hash
+          `;
+        }
+      });
+    },
+
+    async documents(claims: AuthClaims): Promise<MemoryDocument[]> {
+      return repo.withUser(claims, async (tx) => {
+        const rows = await tx`
+          SELECT * FROM evidence_documents
+          WHERE workspace_id = ${claims.workspaceId}
+          ORDER BY id
+        `;
+        return rows.map((r) => mapDoc(r));
+      });
+    },
+
+    async deleteDocuments(claims: AuthClaims, sourceId: string): Promise<void> {
+      await repo.withService(async (tx) => {
+        await requireMember(tx, claims);
+        await tx`DELETE FROM evidence_documents WHERE workspace_id = ${claims.workspaceId} AND source_id = ${sourceId}`;
+        await tx`DELETE FROM entity_links WHERE workspace_id = ${claims.workspaceId} AND meeting_id = ${sourceId}`;
+      });
+    },
+
+    async addLink(claims: AuthClaims, link: EntityLink): Promise<void> {
+      if (link.confidence === "unresolved") return;
+      await repo.withService(async (tx) => {
+        await requireMember(tx, claims);
+        if (link.workspaceId !== claims.workspaceId) {
+          throw new UnauthorizedError("not a member of this workspace");
+        }
+        await tx`
+          INSERT INTO entity_links
+            (workspace_id, meeting_id, entity_kind, entity_id, confidence, source)
+          VALUES (${link.workspaceId}, ${link.meetingId}, ${link.entityKind},
+            ${link.entityId}, ${link.confidence}, ${link.source})
+          ON CONFLICT DO NOTHING
+        `;
+      });
+    },
+
+    async linksForMeeting(claims: AuthClaims, meetingId: string): Promise<EntityLink[]> {
+      return repo.withUser(claims, async (tx) => {
+        const rows = await tx`
+          SELECT * FROM entity_links
+          WHERE workspace_id = ${claims.workspaceId} AND meeting_id = ${meetingId}
+        `;
+        return rows.map((r) => mapLink(r));
+      });
+    },
+  };
+}
