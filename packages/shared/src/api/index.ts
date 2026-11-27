@@ -15,6 +15,9 @@ import { z } from "zod";
 
 export { RecordKind } from "../net/index.js";
 
+/** V2 HTTP contracts (Phase 1, task 1A.2): gated, off by default; legacy surface above. */
+export * from "./v2/index.js";
+
 /** Stable record ids, shared by the in-memory repo, the mock API and the seed. */
 export const RecordId = z.string().uuid();
 export type RecordId = z.infer<typeof RecordId>;

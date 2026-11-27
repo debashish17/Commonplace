@@ -18,6 +18,39 @@ export interface LlmClient {
   answer(question: string, records: unknown[], context?: string): Promise<unknown>;
 }
 
+/**
+ * V2 planner/grounded capabilities (Phase 1, task 1A.2 — optional slots).
+ * `plan`/`answerV2` stay optional so existing clients, tests and the
+ * demo keep working unchanged; the V2 pipeline validates their raw
+ * output with the shared `AskPlan` / `AskV2Response` Zod schemas,
+ * retries once, then falls back to abstention. Fixture stubs are
+ * deterministic (offline mode), never a live model.
+ */
+export interface V2PlanInput {
+  question: string;
+  priorTurns?: string[];
+  timezone?: string;
+  asOf?: string;
+}
+
+export interface V2AnswerInput {
+  question: string;
+  priorTurns?: string[];
+  evidence: unknown[];
+}
+
+export interface EmbeddingClient {
+  /** `providerKey` identifies the model/dimension bundle; never log the key. */
+  embed(texts: string[]): Promise<number[][]>;
+  readonly providerKey: string;
+}
+
+export interface EmbeddingConfig {
+  providerKey: string;
+  dimension: number;
+  model: string;
+}
+
 /** The simplest working implementation: a summary-only extraction and an empty answer. */
 export class StubLlm implements LlmClient {
   async extractMeeting(transcript: string): Promise<unknown> {
