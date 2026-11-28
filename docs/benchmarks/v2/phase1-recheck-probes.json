@@ -1,0 +1,56 @@
+{
+  "commit": "dec1f28",
+  "results": [
+    {
+      "probe": "overlapping workers",
+      "storedRevision": 1,
+      "reportedRevision": 2
+    },
+    {
+      "probe": "ingestion marks done without documents",
+      "result": {
+        "done": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "documentCount": 0
+    },
+    {
+      "probe": "app outbox wiring",
+      "visibleJobs": 0
+    },
+    {
+      "probe": "unknown past history",
+      "history": {
+        "titles": [
+          "Go-live"
+        ],
+        "history": [
+          {
+            "rowId": "ac0e0004-0004-4004-8004-000000000004",
+            "value": {
+              "targetDate": "2026-11-15"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "probe": "shorter transcript revision",
+      "documents": [
+        {
+          "id": "x:0",
+          "revision": 2
+        },
+        {
+          "id": "x:1",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "probe": "late unseen revision after source deletion",
+      "documents": 1
+    }
+  ]
+}

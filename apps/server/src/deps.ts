@@ -95,7 +95,10 @@ async function lookupMembership(repo: Repo, userId: string): Promise<WorkspaceMe
 export function buildDeps(env: Env): Deps {
   // The real repo when a database is configured, otherwise the in-memory one,
   // so a bare checkout keeps working offline in single-player mode.
-  const repo = env.DATABASE_URL ? createPostgresRepo(env.DATABASE_URL) : createInMemoryRepo();
+  const memoryJobs = new InMemoryJobBackend();
+  const repo = env.DATABASE_URL
+    ? createPostgresRepo(env.DATABASE_URL)
+    : createInMemoryRepo({ jobs: memoryJobs });
   const lookup: MembershipLookup = (userId) => lookupMembership(repo, userId);
   return {
     env,
@@ -127,7 +130,7 @@ export function buildDeps(env: Env): Deps {
         ? createPostgresMemoryStore(repo)
         : createInMemoryMemoryStore()
       : undefined,
-    indexing: { backend: repo instanceof PostgresRepo ? new SqlJobBackend(repo) : new InMemoryJobBackend() },
+    indexing: { backend: repo instanceof PostgresRepo ? new SqlJobBackend(repo) : memoryJobs },
     v2Enabled: env.V2_ENABLED,
   };
 }

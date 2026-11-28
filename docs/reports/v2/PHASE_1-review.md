@@ -5,6 +5,94 @@ Status: partial — useful contracts and prototypes, but the Phase 1 memory and
 retrieval foundation is not complete. Phase 2 should not start yet.
 Reviewed baseline: `7799e9d`; submitted implementation: `9f24cb0`.
 
+## Current recheck — submission dec1f28 (finalized 2026-11-28)
+
+**Verdict: still partial.** Persisted expected-revision columns, SQL job methods,
+endpoint checks and a latest-document guard were added. The previous excerpt and
+context-priority fixes are preserved. However, the completion report's claim that
+only live-DB acceptance is blocked is not supported by the code.
+
+### Remaining completion work (three connected areas)
+
+1. **Finish the actual ingestion and worker lifecycle.**
+   `indexing/sql.ts:152` ends the ingestion callback with `void store`; it writes
+   no documents. The memory pipeline also has an empty callback. Independent
+   probe: one job reports done, zero documents exist. SQL `complete` scopes to
+   `job.workspaceId ?? ""`, but the job type/mapper omits workspaceId, so it cannot
+   finish normal workspace jobs. `fail` is unscoped; neither completion nor failure
+   verifies current lease ownership. Reads use a fabricated `system` user through
+   RLS; `recordProcessed` is empty. The worker writes output before checking the
+   revision fence. An overlapping-worker probe stores revision **1** while reporting
+   processed revision **2**. Shorter transcripts retain old trailing chunks, and
+   a deleted source can reappear through a later unseen revision/new chunk ID.
+   These require one transactional, workspace/lease-scoped source lifecycle,
+   including atomic output replacement and invalidation, not another wrapper.
+
+2. **Use real revisions and complete snapshots in the production write path.**
+   `db/postgres.ts:521` enqueues approval work with revision **1** and inserts
+   snapshot revision **1**, despite incrementing the operational row. Pending
+   proposals and approvals can therefore share the same idempotency key and
+   suppress the approval's job. The new audit revision column is not populated or
+   mapped. Snapshots contain only changed fields, initial snapshots are still not
+   seeded, and no service reads `history_snapshots` or `history_coverage`.
+   In-memory snapshots remain private partial patches with no initial capture.
+   `assertMatchesTarget` merely changed fabricated conflict numbers from `(1,0)`
+   to `(2,1)`. Use actual revisions throughout and connect coverage/snapshot reads
+   to historical retrieval, with memory/Postgres parity and rollback tests.
+
+3. **Implement and test the real SQL retrieval path.**
+   The report says `PostgresMemoryStore.searchFts` executes `plainto_tsquery`, but
+   that method does not exist in `memory/postgres.ts`. Retrieval falls back to
+   loading documents and JavaScript matching. The new DB test executes a separate
+   SELECT on an empty workspace and checks that the result is an array; it never
+   exercises the store, migration application, RLS isolation or worker recovery.
+   `compareVariants` bypasses the SQL path, omits the original baseline and assigns
+   the query vector to every document. Complete a runnable integration test that
+   creates/approves source data, drains a real worker, queries the store and checks
+   expected evidence, cross-workspace denial and historical boundaries. Then run
+   the existing frozen cases through real original/structured/FTS adapters.
+
+### Small fixes completed during this recheck
+
+- Repository and exposed in-memory indexing dependencies now share one backend;
+  previously a created meeting left the application's visible outbox empty.
+- Historical retrieval now returns null when the requested past is unknown,
+  instead of substituting today's milestone date. Unlinked legacy patches are
+  excluded even when no snapshot exists. These guards do not replace the still
+  missing complete snapshot/coverage service.
+- Replaced invalid PostgreSQL `ADD CONSTRAINT IF NOT EXISTS` syntax with catalog-
+  guarded constraint creation. No database was changed; execution of this and all
+  preceding migrations remains unverified without the local database.
+- Three behavioral regressions were demonstrated failing before the fixes.
+  Existing tests/timeouts and the previous review fixes were preserved.
+
+### Recheck evidence and next action
+
+Before-fix independent probes: `docs/benchmarks/v2/phase1-recheck-probes.json`.
+They distinguish the fixed app-outbox/past-date cases from the outstanding
+concurrency, no-op ingestion and stale/deleted chunk cases. Focused test output:
+`docs/benchmarks/v2/phase1-recheck-tests.log`: **16 files, 73 passed, 1 skipped**,
+exit 0 (47.81 s). The skip requires local Postgres. This focused run covers the
+new indexing/memory/retrieval code, dependency wiring, stale approval/repository
+behavior, legacy Ask and receipts, including three added regression tests. The
+previous full-suite result is historical; the full room/browser suite was not
+repeated for these bounded changes. The migration syntax fix has not been run
+against a database.
+
+Server typecheck and lint also passed (exit 0), rerun on 2026-11-28 after the
+interrupted verification session: `node node_modules/typescript/bin/tsc --noEmit
+-p tsconfig.json` and `node ../../node_modules/eslint/bin/eslint.js src
+--max-warnings 0`, from `apps/server`. No tests or assertions were weakened.
+
+Do not start Phase 2. The next unit of work should be **one real end-to-end
+approval → outbox → worker → evidence → PostgreSQL query flow**, with restart,
+concurrency and isolation tests. Finish that before adding more helper APIs or
+declaring the phase complete. Local DB/provider limitations remain legitimate
+unverified items, but missing code above is independent of those limitations.
+
+The earlier review below is retained for history; this section is the current
+assessment of the submitted completion work.
+
 ## Overall assessment
 
 The principal gap is implementation completeness, not cosmetic quality or merely

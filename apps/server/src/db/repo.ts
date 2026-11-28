@@ -643,6 +643,6 @@ export class InMemoryRepo implements Repo {
   }
 }
 
-export function createInMemoryRepo(): Repo {
-  return new InMemoryRepo();
+export function createInMemoryRepo(opts?: { jobs?: JobBackend; modelKey?: string }): Repo {
+  return new InMemoryRepo(opts);
 }

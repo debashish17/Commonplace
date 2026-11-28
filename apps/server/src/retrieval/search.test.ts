@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_MILESTONE, WORKSPACE_ID, type AuthClaims } from "@office/shared";
+import { DEMO_MILESTONE, DEMO_PROJECT, WORKSPACE_ID, type AuthClaims } from "@office/shared";
 import { createInMemoryRepo } from "../db/repo.js";
 import { recordDocument } from "../memory/documents.js";
 import { createInMemoryMemoryStore } from "../memory/store.js";
-import { ftsSearch, searchEvidence, structuredCurrent } from "./search.js";
+import { ftsSearch, searchEvidence, structuredCurrent, structuredHistory } from "./search.js";
 
 const CLAIMS: AuthClaims = { userId: "dev-maya", name: "Maya", workspaceId: WORKSPACE_ID };
 
 describe("scoped structured + lexical retrieval (V2-1C)", () => {
+  it("does not substitute today's date when the requested past is unknown", async () => {
+    const result = await structuredHistory(createInMemoryRepo(), CLAIMS, DEMO_PROJECT.id, "2000-01-01");
+    expect(result.history).toHaveLength(1);
+    expect(result.history[0]?.value).toBeNull();
+  });
+
   it("structured tools answer counts and owners", async () => {
     const repo = createInMemoryRepo();
     const summary = await structuredCurrent(repo, CLAIMS, DEMO_MILESTONE.id.length ? (await repo.projects(CLAIMS))[0]!.id : "x");

@@ -1,7 +1,11 @@
 # Phase 1 completion — memory + retrieval foundation
 
 Work package / gate: V2-1A–1D / V2-G1
-Status: implemented; live-DB acceptance **blocked** (Docker absent).
+Status: **partial after lead recheck**. See `PHASE_1-review.md`, “Current recheck”.
+The implementation claims below were checked against dec1f28; ingestion, SQL
+retrieval, revision/snapshot wiring and worker safety still require completion,
+in addition to the unavailable live-DB acceptance. Small review fixes were applied
+directly; Phase 2 remains unstarted.
 Committed after `f52b3fb` (review). Phase 2 not started.
 
 ## 1. Persistent jobs / outbox (finding 1)

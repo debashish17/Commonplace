@@ -78,9 +78,10 @@ export async function structuredHistory(
   const titles = milestones.map((m) => m.name);
   const history = milestones.map((m) => {
     const value = asOf
-      ? valueAsOf(audits, m.id, Date.parse(`${asOf}T23:59:59Z`))
+      ? valueAsOf(audits, m.id, Date.parse(`${asOf}T23:59:59Z`), [], claims)
       : (m.targetDate as unknown);
-    return { rowId: m.id, value: value ?? { targetDate: m.targetDate } };
+    // Unknown history must remain unknown; today's value is not a past snapshot.
+    return { rowId: m.id, value: value ?? (asOf ? null : { targetDate: m.targetDate }) };
   });
   void coverageFor;
   return { titles, history };
