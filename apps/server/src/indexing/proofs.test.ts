@@ -44,4 +44,45 @@ describe("Phase 1 completion proofs (review findings)", () => {
     expect(result.done).toBe(1);
     expect(await backend.processedRevision("ws-a", "src-9")).toBe(3);
   });
+
+  it("worker actually indexes documents through the store", async () => {
+    const backend = new InMemoryJobBackend();
+    const store = createInMemoryMemoryStore();
+    const claims = { userId: "u", name: "U", workspaceId: "ws-a" } as never;
+    await store.registerSource!(claims, "meeting", "src-1");
+    const meeting = {
+      id: "src-1",
+      zoneId: "acme_room",
+      startedAt: 1700000000000,
+      transcript: "Maya: Go-live moved to Friday.",
+      summary: "Go-live moves.",
+      decisions: [],
+    } as never;
+    await backend.enqueue("ws-a", { id: "j", sourceId: "src-1", revision: 1, contentHash: "h", modelKey: "fake-1" });
+    const { createIndexingWorker } = await import("./sql.js");
+    const worker = createIndexingWorker(backend, "ws-a", store, claims, {
+      meetingById: async (id: string) => (id === "src-1" ? (meeting as never) : null),
+      milestoneById: async () => null,
+      taskById: async () => null,
+      commitmentById: async () => null,
+    });
+    const result = await worker.drain(10);
+    expect(result.done).toBe(1);
+    const docs = await store.documents(claims);
+    expect(docs.length).toBeGreaterThan(0);
+    expect(docs.every((d) => d.sourceId === "src-1" && d.revision === 1)).toBe(true);
+  });
+
+  it("deleted sources cannot be resurrected by late workers", async () => {
+    const store = createInMemoryMemoryStore();
+    const claims = { userId: "u", name: "U", workspaceId: "ws-a" } as never;
+    await store.upsertDocuments(claims, [
+      recordDocument("ws-a", "meeting", "m", 2, "statement", "rev two"),
+    ]);
+    await store.deleteDocuments(claims, "m");
+    await store.upsertDocuments(claims, [
+      recordDocument("ws-a", "meeting", "m", 1, "statement", "rev one stale"),
+    ]);
+    expect(await store.documents(claims)).toEqual([]);
+  });
 });

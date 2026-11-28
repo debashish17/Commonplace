@@ -110,11 +110,19 @@ export async function searchEvidence(
   claims: AuthClaims,
   store: MemoryStore,
   query: RetrievalQuery,
+  currentRevisions?: Map<string, number>,
 ): Promise<RetrievalHit[]> {
   const docs = store.searchFts
     ? await store.searchFts(claims, query.query, Math.max(1, Math.min(50, query.limit)))
     : ftsSearch(await store.documents(claims), query).map((h) => h.document);
   let filtered = [...docs];
+  // Revalidate against authoritative revisions: stale entries never rank.
+  if (currentRevisions) {
+    filtered = filtered.filter((d) => {
+      const current = currentRevisions.get(d.sourceId);
+      return current === undefined || d.revision >= current;
+    });
+  }
   if (query.linkedEntityId) {
     const linkedMeetingIds = new Set<string>();
     for (const doc of filtered) {

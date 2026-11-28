@@ -191,6 +191,7 @@ function mapAudit(row: Row): AuditRow {
     before: row["before"],
     after: row["after"],
     changeId: row["change_id"] === null || row["change_id"] === undefined ? null : String(row["change_id"]),
+    revision: row["revision"] === null || row["revision"] === undefined ? null : Number(row["revision"]),
     ts: ms(row["ts"]),
   };
 }
@@ -518,19 +519,21 @@ export class PostgresRepo implements Repo {
       }
       const rowId = await this.applyChange(tx, claims.workspaceId, change);
       const actualAfter = await this.actualAfterFor(tx, claims.workspaceId, change, rowId);
-      await this.enqueueJob(tx, claims.workspaceId, tableFor(change.type), rowId, 1, memoryContentHash(JSON.stringify(change.after)));
+      const postRows = await tx`SELECT revision FROM ${tx(tableFor(change.type))} WHERE workspace_id = ${claims.workspaceId} AND id = ${rowId}`;
+      const appliedRevision = postRows[0] ? Number(postRows[0]["revision"] ?? 1) : 1;
+      await this.enqueueJob(tx, claims.workspaceId, tableFor(change.type), rowId, appliedRevision, memoryContentHash(JSON.stringify(change.after)));
       await tx`
         INSERT INTO history_snapshots (workspace_id, table_name, row_id, revision, values, captured_at)
-        VALUES (${claims.workspaceId}, ${tableFor(change.type)}, ${rowId}, 1,
+        VALUES (${claims.workspaceId}, ${tableFor(change.type)}, ${rowId}, ${appliedRevision},
           ${asJson(tx, actualAfter ?? {})}, ${Date.now()})
       `;
       await tx`
         INSERT INTO audit_log
-          (id, workspace_id, actor_id, action, table_name, row_id, before, after, ts, change_id)
+          (id, workspace_id, actor_id, action, table_name, row_id, before, after, ts, change_id, revision)
         VALUES (${randomUUID()}, ${claims.workspaceId}, ${claims.userId}, 'approve',
           ${tableFor(change.type)}, ${rowId},
           ${actualBefore === null ? null : asJson(tx, actualBefore)},
-          ${asJson(tx, actualAfter)}, ${Date.now()}, ${change.id})
+          ${asJson(tx, actualAfter)}, ${Date.now()}, ${change.id}, ${appliedRevision})
       `;
       await tx`
         UPDATE proposed_changes SET status = 'approved', decided_by = ${claims.userId},
