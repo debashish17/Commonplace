@@ -25,10 +25,11 @@ loading every historical document. Locked decisions remain authoritative.
 - Phase 0 corrections are committed in `7799e9d`; scorer `v0-corpus-4`
   distinguishes fixture diagnostics from unverified semantic quality. Saved
   serial checks and original demo passed; environment/live-quality gaps remain.
-- Phase 1 implementation was submitted through `9f24cb0`. Lead review:
+- Phase 1 completion was submitted through `dec1f28` and rechecked. Lead review:
   `docs/reports/v2/PHASE_1-review.md`. Phase 1 is **partial**, not ready for Phase 2.
-  Complete reliable history/revisions, transactional durable indexing and scoped
-  Postgres retrieval; the report distinguishes missing code from missing evidence.
+  Read the review's “Current recheck” first. Complete one real approval-to-outbox-
+  to-worker-to-evidence-to-SQL-query flow; the report distinguishes missing code
+  from missing environment evidence. Small wiring/history guards are fixed.
 - Small excerpt-offset and authoritative-context-selection fixes were completed
   during review. Use the review's verification section for current results.
 - Dependencies/browser are installed and Git identity is configured locally.

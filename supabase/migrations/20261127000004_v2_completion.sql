@@ -32,7 +32,24 @@ CREATE INDEX IF NOT EXISTS indexing_jobs_lease_idx
   ON public.indexing_jobs (workspace_id, status, lease_until);
 
 -- Composite workspace endpoints so foreign project/account reads cannot resolve.
-ALTER TABLE public.meetings ADD CONSTRAINT IF NOT EXISTS meetings_ws_id_key UNIQUE (workspace_id, id);
-ALTER TABLE public.projects ADD CONSTRAINT IF NOT EXISTS projects_ws_id_key UNIQUE (workspace_id, id);
-ALTER TABLE public.accounts ADD CONSTRAINT IF NOT EXISTS accounts_ws_id_key UNIQUE (workspace_id, id);
-ALTER TABLE public.tasks ADD CONSTRAINT IF NOT EXISTS tasks_ws_id_key UNIQUE (workspace_id, id);
+-- PostgreSQL has no ADD CONSTRAINT IF NOT EXISTS form. Check the catalog
+-- explicitly so this additive migration remains safe to replay.
+DO $$
+DECLARE
+  target_table TEXT;
+  constraint_name TEXT;
+BEGIN
+  FOREACH target_table IN ARRAY ARRAY['meetings', 'projects', 'accounts', 'tasks']
+  LOOP
+    constraint_name := target_table || '_ws_id_key';
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_constraint
+      WHERE conname = constraint_name
+        AND conrelid = format('public.%I', target_table)::regclass
+    ) THEN
+      EXECUTE format('ALTER TABLE public.%I ADD CONSTRAINT %I UNIQUE (workspace_id, id)',
+        target_table, constraint_name);
+    END IF;
+  END LOOP;
+END;
+$$;

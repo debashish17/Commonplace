@@ -53,7 +53,8 @@ export function valueAsOf(
   claims?: AuthClaims,
 ): unknown {
   const scoped = audits.filter(
-    (a) => a.rowId === rowId && a.action === "approve" && (claims === undefined || a.workspaceId === claims.workspaceId),
+    (a) => a.rowId === rowId && a.action === "approve" && a.changeId != null &&
+      (claims === undefined || a.workspaceId === claims.workspaceId),
   );
   const snaps = snapshots
     .filter(

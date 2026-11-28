@@ -17,6 +17,11 @@ function row(partial: Partial<AuditRow> & { id: string; ts: number }): AuditRow 
 }
 
 describe("reliable history (V2-1B)", () => {
+  it("does not treat an unlinked legacy patch as reliable history", () => {
+    const audits = [row({ id: "legacy", ts: 100, after: { targetDate: "2026-11-01" } })];
+    expect(valueAsOf(audits, "m1", 200)).toBeNull();
+  });
+
   it("links identical changes by changeId when available", () => {
     const audits = [
       row({ id: "a1", ts: 100, changeId: "c1", before: { targetDate: "2026-11-01" }, after: { targetDate: "2026-11-22" } }),
