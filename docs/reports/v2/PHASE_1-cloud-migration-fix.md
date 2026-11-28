@@ -17,3 +17,14 @@ How to verify: pull this branch in the sandbox and rerun pnpm db:start. Confirm
   all migrations finish before seeding or running the real database tests.
 Open questions: approved embedding provider/model/dimension remains required.
 Next: sandbox database checks and Phase 1 review; Phase 2 not started.
+
+Follow-up: cloud startup succeeded after a26aa3d. Owner's server test run
+reported 353 passed, 1 failed, 8 skipped (59 files). The failure was the legacy
+"applies every change type" test saving two task proposals at revision 1 and
+expecting both to apply. Phase 1 deliberately rejects the second as stale.
+Owner explicitly approved correcting that test. It now saves/approves each
+operation in sequence with all outcome assertions retained. A separate real
+Postgres regression saves both proposals together and checks revision 2 vs 1,
+pending status, and unchanged task, audit, outbox and snapshot rows on rejection.
+Database execution of these changes is pending the sandbox rerun; the earlier
+cloud run is not evidence that the new test passes.
