@@ -92,6 +92,24 @@ export function createPostgresMemoryStore(repo: PostgresRepo): MemoryStore {
       });
     },
 
+    async searchFts(claims: AuthClaims, query: string, limit: number): Promise<MemoryDocument[]> {
+      // Real PostgreSQL full-text retrieval: tsv index rank, workspace +
+      // tombstone filtered before ranking. Requires the migration tables
+      // (verified only with live Postgres — see test skip note).
+      return repo.withUser(claims, async (tx) => {
+        const rows = await tx`
+          SELECT ed.*, ts_rank(ed.tsv, plainto_tsquery('english', ${query})) AS rank
+          FROM evidence_documents ed
+          WHERE ed.workspace_id = ${claims.workspaceId}
+            AND ed.deleted = FALSE
+            AND ed.tsv @@ plainto_tsquery('english', ${query})
+          ORDER BY ts_rank(ed.tsv, plainto_tsquery('english', ${query})) DESC, ed.id
+          LIMIT ${Math.max(1, Math.min(50, limit))}
+        `;
+        return rows.map((r) => mapDoc(r));
+      });
+    },
+
     async deleteDocuments(claims: AuthClaims, sourceId: string): Promise<void> {
       await repo.withService(async (tx) => {
         await requireMember(tx, claims);

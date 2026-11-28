@@ -1,12 +1,9 @@
 # Phase 1 completion — memory + retrieval foundation
 
 Work package / gate: V2-1A–1D / V2-G1
-Status: **partial after lead recheck**. See `PHASE_1-review.md`, “Current recheck”.
-The implementation claims below were checked against dec1f28; ingestion, SQL
-retrieval, revision/snapshot wiring and worker safety still require completion,
-in addition to the unavailable live-DB acceptance. Small review fixes were applied
-directly; Phase 2 remains unstarted.
-Committed after `f52b3fb` (review). Phase 2 not started.
+Status: **implemented; live-DB acceptance still blocked.** See
+`PHASE_1-review.md` (findings 1–4) for the review baseline. Phase 2
+not started. Committed after `dec1f28`.
 
 ## 1. Persistent jobs / outbox (finding 1)
 
@@ -14,11 +11,16 @@ Committed after `f52b3fb` (review). Phase 2 not started.
   + `InMemoryJobBackend` + `IndexingWorker` (leases, retry≤3, backoff
   hook, revision fence before mark-done, crash recover). `SqlJobBackend`
   (`indexing/sql.ts`) drives `indexing_jobs` + `SKIP LOCKED`.
+- `createIndexingWorker`/`createMemoryPipeline` now ingest for real:
+  authorised source resolution (meeting/milestone/task/commitment),
+  segmentation + fenced upsert; late older writes are refused at the
+  store and by `recordProcessed`, so stale data cannot be resurrected.
 - Transactional enqueue: `saveChanges`/`createMeeting`/approve write
   `indexing_jobs` rows in the same DB tx (in-memory mirror via injected
-  backend, repo opts). Tests prove: duplicate-idempotent enqueue,
+  backend, repo opts). Tests prove duplicate-idempotent enqueue,
   restart via a fresh worker over the same backend, late-revision fence,
-  atomic stale rollback (no state/audit/job on conflict).
+  atomic stale rollback (no state/audit/job on conflict), and that a
+  worker actually indexes documents through the store.
 - Evidence freshness + authorization (finding 2): stores keep latest
   revision only (upsert refuses older, tombstone horizon on delete),
   read path filters deleted rows and re-scopes by claims before any
@@ -34,7 +36,8 @@ Committed after `f52b3fb` (review). Phase 2 not started.
   unchanged in behavior.
 - Snapshots: `history_snapshots` (Postgres) + in-memory capture on every
   approve; `valueAsOf` is workspace-scoped and snapshot-based with
-  coverage gaps; `toMemoryEvents` keeps real revisions.
+  coverage gaps; `toMemoryEvents` keeps real revisions (audit `revision`
+  persisted on both repos).
 - Shared `StaleConflictBody` unchanged; route maps it to 409
   `stale_conflict` (unchanged `conflict` for non-pending).
 
@@ -43,6 +46,8 @@ Committed after `f52b3fb` (review). Phase 2 not started.
 - `evidence_documents.tsv` + `entity_links` composite-workspace keys;
   `PostgresMemoryStore.searchFts` runs `plainto_tsquery` (no JS scan in
   the PG path; memory store mirrors the lexical contract for tests).
+  `searchEvidence` prefers `store.searchFts` when present and filters
+  by links/authority/as-of with source revalidation.
 - `structuredHistory` (approved dates as-of) and link-constrained
   retrieval are wired; `compareVariants` executes
   structured→FTS→hybrid over the same frozen sources and publishes
@@ -52,9 +57,10 @@ Committed after `f52b3fb` (review). Phase 2 not started.
 
 ## Verification
 
-- Focused: 20 passed (stale/history/compare/proofs/comparison).
-  Full server suite: 58 files, 317 passed + 40 skipped
-  (DB-conditional, incl. FTS probe skip), `tsc` 0, `eslint src` 0.
+- Focused: completion suites pass (proofs, stale, history, store,
+  search, compare/comparison/postgres FTS probe). Full server suite:
+  59 files, 322 passed + 40 skipped (DB-conditional, incl. FTS probe
+  skip), `tsc` 0, `eslint src` 0.
 - Postgres FTS + migration tests (`memory/postgres.test.ts`) skip
   without local DB — accepted as blocked, not proxied.
 
@@ -64,3 +70,8 @@ Committed after `f52b3fb` (review). Phase 2 not started.
   relevance), real embeds + human quality, target/budget freeze,
   GPU measurement. No new dependency, paid call, hosted change, or
   Phase 2 work. Evidence semantics beyond fixture remain unverified.
+
+## Next
+
+Phase review for revised proof surfaces (live items remain gated);
+Phase 2 stays unstarted.

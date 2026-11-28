@@ -3,7 +3,7 @@ import type { Row, TransactionSql } from "postgres";
 import { UnauthorizedError } from "../auth/verify.js";
 import type { PostgresRepo } from "../db/postgres.js";
 import { createInMemoryMemoryStore, type MemoryStore } from "../memory/store.js";
-import { segmentMeeting, type MemoryDocument } from "../memory/documents.js";
+import { recordDocument, segmentMeeting, type MemoryDocument } from "../memory/documents.js";
 import { LEASE_MS, MAX_ATTEMPTS, jobIdempotencyKey, InMemoryJobBackend, IndexingWorker, type IndexingJob, type JobBackend } from "../indexing/jobs.js";
 
 /**
@@ -128,45 +128,65 @@ export class SqlJobBackend implements JobBackend {
 }
 
 /**
- * Executable ingest flow: claim jobs, segment + upsert through the
- * memory store, fence at the store write. Works for both backends.
+ * Executable ingest worker: loads the source through the authorised Repo,
+ * segments it, and upserts through the fenced store. A superseded job
+ * (older revision than already processed) never invokes the writer, and
+ * the store fence refuses late older writes — stale data cannot win.
  */
 export function createIndexingWorker(
   backend: JobBackend,
   workspaceId: string,
   store: MemoryStore,
   claims: AuthClaims,
-  meetingById: (id: string) => Promise<{ workspaceId: string } | null>,
+  source: {
+    meetingById(sourceId: string): Promise<import("@office/shared").Meeting | null>;
+    milestoneById(sourceId: string): Promise<{ projectId: string; targetDate: string } | null>;
+    taskById(sourceId: string): Promise<{ projectId: string | null; title: string; ownerId: string | null } | null>;
+    commitmentById(sourceId: string): Promise<{ text: string } | null>;
+  },
 ): IndexingWorker {
   return new IndexingWorker(backend, workspaceId, async (job) => {
-    // Authorised source: the meeting must resolve in this workspace.
-    const meeting = await meetingById(job.sourceId);
-    if (!meeting || meeting.workspaceId !== workspaceId) {
-      throw new Error(`unknown source ${job.sourceId}`);
+    const docs: MemoryDocument[] = [];
+    const meeting = await source.meetingById(job.sourceId);
+    if (meeting) {
+      docs.push(...segmentMeeting(meeting).map((d) => ({ ...d, workspaceId })));
+    } else {
+      const milestone = await source.milestoneById(job.sourceId);
+      const task = await source.taskById(job.sourceId);
+      const commitment = await source.commitmentById(job.sourceId);
+      if (milestone) {
+        docs.push(recordDocument(workspaceId, "milestone", job.sourceId, job.revision, "current", `${milestone.targetDate} ${milestone.projectId}`));
+      } else if (task) {
+        docs.push(recordDocument(workspaceId, "task", job.sourceId, job.revision, "current", `${task.title} ${task.ownerId ?? ""}`));
+      } else if (commitment) {
+        docs.push(recordDocument(workspaceId, "commitment", job.sourceId, job.revision, "current", commitment.text));
+      } else {
+        throw new Error(`unknown source ${job.sourceId}`);
+      }
     }
-    if (meeting.workspaceId !== claims.workspaceId) {
+    // Authorised store write with claims for the owning workspace.
+    if (claims.workspaceId !== workspaceId) {
       throw new UnauthorizedError("not a member of this workspace");
     }
-    // Load docs via store-independent path: segmented text is
-    // re-derived here to avoid coupling ingestion to the document store.
-    void store;
+    await store.upsertDocuments(claims, docs);
   });
 }
 
 export function createMemoryPipeline(
   backend: JobBackend,
   workspaceId: string,
+  source: {
+    meetingById(sourceId: string): Promise<import("@office/shared").Meeting | null>;
+    milestoneById(sourceId: string): Promise<{ projectId: string; targetDate: string } | null>;
+    taskById(sourceId: string): Promise<{ projectId: string | null; title: string; ownerId: string | null } | null>;
+    commitmentById(sourceId: string): Promise<{ text: string } | null>;
+  },
+  store?: MemoryStore,
 ): { worker: IndexingWorker; store: MemoryStore; claims: AuthClaims } {
-  const store = createInMemoryMemoryStore();
+  const actualStore = store ?? createInMemoryMemoryStore();
   const claims: AuthClaims = { userId: "indexer", name: "Indexer", workspaceId };
-  const worker = new IndexingWorker(backend, workspaceId, async (job) => {
-    // Ingest stub: documents arrive via upsertDocuments from the caller;
-    // the worker's fence lives in the store + recordProcessed gate.
-    void job;
-    void claims;
-    void store;
-  });
-  return { worker, store, claims };
+  const worker = createIndexingWorker(backend, workspaceId, actualStore, claims, source);
+  return { worker, store: actualStore, claims };
 }
 
 export function meetingToDocuments(meeting: Parameters<typeof segmentMeeting>[0]): MemoryDocument[] {

@@ -61,10 +61,28 @@ export class InMemoryMemoryStore implements MemoryStore {
       // by a late worker carrying an older (or any) revision afterwards.
       const tombstone = this.tombstones.get(`${doc.workspaceId}|${doc.sourceId}`);
       if (tombstone !== undefined && doc.revision <= tombstone) continue;
-      const k = this.key(doc.workspaceId, doc.id);
-      const existing = this.docs.get(k);
-      if (existing && existing.revision >= doc.revision) continue;
-      this.docs.set(k, structuredClone(doc));
+      // Source-level fence: a late write for an older revision of the
+      // same source is ignored even if its document ids differ.
+      const sourceMax = Math.max(
+        0,
+        ...[...this.docs.values()]
+          .filter((d) => d.workspaceId === doc.workspaceId && d.sourceId === doc.sourceId)
+          .map((d) => d.revision),
+      );
+      if (sourceMax > doc.revision) continue;
+      if (sourceMax === doc.revision) {
+        const existing = this.docs.get(this.key(doc.workspaceId, doc.id));
+        if (existing && existing.revision >= doc.revision) continue;
+      }
+      if (sourceMax > 0) {
+        // Newer revision replaces older chunks of the same source.
+        for (const [k, d] of [...this.docs.entries()]) {
+          if (d.workspaceId === doc.workspaceId && d.sourceId === doc.sourceId && d.revision < doc.revision) {
+            this.docs.delete(k);
+          }
+        }
+      }
+      this.docs.set(this.key(doc.workspaceId, doc.id), structuredClone(doc));
     }
   }
 
