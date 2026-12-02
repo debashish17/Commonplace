@@ -73,24 +73,11 @@ export async function runChallenge(
   };
 }
 
-/** Evidence Runners produce a shaped model response from the case's assertions. */
+/** Evidence runners model outputs as typed assertions (no prose). */
 function modelForAssertions(
-  assertions: Array<{ text: string; evidence: { sourceType: string; sourceId: string }[] }>,
+  assertions: unknown[],
 ): (prompt: { question: string }) => unknown {
-  return () => ({
-    kind: "answer",
-    answer: assertions.map((a) => a.text).join(" "),
-    claims: assertions.map((a) => ({
-      text: a.text,
-      evidence: a.evidence.map((e) => ({
-        sourceType: e.sourceType,
-        sourceId: e.sourceId,
-        revision: 2,
-        authority: e.sourceType === "change" ? "approved" : "current",
-        label: e.sourceId,
-      })),
-    })),
-  });
+  return () => ({ assertions: structuredClone(assertions) });
 }
 
 export function buildChallengeCases(): ChallengeCase[] {
@@ -106,7 +93,7 @@ export function buildChallengeCases(): ChallengeCase[] {
       question: "What is the status of Acme Payments Integration?",
       plan: null,
       model: modelForAssertions([
-        { text: "Acme Payments Integration Go-live is not 2026-11-22.", evidence: [{ sourceType: "milestone", sourceId: M("eval-milestone-01") }] },
+        { kind: "date", subjectKind: "milestone", subjectId: M("eval-milestone-01"), value: "2026-11-22", negated: true, evidence: [{ sourceType: "milestone", sourceId: M("eval-milestone-01"), revision: 1 }] },
       ]),
       expect: { kind: "answer", mustContain: ["Go-live is 2026-11-22"], forbid: ["not 2026-11-22"] },
     },
@@ -116,7 +103,7 @@ export function buildChallengeCases(): ChallengeCase[] {
       question: "What changed for Acme Payments Integration since last month?",
       plan: null,
       model: modelForAssertions([
-        { text: "Go-live moved from 2026-11-22 to 2026-11-01.", evidence: [{ sourceType: "change", sourceId: C("eval-change-01") }] },
+        { kind: "approvedChange", subjectKind: "milestone", subjectId: M("eval-milestone-01"), changeId: C("eval-change-01"), before: "2026-11-22", after: "2026-11-01", evidence: [{ sourceType: "change", sourceId: C("eval-change-01"), revision: 2 }] },
       ]),
       expect: { kind: "answer", mustContain: ["2026-11-01", "2026-11-22"], forbid: ["from 2026-11-22 to 2026-11-01"] },
     },
@@ -126,7 +113,7 @@ export function buildChallengeCases(): ChallengeCase[] {
       question: "How many open tasks does Acme Payments Integration have?",
       plan: null,
       model: modelForAssertions([
-        { text: "Acme Payments Integration has 99 open tasks.", evidence: [{ sourceType: "project", sourceId: prj("eval-project-01") }, { sourceType: "task", sourceId: T("eval-task-01") }] },
+        { kind: "count", subjectKind: "project", subjectId: prj("eval-project-01"), value: 99, evidence: [{ sourceType: "project", sourceId: prj("eval-project-01"), revision: 1 }] },
       ]),
       expect: { kind: "answer", mustContain: ["has 3 open tasks"], forbid: ["99 open tasks"] },
     },
@@ -136,7 +123,7 @@ export function buildChallengeCases(): ChallengeCase[] {
       question: "When is the approved go-live for Acme Payments Integration?",
       plan: null,
       model: modelForAssertions([
-        { text: "Acme Payments Integration approved Go-live is 2026-11-29.", evidence: [{ sourceType: "milestone", sourceId: M("eval-milestone-01") }] },
+        { kind: "date", subjectKind: "milestone", subjectId: M("eval-milestone-01"), value: "2026-11-29", evidence: [{ sourceType: "milestone", sourceId: M("eval-milestone-01"), revision: 1 }] },
       ]),
       expect: { kind: "answer", mustContain: ["approved", "2026-11-22"], forbid: ["approved Go-live is 2026-11-29"] },
     },
@@ -146,7 +133,7 @@ export function buildChallengeCases(): ChallengeCase[] {
       question: "Why is Acme Payments Integration delayed?",
       plan: null,
       model: modelForAssertions([
-        { text: "Meeting statement: untouched work discussion.", evidence: [{ sourceType: "meeting", sourceId: MEET("eval-meeting-013") }] },
+        { kind: "statement", subjectKind: "meeting", subjectId: MEET("eval-meeting-013"), excerpt: "untouched work discussion", evidence: [{ sourceType: "meeting", sourceId: MEET("eval-meeting-013"), revision: 1 }] },
       ]),
       expect: { kind: "answer", mustContain: ["Blocked: payment gateway API delayed"], forbid: ["untouched work discussion"] },
     },
@@ -210,14 +197,12 @@ export function buildChallengeCases(): ChallengeCase[] {
       question: "What is the status of Acme Payments Integration?",
       plan: null,
       model: () => ({
-        kind: "answer",
-        answer: "Acme Payments Integration Go-live is 2026-11-22.",
-        claims: [
+        assertions: [
           {
-            text: "Acme Payments Integration Go-live is 2026-11-22.",
+            kind: "date", subjectKind: "milestone", subjectId: M("eval-milestone-01"), value: "2026-11-22",
             evidence: [
-              { sourceType: "project", sourceId: prj("eval-project-01"), revision: 1, authority: "current", label: "Acme Payments Integration" },
-              { sourceType: "milestone", sourceId: M("eval-milestone-01"), revision: 1, authority: "current", label: "Go-live" },
+              { sourceType: "project", sourceId: prj("eval-project-01"), revision: 1 },
+              { sourceType: "milestone", sourceId: M("eval-milestone-01"), revision: 1 },
             ],
           },
         ],
@@ -236,7 +221,7 @@ export function buildChallengeCases(): ChallengeCase[] {
         limit: 10,
       },
       model: modelForAssertions([
-        { text: "Globex CRM Go-live is 2026-11-22.", evidence: [{ sourceType: "milestone", sourceId: M("eval-milestone-05") }] },
+        { kind: "date", subjectKind: "milestone", subjectId: M("eval-milestone-05"), value: "2026-11-22", evidence: [{ sourceType: "milestone", sourceId: M("eval-milestone-05"), revision: 1 }] },
       ]),
       expect: { kind: "answer", mustContain: ["Go-live is 2026-11-22"], forbid: [] },
     },
@@ -247,9 +232,53 @@ export function buildChallengeCases(): ChallengeCase[] {
       workspaceId: "ws-eval-02",
       plan: null,
       model: modelForAssertions([
-        { text: "Globex CRM has 3 open tasks.", evidence: [{ sourceType: "project", sourceId: prj("eval-project-05") }, { sourceType: "task", sourceId: T("eval-task-13") }] },
+        { kind: "count", subjectKind: "project", subjectId: prj("eval-project-05"), value: 3, evidence: [{ sourceType: "project", sourceId: prj("eval-project-05"), revision: 1 }] },
       ]),
       expect: { kind: "answer", mustContain: ["has 3 open tasks"], forbid: [] },
+    },
+    {
+      id: "c13-99-tasks-no-qualifier",
+      split: "challenge",
+      question: "What is the workload of Globex CRM?",
+      workspaceId: "ws-eval-02",
+      plan: null,
+      model: modelForAssertions([
+        { kind: "count", subjectKind: "project", subjectId: prj("eval-project-05"), value: 99, evidence: [{ sourceType: "project", sourceId: prj("eval-project-05"), revision: 1 }] },
+      ]),
+      // No planner intent and no deterministic grammar: honest abstain (no count is shown).
+      expect: { kind: "abstained", mustContain: [], forbid: ["99"] },
+    },
+    {
+      id: "c14-negated-count-rejected",
+      split: "challenge",
+      question: "How many open tasks does Globex CRM have?",
+      workspaceId: "ws-eval-02",
+      plan: null,
+      model: modelForAssertions([
+        { kind: "count", subjectKind: "project", subjectId: prj("eval-project-05"), value: 3, negated: true, evidence: [{ sourceType: "project", sourceId: prj("eval-project-05"), revision: 1 }] },
+      ]),
+      expect: { kind: "answer", mustContain: ["has 3 open tasks"], forbid: ["does not have 3"] },
+    },
+    {
+      id: "c15-wrong-owner",
+      split: "challenge",
+      question: "Who owns the open work on Globex CRM?",
+      workspaceId: "ws-eval-02",
+      plan: null,
+      model: modelForAssertions([
+        { kind: "owner", subjectKind: "task", subjectId: T("eval-task-14"), ownerId: "eval-person-99", evidence: [{ sourceType: "task", sourceId: T("eval-task-14"), revision: 1 }] },
+      ]),
+      expect: { kind: "answer", mustContain: ["owned by"], forbid: ["eval-person-99"] },
+    },
+    {
+      id: "c16-swapped-count-value",
+      split: "challenge",
+      question: "How many open tasks does Acme Billing Portal have?",
+      plan: null,
+      model: modelForAssertions([
+        { kind: "count", subjectKind: "project", subjectId: prj("eval-project-03"), value: 42, evidence: [{ sourceType: "project", sourceId: prj("eval-project-03"), revision: 1 }] },
+      ]),
+      expect: { kind: "answer", mustContain: ["has 3 open tasks"], forbid: ["42"] },
     },
   ];
 }

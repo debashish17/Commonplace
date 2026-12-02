@@ -7,10 +7,14 @@ it("keeps verified answers when model wording negates a date or invents a count"
   const verified = await askV2Question(input);
   expect(verified.kind).toBe("answer");
   if (verified.kind !== "answer") throw new Error("Expected supported fixture answer");
-  for (const answer of [verified.answer.replace(" is ", " is not "), "Acme Payments Integration has 99 open tasks."]) {
+  const cases: unknown[] = [
+    { assertions: [{ kind: "date", subjectKind: "milestone", subjectId: verified.claims[0]!.evidence[1]!.sourceId, value: "2026-11-15", negated: true, evidence: verified.claims[0]!.evidence.map((e) => ({ sourceType: e.sourceType, sourceId: e.sourceId, revision: e.revision })) }] },
+    { assertions: [{ kind: "count", subjectKind: "project", subjectId: verified.claims[0]!.evidence[0]!.sourceId, value: 99, evidence: verified.claims[0]!.evidence.map((e) => ({ sourceType: e.sourceType, sourceId: e.sourceId, revision: e.revision })) }] },
+  ];
+  for (const modelOut of cases) {
     const result = await askV2Question({ ...input, llm: {
       extractMeeting: async () => ({}), answer: async () => ({}),
-      answerV2: async () => ({ ...verified, answer }),
+      answerV2: async () => structuredClone(modelOut),
     } });
     expect(result.kind).toBe("answer");
     if (result.kind !== "answer") throw new Error("Expected supported fallback");
@@ -173,12 +177,8 @@ describe("askV2Question", () => {
     }
   });
 
-  it("rejects an invented model narrative and keeps the grounded claims", async () => {
+  it("rejects invented typed assertions and keeps the grounded claims (99 tasks / done)", async () => {
     const repo = new InMemoryRepo();
-    const supported = await askV2Question({
-      repo, store: memoryStore(), claims: CLAIMS,
-      question: "What is the status of the Acme Payments Integration project?",
-    });
     const malicious = await askV2Question({
       repo, store: memoryStore(), claims: CLAIMS,
       question: "What is the status of the Acme Payments Integration project?",
@@ -186,14 +186,17 @@ describe("askV2Question", () => {
         extractMeeting: async () => ({}),
         answer: async () => ({}),
         answerV2: async () => ({
-          ...(supported as object),
-          answer: "All projects are complete and the customer has paid $1 million.",
+          assertions: [
+            { kind: "count", subjectKind: "project", subjectId: "ac0e0003-0003-4003-8003-000000000003", value: 99, evidence: [{ sourceType: "project", sourceId: "ac0e0003-0003-4003-8003-000000000003", revision: 1 }] },
+            { kind: "completion", subjectId: "ac0e0003-0003-4003-8003-000000000003", evidence: [{ sourceType: "project", sourceId: "ac0e0003-0003-4003-8003-000000000003", revision: 1 }] },
+          ],
         }),
       } as never,
     });
     expect(malicious.kind).toBe("answer");
     if (malicious.kind === "answer") {
-      expect(malicious.answer).not.toContain("$1 million");
+      expect(malicious.answer).not.toContain("99");
+      expect(malicious.answer).not.toContain("complete");
       expect(malicious.answer).toContain("Go-live");
     }
   });

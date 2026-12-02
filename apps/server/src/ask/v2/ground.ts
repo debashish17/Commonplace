@@ -35,6 +35,8 @@ export interface StructuredFacts {
   changeActual: Map<string, { before: string; after: string; authority: string }>;
   /** Workspace meetingIds linked to a project read in this request. */
   linkedMeetings: Set<string>;
+  /** Workspace meeting text (for statement verbatim checks). */
+  statementText: Map<string, string>;
   projectName: Map<string, string>;
 }
 

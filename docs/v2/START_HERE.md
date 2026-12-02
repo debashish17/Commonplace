@@ -42,13 +42,11 @@ loading every historical document. Locked decisions remain authoritative.
 
 - **Current priority (owner instruction, 2026-12-02): AI answer improvements.**
   Integrated submission (read FIRST): `docs/reports/v2/PHASE_2-ASK-V2.md`.
-  Model-backed slice: validated bounded plans now EXECUTE (multi-project
-  comparisons, combined intents, follow-ups); claims are relationally
-  verified (negation, reversals, counts, authority, linkage); challenge
-  battery (12, separately labelled, injected models) green on top of the
-  frozen corpus. The reviewer's verified-answer fallback is kept and
-  extended. Live-model quality and embedding choice remain separate,
-  unauthorised work. Overall gates remain partial.
+  Model-backed slice: typed assertions replace free-form adoption (retractable
+  probes "99 tasks"/"is done" reject), bounded plans execute, challenge
+  battery 16/16 with injected models. Frozen corpus and demo preserved;
+  live-model quality and embedding choice remain unauthorised.
+  Overall gates remain partial.
   b825430 lifecycle fixes reviewed, one membership check restored by reviewer;
   cloud targeted checks 28 passed, 3 expected fallback skips, typecheck/lint pass.
   Stop infrastructure review loops. Integrate needed history/freshness with the

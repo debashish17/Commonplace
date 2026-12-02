@@ -1,5 +1,6 @@
 import OpenAI from "openai";
-import { AskPlan, AskV2Response, ExtractionResult } from "@office/shared";
+import { AskPlan, ExtractionResult } from "@office/shared";
+import { ASSERTIONS_JSON_SCHEMA } from "../ask/v2/assertions.js";
 import type { LlmClient, MeetingContext } from "./types.js";
 
 /**
@@ -179,14 +180,16 @@ export class MetaLlm implements FeedbackLlm {
   async answerV2(input: { question: string; priorTurns?: string[]; evidence: unknown[] }): Promise<unknown> {
     const started = Date.now();
     const content = await this.complete(
-      "You answer office questions using ONLY the evidence given. Reply with JSON only matching the schema. " +
-        "Every claim cites evidence references with sourceType/sourceId that appear in the evidence. " +
-        "Authority matters: pending proposals are not approved values; statements are what was said. " +
-        "If nothing supports an answer, return kind abstained. Never invent facts, dates, owners or ids.",
+      "You select TYPED FACTUAL ASSERTIONS about office records from the evidence only. " +
+        "Reply with JSON only matching the schema: { assertions: [...] }. " +
+        "Each assertion has a kind (date/count/owner/approvedChange/statement), subject id, value(s), " +
+        "optional negated flag, and at least one evidence item citing records from the evidence. " +
+        "Never invent values: dates, counts, owners and change dates must equal the evidence exactly. " +
+        "If nothing is supported, return an empty assertions array. NEVER produce prose.",
       `Question: ${input.question}` +
         (input.priorTurns?.length ? `\nPrior questions: ${input.priorTurns.join(" | ")}` : "") +
-        `\nEvidence:\n${JSON.stringify(input.evidence)}`,
-      AskV2Response.toJSONSchema() as unknown as Record<string, unknown>,
+        `\nEvidence (refs and values):\n${JSON.stringify(input.evidence)}`,
+      ASSERTIONS_JSON_SCHEMA as unknown as Record<string, unknown>,
     );
     this.onDebug?.(`answerV2 model=${this.model} ms=${Date.now() - started} outChars=${content.length}`);
     return parseContent(content);
