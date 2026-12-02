@@ -8,6 +8,7 @@ import {
   type EvidenceRef,
   type Project,
   type ProposedChange,
+  type V2Assertion,
 } from "@office/shared";
 import type { AuditRow, Repo } from "../../db/repo.js";
 import type { LlmClient } from "../../llm/types.js";
@@ -19,7 +20,7 @@ import type { ResolvedInterval, V2Intent } from "./resolve.js";
 import { claim, composeAnswer, validateClaims, type CollectedEvidence, type StructuredFacts } from "./ground.js";
 import { readContext, writeContext } from "./context.js";
 import { resolvePlan } from "./plan.js";
-import { parseAssertions, verifyAssertion, type V2Assertion } from "./assertions.js";
+import { parseAssertions, verifyAssertion } from "./assertions.js";
 
 /** Deterministic rendering for an accepted assertion. */
 function assertionText(a: V2Assertion, facts: StructuredFacts): string {
@@ -446,6 +447,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
         before: tgt(row?.before) || tgt(c.before),
         after: tgt(row?.after) || tgt(c.after),
         authority: c.status,
+        targetMilestoneId: c.targetId ?? "",
       });
     }
   }
@@ -710,27 +712,52 @@ async function finishAskV2(args: {
     if (modelOut && args.facts && modelOut.assertions.length > 0) {
       const byKey = new Map(args.collected.map((c) => [`${c.ref.sourceType}:${c.ref.sourceId}`, c]));
       const idsOk = modelOut.assertions.every((a) =>
-        a.evidence.every((r) => byKey.has(`${r.sourceType}:${r.sourceId}`)),
+        a.evidence.every((r) => {
+          const found = byKey.get(`${r.sourceType}:${r.sourceId}`);
+          // Both identity and revision must match this request's evidence.
+          return found !== undefined && found.ref.revision === r.revision;
+        }),
       );
       const factsOk = modelOut.assertions.every((a) => verifyAssertion(a, args.facts!));
       if (idsOk && factsOk) {
-        const rendered = modelOut.assertions.map((a) => {
-          const evidenceRefs = a.evidence.map((r) => {
-            const found = byKey.get(`${r.sourceType}:${r.sourceId}`)!;
-            return {
-              sourceType: r.sourceType,
-              sourceId: r.sourceId,
-              revision: r.revision,
-              authority: found.ref.authority,
-              label: found.ref.label,
-            };
+        // Completeness: the model assertions must cover every read project
+        // in a multi-project/comparison answer. Otherwise keep the verified
+        // deterministic answer intact (honest fallback, never a partial
+        // comparison that quietly drops one side).
+        const detProjects = new Set(
+          args.claimsOut.flatMap((c) => c.evidence
+            .filter((e) => e.sourceType === "project" || e.sourceType === "milestone")
+            .map((e) => args.facts!.milestones.get(e.sourceId)?.projectId ?? e.sourceId)),
+        );
+        const modelProjects = new Set(
+          modelOut.assertions.flatMap((a) =>
+            a.kind === "date" || a.kind === "approvedChange"
+              ? [args.facts!.milestones.get(a.subjectId)?.projectId ?? a.subjectId]
+              : a.kind === "count"
+                ? [a.subjectId]
+                : [],
+          ),
+        );
+        const missingProjects = [...detProjects].filter((pid) => pid && !modelProjects.has(pid));
+        if (missingProjects.length === 0) {
+          const rendered = modelOut.assertions.map((a) => {
+            const evidenceRefs = a.evidence.map((r) => {
+              const found = byKey.get(`${r.sourceType}:${r.sourceId}`)!;
+              return {
+                sourceType: r.sourceType,
+                sourceId: r.sourceId,
+                revision: r.revision,
+                authority: found.ref.authority,
+                label: found.ref.label,
+              };
+            });
+            return claim(assertionText(a, args.facts!), evidenceRefs);
           });
-          return claim(assertionText(a, args.facts!), evidenceRefs);
-        });
-        const verified = validateClaims(rendered, args.collected);
-        if (verified.length === rendered.length) {
-          outputClaims = verified;
-          answer = composeAnswer(verified);
+          const verified = validateClaims(rendered, args.collected);
+          if (verified.length === rendered.length) {
+            outputClaims = verified;
+            answer = composeAnswer(verified);
+          }
         }
       }
     }

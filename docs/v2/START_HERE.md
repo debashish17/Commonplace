@@ -49,11 +49,11 @@ loading every historical document. Locked decisions remain authoritative.
 
 - **Current priority (owner instruction, 2026-12-02): AI answer improvements.**
   Integrated submission (read FIRST): `docs/reports/v2/PHASE_2-ASK-V2.md`.
-  Model-backed slice: typed assertions replace free-form adoption (retractable
-  probes "99 tasks"/"is done" reject), bounded plans execute, challenge
-  battery 16/16 with injected models. Frozen corpus and demo preserved;
-  live-model quality and embedding choice remain unauthorised.
-  Overall gates remain partial.
+  Assertion flow: subject/value/authority/revision binding, strict Zod
+  runtime + provider schema, question-completeness preservation, positive
+  end-to-end adoption tests for all five kinds (real refs, real revisions).
+  Frozen scores unchanged; live-model quality and embedding choice remain
+  unauthorised. Overall gates remain partial.
   b825430 lifecycle fixes reviewed, one membership check restored by reviewer;
   cloud targeted checks 28 passed, 3 expected fallback skips, typecheck/lint pass.
   Stop infrastructure review loops. Integrate needed history/freshness with the

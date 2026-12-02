@@ -1,6 +1,5 @@
 import OpenAI from "openai";
-import { AskPlan, ExtractionResult } from "@office/shared";
-import { ASSERTIONS_JSON_SCHEMA } from "../ask/v2/assertions.js";
+import { ASSERTIONS_JSON_SCHEMA, AskPlan, ExtractionResult } from "@office/shared";
 import type { LlmClient, MeetingContext } from "./types.js";
 
 /**
