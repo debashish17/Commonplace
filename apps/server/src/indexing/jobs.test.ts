@@ -4,6 +4,7 @@ import { IndexingQueue, MAX_ATTEMPTS } from "./jobs.js";
 function job(revision: number) {
   return {
     id: `job-${revision}`,
+    sourceType: "meeting" as const,
     sourceId: "src-1",
     revision,
     contentHash: `hash-${revision}`,
@@ -58,5 +59,68 @@ describe("durable indexing jobs (V2-1D)", () => {
       queue.recover();
     }
     expect(queue.queued().length).toBe(0);
+  });
+});
+
+describe("in-memory job backend lease fencing (connected repair)", () => {
+  async function backendWithJob() {
+    const { InMemoryJobBackend } = await import("./jobs.js");
+    const backend = new InMemoryJobBackend();
+    const enqueued = await backend.enqueue("ws-f", {
+      id: "j",
+      sourceType: "meeting",
+      sourceId: "src-f",
+      revision: 1,
+      contentHash: "hf",
+      modelKey: "fake-1",
+    });
+    return { backend, enqueued };
+  }
+
+  it("complete by the lease owner marks done; a lost lease cannot finish", async () => {
+    const { backend, enqueued } = await backendWithJob();
+    const claimed = await backend.claim("ws-f", "worker-a", 1000);
+    expect(claimed?.leaseOwner).toBe("worker-a");
+    // A stale copy from another worker (wrong lease owner) is refused.
+    const foreign = { ...claimed!, leaseOwner: "worker-b" };
+    expect(await backend.complete(foreign, 2000)).toBe(false);
+    expect((await backend.list("ws-f"))[0]?.status).toBe("running");
+    expect(await backend.complete(claimed!, 2000)).toBe(true);
+    expect((await backend.list("ws-f"))[0]?.status).toBe("done");
+    expect(enqueued.workspaceId).toBe("ws-f");
+  });
+
+  it("fail by a non-owner does not requeue or fail the job", async () => {
+    const { backend } = await backendWithJob();
+    const claimed = await backend.claim("ws-f", "worker-a", 1000);
+    expect(await backend.fail({ ...claimed!, leaseOwner: "worker-b" }, 2000)).toBe(false);
+    expect((await backend.list("ws-f"))[0]?.status).toBe("running");
+    // The owner may requeue.
+    expect(await backend.fail(claimed!, 2000)).toBe(false);
+    expect((await backend.list("ws-f"))[0]?.status).toBe("queued");
+  });
+
+  it("an expired lease can be reclaimed and the old owner cannot finish", async () => {
+    const { backend } = await backendWithJob();
+    const first = await backend.claim("ws-f", "worker-a", 1000);
+    expect(first?.leaseUntil).toBe(1000 + 5000);
+    const reclaimed = await backend.claim("ws-f", "worker-b", 7000);
+    expect(reclaimed?.leaseOwner).toBe("worker-b");
+    expect(await backend.complete(first!, 8000)).toBe(false);
+    expect(await backend.complete(reclaimed!, 8000)).toBe(true);
+  });
+
+  it("pendingWorkspaces reports only claimable workspaces", async () => {
+    const { InMemoryJobBackend } = await import("./jobs.js");
+    const backend = new InMemoryJobBackend();
+    await backend.enqueue("ws-p", {
+      id: "j", sourceType: "meeting", sourceId: "s-p", revision: 1,
+      contentHash: "hp", modelKey: "fake-1",
+    });
+    expect(await backend.pendingWorkspaces(100)).toEqual(["ws-p"]);
+    const claimed = await backend.claim("ws-p", "w", 100);
+    expect(await backend.pendingWorkspaces(200)).toEqual([]);
+    expect(await backend.pendingWorkspaces(99999)).toEqual(["ws-p"]);
+    void claimed;
   });
 });

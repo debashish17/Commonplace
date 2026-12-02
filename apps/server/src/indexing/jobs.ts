@@ -13,6 +13,10 @@ import type { MemoryDocument } from "../memory/documents.js";
  */
 export interface IndexingJob {
   id: string;
+  /** Owning workspace. Part of every returned job so complete/fail can fence. */
+  workspaceId: string;
+  /** "meeting" | "milestone" | "task" | "commitment" (worker dispatch). */
+  sourceType: JobSourceType;
   sourceId: string;
   revision: number;
   contentHash: string;
@@ -25,6 +29,14 @@ export interface IndexingJob {
   leaseUntil: number | null;
 }
 
+export type JobSourceType = "meeting" | "milestone" | "task" | "commitment";
+
+/** Everything a caller supplies when enqueueing (backend fills the rest). */
+export type EnqueueInput = Omit<
+  IndexingJob,
+  "workspaceId" | "attempts" | "maxAttempts" | "status" | "idempotencyKey" | "leaseOwner" | "leaseUntil"
+>;
+
 export const MAX_ATTEMPTS = 3;
 export const LEASE_MS = 5_000;
 
@@ -34,50 +46,51 @@ export function jobIdempotencyKey(sourceId: string, revision: number, hash: stri
 
 export interface JobBackend {
   list(workspaceId: string): Promise<IndexingJob[]>;
-  enqueue(workspaceId: string, job: Omit<IndexingJob, "attempts" | "maxAttempts" | "status" | "idempotencyKey" | "leaseOwner" | "leaseUntil">): Promise<IndexingJob>;
+  enqueue(workspaceId: string, job: EnqueueInput): Promise<IndexingJob>;
   claim(workspaceId: string, owner: string, now: number): Promise<IndexingJob | null>;
-  complete(job: IndexingJob, now: number): Promise<void>;
+  /** Mark done. Fenced by the job's current lease: returns false (no write)
+   *  when another worker owns the job now, so lost/expired workers can
+   *  never finish work that is no longer theirs. */
+  complete(job: IndexingJob, now: number): Promise<boolean>;
+  /** Requeue (or terminally fail at the attempt limit). Same lease fence;
+   *  returns true only when this call terminally failed the job. */
   fail(job: IndexingJob, now: number): Promise<boolean>;
   processedRevision(workspaceId: string, sourceId: string): Promise<number | null>;
   recordProcessed(workspaceId: string, sourceId: string, revision: number, at: number): Promise<void>;
+  /** Workspaces with claimable work, so one poller can serve every workspace. */
+  pendingWorkspaces(now: number): Promise<string[]>;
 }
 
 /** In-memory mirror of the SQL backend (same contract; not durable). */
 export class InMemoryJobBackend implements JobBackend {
-  private readonly jobs = new Map<string, IndexingJob & { workspaceId: string }>();
+  private readonly jobs = new Map<string, IndexingJob>();
   private readonly processed = new Map<string, { revision: number; at: number }>();
 
-  async list(workspaceId: string): Promise<IndexingJob[]> {
-    return [...this.jobs.values()].filter((j) => j.workspaceId === workspaceId).map((j) => {
-      const { workspaceId: _w, ...rest } = j;
-      void _w;
-      return rest;
-    });
+  private key(workspaceId: string, idempotencyKey: string): string {
+    return `${workspaceId}|${idempotencyKey}`;
   }
 
-  async enqueue(workspaceId: string, job: Omit<IndexingJob, "attempts" | "maxAttempts" | "status" | "idempotencyKey" | "leaseOwner" | "leaseUntil">): Promise<IndexingJob> {
+  async list(workspaceId: string): Promise<IndexingJob[]> {
+    return [...this.jobs.values()].filter((j) => j.workspaceId === workspaceId).map((j) => structuredClone(j));
+  }
+
+  async enqueue(workspaceId: string, job: EnqueueInput): Promise<IndexingJob> {
     const idempotencyKey = jobIdempotencyKey(job.sourceId, job.revision, job.contentHash, job.modelKey);
-    const key = `${workspaceId}|${idempotencyKey}`;
+    const key = this.key(workspaceId, idempotencyKey);
     const existing = this.jobs.get(key);
-    if (existing) {
-      const { workspaceId: _e, ...restExisting } = existing;
-      void _e;
-      return restExisting;
-    }
-    const next: IndexingJob & { workspaceId: string } = {
+    if (existing) return structuredClone(existing);
+    const next: IndexingJob = {
       ...job,
+      workspaceId,
       attempts: 0,
       maxAttempts: MAX_ATTEMPTS,
       status: "queued",
       leaseOwner: null,
       leaseUntil: null,
       idempotencyKey,
-      workspaceId,
     };
     this.jobs.set(key, next);
-    const { workspaceId: _w, ...rest } = next;
-    void _w;
-    return rest;
+    return structuredClone(next);
   }
 
   async claim(workspaceId: string, owner: string, now: number): Promise<IndexingJob | null> {
@@ -88,26 +101,33 @@ export class InMemoryJobBackend implements JobBackend {
         job.leaseOwner = owner;
         job.leaseUntil = now + LEASE_MS;
         job.attempts += 1;
-        const { workspaceId: _w, ...rest } = job;
-        void _w;
-        return rest;
+        return structuredClone(job);
       }
     }
     return null;
   }
 
-  async complete(job: IndexingJob, now: number): Promise<void> {
-    const key = [...this.jobs.entries()].find(([, j]) => j.idempotencyKey === job.idempotencyKey)?.[0];
-    if (key) {
-      this.jobs.get(key)!.status = "done";
-      this.jobs.get(key)!.leaseOwner = null;
-    }
-    void now;
+  /** Lease fence: only the current owner of a running job may finish it. */
+  private owns(job: IndexingJob): IndexingJob | null {
+    const found = this.jobs.get(this.key(job.workspaceId, job.idempotencyKey));
+    if (!found) return null;
+    if (found.status !== "running" || found.leaseOwner !== job.leaseOwner) return null;
+    return found;
   }
 
-  async fail(job: IndexingJob, _now: number): Promise<boolean> {
-    void _now;
-    const found = [...this.jobs.values()].find((j) => j.idempotencyKey === job.idempotencyKey);
+  async complete(job: IndexingJob, now: number): Promise<boolean> {
+    const found = this.owns(job);
+    if (!found) return false;
+    found.status = "done";
+    found.leaseOwner = null;
+    found.leaseUntil = null;
+    void now;
+    return true;
+  }
+
+  async fail(job: IndexingJob, now: number): Promise<boolean> {
+    void now;
+    const found = this.owns(job);
     if (!found) return false;
     if (found.attempts >= found.maxAttempts) {
       found.status = "failed";
@@ -115,6 +135,7 @@ export class InMemoryJobBackend implements JobBackend {
     }
     found.status = "queued";
     found.leaseOwner = null;
+    found.leaseUntil = null;
     return false;
   }
 
@@ -129,6 +150,16 @@ export class InMemoryJobBackend implements JobBackend {
       this.processed.set(key, { revision, at });
     }
   }
+
+  async pendingWorkspaces(now: number): Promise<string[]> {
+    const seen = new Set<string>();
+    for (const job of this.jobs.values()) {
+      if (job.status === "queued" || (job.status === "running" && (job.leaseUntil ?? 0) < now)) {
+        seen.add(job.workspaceId);
+      }
+    }
+    return [...seen];
+  }
 }
 
 /**
@@ -139,12 +170,13 @@ export class IndexingQueue {
   private readonly jobs = new Map<string, IndexingJob>();
   private readonly processed = new Map<string, { revision: number; at: number }>();
 
-  enqueue(job: Omit<IndexingJob, "attempts" | "maxAttempts" | "status" | "idempotencyKey" | "leaseOwner" | "leaseUntil">): IndexingJob {
+  enqueue(job: EnqueueInput & { workspaceId?: string }): IndexingJob {
     const idempotencyKey = jobIdempotencyKey(job.sourceId, job.revision, job.contentHash, job.modelKey);
     const existing = this.jobs.get(idempotencyKey);
     if (existing) return existing;
     const next: IndexingJob = {
       ...job,
+      workspaceId: job.workspaceId ?? "",
       attempts: 0,
       maxAttempts: MAX_ATTEMPTS,
       status: "queued",
@@ -229,19 +261,22 @@ export class IndexingWorker {
       const seen = await this.backend.processedRevision(this.workspaceId, job.sourceId);
       if (seen !== null && job.revision < seen) {
         // Superseded before work ran: no write, just finish the job.
-        await this.backend.complete(job, Date.now());
-        skipped += 1;
+        // Lease-fenced complete: if another worker owns it now, leave it.
+        if (await this.backend.complete(job, Date.now())) skipped += 1;
+        else failed += 1;
         continue;
       }
       try {
         await this.apply(job);
-        const after = await this.backend.processedRevision(this.workspaceId, job.sourceId);
         // Atomic fence at the stored output: older than recorded wins nothing.
-        if (after === null || job.revision >= after) {
+        if (seen === null || job.revision >= seen) {
           await this.backend.recordProcessed(this.workspaceId, job.sourceId, job.revision, Date.now());
         }
-        await this.backend.complete(job, Date.now());
-        done += 1;
+        // Lease-fenced: a worker whose lease expired (or was reclaimed)
+        // must not finish the job. Its (idempotent, revision-fenced)
+        // evidence write is unaffected; the new owner re-runs to done.
+        if (await this.backend.complete(job, Date.now())) done += 1;
+        else skipped += 1;
       } catch {
         const gaveUp = await this.backend.fail(job, Date.now());
         if (gaveUp) failed += 1;
@@ -250,12 +285,11 @@ export class IndexingWorker {
     return { done, failed, skipped };
   }
 
-  /** Crash helper: release leases owned by this worker. */
+  /** Crash helper: release leases owned by this worker (requeue, bounded). */
   async recover(): Promise<void> {
     const jobs = await this.backend.list(this.workspaceId);
     for (const job of jobs.filter((j) => j.status === "running" && j.leaseOwner === this.id)) {
-      (job as { status: string }).status = "queued";
-      (job as { leaseOwner: string | null }).leaseOwner = null;
+      await this.backend.fail(job, Date.now());
     }
   }
 }

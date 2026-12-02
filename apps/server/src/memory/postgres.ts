@@ -53,30 +53,67 @@ export function createPostgresMemoryStore(repo: PostgresRepo): MemoryStore {
     async upsertDocuments(claims: AuthClaims, docs: MemoryDocument[]): Promise<void> {
       await repo.withService(async (tx) => {
         await requireMember(tx, claims);
+        // Group by source so a newer revision replaces older chunks of the
+        // same source (shorter transcripts must not keep trailing chunks).
+        const bySource = new Map<string, { maxRevision: number; docs: MemoryDocument[] }>();
         for (const doc of docs) {
           if (doc.workspaceId !== claims.workspaceId) {
             throw new UnauthorizedError("not a member of this workspace");
           }
-          await tx`
-            INSERT INTO evidence_documents
-              (id, workspace_id, source_type, source_id, revision, authority,
-               text, speaker, start_offset, end_offset, occurred_at, content_hash, deleted)
-            VALUES (${doc.id}, ${doc.workspaceId}, ${doc.sourceType}, ${doc.sourceId},
-              ${doc.revision}, ${doc.authority}, ${doc.text}, ${doc.speaker},
-              ${doc.startOffset}, ${doc.endOffset}, ${doc.occurredAt}, ${doc.contentHash}, FALSE)
-            ON CONFLICT (id, workspace_id) DO UPDATE SET
-              revision = EXCLUDED.revision,
-              authority = EXCLUDED.authority,
-              text = EXCLUDED.text,
-              speaker = EXCLUDED.speaker,
-              start_offset = EXCLUDED.start_offset,
-              end_offset = EXCLUDED.end_offset,
-              occurred_at = EXCLUDED.occurred_at,
-              content_hash = EXCLUDED.content_hash,
-              deleted = FALSE
-            WHERE evidence_documents.revision <= EXCLUDED.revision
-              AND evidence_documents.deleted = FALSE
+          const group = bySource.get(doc.sourceId) ?? { maxRevision: 0, docs: [] };
+          group.maxRevision = Math.max(group.maxRevision, doc.revision);
+          group.docs.push(doc);
+          bySource.set(doc.sourceId, group);
+        }
+        for (const [sourceId, group] of bySource) {
+          // Tombstone fence: a deleted source stays deleted. Retained
+          // deleted rows are the horizon (mirrors the in-memory store).
+          const tomb = await tx`
+            SELECT MAX(revision) AS max_rev FROM evidence_documents
+            WHERE workspace_id = ${claims.workspaceId} AND source_id = ${sourceId} AND deleted = TRUE
           `;
+          const tombstone = tomb[0]?.["max_rev"];
+          if (tombstone !== null && tombstone !== undefined && group.maxRevision <= Number(tombstone)) {
+            continue;
+          }
+          // Stale-batch fence: late work for an older revision must not
+          // add chunks beside (or over) the newer published revision.
+          const live = await tx`
+            SELECT MAX(revision) AS max_rev FROM evidence_documents
+            WHERE workspace_id = ${claims.workspaceId} AND source_id = ${sourceId} AND deleted = FALSE
+          `;
+          const liveMax = live[0]?.["max_rev"];
+          if (liveMax !== null && liveMax !== undefined && Number(liveMax) > group.maxRevision) {
+            continue;
+          }
+          // Drop older-revision chunks this revision replaces.
+          await tx`
+            DELETE FROM evidence_documents
+            WHERE workspace_id = ${claims.workspaceId} AND source_id = ${sourceId}
+              AND revision < ${group.maxRevision} AND deleted = FALSE
+          `;
+          for (const doc of group.docs) {
+            await tx`
+              INSERT INTO evidence_documents
+                (id, workspace_id, source_type, source_id, revision, authority,
+                 text, speaker, start_offset, end_offset, occurred_at, content_hash, deleted)
+              VALUES (${doc.id}, ${doc.workspaceId}, ${doc.sourceType}, ${doc.sourceId},
+                ${doc.revision}, ${doc.authority}, ${doc.text}, ${doc.speaker},
+                ${doc.startOffset}, ${doc.endOffset}, ${doc.occurredAt}, ${doc.contentHash}, FALSE)
+              ON CONFLICT (id, workspace_id) DO UPDATE SET
+                revision = EXCLUDED.revision,
+                authority = EXCLUDED.authority,
+                text = EXCLUDED.text,
+                speaker = EXCLUDED.speaker,
+                start_offset = EXCLUDED.start_offset,
+                end_offset = EXCLUDED.end_offset,
+                occurred_at = EXCLUDED.occurred_at,
+                content_hash = EXCLUDED.content_hash,
+                deleted = FALSE
+              WHERE evidence_documents.revision <= EXCLUDED.revision
+                AND evidence_documents.deleted = FALSE
+            `;
+          }
         }
       });
     },

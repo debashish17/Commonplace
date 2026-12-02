@@ -21,12 +21,21 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
-- Latest verification: `docs/reports/v2/PHASE_1-cloud-review.md` (read FIRST).
+- Latest verification: `docs/reports/v2/PHASE_1-indexing-repair.md` (2026-12-02, read FIRST).
+  Connected durable indexing repair landed on top of d5400ab: lease-fenced
+  SQL job lifecycle with workspace identity, durable `indexing_sources`
+  revisions, transactional outbox with real revisions, and a bounded
+  startup poller. Full approval -> outbox -> worker -> evidence -> SQL
+  retrieval flow proven against real Postgres in the Docker cloud sandbox
+  (full server suite: 62 files, 370 passed, 11 skipped; reviewer's probe
+  now ends `done`). Remaining Phase 1 items: historical coverage/snapshot
+  integration, source freshness, embedding/vector acceptance. No Phase 2.
+- Previous verification: `docs/reports/v2/PHASE_1-cloud-review.md`.
   Code at d5400ab: cloud Chromium demo passed; typecheck/lint passed; fresh
   Postgres checks 45 passed, with 8 expected DB-unavailable placeholders skipped.
-  Live indexing completion still leaves jobs running. Next: the connected durable
-  indexing repair specified in that report. Phase 1 remains partial; no Phase 2.
-  The dec1f28 review below is historical and must not override this newer evidence.
+  Its durable-indexing blockers are closed by the repair above; its other
+  items (blocker 3) remain open. The dec1f28 review below is historical and
+  must not override this newer evidence.
 
 - Branch: `codex/v2-0a-baseline`; original tag: `v2-baseline-d6ed27f`.
 - Phase 0 corrections are committed in `7799e9d`; scorer `v0-corpus-4`
