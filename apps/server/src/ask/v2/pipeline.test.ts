@@ -1,4 +1,23 @@
 import { describe, expect, it } from "vitest";
+
+it("keeps verified answers when model wording negates a date or invents a count", async () => {
+  const repo = new InMemoryRepo();
+  const question = "What is the status of Acme Payments Integration?";
+  const input = { repo, claims: CLAIMS, question };
+  const verified = await askV2Question(input);
+  expect(verified.kind).toBe("answer");
+  if (verified.kind !== "answer") throw new Error("Expected supported fixture answer");
+  for (const answer of [verified.answer.replace(" is ", " is not "), "Acme Payments Integration has 99 open tasks."]) {
+    const result = await askV2Question({ ...input, llm: {
+      extractMeeting: async () => ({}), answer: async () => ({}),
+      answerV2: async () => ({ ...verified, answer }),
+    } });
+    expect(result.kind).toBe("answer");
+    if (result.kind !== "answer") throw new Error("Expected supported fallback");
+    expect(result.answer).toBe(verified.answer);
+    expect(result.claims).toEqual(verified.claims);
+  }
+});
 import type { AuthClaims } from "@office/shared";
 import { WORKSPACE_ID } from "@office/shared";
 import { InMemoryRepo } from "../../db/repo.js";

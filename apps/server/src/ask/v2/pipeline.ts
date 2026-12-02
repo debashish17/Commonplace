@@ -262,14 +262,14 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   for (const pid of projectsToRead) {
     await loadTarget(pid);
   }
-  let account = entities.accountId ? await repo.account(claims, entities.accountId) : null;
+  const account = entities.accountId ? await repo.account(claims, entities.accountId) : null;
   if (account) {
     collect(collected,
       ref({ sourceType: "account", sourceId: account.id, revision: 1, authority: "current", label: account.name }),
       `${account.name} ${account.dealStage}`);
   }
   // Workspace-wide blocked scan for "which projects are blocked".
-  let blockedScan: TargetData[] = [];
+  const blockedScan: TargetData[] = [];
   if (intents.includes("why_delayed") && projectsToRead.length === 0 && entities.accountId === null) {
     for (const p of projects) {
       const t = await loadTarget(p.id);
@@ -601,7 +601,11 @@ async function finishAskV2(args: {
             .join(" ");
           return claimSupported(sentence, values);
         });
-      if (allKept && answerSupported) {
+      // Lexical overlap cannot prove negation, quantities or relationships.
+      // Until semantic grounding is implemented, allow formatting changes only
+      // to the independently composed answer, never model-added assertions.
+      const normalize = (text: string): string => text.trim().replace(/\s+/g, " ");
+      if (allKept && answerSupported && normalize(modelOut.answer) === normalize(answer)) {
         answer = modelOut.answer;
       }
     }
