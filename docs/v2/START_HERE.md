@@ -21,6 +21,12 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Latest AI review:** `docs/reports/v2/PHASE_2-product-review.md` (fed0ec7).
+  Existing demo works, but independent product probes fail multi-project queries,
+  counts, general follow-ups and unsupported model-narrative rejection. Complete
+  its single integrated AI assignment. Do not return to infrastructure polishing.
+  The 82.5% figure is a fixture diagnostic, not general/live-model acceptance.
+
 - **Current priority (owner instruction, 2026-12-02): AI answer improvements.**
   Integrated submission (read FIRST): `docs/reports/v2/PHASE_2-ASK-V2.md`.
   Coherent V2 flow through the existing panel/API with corpus old-vs-V2
