@@ -21,6 +21,13 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Latest review:** `docs/reports/v2/PHASE_2-product-rereview.md` (c8b677a).
+  The six earlier product probes now work. Reviewer contained a remaining model
+  grounding hole (negated facts/invented small counts) by keeping independently
+  composed answer semantics; live free-form paraphrasing stays unverified.
+  Continue model-backed answer-quality work, not infrastructure review loops.
+  Earlier product findings below are historical; use this newer review first.
+
 - **Latest AI review:** `docs/reports/v2/PHASE_2-product-review.md` (fed0ec7).
   Existing demo works, but independent product probes fail multi-project queries,
   counts, general follow-ups and unsupported model-narrative rejection. Complete

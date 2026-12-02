@@ -26,4 +26,14 @@ const maliciousNarrative = await askV2Question({...base,question,llm:{
 }});
 outputs.push({test:'unsupported model narrative',response:maliciousNarrative});
 outputs.push({test:'last month',interval:resolveInterval('What changed last month?','2026-12-02')});
+for (const narrative of [
+  'Acme Payments Integration Go-live is not 2026-11-22.',
+  'Acme Payments Integration has 99 open tasks.',
+]) {
+  const response = await askV2Question({...base,question,llm:{
+    extractMeeting:async()=>({}),answer:async()=>({}),
+    answerV2:async()=>({...supported,answer:narrative}),
+  }});
+  outputs.push({test:'contradiction/count model narrative',injected:narrative,response});
+}
 console.log(JSON.stringify(outputs,null,2));
