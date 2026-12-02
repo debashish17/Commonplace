@@ -21,7 +21,11 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
-- Latest verification: `docs/reports/v2/PHASE_1-indexing-repair.md` (2026-12-02, read FIRST).
+- Latest independent review: `docs/reports/v2/PHASE_1-indexing-repair-review.md`
+  (0da357c, 2026-12-02, read FIRST). Happy-path tests pass, but live probes show
+  expired completion accepted, crash retries exceeding the limit, and deleted
+  source resurrection. Complete the three connected fixes in that review.
+- Builder submission: `docs/reports/v2/PHASE_1-indexing-repair.md`.
   Connected durable indexing repair landed on top of d5400ab: lease-fenced
   SQL job lifecycle with workspace identity, durable `indexing_sources`
   revisions, transactional outbox with real revisions, and a bounded
@@ -33,7 +37,8 @@ loading every historical document. Locked decisions remain authoritative.
 - Previous verification: `docs/reports/v2/PHASE_1-cloud-review.md`.
   Code at d5400ab: cloud Chromium demo passed; typecheck/lint passed; fresh
   Postgres checks 45 passed, with 8 expected DB-unavailable placeholders skipped.
-  Its durable-indexing blockers are closed by the repair above; its other
+  Its basic job-completion defect is fixed, but lifecycle blockers remain per
+  the independent review above; its other
   items (blocker 3) remain open. The dec1f28 review below is historical and
   must not override this newer evidence.
 
