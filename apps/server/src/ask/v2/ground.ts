@@ -32,7 +32,7 @@ export interface StructuredFacts {
   openCountByProject: Map<string, number>;
   taskOwner: Map<string, string>;
   taskTitle: Map<string, string>;
-  changeActual: Map<string, { before: string; after: string; authority: string }>;
+  changeActual: Map<string, { before: string; after: string; authority: string; targetMilestoneId: string }>;
   /** Workspace meetingIds linked to a project read in this request. */
   linkedMeetings: Set<string>;
   /** Workspace meeting text (for statement verbatim checks). */
@@ -212,7 +212,8 @@ export function claim(text: string, refs: EvidenceRef[]): EvidenceClaim {
 
 /**
  * Keep only claims whose every reference resolves to collected evidence
- * in this request AND whose text is supported by the cited values.
+ * in this request, with matching revisions, and whose text is supported
+ * by the cited values.
  */
 export function validateClaims(
   claims: EvidenceClaim[],
@@ -221,7 +222,12 @@ export function validateClaims(
   const byKey = new Map(collected.map((c) => [`${c.ref.sourceType}:${c.ref.sourceId}`, c]));
   return claims.filter((c) => {
     if (c.evidence.length === 0) return false;
-    if (!c.evidence.every((r) => byKey.has(`${r.sourceType}:${r.sourceId}`))) return false;
+    // Citation revisions must match the retrieved/authorized revisions
+    // in this request (revision binding, not ID membership alone).
+    if (!c.evidence.every((r) => {
+      const found = byKey.get(`${r.sourceType}:${r.sourceId}`);
+      return found !== undefined && found.ref.revision === r.revision;
+    })) return false;
     const values = c.evidence.map((r) => byKey.get(`${r.sourceType}:${r.sourceId}`)!.values).join(" ");
     return claimSupported(c.text, values);
   });
