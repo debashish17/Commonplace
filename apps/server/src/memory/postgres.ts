@@ -53,6 +53,14 @@ export async function pgWriteEvidence(
   claims: AuthClaims,
   docs: MemoryDocument[],
 ): Promise<void> {
+  // Atomic publication calls this core directly, bypassing the store wrapper.
+  // Recheck membership here and retain it for the publication transaction.
+  const members = await tx`
+    SELECT 1 FROM memberships
+    WHERE workspace_id = ${claims.workspaceId} AND user_id = ${claims.userId}
+    FOR SHARE
+  `;
+  if (members.length === 0) throw new UnauthorizedError("not a member of this workspace");
   const bySource = new Map<string, { maxRevision: number; docs: MemoryDocument[] }>();
   for (const doc of docs) {
     if (doc.workspaceId !== claims.workspaceId) {

@@ -21,7 +21,16 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
-- Latest independent review: `docs/reports/v2/PHASE_1-indexing-repair-review.md`
+- **Current priority (owner instruction, 2026-12-02): AI answer improvements.**
+  Read `AI_FOCUS_HANDOFF.md` for the next integrated implementation assignment.
+  Latest independent review: `docs/reports/v2/PHASE_1-lifecycle-review-final.md`.
+  b825430 lifecycle fixes reviewed, one membership check restored by reviewer;
+  cloud targeted checks 28 passed, 3 expected fallback skips, typecheck/lint pass.
+  Stop infrastructure review loops. Integrate needed history/freshness with the
+  Ask flow; evaluate actual answers/citations against the old pipeline. Overall
+  gates remain partial. The older checkpoint entries below are historical.
+
+- Previous independent review: `docs/reports/v2/PHASE_1-indexing-repair-review.md`
   (0da357c, 2026-12-02, read FIRST). Its three blocking findings (publication
   fencing, durable deletion, attempt limits/backoff) are closed by the
   builder submission below; re-review once with concurrency evidence.
