@@ -148,6 +148,12 @@ function tableFor(type: ProposedChange["type"]): ChangeTable {
   return "tasks";
 }
 
+function kindFor(type: ProposedChange["type"]): "milestone" | "commitment" | "task" {
+  if (type === "milestone_date") return "milestone";
+  if (type === "commitment_update" || type === "commitment_create") return "commitment";
+  return "task";
+}
+
 /** In-memory repo over the shared demo data, used until P2-C lands the Postgres repo. */
 export class InMemoryRepo implements Repo {
   private readonly accountsById = new Map<string, Account>();
@@ -310,6 +316,7 @@ export class InMemoryRepo implements Repo {
     this.meetingsById.set(meeting.id, meeting);
     void this.jobs.enqueue(claims.workspaceId, {
       id: meeting.id,
+      sourceType: "meeting",
       sourceId: meeting.id,
       revision: 1,
       contentHash: memoryContentHash(meeting.transcript),
@@ -341,6 +348,7 @@ export class InMemoryRepo implements Repo {
         // Transactional outbox: queued with the proposal, before approval.
         void this.jobs.enqueue(claims.workspaceId, {
           id: change.id,
+          sourceType: kindFor(change.type),
           sourceId: change.targetId,
           revision: this.expectedAtProposal.get(change.id) ?? 1,
           contentHash: memoryContentHash(JSON.stringify(change.after)),
@@ -404,6 +412,7 @@ export class InMemoryRepo implements Repo {
     this.revisions.set(rowId, (this.revisions.get(rowId) ?? 0) + 1);
     void this.jobs.enqueue(claims.workspaceId, {
       id: `${change.id}:${rowId}`,
+      sourceType: kindFor(change.type),
       sourceId: rowId,
       revision: this.revisions.get(rowId) ?? 1,
       contentHash: memoryContentHash(JSON.stringify(change.after)),

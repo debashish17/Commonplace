@@ -21,8 +21,8 @@ describe("Phase 1 completion proofs (review findings)", () => {
   it("late workers cannot overwrite newer data", async () => {
     const queue = new IndexingQueue();
     const outputs: Array<{ revision: number; text: string }> = [];
-    queue.enqueue({ id: "a", sourceId: "s", revision: 2, contentHash: "h2", modelKey: "fake-1" });
-    queue.enqueue({ id: "b", sourceId: "s", revision: 1, contentHash: "h1", modelKey: "fake-1" });
+    queue.enqueue({ id: "a", sourceType: "meeting", sourceId: "s", revision: 2, contentHash: "h2", modelKey: "fake-1" });
+    queue.enqueue({ id: "b", sourceType: "meeting", sourceId: "s", revision: 1, contentHash: "h1", modelKey: "fake-1" });
     // Start revision 2 first, then let revision 1 finish last.
     await queue.runQueued(async (job) => {
       // Simulate the older job's write landing after the newer one.
@@ -35,7 +35,7 @@ describe("Phase 1 completion proofs (review findings)", () => {
 
   it("jobs survive restart with a new worker/store instance", async () => {
     const backend = new InMemoryJobBackend();
-    await backend.enqueue("ws-a", { id: "j1", sourceId: "src-9", revision: 3, contentHash: "h9", modelKey: "fake-1" });
+    await backend.enqueue("ws-a", { id: "j1", sourceType: "meeting", sourceId: "src-9", revision: 3, contentHash: "h9", modelKey: "fake-1" });
     // Fresh worker instance over the same durable rows.
     const worker = new IndexingWorker(backend, "ws-a", async (job) => {
       await backend.recordProcessed("ws-a", job.sourceId, job.revision, Date.now());
@@ -58,7 +58,7 @@ describe("Phase 1 completion proofs (review findings)", () => {
       summary: "Go-live moves.",
       decisions: [],
     } as never;
-    await backend.enqueue("ws-a", { id: "j", sourceId: "src-1", revision: 1, contentHash: "h", modelKey: "fake-1" });
+    await backend.enqueue("ws-a", { id: "j", sourceType: "meeting", sourceId: "src-1", revision: 1, contentHash: "h", modelKey: "fake-1" });
     const { createIndexingWorker } = await import("./sql.js");
     const worker = createIndexingWorker(backend, "ws-a", store, claims, {
       meetingById: async (id: string) => (id === "src-1" ? (meeting as never) : null),

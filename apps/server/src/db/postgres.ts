@@ -609,11 +609,15 @@ export class PostgresRepo implements Repo {
 
   /** Transactional outbox insert (same tx as the source change). */
   private async enqueueJob(tx: Tx, workspaceId: string, sourceType: string, sourceId: string, revision: number, hash: string): Promise<void> {
+    const kind = sourceType === "meetings" ? "meeting"
+      : sourceType === "milestones" ? "milestone"
+      : sourceType === "tasks" ? "task"
+      : "commitment";
     const idempotencyKey = jobIdempotencyKey(sourceId, revision, hash, "fake-1");
     await tx`
       INSERT INTO indexing_jobs
         (id, workspace_id, source_type, source_id, revision, content_hash, model_key, status, attempts, max_attempts, idempotency_key, created_at)
-      VALUES (${randomUUID()}, ${workspaceId}, ${sourceType}, ${sourceId}, ${revision}, ${hash}, 'fake-1', 'queued', 0, 3, ${idempotencyKey}, ${Date.now()})
+      VALUES (${randomUUID()}, ${workspaceId}, ${kind}, ${sourceId}, ${revision}, ${hash}, 'fake-1', 'queued', 0, 3, ${idempotencyKey}, ${Date.now()})
       ON CONFLICT (workspace_id, idempotency_key) DO NOTHING
     `;
   }
