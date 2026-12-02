@@ -29,6 +29,8 @@ outputs.push({test:'last month',interval:resolveInterval('What changed last mont
 for (const narrative of [
   'Acme Payments Integration Go-live is not 2026-11-22.',
   'Acme Payments Integration has 99 open tasks.',
+  'Acme Payments Integration has 99 tasks.',
+  'Acme Payments Integration is done.',
 ]) {
   const response = await askV2Question({...base,question,llm:{
     extractMeeting:async()=>({}),answer:async()=>({}),
