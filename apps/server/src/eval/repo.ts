@@ -38,6 +38,7 @@ export class EvalRepo implements Repo {
     for (const t of corpus.tasks) this.byUuid.set(toUuid(t.id), t.id);
     for (const c of corpus.commitments) this.byUuid.set(toUuid(c.id), c.id);
     for (const m of corpus.meetings) this.byUuid.set(toUuid(m.id), m.id);
+    for (const c of corpus.changes) this.byUuid.set(toUuid(c.id), c.id);
   }
 
   /** Maps a shared UUID back to its corpus ID, or null when fabricated. */
@@ -196,15 +197,39 @@ export class EvalRepo implements Repo {
   }
 
   async change(claims: AuthClaims, id: string): Promise<ProposedChange | null> {
-    void claims;
-    void id;
-    return null;
+    const found = this.corpus.changes.find(
+      (c) => c.workspaceId === claims.workspaceId && toUuid(c.id) === id,
+    );
+    if (!found) return null;
+    return this.mapChange(found);
   }
 
   async changes(claims: AuthClaims, query: ProposedChangeQuery = {}): Promise<ProposedChange[]> {
-    void claims;
-    void query;
-    return [];
+    return this.corpus.changes
+      .filter((c) => {
+        if (c.workspaceId !== claims.workspaceId) return false;
+        if (query.status !== undefined && c.status !== query.status) return false;
+        if (query.meetingId !== undefined && c.meetingId !== query.meetingId) return false;
+        return true;
+      })
+      .map((c) => this.mapChange(c));
+  }
+
+  private milestoneIdFor(projectId: string): string {
+    return toUuid(this.corpus.milestones.find((m) => m.projectId === projectId)?.id ?? projectId);
+  }
+
+  private mapChange(c: EvalCorpus["changes"][number]): ProposedChange {
+    return {
+      id: toUuid(c.id),
+      type: "milestone_date",
+      status: c.status,
+      targetId: this.milestoneIdFor(c.projectId),
+      before: { targetDate: c.before },
+      after: { targetDate: c.after },
+      needsReview: c.status === "pending",
+      sourceMeetingId: c.meetingId ? toUuid(c.meetingId) : toUuid("eval-meeting-001"),
+    };
   }
 
   async approveChange(claims: AuthClaims, id: string): Promise<void> {
@@ -220,8 +245,27 @@ export class EvalRepo implements Repo {
   }
 
   async audit(claims: AuthClaims): Promise<AuditRow[]> {
-    void claims;
-    return [];
+    // Approved/rejected changes produce linked audit rows (actual
+    // before/after, decider, decision time); pending changes have none.
+    const rows: AuditRow[] = [];
+    for (const c of this.corpus.changes) {
+      if (c.workspaceId !== claims.workspaceId) continue;
+      if (c.status === "pending" || c.decidedAt === null) continue;
+      rows.push({
+        id: toUuid(`audit-${c.id}`),
+        workspaceId: c.workspaceId,
+        actorId: c.approvedBy ?? c.proposedBy,
+        action: c.status === "rejected" ? "reject" : "approve",
+        table: "milestones",
+        rowId: this.milestoneIdFor(c.projectId),
+        before: { targetDate: c.before },
+        after: { targetDate: c.after },
+        changeId: toUuid(c.id),
+        revision: c.status === "rejected" ? 1 : 2,
+        ts: Date.parse(c.decidedAt),
+      });
+    }
+    return rows;
   }
 
   async saveChat(claims: AuthClaims, input: { name: string; text: string }): Promise<ChatMessage> {

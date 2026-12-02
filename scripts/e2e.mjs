@@ -14,7 +14,7 @@ import net from "node:net";
 import { pathToFileURL } from "node:url";
 
 /** The specs that assert the seeded Acme state, each run on a fresh server. */
-export const FRESH_STATE_SPECS = ["demo.spec.ts", "office-life.spec.ts", "receipts.spec.ts"];
+export const FRESH_STATE_SPECS = ["demo.spec.ts", "office-life.spec.ts", "receipts.spec.ts", "ask-v2.spec.ts"];
 
 /** The e2e stack's ports (`playwright.config.ts`). */
 export const E2E_PORTS = [5190, 2590];

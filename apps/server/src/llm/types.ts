@@ -16,6 +16,10 @@ export interface LlmClient {
   extractMeeting(transcript: string, context: MeetingContext): Promise<unknown>;
   /** `context`: who is asking and what the records are, when the question needs it (my day). */
   answer(question: string, records: unknown[], context?: string): Promise<unknown>;
+  /** V2 optional slot: planner (validated with `AskPlan`, retry once). */
+  plan?(input: V2PlanInput): Promise<unknown>;
+  /** V2 optional slot: grounded answer (validated with `AskV2Response`, retry once). */
+  answerV2?(input: V2AnswerInput): Promise<unknown>;
 }
 
 /**
