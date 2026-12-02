@@ -29,9 +29,11 @@ loading every historical document. Locked decisions remain authoritative.
 
 - **Current priority (owner instruction, 2026-12-02): AI answer improvements.**
   Integrated submission (read FIRST): `docs/reports/v2/PHASE_2-ASK-V2.md`.
-  Coherent V2 flow through the existing panel/API with corpus old-vs-V2
-  evidence (supported 13% -> 82.5%, dev and held-out agree), browser
-  freshness and demo preservation verified. Live-model quality and
+  Product correction after `PHASE_2-product-review.md`: multi-entity/count/
+  comparison/follow-up answers, validated displayed claims (injected narrative
+  rejected), audit-based history with correct calendar intervals. Corpus
+  supported 13% -> ~86% (dev and held-out agree); browser freshness and the
+  original demo verified with the V2 panel path live. Live-model quality and
   embedding choice remain separate, unauthorised work. Overall gates
   remain partial. The older checkpoint entries below are historical.
   b825430 lifecycle fixes reviewed, one membership check restored by reviewer;
