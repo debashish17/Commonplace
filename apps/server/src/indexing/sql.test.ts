@@ -3,6 +3,7 @@ import postgres, { type Sql } from "postgres";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { localSupabase } from "../db/local.js";
 import { createPostgresRepo } from "../db/postgres.js";
+import { LEASE_MS } from "./jobs.js";
 import { SqlJobBackend } from "./sql.js";
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -127,20 +128,28 @@ describe.runIf(DATABASE_URL !== null)("SQL job backend lifecycle", () => {
         id: "j3", sourceType: "task", sourceId: randomUUID(),
         revision: 1, contentHash: "h-fail", modelKey: "fake-1",
       });
-      const claimed = await backend.claim(ws, "w1", Date.now());
-      expect(await backend.fail(claimed!, Date.now())).toBe(false);
-      expect((await backend.list(ws))[0]?.status).toBe("queued");
+      // Injected clock: fail sets a backoff, so the next claim must use a
+      // `now` past next_attempt_at (like a poller tick after the backoff).
+      let now = Date.now();
+      const claimed = await backend.claim(ws, "w1", now);
+      expect(await backend.fail(claimed!, now)).toBe(false);
+      const queued = (await backend.list(ws))[0];
+      expect(queued?.status).toBe("queued");
+      expect(queued?.nextAttemptAt).toBeGreaterThan(now);
+      // Backoff is enforced: the job is not claimable yet.
+      expect(await backend.claim(ws, "w2", now + 100)).toBeNull();
       // Exhaust attempts: claim + fail to the max (3 attempts recorded).
       // Attempts 2: still requeued. Attempts 3: terminally failed.
       for (let i = 1; i <= 2; i += 1) {
-        const c = await backend.claim(ws, "w2", Date.now());
+        now += 30_000;
+        const c = await backend.claim(ws, "w2", now);
         expect(c).not.toBeNull();
-        const gaveUp = await backend.fail(c!, Date.now());
+        const gaveUp = await backend.fail(c!, now);
         expect(gaveUp).toBe(i === 2);
       }
       expect((await backend.list(ws))[0]?.status).toBe("failed");
       // A terminally failed job is never claimed again.
-      expect(await backend.claim(ws, "w3", Date.now())).toBeNull();
+      expect(await backend.claim(ws, "w3", Date.now() + 90_000)).toBeNull();
     } finally {
       await repo.close();
       await cleanup();
@@ -192,6 +201,65 @@ describe.runIf(DATABASE_URL !== null)("SQL job backend lifecycle", () => {
       await after.recordProcessed(ws, claimed!.sourceId, 5, Date.now());
       await after.recordProcessed(ws, claimed!.sourceId, 3, Date.now());
       expect(await before.processedRevision(ws, claimed!.sourceId)).toBe(5);
+    } finally {
+      await repo.close();
+      await cleanup();
+    }
+  }, 30_000);
+
+  it("an expired lease with no reclaim cannot complete", async () => {
+    admin = postgres(DATABASE_URL as string, { max: 1 });
+    const repo = createPostgresRepo(DATABASE_URL as string);
+    const backend = new SqlJobBackend(repo);
+    const ws = await workspace();
+    try {
+      await backend.enqueue(ws, {
+        id: "j-exp", sourceType: "task", sourceId: randomUUID(),
+        revision: 1, contentHash: "h-expire", modelKey: "fake-1",
+      });
+      const claimed = await backend.claim(ws, "slow", Date.now());
+      expect(claimed?.leaseToken).toBeTruthy();
+      // Nobody reclaims it; the lease simply expires. Completion must
+      // be refused despite the owner/token still matching the row.
+      expect(await backend.complete(claimed!, Date.now() + LEASE_MS + 1000)).toBe(false);
+      expect((await backend.list(ws))[0]?.status).toBe("running");
+      // The job is claimable again after expiry, with a new token.
+      const retry = await backend.claim(ws, "w2", Date.now() + LEASE_MS + 2000);
+      expect(retry?.leaseToken).not.toBe(claimed?.leaseToken);
+      expect(await backend.complete(retry!, Date.now() + LEASE_MS + 3000)).toBe(true);
+    } finally {
+      await repo.close();
+      await cleanup();
+    }
+  }, 30_000);
+
+  it("repeated crashes are bounded by max_attempts at claim time", async () => {
+    admin = postgres(DATABASE_URL as string, { max: 1 });
+    const repo = createPostgresRepo(DATABASE_URL as string);
+    const backend = new SqlJobBackend(repo);
+    const ws = await workspace();
+    try {
+      await backend.enqueue(ws, {
+        id: "j-crash", sourceType: "task", sourceId: randomUUID(),
+        revision: 1, contentHash: "h-crash", modelKey: "fake-1",
+      });
+      // Four crash cycles: attempt 4 must never be handed out.
+      let now = Date.now();
+      for (let cycle = 1; cycle <= 4; cycle += 1) {
+        const claimed = await backend.claim(ws, `crashing-${cycle}`, now);
+        if (cycle <= 3) {
+          expect(claimed?.attempts).toBe(cycle);
+        } else {
+          expect(claimed).toBeNull();
+        }
+        now += LEASE_MS + 1000;
+      }
+      const job = (await backend.list(ws))[0];
+      expect(job?.status).toBe("failed");
+      expect(job?.attempts).toBe(3);
+      expect(job?.maxAttempts).toBe(3);
+      // Still not claimable forever after.
+      expect(await backend.claim(ws, "later", now + 60_000)).toBeNull();
     } finally {
       await repo.close();
       await cleanup();

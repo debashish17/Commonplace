@@ -28,6 +28,7 @@ export class InMemoryMemoryStore implements MemoryStore {
   /** Key: workspace|document-id -> latest-revision document. */
   private readonly docs = new Map<string, MemoryDocument>();
   private readonly tombstones = new Map<string, number>();
+  private readonly deletedSources = new Set<string>();
   private readonly links = new Map<string, EntityLink>();
   private readonly sources = new Map<string, Set<string>>();
 
@@ -57,6 +58,10 @@ export class InMemoryMemoryStore implements MemoryStore {
       if ((doc.sourceType as string) === "note") {
         throw new NotFoundError("private notes are not indexed");
       }
+      // Durable deletion fence: once a source is deleted, no revision
+      // and no chunk id ever publishes again (mirrors the SQL store's
+      // indexing_sources.deleted flag).
+      if (this.deletedSources.has(`${doc.workspaceId}|${doc.sourceId}`)) continue;
       // Tombstone fence: a deleted/revoked source cannot be resurrected
       // by a late worker carrying an older (or any) revision afterwards.
       const tombstone = this.tombstones.get(`${doc.workspaceId}|${doc.sourceId}`);
@@ -108,11 +113,13 @@ export class InMemoryMemoryStore implements MemoryStore {
 
   async deleteDocuments(claims: AuthClaims, sourceId: string): Promise<void> {
     // Tombstone the source revision horizon so late writes stay dead.
+    // Recorded even when no chunks exist (deletion-before-first-index).
     const current = [...this.docs.values()]
       .filter((d) => d.workspaceId === claims.workspaceId && d.sourceId === sourceId)
       .map((d) => d.revision);
     const horizon = Math.max(0, ...current, 1);
     this.tombstones.set(`${claims.workspaceId}|${sourceId}`, horizon);
+    this.deletedSources.add(`${claims.workspaceId}|${sourceId}`);
     for (const [key, doc] of [...this.docs.entries()]) {
       if (doc.workspaceId === claims.workspaceId && doc.sourceId === sourceId) {
         this.docs.delete(key);

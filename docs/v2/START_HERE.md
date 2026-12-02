@@ -22,18 +22,18 @@ loading every historical document. Locked decisions remain authoritative.
 ## Current checkpoint
 
 - Latest independent review: `docs/reports/v2/PHASE_1-indexing-repair-review.md`
-  (0da357c, 2026-12-02, read FIRST). Happy-path tests pass, but live probes show
-  expired completion accepted, crash retries exceeding the limit, and deleted
-  source resurrection. Complete the three connected fixes in that review.
-- Builder submission: `docs/reports/v2/PHASE_1-indexing-repair.md`.
-  Connected durable indexing repair landed on top of d5400ab: lease-fenced
-  SQL job lifecycle with workspace identity, durable `indexing_sources`
-  revisions, transactional outbox with real revisions, and a bounded
-  startup poller. Full approval -> outbox -> worker -> evidence -> SQL
-  retrieval flow proven against real Postgres in the Docker cloud sandbox
-  (full server suite: 62 files, 370 passed, 11 skipped; reviewer's probe
-  now ends `done`). Remaining Phase 1 items: historical coverage/snapshot
-  integration, source freshness, embedding/vector acceptance. No Phase 2.
+  (0da357c, 2026-12-02, read FIRST). Its three blocking findings (publication
+  fencing, durable deletion, attempt limits/backoff) are closed by the
+  builder submission below; re-review once with concurrency evidence.
+- Builder submission: `docs/reports/v2/PHASE_1-indexing-lifecycle-repair.md`
+  (2026-12-02). Claim tokens + atomic one-transaction `publish`, persistent
+  per-source deletion fence with advisory locking, crash limits enforced at
+  claim time, and retry backoff with injected clocks. Reviewer's probe now
+  reports `expiredCompletionAccepted:false, attempts 3/3 failed,
+  liveChunksAfterDeletion:0`; full server suite in the cloud sandbox: 62
+  files, 380 passed, 11 skipped. Remaining Phase 1 items: historical
+  coverage/snapshot integration, source freshness, embedding/vector
+  acceptance. No Phase 2.
 - Previous verification: `docs/reports/v2/PHASE_1-cloud-review.md`.
   Code at d5400ab: cloud Chromium demo passed; typecheck/lint passed; fresh
   Postgres checks 45 passed, with 8 expected DB-unavailable placeholders skipped.

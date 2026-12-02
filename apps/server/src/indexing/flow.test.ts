@@ -126,7 +126,7 @@ describe.runIf(DATABASE_URL !== null)("Postgres approval -> outbox -> worker -> 
         taskById: async () => null,
         commitmentById: async () => null,
       };
-      const worker = createIndexingWorker(backend, fx.workspaceId, store, fx.claims, source);
+      const worker = createIndexingWorker(backend, fx.workspaceId, fx.claims, source);
       const result = await worker.drain(10);
       expect(result.failed).toBe(0);
       expect(result.done + result.skipped).toBe(2);
@@ -171,11 +171,9 @@ describe.runIf(DATABASE_URL !== null)("Postgres approval -> outbox -> worker -> 
         id: "new", sourceType: "milestone", sourceId: fx.milestoneId,
         revision: 2, contentHash: "h-new", modelKey: "fake-1",
       });
-      const worker = new IndexingWorker(backend, fx.workspaceId, async (job) => {
-        await store.upsertDocuments(fx.claims, [
-          recordDocument(fx.workspaceId, "milestone", job.sourceId, job.revision, "current", `text rev${job.revision} words`),
-        ]);
-      });
+      const worker = new IndexingWorker(backend, fx.workspaceId, fx.claims, async (job) => [
+        recordDocument(fx.workspaceId, "milestone", job.sourceId, job.revision, "current", `text rev${job.revision} words`),
+      ]);
       expect((await worker.drain(10)).done).toBe(1);
       await backend.enqueue(fx.workspaceId, {
         id: "old", sourceType: "milestone", sourceId: fx.milestoneId,
@@ -245,7 +243,7 @@ describe.runIf(DATABASE_URL !== null)("Postgres approval -> outbox -> worker -> 
       });
       const jobs = await backend.list(fx.workspaceId);
       expect(jobs.some((j) => j.sourceId === meeting.id && j.workspaceId === fx.workspaceId)).toBe(true);
-      const worker = createIndexingWorker(backend, fx.workspaceId, store, fx.claims, {
+      const worker = createIndexingWorker(backend, fx.workspaceId, fx.claims, {
         meetingById: (id: string) => repo.meeting(fx.claims, id),
         milestoneById: async () => null,
         taskById: async () => null,
@@ -256,6 +254,126 @@ describe.runIf(DATABASE_URL !== null)("Postgres approval -> outbox -> worker -> 
       expect(hits.some((h) => h.sourceId === meeting.id)).toBe(true);
       const ids = new Set(hits.map((h) => h.id));
       expect(ids.size).toBe(hits.length);
+    } finally {
+      await repo.close();
+      await cleanup();
+    }
+  }, 30_000);
+
+  it("overlapping workers: a reclaimed worker's paused publication writes nothing", async () => {
+    admin = postgres(DATABASE_URL as string, { max: 1 });
+    const repo = createPostgresRepo(DATABASE_URL as string);
+    const backend = new SqlJobBackend(repo);
+    const store = createPostgresMemoryStore(repo);
+    const fx = await makeFixture();
+    try {
+      await backend.enqueue(fx.workspaceId, {
+        id: "overlap", sourceType: "milestone", sourceId: fx.milestoneId,
+        revision: 1, contentHash: "h-overlap", modelKey: "fake-1",
+      });
+      const started = Date.now();
+      // Worker A claims, then "pauses" (its lease expires before publish).
+      const jobA = await backend.claim(fx.workspaceId, "worker-a", started);
+      expect(jobA?.leaseToken).toBeTruthy();
+      // Worker B reclaims after expiry, with a different token.
+      const jobB = await backend.claim(fx.workspaceId, "worker-b", started + 10_000);
+      expect(jobB?.leaseToken).toBeTruthy();
+      expect(jobB?.leaseToken).not.toBe(jobA?.leaseToken);
+      // A finally publishes: fenced out — nothing is written.
+      const staleAttempt = await backend.publish(jobA!, [
+        recordDocument(fx.workspaceId, "milestone", fx.milestoneId, 1, "current", "stale worker words"),
+      ], fx.claims, started + 11_000);
+      expect(staleAttempt).toEqual({ published: false, superseded: false });
+      expect(await store.documents(fx.claims)).toEqual([]);
+      expect((await backend.list(fx.workspaceId))[0]?.status).toBe("running");
+      // B publishes for real.
+      const freshAttempt = await backend.publish(jobB!, [
+        recordDocument(fx.workspaceId, "milestone", fx.milestoneId, 1, "current", "fresh worker words"),
+      ], fx.claims, started + 12_000);
+      expect(freshAttempt).toEqual({ published: true, superseded: false });
+      const docs = await store.documents(fx.claims);
+      expect(docs).toHaveLength(1);
+      expect(docs[0]?.text).toContain("fresh worker");
+      expect((await backend.list(fx.workspaceId))[0]?.status).toBe("done");
+      // A forged token (owner collision simulation) still publishes nothing.
+      await backend.enqueue(fx.workspaceId, {
+        id: "overlap-2", sourceType: "milestone", sourceId: fx.milestoneId,
+        revision: 2, contentHash: "h-overlap-2", modelKey: "fake-1",
+      });
+      const jobC = await backend.claim(fx.workspaceId, "worker-c", started + 20_000);
+      const forged = await backend.publish({ ...jobC!, leaseToken: "forged-token" }, [
+        recordDocument(fx.workspaceId, "milestone", fx.milestoneId, 2, "current", "forged words"),
+      ], fx.claims, started + 21_000);
+      expect(forged.published).toBe(false);
+      expect((await store.documents(fx.claims)).every((d) => !d.text.includes("forged"))).toBe(true);
+    } finally {
+      await repo.close();
+      await cleanup();
+    }
+  }, 30_000);
+
+  it("deletion persists: before first index and with new chunk ids afterwards", async () => {
+    admin = postgres(DATABASE_URL as string, { max: 1 });
+    const repo = createPostgresRepo(DATABASE_URL as string);
+    const store = createPostgresMemoryStore(repo);
+    const fx = await makeFixture();
+    const ghostId = randomUUID();
+    try {
+      // Delete before any chunks ever existed: the marker must persist.
+      await store.deleteDocuments(fx.claims, ghostId);
+      const marker = await admin`
+        SELECT deleted FROM indexing_sources
+        WHERE workspace_id = ${fx.workspaceId} AND source_id = ${ghostId}
+      `;
+      expect(marker[0]?.["deleted"]).toBe(true);
+      await store.upsertDocuments(fx.claims, [
+        { id: `${ghostId}:new0`, workspaceId: fx.workspaceId, sourceType: "meeting", sourceId: ghostId, revision: 1, authority: "statement", text: "ghost words", speaker: null, startOffset: 0, endOffset: 1, occurredAt: null, contentHash: "g0" },
+      ]);
+      expect(await store.documents(fx.claims)).toEqual([]);
+      // A higher revision with brand-new chunk ids stays blocked too.
+      await store.upsertDocuments(fx.claims, [
+        { id: `${ghostId}:new9`, workspaceId: fx.workspaceId, sourceType: "meeting", sourceId: ghostId, revision: 9, authority: "statement", text: "ghost later", speaker: null, startOffset: 0, endOffset: 1, occurredAt: null, contentHash: "g9" },
+      ]);
+      expect(await store.documents(fx.claims)).toEqual([]);
+      expect(await store.searchFts!(fx.claims, "ghost", 10)).toEqual([]);
+    } finally {
+      await repo.close();
+      await cleanup();
+    }
+  }, 30_000);
+
+  it("a job whose source no longer exists never publishes; retries are bounded", async () => {
+    admin = postgres(DATABASE_URL as string, { max: 1 });
+    const repo = createPostgresRepo(DATABASE_URL as string);
+    const backend = new SqlJobBackend(repo);
+    const store = createPostgresMemoryStore(repo);
+    const fx = await makeFixture();
+    try {
+      await backend.enqueue(fx.workspaceId, {
+        id: "ghost-job", sourceType: "meeting", sourceId: randomUUID(),
+        revision: 1, contentHash: "h-ghost", modelKey: "fake-1",
+      });
+      const worker = createIndexingWorker(backend, fx.workspaceId, fx.claims, {
+        meetingById: async () => null,
+        milestoneById: async () => null,
+        taskById: async () => null,
+        commitmentById: async () => null,
+      });
+      // The build fails (source gone): backoff requeue, then terminal.
+      const first = await worker.drain(10);
+      expect(first.done).toBe(0);
+      expect(await store.documents(fx.claims)).toEqual([]);
+      expect((await backend.list(fx.workspaceId))[0]?.status).toBe("queued");
+      // Exhaust attempts through the failure path with clock injection.
+      let now = Date.now() + 60_000;
+      for (let i = 0; i < 2; i += 1) {
+        const claimed = await backend.claim(fx.workspaceId, "w", now);
+        expect(claimed).not.toBeNull();
+        const gaveUp = await backend.fail(claimed!, now);
+        expect(gaveUp).toBe(i === 1);
+        now += 60_000;
+      }
+      expect((await backend.list(fx.workspaceId))[0]?.status).toBe("failed");
     } finally {
       await repo.close();
       await cleanup();
