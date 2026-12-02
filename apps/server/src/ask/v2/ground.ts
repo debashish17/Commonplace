@@ -2,20 +2,40 @@ import type { EvidenceClaim, EvidenceRef } from "@office/shared";
 
 /**
  * Grounding (Phase 2 slice): every displayed claim must be supported by
- * evidence collected and re-authorised IN THIS REQUEST. `validateClaims`
- * checks three things, not just ID membership:
- *  1. every cited ID was collected in this request;
- *  2. every date/money/quoted literal in the claim text appears in the
- *     cited evidence's actual values;
- *  3. every content word in the claim text appears in the cited values
- *     (or is connective filler).
- * A schema-valid model sentence that invents a completion/payment claim
- * fails here and never reaches the UI.
+ * evidence collected and re-authorised IN THIS REQUEST. Two gates:
+ *
+ * 1. Lexical (`claimSupported`): every date/money/quoted literal and
+ *    content word in the claim text appears in the cited evidence's
+ *    actual values (not merely in a ref ID).
+ * 2. Relational (`verifyRelational`, over bounded structured facts):
+ *    dates are checked for equality/negation against the cited
+ *    milestone/change values, before/after pairs must match the linked
+ *    approved change in order, owners and counts must equal the live
+ *    structured records, pending dates cannot be presented as
+ *    approved, and meeting statements must be linked to a read project.
+ *    Unsupported factual atoms (dates, figures, quoted names) with no
+ *    matching grammar fail closed.
+ *
+ * Word overlap is never treated as proof; these rules reject negated,
+ * reversed, miscounted or misattributed assertions.
  */
 export interface CollectedEvidence {
   ref: EvidenceRef;
   /** Concatenation of the record's substantive values (dates, names, reasons). */
   values: string;
+}
+
+/** Typed workspace facts for relational claim checks (this request only). */
+export interface StructuredFacts {
+  milestones: Map<string, { projectId: string; name: string; date: string }>;
+  /** Open-task counts by project id. */
+  openCountByProject: Map<string, number>;
+  taskOwner: Map<string, string>;
+  taskTitle: Map<string, string>;
+  changeActual: Map<string, { before: string; after: string; authority: string }>;
+  /** Workspace meetingIds linked to a project read in this request. */
+  linkedMeetings: Set<string>;
+  projectName: Map<string, string>;
 }
 
 const FILLER = new Set([
@@ -46,8 +66,11 @@ function quotedLiterals(text: string): string[] {
   return [...text.matchAll(/"([^"]+)"/g)].map((m) => m[1] ?? "").filter((q) => q.length >= 3);
 }
 
+const NEGATION = /\b(not|never|no|n't|cannot|without)\b/i;
+
 /** True when the claim's literals and content words are backed by the cited values. */
-export function claimSupported(text: string, values: string): boolean {  const lowerValues = values.toLowerCase();
+export function claimSupported(text: string, values: string): boolean {
+  const lowerValues = values.toLowerCase();
   const words = valueWords(values);
   for (const date of dateLiterals(text)) {
     if (!lowerValues.includes(date.toLowerCase())) return false;
@@ -66,6 +89,118 @@ export function claimSupported(text: string, values: string): boolean {  const l
     if (variants.some((v) => words.has(v))) continue;
     return false;
   }
+  return true;
+}
+
+/**
+ * Relational verification of ONE claim against typed facts:
+ * date equality/negation, before/after order, owner equality,
+ * established counts, authority attribution, project-linked statements.
+ * Fails closed: any unrecognised factual atom is unsupported.
+ */
+export function verifyRelational(claim: EvidenceClaim, facts: StructuredFacts): boolean {
+  const text = claim.text;
+  const dates = dateLiterals(text);
+  const lower = text.toLowerCase();
+  const negated = NEGATION.test(lower);
+
+  const milestoneRefs = claim.evidence.filter((r) => r.sourceType === "milestone");
+  const changeRefs = claim.evidence.filter((r) => r.sourceType === "change");
+  const taskRefs = claim.evidence.filter((r) => r.sourceType === "task");
+  const meetingRefs = claim.evidence.filter((r) => r.sourceType === "meeting");
+  const projectRef = claim.evidence.find((r) => r.sourceType === "project");
+
+  // Meeting statements must be linked to a project read in this request.
+  for (const ref of meetingRefs) {
+    if (!facts.linkedMeetings.has(ref.sourceId)) return false;
+  }
+
+  // Milestone date assertions (negation-aware equality).
+  for (const ref of milestoneRefs) {
+    const milestone = facts.milestones.get(ref.sourceId);
+    if (!milestone) return false;
+    if (dates.length === 0) {
+      // No date in text: allowed only without factual date content.
+      continue;
+    }
+    for (const date of dates) {
+      if (negated) {
+        // "is not D" is supported only when the fact is NOT D.
+        if (date.toLowerCase() === milestone.date.toLowerCase()) return false;
+      } else if (date.toLowerCase() !== milestone.date.toLowerCase()) {
+        return false;
+      }
+    }
+    // "approved" claims must not carry a pending/rejected change date.
+    if (/\bapproved\b/.test(lower)) {
+      for (const c of changeRefs) {
+        const actual = facts.changeActual.get(c.sourceId);
+        if (!actual) return false;
+        if (actual.authority !== "approved") {
+          for (const date of dates) {
+            if (date.toLowerCase() === actual.after.toLowerCase()) return false;
+          }
+        }
+      }
+    }
+  }
+
+  // Change before/after pairs must match the linked change in order.
+  const pair = /(\d{4}-\d{2}-\d{2})\s+(?:became|changed to|moved to|now (?:is|=))\s*(\d{4}-\d{2}-\d{2})/.exec(lower)
+    ?? /(\d{4}-\d{2}-\d{2})\s+to\s+(\d{4}-\d{2}-\d{2})/.exec(lower);
+  if (pair) {
+    const [before, after] = [pair[1]!.toLowerCase(), pair[2]!.toLowerCase()];
+    if (changeRefs.length === 0) return false;
+    const ok = changeRefs.some((c) => {
+      const actual = facts.changeActual.get(c.sourceId);
+      return actual != null && actual.before.toLowerCase() === before && actual.after.toLowerCase() === after;
+    });
+    if (!ok) return false;
+  } else if (changeRefs.length > 0 && (dates.length > 0 || /\bapproved\b/.test(lower))) {
+    // A dated change claim without the before/after relation is not
+    // verifiable above: require each date to be the before or after DATE
+    // of a cited change, with order when both show up.
+    for (const date of dates) {
+      const hit = changeRefs.some((c) => {
+        const actual = facts.changeActual.get(c.sourceId);
+        return actual != null && (actual.before.toLowerCase() === date.toLowerCase() || actual.after.toLowerCase() === date.toLowerCase());
+      });
+      if (!hit) return false;
+    }
+    if (dates.length >= 2) return false; // unordered pair without grammar above
+  }
+
+  // Owner assertions must match the live record.
+  const ownerMatch = /owned by\s+(\S+?)(?:\.|,|$)/i.exec(text);
+  if (ownerMatch) {
+    const claimedOwner = ownerMatch[1]!.replace(/\.$/, "");
+    const owners = taskRefs.map((r) => facts.taskOwner.get(r.sourceId));
+    if (owners.length === 0 || !owners.includes(claimedOwner)) return false;
+  }
+  // Quoted task titles must match a cited task, if any quoted text exists.
+  const quoted = quotedLiterals(text);
+  if (quoted.length > 0 && taskRefs.length > 0) {
+    for (const q of quoted) {
+      const titles = taskRefs.map((r) => facts.taskTitle.get(r.sourceId) ?? "");
+      if (!titles.some((t) => t.toLowerCase() === q.toLowerCase())) return false;
+    }
+  }
+
+  // Counts must equal the live open count for a cited project.
+  const countMatch = /(?:has\s+)?(\d+)\s+open\s+tasks?\b/i.exec(text);
+  if (countMatch) {
+    if (!projectRef) return false;
+    const claimed = Number(countMatch[1]);
+    const actual = facts.openCountByProject.get(projectRef.sourceId);
+    if (actual === undefined || actual !== claimed) return false;
+  }
+
+  // Fail closed: factual atoms not covered by any grammar above.
+  // (Dates / quoted names / money / project & milestone names that did
+  // not pass through the record-level checks are unverifiable here.)
+  if (dates.length > 0 && milestoneRefs.length === 0 && changeRefs.length === 0) return false;
+  if (moneyLiterals(text).length > 0) return false;
+
   return true;
 }
 

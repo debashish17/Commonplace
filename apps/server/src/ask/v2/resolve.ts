@@ -184,7 +184,8 @@ function ambiguous(tied: Scored[], kind: "project" | "account", personIds: strin
 export interface ResolvedInterval {
   start: string;
   end: string;
-  source: "explicit" | "calendar-week" | "calendar-month" | "rolling-week";
+  /** How the interval was chosen (shown to the user); null for plan intervals. */
+  source?: "explicit" | "calendar-week" | "calendar-month" | "rolling-week";
 }
 
 function iso(date: Date): string {
