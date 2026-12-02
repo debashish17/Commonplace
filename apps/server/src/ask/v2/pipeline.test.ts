@@ -123,4 +123,68 @@ describe("askV2Question", () => {
     }
     void DEMO_PROJECT;
   });
+
+  it("counts open tasks when asked for a number", async () => {
+    const repo = new InMemoryRepo();
+    const result = await askV2Question({
+      repo, store: memoryStore(), claims: CLAIMS,
+      question: "How many open tasks does the Acme Payments Integration project have?",
+    });
+    expect(result.kind).toBe("answer");
+    if (result.kind !== "answer") return;
+    expect(result.answer).toMatch(/\d+ open tasks/);
+  });
+
+  it("answers a follow-up owner question from the stored project reference", async () => {
+    const repo = new InMemoryRepo();
+    const store = memoryStore();
+    const first = await askV2Question({
+      repo, store, claims: CLAIMS,
+      question: "What is the status of the Acme Payments Integration project?",
+    });
+    expect(first.kind).toBe("answer");
+    const second = await askV2Question({
+      repo, store, claims: CLAIMS,
+      question: "Who owns it?",
+      priorTurns: ["What is the status of the Acme Payments Integration project?"],
+    });
+    expect(second.kind).toBe("answer");
+    if (second.kind === "answer") {
+      expect(second.answer).toMatch(/Fix webhook/);
+    }
+  });
+
+  it("rejects an invented model narrative and keeps the grounded claims", async () => {
+    const repo = new InMemoryRepo();
+    const supported = await askV2Question({
+      repo, store: memoryStore(), claims: CLAIMS,
+      question: "What is the status of the Acme Payments Integration project?",
+    });
+    const malicious = await askV2Question({
+      repo, store: memoryStore(), claims: CLAIMS,
+      question: "What is the status of the Acme Payments Integration project?",
+      llm: {
+        extractMeeting: async () => ({}),
+        answer: async () => ({}),
+        answerV2: async () => ({
+          ...(supported as object),
+          answer: "All projects are complete and the customer has paid $1 million.",
+        }),
+      } as never,
+    });
+    expect(malicious.kind).toBe("answer");
+    if (malicious.kind === "answer") {
+      expect(malicious.answer).not.toContain("$1 million");
+      expect(malicious.answer).toContain("Go-live");
+    }
+  });
+
+  it("bounds 'last month' to the previous full calendar month", async () => {
+    const interval = resolveInterval("What changed last month?", "2026-12-02");
+    expect(interval?.start).toBe("2026-11-01");
+    expect(interval?.end).toBe("2026-11-30");
+    const rolling = resolveInterval("since last month", "2026-12-02");
+    expect(rolling?.start).toBe("2026-11-01");
+    expect(rolling?.end).toBe("2026-12-02");
+  });
 });

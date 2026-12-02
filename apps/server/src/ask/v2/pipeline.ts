@@ -6,14 +6,17 @@ import {
   type AuthClaims,
   type EvidenceClaim,
   type EvidenceRef,
+  type Project,
+  type ProposedChange,
 } from "@office/shared";
-import type { Repo } from "../../db/repo.js";
+import type { AuditRow, Repo } from "../../db/repo.js";
 import type { LlmClient } from "../../llm/types.js";
-import type { MemoryStore } from "../../memory/store.js";
+import type { MemoryDocument } from "../../memory/documents.js";
 import { coverageFor } from "../../memory/history.js";
-import { intentFor, resolveEntities, resolveInterval } from "./resolve.js";
+import type { MemoryStore } from "../../memory/store.js";
+import { intentsFor, isAnaphoricFollowUp, resolveEntities, resolveInterval } from "./resolve.js";
 import type { ResolvedInterval, V2Intent } from "./resolve.js";
-import { claim, composeAnswer, validateClaims, type CollectedEvidence } from "./ground.js";
+import { claim, claimSupported, composeAnswer, validateClaims, type CollectedEvidence } from "./ground.js";
 import { readContext, writeContext } from "./context.js";
 
 export interface AskV2Input {
@@ -32,8 +35,7 @@ export interface AskV2Input {
 
 const ABSTAIN_TEXT = "I don't have a record of that.";
 
-/** Topics the workspace records never cover: abstain instead of answering
- *  with status data (same list shape as the legacy fixture). */
+/** Topics the workspace records never cover: abstain instead of answering. */
 const EXCLUDED_TOPICS = [
   "ceo", "cto", "cfo", "cio", "coo", "founder", "headquarters",
   "revenue", "profit", "stock", "shares", "salary", "salaries",
@@ -53,6 +55,35 @@ function ref(
     Partial<EvidenceRef>,
 ): EvidenceRef {
   return { ...partial };
+}
+
+function personName(people: { id: string; name: string }[], id: string | null | undefined): string | null {
+  if (!id) return null;
+  return people.find((p) => p.id === id)?.name ?? id;
+}
+
+function collect(
+  list: CollectedEvidence[],
+  r: EvidenceRef,
+  values: string,
+): void {
+  list.push({ ref: r, values });
+}
+
+async function callValidated<T>(
+  call: () => Promise<unknown>,
+  schema: { safeParse: (v: unknown) => { success: boolean; data?: T } },
+): Promise<T | null> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const raw = await call();
+      const parsed = schema.safeParse(raw);
+      if (parsed.success && parsed.data !== undefined) return parsed.data;
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseData> {
@@ -75,7 +106,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   const repo = input.repo;
   const llm = input.llm;
 
-  // --- Planner (deterministic) + optional model plan (advisory only). ---
+  // --- Deterministic resolution over visible names only. ---
   const [projects, accounts, people] = await Promise.all([
     repo.projects(claims),
     repo.accounts(claims),
@@ -86,49 +117,45 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     accounts: accounts.map((a) => ({ id: a.id, name: a.name })),
     people: people.map((p) => ({ id: p.id, name: p.name })),
   };
-  const entities = resolveEntities(question, names);
+  let entities = resolveEntities(question, names);
   if (entities.clarification) {
     return AskV2Response.parse({
       kind: "clarification",
-      question: `Which one do you mean?`,
+      question: "Which one do you mean?",
       candidates: entities.clarification,
     });
   }
-  const intent = intentFor(question);
-  const interval = resolveInterval(question, reference);
-  const operations: Array<"structured_current" | "structured_history" | "fts_transcript"> = [];
-  if (intent === "project_status" || intent === "account_status" || intent === "owner_lookup" || intent === "other") {
-    operations.push("structured_current");
-  }
-  if (intent === "history_change" || intent === "approve_provenance" || intent === "rejected_proposal" || intent === "pending_vs_approved") {
-    operations.push("structured_history");
-    if (!operations.includes("structured_current")) operations.push("structured_current");
-  }
-  if (intent === "why_delayed") {
-    operations.push("structured_current", "fts_transcript");
-  }
-  if (intent === "other" && operations.length === 0) {
-    operations.push("structured_current");
+  // Follow-up references: a bare "it"/"that" reuses the stored entity refs
+  // (still re-read through the repo below, never the prior prose).
+  const priorTurns = parsed.data.priorTurns ?? [];
+  const ctx = readContext(claims.userId, claims.workspaceId, now);
+  const anaphoric = isAnaphoricFollowUp(question);
+  if (
+    entities.projectIds.length === 0 && entities.accountId === null &&
+    priorTurns.length > 0 && ctx && (anaphoric || /\bwho\b.*\bowns\b/i.test(question))
+  ) {
+    entities = {
+      projectIds: ctx.projectId ? [ctx.projectId] : [],
+      accountId: ctx.accountId,
+      personIds: entities.personIds,
+      clarification: null,
+    };
   }
 
-  // Model plan is advisory: validated, entities stay deterministic
-  // (workspace always comes from claims). Only a model interval is
-  // adopted when deterministic resolution found none.
+  const intents = intentsFor(question);
+  const interval = resolveInterval(question, reference, parsed.data.timezone);
+
+  // Model plan is advisory only: validated, never overriding entities.
   if (llm?.plan) {
     const plan = await callValidated(
       () => llm.plan!({ question, priorTurns: parsed.data.priorTurns, timezone: parsed.data.timezone, asOf: parsed.data.asOf }),
       AskPlan,
     );
-    if (plan?.interval) {
-      void plan.interval;
-    }
+    void plan;
   }
 
   // --- Follow-up: "who approved that change?" via stored change refs. ---
-  const priorTurns = parsed.data.priorTurns ?? [];
-  const ctx = readContext(claims.userId, claims.workspaceId, now);
-  const wantsProvenance = intent === "approve_provenance";
-  if (wantsProvenance && priorTurns.length > 0) {
+  if (intents.includes("approve_provenance") && priorTurns.length > 0) {
     const changeId = ctx?.changeIds[0];
     if (!changeId) {
       return abstain("I don't have the earlier change in this session — ask after a change question so I can track it.");
@@ -153,7 +180,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
         approverName: approver ?? undefined,
       }),
     ];
-    const collected: CollectedEvidence[] = evidence.map((r) => ({ ref: r, literal: "" }));
+    const collected: CollectedEvidence[] = evidence.map((r) => ({ ref: r, values: `change ${change.id} ${actorId ?? ""}` }));
     const text = change.status === "rejected"
       ? `rejected: proposal ${before} to ${after} was rejected`
       : `approved by ${actorId ?? approver ?? "unknown"}`;
@@ -161,131 +188,159 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     return finishAskV2({ claimsOut, collected, kind: "answer", input, question, llm });
   }
 
-  // My-day fast path (tasks owned by the asker).
-  if (/\bmy\s+day\b|\bmy\s+tasks?\b|\bmy\s+work\b/.test(question.toLowerCase())) {
-    const tasks = await repo.tasks(claims, { ownerId: claims.userId });
-    const open = tasks.filter((t) => t.status !== "done");
-    if (open.length === 0) {
-      return abstain("You have no open work recorded.");
-    }
-    const evidence: EvidenceRef[] = open.map((t) =>
-      ref({ sourceType: "task", sourceId: t.id, revision: 1, authority: "current", label: t.title }),
-    );
-    const claimsOut = open.map((t) => claim(`"${t.title}" is owned by ${claims.userId}`, [evidence[open.indexOf(t)]!]));
-    return finishAskV2({ claimsOut, collected: evidence.map((r) => ({ ref: r, literal: "" })), kind: "answer", input, question, llm });
-  }
-
   // --- Retrieval (bounded, claims-scoped). ---
   const collected: CollectedEvidence[] = [];
-  const targets: { milestones: Awaited<ReturnType<Repo["milestones"]>>; tasks: Awaited<ReturnType<Repo["tasks"]>> } = {
-    milestones: [],
-    tasks: [],
-  };
-  const project = entities.projectId ? await repo.project(claims, entities.projectId) : null;
-  const account = entities.accountId ? await repo.account(claims, entities.accountId) : null;
-  if (!project && !account && intent !== "other") {
-    // No visible entity: never reach into another workspace.
-    return abstain();
+  interface TargetData {
+    project: Project | null;
+    milestones: Awaited<ReturnType<Repo["milestones"]>>;
+    tasks: Awaited<ReturnType<Repo["tasks"]>>;
+    changes: ProposedChange[];
+    audits: AuditRow[];
   }
-  if (operations.includes("structured_current") && project) {
-    const [milestones, tasks] = await Promise.all([
-      repo.milestones(claims, project.id),
-      repo.tasks(claims, { projectId: project.id }),
-    ]);
-    targets.milestones = milestones;
-    targets.tasks = tasks;
-    collected.push({ ref: ref({ sourceType: "project", sourceId: project.id, revision: 1, authority: "current", label: project.name }), literal: project.name.toLowerCase() });
+  const targets = new Map<string, TargetData>();
+  async function loadTarget(projectId: string): Promise<TargetData> {
+    let t = targets.get(projectId);
+    if (t) return t;
+    const project = await repo.project(claims, projectId);
+    const [milestones, tasks] = project
+      ? await Promise.all([repo.milestones(claims, projectId), repo.tasks(claims, { projectId })])
+      : [[], []];
+    const milestoneIds = new Set(milestones.map((m) => m.id));
+    const changes = project
+      ? (await repo.changes(claims)).filter((c) => c.targetId !== null && milestoneIds.has(c.targetId))
+      : [];
+    const audits = project ? await repo.audit(claims) : [];
+    t = { project, milestones, tasks, changes, audits };
+    targets.set(projectId, t);
+    if (project) {
+      collect(collected,
+        ref({ sourceType: "project", sourceId: project.id, revision: 1, authority: "current", label: project.name }),
+        project.name);
+    }
     for (const m of milestones) {
-      collected.push({ ref: ref({ sourceType: "milestone", sourceId: m.id, revision: 1, authority: "current", label: m.name }), literal: m.targetDate });
+      collect(collected,
+        ref({ sourceType: "milestone", sourceId: m.id, revision: 1, authority: "current", label: m.name }),
+        `${m.name} ${m.targetDate} ${m.status}`);
     }
-    for (const t of tasks) {
-      collected.push({ ref: ref({ sourceType: "task", sourceId: t.id, revision: 1, authority: "current", label: t.title }), literal: t.title.toLowerCase() });
+    for (const task of tasks) {
+      collect(collected,
+        ref({ sourceType: "task", sourceId: task.id, revision: 1, authority: "current", label: task.title }),
+        `${task.title} ${task.ownerId ?? ""} ${task.dueDate ?? ""} ${task.status} ${task.blockedReason ?? ""}`);
     }
-  }
-  if (operations.includes("structured_current") && account) {
-    collected.push({ ref: ref({ sourceType: "account", sourceId: account.id, revision: 1, authority: "current", label: account.name }), literal: account.name.toLowerCase() });
-  }
-
-  // History: changes targeting this project's milestones, joined to audit
-  // rows for approver + decision time (ProposedChange carries neither).
-  const milestoneIds = new Set(targets.milestones.map((m) => m.id));
-  const changes = project
-    ? (await repo.changes(claims)).filter((c) => c.targetId !== null && milestoneIds.has(c.targetId))
-    : [];
-  const audits = project ? await repo.audit(claims) : [];
-  const coverage = audits.length > 0
-    ? coverageFor(audits, new Date(Math.min(...audits.map((a) => a.ts))).toISOString().slice(0, 10))
-    : null;
-  // Interval filter: approved changes keep only those decided inside the
-  // resolved interval; pending/rejected stay (authority labelling covers them).
-  const visibleChanges = changes.filter((c) => {
-    if (!interval || c.status !== "approved") return true;
-    const row = audits.find((a) => a.changeId === c.id && a.action === "approve");
-    if (!row) return true;
-    const day = new Date(row.ts).toISOString().slice(0, 10);
-    return day >= interval.start && day <= interval.end;
-  });
-  if (operations.includes("structured_history") && project) {
-    for (const c of visibleChanges) {
-      const authority = c.status === "approved" ? "approved" : c.status === "rejected" ? "rejected" : "pending";
-      const meeting = c.sourceMeetingId ? await repo.meeting(claims, c.sourceMeetingId) : null;
-      // Approver comes from the audit row for this change (ProposedChange
-      // does not carry it); actorId maps to a visible person name.
-      const auditRow = audits.find((a) => a.changeId === c.id);
-      const approver = auditRow ? personName(people, auditRow.actorId) : null;
-      collected.push({
-        ref: ref({
-          sourceType: "change",
-          sourceId: c.id,
-          revision: 2,
-          authority,
-          label: `Change ${c.id}`,
-          meetingLabel: meeting?.summary ? meeting.summary.slice(0, 80) : undefined,
-          approverName: approver ?? undefined,
+    // Change evidence with actual before/after values (proposals carry
+    // before/after too, but only linked audit rows are "approved" history).
+    for (const change of changes) {
+      const row = audits.find((a) => a.changeId === change.id);
+      const authority = change.status === "approved" ? "approved" : change.status === "rejected" ? "rejected" : "pending";
+      const tgt = (v: unknown): string =>
+        v !== null && typeof v === "object" && "targetDate" in v
+          ? String((v as { targetDate: unknown }).targetDate ?? "")
+          : "";
+      const before = tgt(row?.before) || tgt(change.before);
+      const after = tgt(row?.after) || tgt(change.after);
+      collect(collected,
+        ref({
+          sourceType: "change", sourceId: change.id, revision: row?.revision ?? 2, authority,
+          label: `Change ${change.id}`,
+          approverName: row ? personName(people, row.actorId) ?? undefined : undefined,
         }),
-        literal: "",
-      });
-      if (meeting) {
-        collected.push({ ref: ref({ sourceType: "meeting", sourceId: meeting.id, revision: 1, authority: "statement", label: meeting.summary.slice(0, 80) }), literal: meeting.summary.toLowerCase() });
+        `${change.id} ${before} ${after} ${row?.actorId ?? change.id}`);
+      if (change.sourceMeetingId) {
+        const meeting = await repo.meeting(claims, change.sourceMeetingId);
+        if (meeting) {
+          collect(collected,
+            ref({ sourceType: "meeting", sourceId: meeting.id, revision: 1, authority: "statement", label: meeting.summary.slice(0, 80) }),
+            meeting.summary);
+        }
       }
     }
+    return t;
   }
-  // Transcript statements for "why" (permissions already applied by the store).
-  let statementDocs: { text: string; sourceId: string; startOffset: number; endOffset: number; meetingLabel?: string }[] = [];
-  if (operations.includes("fts_transcript") && input.store) {
+
+  // Explicit comparison of two projects (or a single one).
+  const projectsToRead = entities.projectIds;
+  for (const pid of projectsToRead) {
+    await loadTarget(pid);
+  }
+  let account = entities.accountId ? await repo.account(claims, entities.accountId) : null;
+  if (account) {
+    collect(collected,
+      ref({ sourceType: "account", sourceId: account.id, revision: 1, authority: "current", label: account.name }),
+      `${account.name} ${account.dealStage}`);
+  }
+  // Workspace-wide blocked scan for "which projects are blocked".
+  let blockedScan: TargetData[] = [];
+  if (intents.includes("why_delayed") && projectsToRead.length === 0 && entities.accountId === null) {
+    for (const p of projects) {
+      const t = await loadTarget(p.id);
+      if (t.tasks.some((task) => (task.blockedReason ?? "").length > 0)) blockedScan.push(t);
+    }
+  }
+  // Transcript statements for "why": fetched only when linked to the
+  // selected project (no workspace-wide "blocked" dump). They are
+  // collected as candidates but never emitted as the delay fact — the
+  // structured blockedReason on the task record carries that claim.
+  let statementDocs: MemoryDocument[] = [];
+  if (intents.includes("why_delayed") && input.store) {
     try {
-      const docs = await input.store.searchFts!(claims, "blocked", 10);
-      statementDocs = docs
-        .filter((d) => d.sourceType === "meeting")
-        .map((d) => ({ text: d.text, sourceId: d.sourceId, startOffset: d.startOffset, endOffset: d.endOffset }));
+      const docs = await input.store.searchFts!(claims, "blocked", 30);
+      const primary = projectsToRead[0];
+      if (primary) {
+        const kept: MemoryDocument[] = [];
+        for (const doc of docs) {
+          if (doc.sourceType !== "meeting") continue;
+          const links = await input.store.linksForMeeting(claims, doc.sourceId);
+          if (links.some((l) => l.entityId === primary)) kept.push(doc);
+        }
+        statementDocs = kept;
+      }
     } catch {
       statementDocs = [];
     }
     for (const d of statementDocs) {
-      collected.push({
-        ref: ref({
-          sourceType: "meeting",
-          sourceId: d.sourceId,
-          revision: 1,
-          authority: "statement",
-          label: d.text.slice(0, 80),
-          excerpt: d.text.slice(0, 200),
-          startOffset: d.startOffset,
-          endOffset: d.endOffset,
+      collect(collected,
+        ref({
+          sourceType: "meeting", sourceId: d.sourceId, revision: 1, authority: "statement",
+          label: d.text.slice(0, 80), excerpt: d.text.slice(0, 200),
+          startOffset: d.startOffset, endOffset: d.endOffset,
         }),
-        literal: d.text.toLowerCase(),
-      });
+        d.text);
     }
   }
 
-  // --- Grounding: build claims from collected evidence only. ---
-  const built = buildClaims({ intent, question, interval: interval ?? null, project, account, milestones: targets.milestones, tasks: targets.tasks, changes: visibleChanges, audits, statementDocs, people });
+  const primaryTarget = projectsToRead[0] ? targets.get(projectsToRead[0])! : null;
+
+  const built = buildClaims({
+    intents,
+    question,
+    interval: interval ?? null,
+    projectsToRead: projectsToRead.map((pid) => targets.get(pid)!).filter(Boolean),
+    primaryTarget,
+    blockedScan,
+    account,
+    relevantChanges: (t) => t.changes.filter((c) => {
+      if (!interval || c.status !== "approved") return true;
+      const row = t.audits.find((a) => a.changeId === c.id && a.action === "approve");
+      if (!row) return true;
+      const day = new Date(row.ts).toISOString().slice(0, 10);
+      return day >= interval.start && day <= interval.end;
+    }),
+    people,
+  });
   const claimsOut = validateClaims(built.claims, collected);
   if (claimsOut.length === 0) {
     if (built.abstainText) return abstain(built.abstainText);
     return abstain();
   }
-  const kind = built.partialMissing && built.partialMissing.length > 0 ? "partial" : "answer";
+  const kind = built.partialMissing.length > 0 ? "partial" : "answer";
+  const coverage = (() => {
+    const linked = primaryTarget?.audits.filter((a) => a.changeId !== null) ?? [];
+    if (!primaryTarget || linked.length === 0) return null;
+    return coverageFor(
+      primaryTarget.audits,
+      new Date(Math.min(...linked.map((a) => a.ts))).toISOString().slice(0, 10),
+    );
+  })();
   return finishAskV2({
     claimsOut,
     collected,
@@ -299,119 +354,156 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   });
 }
 
-function personName(people: { id: string; name: string }[], id: string | null | undefined): string | null {
-  if (!id) return null;
-  return people.find((p) => p.id === id)?.name ?? id;
-}
-
-async function callValidated<T>(
-  call: () => Promise<unknown>,
-  schema: { safeParse: (v: unknown) => { success: boolean; data?: T } },
-): Promise<T | null> {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const raw = await call();
-      const parsed = schema.safeParse(raw);
-      if (parsed.success && parsed.data !== undefined) return parsed.data;
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
-
 interface BuildInput {
-  intent: V2Intent;
+  intents: V2Intent[];
   question: string;
   interval: ResolvedInterval | null;
-  project: Awaited<ReturnType<Repo["project"]>>;
+  projectsToRead: Array<{
+    project: Project | null;
+    milestones: Awaited<ReturnType<Repo["milestones"]>>;
+    tasks: Awaited<ReturnType<Repo["tasks"]>>;
+    changes: ProposedChange[];
+    audits: AuditRow[];
+  }>;
+  primaryTarget: {
+    project: Project | null;
+    milestones: Awaited<ReturnType<Repo["milestones"]>>;
+    tasks: Awaited<ReturnType<Repo["tasks"]>>;
+    changes: ProposedChange[];
+    audits: AuditRow[];
+  } | null;
+  blockedScan: Array<{
+    project: Project | null;
+    milestones: Awaited<ReturnType<Repo["milestones"]>>;
+    tasks: Awaited<ReturnType<Repo["tasks"]>>;
+    changes: ProposedChange[];
+    audits: AuditRow[];
+  }>;
   account: Awaited<ReturnType<Repo["account"]>>;
-  milestones: Awaited<ReturnType<Repo["milestones"]>>;
-  tasks: Awaited<ReturnType<Repo["tasks"]>>;
-  changes: Awaited<ReturnType<Repo["changes"]>>;
-  audits: Awaited<ReturnType<Repo["audit"]>>;
-  statementDocs: { text: string; sourceId: string; startOffset: number; endOffset: number }[];
+  relevantChanges: (t: BuildInput["primaryTarget"] & object) => ProposedChange[];
   people: { id: string; name: string }[];
 }
 
 function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: string[]; abstainText?: string } {
   const claims: EvidenceClaim[] = [];
   const partialMissing: string[] = [];
-  const projectName = b.project?.name ?? "";
-  const milestone = b.milestones[0];
+  const intents = new Set<V2Intent>(b.intents);
+  const t = b.primaryTarget;
+  const projectName = t?.project?.name ?? "";
 
-  const milestoneRef = milestone
-    ? ref({ sourceType: "milestone", sourceId: milestone.id, revision: 1, authority: "current", label: milestone.name })
-    : null;
-
-  if (b.intent === "project_status") {
-    if (!b.project || !milestone) {
-      return { claims, partialMissing: [], abstainText: ABSTAIN_TEXT };
-    }
+  const statusSection = (target: NonNullable<BuildInput["primaryTarget"]>): void => {
+    const milestone = target.milestones[0];
+    if (!target.project || !milestone) return;
     const approved = /\bapproved\b|\bapprove\b/.test(b.question.toLowerCase());
+    const refs = [
+      ref({ sourceType: "project", sourceId: target.project.id, revision: 1, authority: "current", label: target.project.name }),
+      ref({ sourceType: "milestone", sourceId: milestone.id, revision: 1, authority: "current", label: milestone.name }),
+    ];
     claims.push(claim(
-      approved ? `${projectName} approved ${milestone.name} is ${milestone.targetDate}` : `${projectName} ${milestone.name} is ${milestone.targetDate}`,
-      [milestoneRef!],
+      approved
+        ? `${target.project.name} approved ${milestone.name} is ${milestone.targetDate}`
+        : `${target.project.name} ${milestone.name} is ${milestone.targetDate}`,
+      refs,
     ));
-    return { claims, partialMissing };
-  }
+  };
 
-  if (b.intent === "pending_vs_approved") {
-    if (!b.project || !milestone) {
-      return { claims, partialMissing: [], abstainText: ABSTAIN_TEXT };
-    }
-    const pending = b.changes.find((c) => c.status === "pending" && c.targetId === milestone.id);
-    const pendingAfter = String((pending?.after as { targetDate?: unknown } | null)?.targetDate ?? "");
-    const pendingRef = pending
-      ? ref({ sourceType: "change", sourceId: pending.id, revision: 2, authority: "pending", label: `Change ${pending.id}` })
-      : null;
-    const text = pendingAfter
-      ? `${projectName} approved ${milestone.name} is ${milestone.targetDate}; a pending proposal would move ${milestone.name} to ${pendingAfter}.`
-      : `${projectName} approved ${milestone.name} is ${milestone.targetDate}`;
-    claims.push(claim(text, pendingRef ? [milestoneRef!, pendingRef] : [milestoneRef!]));
-    return { claims, partialMissing };
-  }
-
-  if (b.intent === "owner_lookup") {
-    const open = b.tasks.filter((t) => t.status !== "done");
-    for (const t of open) {
+  if (intents.has("comparison") && b.projectsToRead.length >= 2) {
+    for (const target of b.projectsToRead) {
+      const milestone = target.milestones[0];
+      if (!target.project) continue;
       claims.push(claim(
-        `"${t.title}" is owned by ${t.ownerId ?? "unassigned"}`,
-        [ref({ sourceType: "task", sourceId: t.id, revision: 1, authority: "current", label: t.title })],
+        `${target.project.name} ${milestone?.name ?? "milestone"} is ${milestone?.targetDate ?? "unscheduled"}`,
+        milestone
+          ? [
+              ref({ sourceType: "project", sourceId: target.project.id, revision: 1, authority: "current", label: target.project.name }),
+              ref({ sourceType: "milestone", sourceId: milestone.id, revision: 1, authority: "current", label: milestone.name }),
+            ]
+          : [],
       ));
     }
+    return { claims: claims.filter((c) => c.evidence.length > 0), partialMissing };
+  }
+  if (intents.has("comparison") && b.projectsToRead.length === 1 && b.primaryTarget) {
+    statusSection(b.primaryTarget);
     return { claims, partialMissing };
   }
 
-  if (b.intent === "history_change") {
-    const approved = b.changes.filter((c) => c.status === "approved");
-    for (const c of approved) {
-      const before = String((c.before as { targetDate?: unknown } | null)?.targetDate ?? "");
-      const after = String((c.after as { targetDate?: unknown })?.targetDate ?? "");
-      const auditRow = b.audits.find((a) => a.changeId === c.id);
+  if (intents.has("project_status") || intents.has("pending_vs_approved")) {
+    if (isSingle(t)) {
+      statusSection(t);
+    }
+    if (intents.has("pending_vs_approved") && isSingle(t) && t) {
+      const milestone = t.milestones[0];
+      const pending = b.relevantChanges(t).find((c) => c.status === "pending" && c.targetId === milestone?.id);
+      const pendingAfter = String((pending?.after as { targetDate?: unknown } | null)?.targetDate ?? "");
+      if (pending && milestone) {
+        claims[0] = claim(
+          `${projectName} approved ${milestone.name} is ${milestone.targetDate}; a pending proposal would move ${milestone.name} to ${pendingAfter}.`,
+          [
+            ref({ sourceType: "project", sourceId: b.primaryTarget!.project!.id, revision: 1, authority: "current", label: projectName }),
+            ref({ sourceType: "milestone", sourceId: milestone.id, revision: 1, authority: "current", label: milestone.name }),
+            ref({ sourceType: "change", sourceId: pending.id, revision: 2, authority: "pending", label: `Change ${pending.id}` }),
+          ],
+        );
+      }
+    }
+  }
+
+  if (intents.has("count")) {
+    if (t?.project) {
+      const open = t.tasks.filter((task) => task.status !== "done");
+      claims.push(claim(
+        `${t.project.name} has ${open.length} open tasks.`,
+        [
+          ref({ sourceType: "project", sourceId: t.project.id, revision: 1, authority: "current", label: t.project.name }),
+          ...open.map((task) => ref({ sourceType: "task", sourceId: task.id, revision: 1, authority: "current", label: task.title })),
+        ],
+      ));
+    }
+  }
+
+  if (intents.has("owner_lookup") && isSingle(t) && t) {
+    for (const task of t.tasks.filter((x) => x.status !== "done")) {
+      claims.push(claim(
+        `"${task.title}" is owned by ${task.ownerId ?? "unassigned"}`,
+        [ref({ sourceType: "task", sourceId: task.id, revision: 1, authority: "current", label: task.title })],
+      ));
+    }
+  }
+
+  if (intents.has("history_change") && isSingle(t) && t) {
+    // History claims come from LINKED APPROVED AUDIT ROWS (actual values),
+    // never from proposals. Revisions come from the audit row.
+    const audited = b.relevantChanges(t).flatMap((c) => {
+      const row = t.audits.find((a) => a.changeId === c.id && a.action === "approve");
+      return row ? [{ change: c, row }] : [];
+    });
+    const milestone = t.milestones[0];
+    for (const { change, row } of audited) {
+      const before = String((row.before as { targetDate?: unknown } | null)?.targetDate ?? "");
+      const after = String((row.after as { targetDate?: unknown })?.targetDate ?? "");
       claims.push(claim(
         `${milestone?.name ?? "milestone"} changed: ${before} became ${after}`,
         [
           ref({
             sourceType: "change",
-            sourceId: c.id,
-            revision: 2,
+            sourceId: change.id,
+            revision: row.revision ?? 2,
             authority: "approved",
-            label: `Change ${c.id}`,
-            approverName: auditRow ? personName(b.people, auditRow.actorId) ?? undefined : undefined,
+            label: `Change ${change.id}`,
+            approverName: personName(b.people, row.actorId) ?? undefined,
           }),
-          ...(milestoneRef ? [milestoneRef] : []),
+          ...(milestone ? [ref({ sourceType: "milestone", sourceId: milestone.id, revision: 1, authority: "current", label: milestone.name })] : []),
         ],
       ));
     }
-    if (approved.length === 0) {
-      partialMissing.push(`No approved change is recorded for ${projectName} in the requested period.`);
+    if (b.interval && audited.length === 0) {
+      partialMissing.push(`No linked approved history is recorded for ${projectName} in ${b.interval.start} to ${b.interval.end}; earlier values stay unknown.`);
     }
-    return { claims, partialMissing };
   }
 
-  if (b.intent === "rejected_proposal") {
-    for (const c of b.changes.filter((x) => x.status === "rejected")) {
+  if (intents.has("rejected_proposal") && isSingle(t) && t) {
+    for (const c of t.changes.filter((x) => x.status === "rejected")) {
       const before = String((c.before as { targetDate?: unknown } | null)?.targetDate ?? "");
       const after = String((c.after as { targetDate?: unknown })?.targetDate ?? "");
       claims.push(claim(
@@ -419,47 +511,52 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
         [ref({ sourceType: "change", sourceId: c.id, revision: 1, authority: "rejected", label: `Change ${c.id}` })],
       ));
     }
-    return { claims, partialMissing };
   }
 
-  if (b.intent === "why_delayed") {
-    const blocked = b.tasks.filter((t) => (t.blockedReason ?? "").length > 0);
-    for (const t of blocked) {
-      const refs = [
-        ref({ sourceType: "task", sourceId: t.id, revision: 1, authority: "current", label: t.title }),
-      ];
-      claims.push(claim(`Blocked: ${t.blockedReason}`, refs));
-    }
-    // Meeting statements that mention a blocker (evidence, not the current fact).
-    for (const d of b.statementDocs) {
-      if (/blocked/i.test(d.text)) {
+  if (intents.has("why_delayed")) {
+    if (isSingle(t) && t) {
+      const blocked = t.tasks.filter((task) => (task.blockedReason ?? "").length > 0);
+      for (const task of blocked) {
         claims.push(claim(
-          `Meeting statement: ${d.text.slice(0, 160)}`,
-          [ref({ sourceType: "meeting", sourceId: d.sourceId, revision: 1, authority: "statement", label: d.text.slice(0, 80), excerpt: d.text.slice(0, 200), startOffset: d.startOffset, endOffset: d.endOffset })],
+          `Blocked: ${task.blockedReason}`,
+          [ref({ sourceType: "task", sourceId: task.id, revision: 1, authority: "current", label: task.title })],
         ));
-        break;
       }
-    }
-    if (blocked.length === 0 && b.statementDocs.length === 0) {
+      if (blocked.length === 0 && !intents.has("project_status")) {
+        return { claims: [], partialMissing: [], abstainText: ABSTAIN_TEXT };
+      }
+    } else if (b.blockedScan.length > 0) {
+      for (const target of b.blockedScan) {
+        const name = target.project?.name ?? "project";
+        for (const task of target.tasks.filter((x) => (x.blockedReason ?? "").length > 0)) {
+          claims.push(claim(
+            `${name} — Blocked: ${task.blockedReason}`,
+            [
+              ref({ sourceType: "project", sourceId: target.project!.id, revision: 1, authority: "current", label: name }),
+              ref({ sourceType: "task", sourceId: task.id, revision: 1, authority: "current", label: task.title }),
+            ],
+          ));
+        }
+      }
+    } else {
       return { claims: [], partialMissing: [], abstainText: ABSTAIN_TEXT };
     }
-    return { claims, partialMissing };
   }
 
-  if (b.intent === "account_status") {
-    if (!b.account) return { claims, partialMissing: [], abstainText: ABSTAIN_TEXT };
+  if (intents.has("account_status") && b.account) {
     claims.push(claim(
       `${b.account.name} is in stage ${b.account.dealStage}.`,
       [ref({ sourceType: "account", sourceId: b.account.id, revision: 1, authority: "current", label: b.account.name })],
     ));
-    return { claims, partialMissing };
   }
 
-  // "other": fall through to project status when a project resolved, else abstain.
-  if (b.project && milestone) {
-    return buildClaims({ ...b, intent: "project_status" });
-  }
-  return { claims, partialMissing: [], abstainText: ABSTAIN_TEXT };
+  return { claims, partialMissing };
+}
+
+function isSingle(
+  t: BuildInput["primaryTarget"],
+): t is NonNullable<typeof t> {
+  return t !== null && t.project !== null;
 }
 
 async function finishAskV2(args: {
@@ -475,15 +572,38 @@ async function finishAskV2(args: {
 }): Promise<AskV2ResponseData> {
   const { input } = args;
   let answer = composeAnswer(args.claimsOut);
-  // Optional live-model narrative: never replaces the validated claims.
+  // Optional live-model narrative: it may only paraphrase claims that
+  // pass the SAME grounding validation against this request's evidence.
+  // Anything unsupported is dropped and the deterministic answer stands.
   if (args.llm?.answerV2) {
-    const raw = await callValidated(
-      async () => args.llm!.answerV2!({ question: args.question, priorTurns: input.priorTurns, evidence: args.collected.map((c) => c.ref) }),
+    const modelOut = await callValidated(
+      () => args.llm!.answerV2!({
+        question: args.question,
+        priorTurns: input.priorTurns,
+        evidence: args.collected.map((c) => ({ ref: c.ref, values: c.values })),
+      }),
       AskV2Response,
     );
-    if (raw && raw.kind !== "abstained" && raw.kind !== "clarification") {
-      // Keep deterministic claims; adopt only the model's text.
-      answer = raw.answer;
+    if (modelOut && (modelOut.kind === "answer" || modelOut.kind === "partial")) {
+      const kept = validateClaims(modelOut.claims, args.collected);
+      const allKept = kept.length === modelOut.claims.length && kept.length > 0;
+      // The answer TEXT is adopted only if every sentence in it is also
+      // supported by the values of the claims it ships with (schema-valid
+      // narrative is not evidence-supported).
+      const byKey = new Map(args.collected.map((c) => [`${c.ref.sourceType}:${c.ref.sourceId}`, c]));
+      const answerSupported = modelOut.answer
+        .split(/(?<=[.!?])\s+/)
+        .filter((s) => s.trim().length > 0)
+        .every((sentence) => {
+          const values = modelOut.claims
+            .flatMap((c) => c.evidence)
+            .map((r) => byKey.get(`${r.sourceType}:${r.sourceId}`)?.values ?? "")
+            .join(" ");
+          return claimSupported(sentence, values);
+        });
+      if (allKept && answerSupported) {
+        answer = modelOut.answer;
+      }
     }
   }
   const base = {
@@ -494,15 +614,12 @@ async function finishAskV2(args: {
     ? { kind: "partial" as const, answer, claims: args.claimsOut, missing: args.missing, ...base }
     : { kind: "answer" as const, answer, claims: args.claimsOut, ...base };
   const parsed = AskV2Response.safeParse(response);
-  // Defensive: deterministic claims already validated; if the model's text
-  // somehow broke the shape, fall back to the deterministic composition.
   if (!parsed.success) {
     const fallback = args.kind === "partial" && args.missing && args.missing.length > 0
       ? { kind: "partial" as const, answer: composeAnswer(args.claimsOut), claims: args.claimsOut, missing: args.missing, ...base }
       : { kind: "answer" as const, answer: composeAnswer(args.claimsOut), claims: args.claimsOut, ...base };
     return AskV2Response.parse(fallback);
   }
-  // Store resolved references for the next turn (references, never prose).
   const here = input.now ?? Date.now();
   const projectId = args.collected.find((c) => c.ref.sourceType === "project")?.ref.sourceId ?? null;
   const accountId = args.collected.find((c) => c.ref.sourceType === "account")?.ref.sourceId ?? null;
