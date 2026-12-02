@@ -29,6 +29,8 @@ export function startIndexingPoller(
     return { stop: () => undefined };
   }
   const pgRepo: PostgresRepo = repo;
+  // The poller runs only against Postgres here; the in-memory backend
+  // gets its store bound in deps (its publish path requires one).
   let running = true;
   let active = false;
   const timer: ReturnType<typeof setInterval> | undefined = setInterval(() => {
@@ -74,7 +76,7 @@ export function startIndexingPoller(
       taskById: (id: string) => repo.task(claims, id),
       commitmentById: (id: string) => repo.commitment(claims, id),
     };
-    const worker = createIndexingWorker(backend!, workspaceId, store!, claims, source);
+    const worker = createIndexingWorker(backend!, workspaceId, claims, source);
     await worker.drain(50);
   }
 

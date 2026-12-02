@@ -123,4 +123,66 @@ describe("in-memory job backend lease fencing (connected repair)", () => {
     expect(await backend.pendingWorkspaces(99999)).toEqual(["ws-p"]);
     void claimed;
   });
+
+  it("an expired lease without reclaim cannot complete", async () => {
+    const { backend } = await backendWithJob();
+    const claimed = await backend.claim("ws-f", "slow", 1000);
+    expect(claimed?.leaseToken).toBeTruthy();
+    expect(await backend.complete(claimed!, 7000)).toBe(false);
+    expect((await backend.list("ws-f"))[0]?.status).toBe("running");
+  });
+
+  it("repeated crashes are bounded by max_attempts at claim time", async () => {
+    const { backend } = await backendWithJob();
+    let now = 1000;
+    for (let cycle = 1; cycle <= 4; cycle += 1) {
+      const claimed = await backend.claim("ws-f", `c-${cycle}`, now);
+      if (cycle <= 3) expect(claimed?.attempts).toBe(cycle);
+      else expect(claimed).toBeNull();
+      now += 6000;
+    }
+    const job = (await backend.list("ws-f"))[0];
+    expect(job?.status).toBe("failed");
+    expect(job?.attempts).toBe(3);
+  });
+
+  it("fail backs off: the job is not claimable until nextAttemptAt", async () => {
+    const { backend } = await backendWithJob();
+    const claimed = await backend.claim("ws-f", "w", 1000);
+    expect(await backend.fail(claimed!, 2000)).toBe(false);
+    const queued = (await backend.list("ws-f"))[0];
+    expect(queued?.nextAttemptAt).toBeGreaterThan(2000);
+    expect(await backend.claim("ws-f", "w2", 2400)).toBeNull();
+    expect((await backend.claim("ws-f", "w2", 2600))?.attempts).toBe(2);
+  });
+
+  it("publish fences tokens and expiry; the reclaimed owner alone writes", async () => {
+    const { InMemoryJobBackend, LEASE_MS } = await import("./jobs.js");
+    const { createInMemoryMemoryStore } = await import("../memory/store.js");
+    const { recordDocument } = await import("../memory/documents.js");
+    const store = createInMemoryMemoryStore();
+    const claims = { userId: "u", name: "U", workspaceId: "ws-pub" } as never;
+    const backend = new InMemoryJobBackend(store);
+    await backend.enqueue("ws-pub", {
+      id: "j", sourceType: "meeting", sourceId: "src-pub", revision: 1,
+      contentHash: "h-pub", modelKey: "fake-1",
+    });
+    const jobA = await backend.claim("ws-pub", "worker-a", 1000);
+    // Expire and reclaim by B (new token).
+    const jobB = await backend.claim("ws-pub", "worker-b", 1000 + LEASE_MS + 100);
+    expect(jobB?.leaseToken).not.toBe(jobA?.leaseToken);
+    const stale = await backend.publish(jobA!, [
+      recordDocument("ws-pub", "meeting", "src-pub", 1, "statement", "stale words"),
+    ], claims, 1000 + LEASE_MS + 200);
+    expect(stale).toEqual({ published: false, superseded: false });
+    expect(await store.documents(claims)).toEqual([]);
+    const fresh = await backend.publish(jobB!, [
+      recordDocument("ws-pub", "meeting", "src-pub", 1, "statement", "fresh words"),
+    ], claims, 1000 + LEASE_MS + 300);
+    expect(fresh).toEqual({ published: true, superseded: false });
+    const docs = await store.documents(claims);
+    expect(docs).toHaveLength(1);
+    expect(docs[0]?.text).toContain("fresh");
+    expect((await backend.list("ws-pub"))[0]?.status).toBe("done");
+  });
 });
