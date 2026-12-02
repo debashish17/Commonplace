@@ -138,35 +138,47 @@ export function parseAssertions(value: unknown): V2Assertion[] | null {
   return out;
 }
 
-/** Structured-output schema announced to the model (plain JSON; MetaLlm sends it). */
+const evidenceSchema = {
+  type: "array", minItems: 1, maxItems: 8,
+  items: {
+    type: "object", additionalProperties: false,
+    properties: {
+      sourceType: { type: "string", enum: [...SOURCE_TYPES] },
+      sourceId: { type: "string", minLength: 1 },
+      revision: { type: "integer", minimum: 1 },
+    },
+    required: ["sourceType", "sourceId", "revision"],
+  },
+};
+const dateSchema = { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" };
+function assertionSchema(kind: string, subjectKind: string, fields: Record<string, unknown>, optional: string[] = []) {
+  const properties = {
+    kind: { type: "string", const: kind },
+    subjectKind: { type: "string", const: subjectKind },
+    subjectId: { type: "string", minLength: 1 },
+    evidence: evidenceSchema,
+    ...fields,
+  };
+  return {
+    type: "object", additionalProperties: false, properties,
+    required: Object.keys(properties).filter((key) => !optional.includes(key)),
+  };
+}
+
+/** Structured-output schema announced to the model, matching the parser's variants. */
 export const ASSERTIONS_JSON_SCHEMA = {
   type: "object",
   properties: {
     assertions: {
       type: "array",
-      items: {
-        type: "object",
-        properties: {
-          kind: { type: "string", enum: ["date", "count", "owner", "approvedChange", "statement"] },
-          subjectId: { type: "string" },
-          value: { type: "string" },
-          ownerId: { type: "string" },
-          before: { type: "string" },
-          after: { type: "string" },
-          excerpt: { type: "string" },
-          evidence: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                sourceType: { type: "string" },
-                sourceId: { type: "string" },
-                revision: { type: "number" },
-              },
-            },
-          },
-        },
-      },
+      maxItems: 50,
+      items: { anyOf: [
+        assertionSchema("date", "milestone", { value: dateSchema, negated: { type: "boolean" } }, ["negated"]),
+        assertionSchema("count", "project", { value: { type: "integer", minimum: 0 }, negated: { type: "boolean" } }, ["negated"]),
+        assertionSchema("owner", "task", { ownerId: { type: "string", minLength: 1 }, negated: { type: "boolean" } }, ["negated"]),
+        assertionSchema("approvedChange", "milestone", { changeId: { type: "string", minLength: 1 }, before: dateSchema, after: dateSchema }),
+        assertionSchema("statement", "meeting", { excerpt: { type: "string", minLength: 1, maxLength: 200 }, projectId: { type: ["string", "null"] } }, ["projectId"]),
+      ] },
     },
   },
   required: ["assertions"],

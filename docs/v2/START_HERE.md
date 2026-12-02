@@ -21,6 +21,13 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Latest assertion review:** `docs/reports/v2/PHASE_2-assertion-review.md`
+  (review of 1a1bd76). Reviewer fixed provider-schema/rendering/citation wiring;
+  28 focused tests, server typecheck and lint pass. Positive model adoption is
+  now explicitly tested. Subject/citation binding and answer completeness remain
+  open; injected tests are not live-model quality evidence. Earlier reviews below
+  are historical. No Phase 3 started.
+
 - **Latest model-path review:** `docs/reports/v2/PHASE_2-model-path-review.md`
   (3bd8abf). Known injected phrases rejected, but omitted count qualifiers and
   unsupported completion still reach UI. Next single AI task: typed assertions

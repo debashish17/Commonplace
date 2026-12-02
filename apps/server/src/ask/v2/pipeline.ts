@@ -27,7 +27,7 @@ function assertionText(a: V2Assertion, facts: StructuredFacts): string {
     case "date": {
       const milestone = facts.milestones.get(a.subjectId);
       const project = milestone ? facts.projectName.get(milestone.projectId) : undefined;
-      const base = `${project ?? "Project"} ${milestone?.name ?? "milestone"} is ${a.value}`;
+      const base = `${project ?? "Project"} ${milestone?.name ?? "milestone"}`;
       return a.negated ? `${base} is not ${a.value}` : `${base} is ${a.value}`;
     }
     case "count": {
@@ -686,7 +686,8 @@ async function finishAskV2(args: {
   facts?: StructuredFacts;
 }): Promise<AskV2ResponseData> {
   const { input } = args;
-  let answer = composeAnswer(args.claimsOut);
+  let outputClaims = args.claimsOut;
+  let answer = composeAnswer(outputClaims);
   // Optional model assertions: adopted only when EVERY assertion is
   // lexically+relationally verified against this request's evidence
   // and facts. The displayed text always comes from verified
@@ -728,6 +729,7 @@ async function finishAskV2(args: {
         });
         const verified = validateClaims(rendered, args.collected);
         if (verified.length === rendered.length) {
+          outputClaims = verified;
           answer = composeAnswer(verified);
         }
       }
@@ -738,8 +740,8 @@ async function finishAskV2(args: {
     ...(args.coverage ? { coverage: args.coverage } : {}),
   };
   const response = args.kind === "partial" && args.missing && args.missing.length > 0
-    ? { kind: "partial" as const, answer, claims: args.claimsOut, missing: args.missing, ...base }
-    : { kind: "answer" as const, answer, claims: args.claimsOut, ...base };
+    ? { kind: "partial" as const, answer, claims: outputClaims, missing: args.missing, ...base }
+    : { kind: "answer" as const, answer, claims: outputClaims, ...base };
   const parsed = AskV2Response.safeParse(response);
   if (!parsed.success) {
     const fallback = args.kind === "partial" && args.missing && args.missing.length > 0
