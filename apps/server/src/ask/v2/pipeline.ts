@@ -16,9 +16,47 @@ import { coverageFor } from "../../memory/history.js";
 import type { MemoryStore } from "../../memory/store.js";
 import { intentsFor, isAnaphoricFollowUp, resolveEntities, resolveInterval } from "./resolve.js";
 import type { ResolvedInterval, V2Intent } from "./resolve.js";
-import { claim, claimSupported, composeAnswer, validateClaims, verifyRelational, type CollectedEvidence, type StructuredFacts } from "./ground.js";
+import { claim, composeAnswer, validateClaims, type CollectedEvidence, type StructuredFacts } from "./ground.js";
 import { readContext, writeContext } from "./context.js";
 import { resolvePlan } from "./plan.js";
+import { parseAssertions, verifyAssertion, type V2Assertion } from "./assertions.js";
+
+/** Deterministic rendering for an accepted assertion. */
+function assertionText(a: V2Assertion, facts: StructuredFacts): string {
+  switch (a.kind) {
+    case "date": {
+      const milestone = facts.milestones.get(a.subjectId);
+      const project = milestone ? facts.projectName.get(milestone.projectId) : undefined;
+      const base = `${project ?? "Project"} ${milestone?.name ?? "milestone"} is ${a.value}`;
+      return a.negated ? `${base} is not ${a.value}` : `${base} is ${a.value}`;
+    }
+    case "count": {
+      const project = facts.projectName.get(a.subjectId) ?? "Project";
+      const noun = a.value === 1 ? "task" : "tasks";
+      return a.negated
+        ? `${project} does not have ${a.value} open ${noun}.`
+        : `${project} has ${a.value} open ${noun}.`;
+    }
+    case "owner": {
+      const title = facts.taskTitle.get(a.subjectId) ?? "a task";
+      return a.negated
+        ? `"${title}" is not owned by ${a.ownerId}`
+        : `"${title}" is owned by ${a.ownerId}`;
+    }
+    case "approvedChange": {
+      const milestone = facts.milestones.get(a.subjectId);
+      const name = milestone?.name ?? "milestone";
+      const project = milestone ? facts.projectName.get(milestone.projectId) : undefined;
+      return `${project ? `${project} ` : ""}${name} changed: ${a.before} became ${a.after}`;
+    }
+    case "statement": {
+      const title = [...facts.linkedMeetings].includes(a.subjectId) ? a.excerpt : "";
+      return `Meeting statement: ${title}`;
+    }
+    default:
+      return "";
+  }
+}
 
 export interface AskV2Input {
   repo: Repo;
@@ -152,6 +190,23 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   const intents = intentsFor(question);
   const interval = resolveInterval(question, reference, parsed.data.timezone);
   let planInterval: { start: string; end: string } | null = null;
+  // Executed operations: the claim sections below run only when their
+  // operation is in the union; plan.limit caps rendered claims.
+  const INTENT_OPS: Record<string, string> = {
+    project_status: "structured_current",
+    account_status: "structured_current",
+    owner_lookup: "structured_current",
+    count: "structured_current",
+    comparison: "structured_current",
+    history_change: "structured_history",
+    approve_provenance: "structured_history",
+    pending_vs_approved: "structured_history",
+    rejected_proposal: "structured_history",
+    why_delayed: "fts_transcript",
+    other: "structured_current",
+  };
+  const activeOps = new Set<string>(intents.map((it) => INTENT_OPS[it] ?? "structured_current"));
+  let planLimit = 50;
   if (llm?.plan) {
     const plan = await callValidated(
       () => llm.plan!({ question, priorTurns: parsed.data.priorTurns, timezone: parsed.data.timezone, asOf: parsed.data.asOf }),
@@ -162,8 +217,9 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
       for (const intent of resolved.intents) {
         if (!intents.includes(intent)) intents.push(intent);
       }
+      for (const op of resolved.operations) activeOps.add(op);
       planInterval = resolved.interval;
-      void resolved.operations; // retrieval below already covers allowlisted ops
+      planLimit = Math.max(1, Math.min(50, resolved.limit));
     }
   }
   const effectiveInterval: { start: string; end: string } | null =
@@ -333,6 +389,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     primaryTarget,
     blockedScan,
     account,
+    allowedOps: activeOps,
     relevantChanges: (t) => t.changes.filter((c) => {
       if (!effectiveInterval || c.status !== "approved") return true;
       const row = t.audits.find((a) => a.changeId === c.id && a.action === "approve");
@@ -342,7 +399,9 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     }),
     people,
   });
-  const claimsOut = validateClaims(built.claims, collected);
+  // Executed operations gate claim sections; the plan limit caps budget.
+  const claimsBudgeted = built.claims.slice(0, planLimit);
+  const claimsOut = validateClaims(claimsBudgeted, collected);
   if (claimsOut.length === 0) {
     if (built.abstainText) return abstain(built.abstainText);
     return abstain();
@@ -364,6 +423,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     taskTitle: new Map(),
     changeActual: new Map(),
     linkedMeetings: new Set(statementDocs.map((d) => d.sourceId)),
+    statementText: new Map(statementDocs.map((d) => [d.sourceId, d.text])),
     projectName: new Map(),
   };
   for (const t of targets.values()) {
@@ -430,6 +490,8 @@ interface BuildInput {
   }>;
   account: Awaited<ReturnType<Repo["account"]>>;
   relevantChanges: (t: BuildInput["primaryTarget"] & object) => ProposedChange[];
+  /** Executed operations union: claim sections need their op present. */
+  allowedOps: Set<string>;
   people: { id: string; name: string }[];
 }
 
@@ -437,6 +499,7 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
   const claims: EvidenceClaim[] = [];
   const partialMissing: string[] = [];
   const intents = new Set<V2Intent>(b.intents);
+  const hasOp = (op: string): boolean => b.allowedOps.has(op);
   const t = b.primaryTarget;
   const projectName = t?.project?.name ?? "";
 
@@ -498,7 +561,7 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
     }
   }
 
-  if (intents.has("count")) {
+  if (intents.has("count") && hasOp("structured_current")) {
     if (t?.project) {
       const open = t.tasks.filter((task) => task.status !== "done");
       claims.push(claim(
@@ -511,7 +574,7 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
     }
   }
 
-  if (intents.has("owner_lookup") && isSingle(t) && t) {
+  if (intents.has("owner_lookup") && hasOp("structured_current") && isSingle(t) && t) {
     for (const task of t.tasks.filter((x) => x.status !== "done")) {
       claims.push(claim(
         `"${task.title}" is owned by ${task.ownerId ?? "unassigned"}`,
@@ -520,7 +583,7 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
     }
   }
 
-  if (intents.has("history_change") && isSingle(t) && t) {
+  if (intents.has("history_change") && hasOp("structured_history") && isSingle(t) && t) {
     // History claims come from LINKED APPROVED AUDIT ROWS (actual values),
     // never from proposals. Revisions come from the audit row.
     const audited = b.relevantChanges(t).flatMap((c) => {
@@ -551,7 +614,7 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
     }
   }
 
-  if (intents.has("rejected_proposal") && isSingle(t) && t) {
+  if (intents.has("rejected_proposal") && hasOp("structured_history") && isSingle(t) && t) {
     for (const c of t.changes.filter((x) => x.status === "rejected")) {
       const before = String((c.before as { targetDate?: unknown } | null)?.targetDate ?? "");
       const after = String((c.after as { targetDate?: unknown })?.targetDate ?? "");
@@ -571,6 +634,8 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
           [ref({ sourceType: "task", sourceId: task.id, revision: 1, authority: "current", label: task.title })],
         ));
       }
+      // Statements only when fts_transcript ran (corroboration, never the fact).
+      if (hasOp("fts_transcript")) void 0;
       if (blocked.length === 0 && !intents.has("project_status")) {
         return { claims: [], partialMissing: [], abstainText: ABSTAIN_TEXT };
       }
@@ -622,49 +687,49 @@ async function finishAskV2(args: {
 }): Promise<AskV2ResponseData> {
   const { input } = args;
   let answer = composeAnswer(args.claimsOut);
-  // Optional live-model narrative: adopted only when every one of its
-  // claims is lexically AND relationally verified against this request's
-  // collected evidence and typed facts (actual dates/owners/counts/
-  // before-after values, pending-vs-approved authority, linked
-  // statements). Anything else is rejected wholesale and the
-  // independently composed answer stands.
+  // Optional model assertions: adopted only when EVERY assertion is
+  // lexically+relationally verified against this request's evidence
+  // and facts. The displayed text always comes from verified
+  // assertions (the model selects/composes, it never writes prose).
   if (args.llm?.answerV2) {
-    const modelOut = await callValidated(
+    const raw = await callValidated(
       () => args.llm!.answerV2!({
         question: args.question,
         priorTurns: input.priorTurns,
         evidence: args.collected.map((c) => ({ ref: c.ref, values: c.values })),
       }),
-      AskV2Response,
+      { safeParse: (v: unknown) => {
+        const parsed = parseAssertions(v);
+        return parsed === null
+          ? { success: false as const }
+          : { success: true as const, data: { assertions: parsed } };
+      } },
     );
-    if (modelOut && (modelOut.kind === "answer" || modelOut.kind === "partial")) {
+    const modelOut = raw === null ? null : raw;
+    if (modelOut && args.facts && modelOut.assertions.length > 0) {
       const byKey = new Map(args.collected.map((c) => [`${c.ref.sourceType}:${c.ref.sourceId}`, c]));
-      const kept = validateClaims(modelOut.claims, args.collected);
-      const allKept = kept.length === modelOut.claims.length && kept.length > 0;
-      const sentencesOk = modelOut.answer
-        .split(/(?<=[.!?])\s+/)
-        .filter((s) => s.trim().length > 0)
-        .every((sentence) => {
-          const values = modelOut.claims
-            .flatMap((c) => c.evidence)
-            .map((r) => byKey.get(`${r.sourceType}:${r.sourceId}`)?.values ?? "")
-            .join(" ");
-          // Paraphrase wrapper: accept only when the sentence verifies.
-          return claimSupported(sentence, values);
+      const idsOk = modelOut.assertions.every((a) =>
+        a.evidence.every((r) => byKey.has(`${r.sourceType}:${r.sourceId}`)),
+      );
+      const factsOk = modelOut.assertions.every((a) => verifyAssertion(a, args.facts!));
+      if (idsOk && factsOk) {
+        const rendered = modelOut.assertions.map((a) => {
+          const evidenceRefs = a.evidence.map((r) => {
+            const found = byKey.get(`${r.sourceType}:${r.sourceId}`)!;
+            return {
+              sourceType: r.sourceType,
+              sourceId: r.sourceId,
+              revision: r.revision,
+              authority: found.ref.authority,
+              label: found.ref.label,
+            };
+          });
+          return claim(assertionText(a, args.facts!), evidenceRefs);
         });
-      const relational = args.facts
-        ? modelOut.claims.every((c) => verifyRelational(c, args.facts!))
-        : false;
-      const textFacts = args.facts
-        ? modelOut.answer
-            .split(/(?<=[.!?])\s+/)
-            .filter((s) => s.trim().length > 0)
-            .every((sentence) =>
-              verifyRelational({ text: sentence, evidence: modelOut.claims.flatMap((c) => c.evidence) }, args.facts!),
-            )
-        : false;
-      if (allKept && sentencesOk && relational && textFacts) {
-        answer = modelOut.answer;
+        const verified = validateClaims(rendered, args.collected);
+        if (verified.length === rendered.length) {
+          answer = composeAnswer(verified);
+        }
       }
     }
   }

@@ -98,6 +98,6 @@ export class FixtureLlm implements LlmClient {
 
   async answerV2(_input: { question: string; priorTurns?: string[]; evidence: unknown[] }): Promise<unknown> {
     void _input;
-    return { kind: "abstained", answer: FIXTURE_ABSTAIN_MESSAGE };
+    return { assertions: [] };
   }
 }
