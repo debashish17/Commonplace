@@ -97,6 +97,30 @@ describe.runIf(DATABASE_URL !== null)("Postgres approval -> outbox -> worker -> 
     };
   }
 
+  it("refuses atomic publication after the indexing member is revoked", async () => {
+    admin = postgres(DATABASE_URL as string, { max: 1 });
+    const repo = createPostgresRepo(DATABASE_URL as string);
+    const backend = new SqlJobBackend(repo);
+    const fx = await makeFixture();
+    try {
+      await backend.enqueue(fx.workspaceId, {
+        id: randomUUID(), sourceType: "meeting", sourceId: fx.meetingId,
+        revision: 1, contentHash: "revoked", modelKey: "fake-1",
+      });
+      const job = (await backend.claim(fx.workspaceId, "review", Date.now()))!;
+      await admin`DELETE FROM memberships WHERE workspace_id = ${fx.workspaceId} AND user_id = ${fx.claims.userId}`;
+      await expect(backend.publish(job, [
+        recordDocument(fx.workspaceId, "meeting", fx.meetingId, 1, "statement", "must not publish"),
+      ], fx.claims, Date.now())).rejects.toThrow("not a member");
+      expect(await admin`SELECT id FROM evidence_documents WHERE workspace_id = ${fx.workspaceId}`).toHaveLength(0);
+      expect(await admin`SELECT source_id FROM indexing_sources WHERE workspace_id = ${fx.workspaceId}`).toHaveLength(0);
+      expect((await backend.list(fx.workspaceId))[0]?.status).toBe("running");
+    } finally {
+      await repo.close();
+      await cleanup();
+    }
+  });
+
   it("runs the full approval -> outbox -> worker -> evidence -> SQL retrieval flow", async () => {
     admin = postgres(DATABASE_URL as string, { max: 1 });
     const repo = createPostgresRepo(DATABASE_URL as string);
