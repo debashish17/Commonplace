@@ -1,6 +1,6 @@
 # Commonplace V2 — one-task handoff
 
-Updated 2026-11-27. This is the entry point for implementing V2 in small sessions
+Updated 2026-12-02. This is the entry point for implementing V2 in small sessions
 with a cheaper coding model. The owner requested this workflow; it does not select
 a model automatically or start other agents.
 
@@ -20,6 +20,13 @@ sections 4–5 when a contract/evaluation question requires them, rather than
 loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
+
+- Latest verification: `docs/reports/v2/PHASE_1-cloud-review.md` (read FIRST).
+  Code at d5400ab: cloud Chromium demo passed; typecheck/lint passed; fresh
+  Postgres checks 45 passed, with 8 expected DB-unavailable placeholders skipped.
+  Live indexing completion still leaves jobs running. Next: the connected durable
+  indexing repair specified in that report. Phase 1 remains partial; no Phase 2.
+  The dec1f28 review below is historical and must not override this newer evidence.
 
 - Branch: `codex/v2-0a-baseline`; original tag: `v2-baseline-d6ed27f`.
 - Phase 0 corrections are committed in `7799e9d`; scorer `v0-corpus-4`
