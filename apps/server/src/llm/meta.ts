@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import { ExtractionResult } from "@office/shared";
+import { AskPlan, AskV2Response, ExtractionResult } from "@office/shared";
 import type { LlmClient, MeetingContext } from "./types.js";
 
 /**
@@ -152,6 +152,43 @@ export class MetaLlm implements FeedbackLlm {
       `answer model=${this.model} ms=${Date.now() - started} records=${records.length} ` +
         `outChars=${content.length}`,
     );
+    return parseContent(content);
+  }
+
+  async plan(input: {
+    question: string;
+    priorTurns?: string[];
+    timezone?: string;
+    asOf?: string;
+  }): Promise<unknown> {
+    const started = Date.now();
+    const content = await this.complete(
+      "You plan a read-only question about office records. Reply with JSON only matching the schema. " +
+        "Operations may only be read-only retrievals; you never supply SQL, a workspace, or writes. " +
+        "Resolve entity NAMES only from the question itself; the server resolves IDs deterministically.",
+      `Question: ${input.question}` +
+        (input.priorTurns?.length ? `\nPrior questions: ${input.priorTurns.join(" | ")}` : "") +
+        (input.timezone ? `\nTimezone: ${input.timezone}` : "") +
+        (input.asOf ? `\nAs of: ${input.asOf}` : ""),
+      AskPlan.toJSONSchema() as unknown as Record<string, unknown>,
+    );
+    this.onDebug?.(`plan model=${this.model} ms=${Date.now() - started} outChars=${content.length}`);
+    return parseContent(content);
+  }
+
+  async answerV2(input: { question: string; priorTurns?: string[]; evidence: unknown[] }): Promise<unknown> {
+    const started = Date.now();
+    const content = await this.complete(
+      "You answer office questions using ONLY the evidence given. Reply with JSON only matching the schema. " +
+        "Every claim cites evidence references with sourceType/sourceId that appear in the evidence. " +
+        "Authority matters: pending proposals are not approved values; statements are what was said. " +
+        "If nothing supports an answer, return kind abstained. Never invent facts, dates, owners or ids.",
+      `Question: ${input.question}` +
+        (input.priorTurns?.length ? `\nPrior questions: ${input.priorTurns.join(" | ")}` : "") +
+        `\nEvidence:\n${JSON.stringify(input.evidence)}`,
+      AskV2Response.toJSONSchema() as unknown as Record<string, unknown>,
+    );
+    this.onDebug?.(`answerV2 model=${this.model} ms=${Date.now() - started} outChars=${content.length}`);
     return parseContent(content);
   }
 

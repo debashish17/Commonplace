@@ -22,8 +22,12 @@ loading every historical document. Locked decisions remain authoritative.
 ## Current checkpoint
 
 - **Current priority (owner instruction, 2026-12-02): AI answer improvements.**
-  Read `AI_FOCUS_HANDOFF.md` for the next integrated implementation assignment.
-  Latest independent review: `docs/reports/v2/PHASE_1-lifecycle-review-final.md`.
+  Integrated submission (read FIRST): `docs/reports/v2/PHASE_2-ASK-V2.md`.
+  Coherent V2 flow through the existing panel/API with corpus old-vs-V2
+  evidence (supported 13% -> 82.5%, dev and held-out agree), browser
+  freshness and demo preservation verified. Live-model quality and
+  embedding choice remain separate, unauthorised work. Overall gates
+  remain partial. The older checkpoint entries below are historical.
   b825430 lifecycle fixes reviewed, one membership check restored by reviewer;
   cloud targeted checks 28 passed, 3 expected fallback skips, typecheck/lint pass.
   Stop infrastructure review loops. Integrate needed history/freshness with the

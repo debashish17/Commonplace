@@ -8,10 +8,11 @@ import { getAuthToken } from "../auth/session.js";
 import { ApiError } from "./http.js";
 
 /**
- * V2 ask data layer (Phase 1, task 1A.2): opt-in and off by default.
- * The mock answers abstained deterministically (offline demo parity);
- * the http client posts to `/ask/v2` (503 when the server flag is off).
- * `OfficeApi` (legacy) is untouched; no UI wiring in 1A.
+ * V2 ask data layer (Phase 2 slice): opt-in via `VITE_API=http` and
+ * `V2_ENABLED` on the server. The mock throws `v2_disabled` so the panel
+ * falls back to the legacy mock (the offline demo keeps working).
+ * The http client posts to `/ask/v2` (503 when the server flag is off).
+ * `OfficeApi` (legacy) is untouched.
  */
 export interface OfficeApiV2 {
   askV2(input: AskV2RequestData): Promise<AskV2ResponseData>;
@@ -20,10 +21,9 @@ export interface OfficeApiV2 {
 export class MockOfficeApiV2 implements OfficeApiV2 {
   async askV2(input: AskV2RequestData): Promise<AskV2ResponseData> {
     AskV2Request.parse(input);
-    return AskV2Response.parse({
-      kind: "abstained",
-      answer: "V2 retrieval is not yet implemented (1A.3 gate pending).",
-    });
+    // The mock has no memory/retrieval depth; report disabled so the
+    // panel uses the legacy demo answer instead of a fake abstention.
+    throw new ApiError(503, "v2_disabled", "V2 ask is disabled (mock API)");
   }
 }
 

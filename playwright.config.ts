@@ -35,7 +35,9 @@ export default defineConfig({
     {
       command: "pnpm --filter @office/server dev",
       // Relaxed heartbeat: headless software rendering stalls past 3s x 2 (P3-A).
-      env: { PORT: String(SERVER_PORT), WS_PING_RELAXED: "1" },
+      // V2_ENABLED=1 turns on the V2 ask + indexing poller (in-memory; the
+      // demo flow is preserved, /ask and /ask/v2 are both live).
+      env: { PORT: String(SERVER_PORT), WS_PING_RELAXED: "1", V2_ENABLED: "1" },
       port: SERVER_PORT,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

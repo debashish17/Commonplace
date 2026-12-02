@@ -23,6 +23,7 @@ import {
   type RecordKind,
 } from "@office/shared";
 import { askQuestion } from "../ask/pipeline.js";
+import { askV2Question } from "../ask/v2/pipeline.js";
 import { UnauthorizedError } from "../auth/verify.js";
 import {
   CallForbiddenError,
@@ -447,10 +448,12 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
   });
 
   /**
-   * V2 ask slot (Phase 1, task 1A.2): gated off by default. When disabled,
-   * answers `503 v2_disabled` (same shape as `calls_off`); when enabled,
-   * returns a schema-valid abstention stub until 1B+ retrieval lands.
-   * The legacy `/ask` above is untouched.
+   * V2 ask: grounded claims over structured records + FTS statements,
+   * with validation, partial answers and clarification. Gated off by
+   * default (503 `v2_disabled`, same shape as `calls_off`); the legacy
+   * `/ask` above is untouched. The memory store is already gated by
+   * `V2_ENABLED` in deps; when Postgres/DB is absent the structured
+   * path still answers from records.
    */
   app.post("/ask/v2", auth, limit, (req, res) => {
     void (async () => {
@@ -463,8 +466,20 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
         if (!parsed.success) {
           throw new BadRequestError(`bad v2 question: ${issuesText(parsed.error.issues)}`);
         }
+        const claims = claimsOf(req);
         res.json(
-          AskV2Response.parse({ kind: "abstained", answer: "V2 retrieval is not yet implemented (1A.3 gate pending)." }),
+          AskV2Response.parse(
+            await askV2Question({
+              repo: deps.repo,
+              store: deps.memory,
+              claims,
+              llm: deps.llm,
+              question: parsed.data.question,
+              asOf: parsed.data.asOf,
+              timezone: parsed.data.timezone,
+              priorTurns: parsed.data.priorTurns,
+            }),
+          ),
         );
       } catch (error) {
         sendError(res, error);
