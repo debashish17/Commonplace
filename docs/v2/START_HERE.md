@@ -21,6 +21,12 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Latest model-path review:** `docs/reports/v2/PHASE_2-model-path-review.md`
+  (3bd8abf). Known injected phrases rejected, but omitted count qualifiers and
+  unsupported completion still reach UI. Next single AI task: typed assertions
+  checked against structured facts and rendered with their citations. Avoid
+  further regex patch rounds; keep live free-form prose gated until verified.
+
 - **Latest review:** `docs/reports/v2/PHASE_2-product-rereview.md` (c8b677a).
   The six earlier product probes now work. Reviewer contained a remaining model
   grounding hole (negated facts/invented small counts) by keeping independently
