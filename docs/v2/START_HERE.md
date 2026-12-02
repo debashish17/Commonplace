@@ -36,13 +36,13 @@ loading every historical document. Locked decisions remain authoritative.
 
 - **Current priority (owner instruction, 2026-12-02): AI answer improvements.**
   Integrated submission (read FIRST): `docs/reports/v2/PHASE_2-ASK-V2.md`.
-  Product correction after `PHASE_2-product-review.md`: multi-entity/count/
-  comparison/follow-up answers, validated displayed claims (injected narrative
-  rejected), audit-based history with correct calendar intervals. Corpus
-  supported 13% -> ~86% (dev and held-out agree); browser freshness and the
-  original demo verified with the V2 panel path live. Live-model quality and
-  embedding choice remain separate, unauthorised work. Overall gates
-  remain partial. The older checkpoint entries below are historical.
+  Model-backed slice: validated bounded plans now EXECUTE (multi-project
+  comparisons, combined intents, follow-ups); claims are relationally
+  verified (negation, reversals, counts, authority, linkage); challenge
+  battery (12, separately labelled, injected models) green on top of the
+  frozen corpus. The reviewer's verified-answer fallback is kept and
+  extended. Live-model quality and embedding choice remain separate,
+  unauthorised work. Overall gates remain partial.
   b825430 lifecycle fixes reviewed, one membership check restored by reviewer;
   cloud targeted checks 28 passed, 3 expected fallback skips, typecheck/lint pass.
   Stop infrastructure review loops. Integrate needed history/freshness with the

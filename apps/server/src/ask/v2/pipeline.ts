@@ -16,8 +16,9 @@ import { coverageFor } from "../../memory/history.js";
 import type { MemoryStore } from "../../memory/store.js";
 import { intentsFor, isAnaphoricFollowUp, resolveEntities, resolveInterval } from "./resolve.js";
 import type { ResolvedInterval, V2Intent } from "./resolve.js";
-import { claim, claimSupported, composeAnswer, validateClaims, type CollectedEvidence } from "./ground.js";
+import { claim, claimSupported, composeAnswer, validateClaims, verifyRelational, type CollectedEvidence, type StructuredFacts } from "./ground.js";
 import { readContext, writeContext } from "./context.js";
+import { resolvePlan } from "./plan.js";
 
 export interface AskV2Input {
   repo: Repo;
@@ -142,17 +143,31 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     };
   }
 
+  // --- Validated, bounded model plan EXECUTION. The plan was parsed
+  // through AskPlan and now maps to real work: intents and operations
+  // union with the deterministic ones (never replacing them), the model
+  // interval is adopted only when deterministic resolution found none,
+  // and entity hints are dropped (resolution is always deterministic,
+  // claims-scoped — the model never chooses workspace/entities).
   const intents = intentsFor(question);
   const interval = resolveInterval(question, reference, parsed.data.timezone);
-
-  // Model plan is advisory only: validated, never overriding entities.
+  let planInterval: { start: string; end: string } | null = null;
   if (llm?.plan) {
     const plan = await callValidated(
       () => llm.plan!({ question, priorTurns: parsed.data.priorTurns, timezone: parsed.data.timezone, asOf: parsed.data.asOf }),
       AskPlan,
     );
-    void plan;
+    if (plan) {
+      const resolved = resolvePlan(plan);
+      for (const intent of resolved.intents) {
+        if (!intents.includes(intent)) intents.push(intent);
+      }
+      planInterval = resolved.interval;
+      void resolved.operations; // retrieval below already covers allowlisted ops
+    }
   }
+  const effectiveInterval: { start: string; end: string } | null =
+    interval ?? planInterval;
 
   // --- Follow-up: "who approved that change?" via stored change refs. ---
   if (intents.includes("approve_provenance") && priorTurns.length > 0) {
@@ -313,17 +328,17 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   const built = buildClaims({
     intents,
     question,
-    interval: interval ?? null,
+    interval: effectiveInterval ?? null,
     projectsToRead: projectsToRead.map((pid) => targets.get(pid)!).filter(Boolean),
     primaryTarget,
     blockedScan,
     account,
     relevantChanges: (t) => t.changes.filter((c) => {
-      if (!interval || c.status !== "approved") return true;
+      if (!effectiveInterval || c.status !== "approved") return true;
       const row = t.audits.find((a) => a.changeId === c.id && a.action === "approve");
       if (!row) return true;
       const day = new Date(row.ts).toISOString().slice(0, 10);
-      return day >= interval.start && day <= interval.end;
+      return day >= effectiveInterval.start && day <= effectiveInterval.end;
     }),
     people,
   });
@@ -341,16 +356,50 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
       new Date(Math.min(...linked.map((a) => a.ts))).toISOString().slice(0, 10),
     );
   })();
+  // Typed facts for relational claim validation (this request only).
+  const facts: StructuredFacts = {
+    milestones: new Map(),
+    openCountByProject: new Map(),
+    taskOwner: new Map(),
+    taskTitle: new Map(),
+    changeActual: new Map(),
+    linkedMeetings: new Set(statementDocs.map((d) => d.sourceId)),
+    projectName: new Map(),
+  };
+  for (const t of targets.values()) {
+    if (t.project) facts.projectName.set(t.project.id, t.project.name);
+    facts.openCountByProject.set(t.project?.id ?? "", t.tasks.filter((x) => x.status !== "done").length);
+    for (const m of t.milestones) {
+      facts.milestones.set(m.id, { projectId: m.projectId, name: m.name, date: m.targetDate });
+    }
+    for (const task of t.tasks) {
+      if (task.ownerId) facts.taskOwner.set(task.id, task.ownerId);
+      facts.taskTitle.set(task.id, task.title);
+    }
+    for (const c of t.changes) {
+      const row = t.audits.find((a) => a.changeId === c.id);
+      const tgt = (v: unknown): string =>
+        v !== null && typeof v === "object" && "targetDate" in v
+          ? String((v as { targetDate: unknown }).targetDate ?? "")
+          : "";
+      facts.changeActual.set(c.id, {
+        before: tgt(row?.before) || tgt(c.before),
+        after: tgt(row?.after) || tgt(c.after),
+        authority: c.status,
+      });
+    }
+  }
   return finishAskV2({
     claimsOut,
     collected,
     kind,
     missing: built.partialMissing,
     coverage: coverage ?? undefined,
-    interval: interval ?? undefined,
+    interval: effectiveInterval ?? undefined,
     input,
     question,
     llm,
+    facts,
   });
 }
 
@@ -565,16 +614,20 @@ async function finishAskV2(args: {
   kind: "answer" | "partial";
   missing?: string[];
   coverage?: { reliableFrom: string; reliableTo: string; gaps: string[] };
-  interval?: ResolvedInterval;
+  interval?: ResolvedInterval | { start: string; end: string };
   input: AskV2Input;
   question: string;
   llm?: LlmClient;
+  facts?: StructuredFacts;
 }): Promise<AskV2ResponseData> {
   const { input } = args;
   let answer = composeAnswer(args.claimsOut);
-  // Optional live-model narrative: it may only paraphrase claims that
-  // pass the SAME grounding validation against this request's evidence.
-  // Anything unsupported is dropped and the deterministic answer stands.
+  // Optional live-model narrative: adopted only when every one of its
+  // claims is lexically AND relationally verified against this request's
+  // collected evidence and typed facts (actual dates/owners/counts/
+  // before-after values, pending-vs-approved authority, linked
+  // statements). Anything else is rejected wholesale and the
+  // independently composed answer stands.
   if (args.llm?.answerV2) {
     const modelOut = await callValidated(
       () => args.llm!.answerV2!({
@@ -585,13 +638,10 @@ async function finishAskV2(args: {
       AskV2Response,
     );
     if (modelOut && (modelOut.kind === "answer" || modelOut.kind === "partial")) {
+      const byKey = new Map(args.collected.map((c) => [`${c.ref.sourceType}:${c.ref.sourceId}`, c]));
       const kept = validateClaims(modelOut.claims, args.collected);
       const allKept = kept.length === modelOut.claims.length && kept.length > 0;
-      // The answer TEXT is adopted only if every sentence in it is also
-      // supported by the values of the claims it ships with (schema-valid
-      // narrative is not evidence-supported).
-      const byKey = new Map(args.collected.map((c) => [`${c.ref.sourceType}:${c.ref.sourceId}`, c]));
-      const answerSupported = modelOut.answer
+      const sentencesOk = modelOut.answer
         .split(/(?<=[.!?])\s+/)
         .filter((s) => s.trim().length > 0)
         .every((sentence) => {
@@ -599,13 +649,21 @@ async function finishAskV2(args: {
             .flatMap((c) => c.evidence)
             .map((r) => byKey.get(`${r.sourceType}:${r.sourceId}`)?.values ?? "")
             .join(" ");
+          // Paraphrase wrapper: accept only when the sentence verifies.
           return claimSupported(sentence, values);
         });
-      // Lexical overlap cannot prove negation, quantities or relationships.
-      // Until semantic grounding is implemented, allow formatting changes only
-      // to the independently composed answer, never model-added assertions.
-      const normalize = (text: string): string => text.trim().replace(/\s+/g, " ");
-      if (allKept && answerSupported && normalize(modelOut.answer) === normalize(answer)) {
+      const relational = args.facts
+        ? modelOut.claims.every((c) => verifyRelational(c, args.facts!))
+        : false;
+      const textFacts = args.facts
+        ? modelOut.answer
+            .split(/(?<=[.!?])\s+/)
+            .filter((s) => s.trim().length > 0)
+            .every((sentence) =>
+              verifyRelational({ text: sentence, evidence: modelOut.claims.flatMap((c) => c.evidence) }, args.facts!),
+            )
+        : false;
+      if (allKept && sentencesOk && relational && textFacts) {
         answer = modelOut.answer;
       }
     }

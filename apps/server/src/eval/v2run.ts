@@ -24,10 +24,16 @@ export interface V2Run {
   ms: number;
 }
 
-async function ingestCorpus(corpus: EvalCorpus, claims: AuthClaims): Promise<MemoryStore> {
+export async function ingestCorpus(corpus: EvalCorpus, claims: AuthClaims): Promise<MemoryStore> {
   const store = createInMemoryMemoryStore();
+  // Meetings get explicit meeting→project links where the corpus marks
+  // them; statement grounding requires a linked project (no room-based
+  // guessing at query time).
+  for (const p of corpus.projects.filter((x) => x.workspaceId === claims.workspaceId)) {
+    await store.registerSource!(claims, "project", toUuid(p.id));
+  }
   for (const meeting of corpus.meetings.filter((m) => m.workspaceId === claims.workspaceId)) {
-    await ingestMeeting(claims, store, {
+    const docs = await ingestMeeting(claims, store, {
       workspaceId: claims.workspaceId,
       meeting: {
         id: toUuid(meeting.id),
@@ -38,6 +44,17 @@ async function ingestCorpus(corpus: EvalCorpus, claims: AuthClaims): Promise<Mem
         decisions: meeting.decisions.map((text) => ({ text })),
       } as never,
     });
+    void docs;
+    for (const pid of meeting.linkedProjectIds) {
+      await store.addLink!(claims, {
+        workspaceId: claims.workspaceId,
+        meetingId: toUuid(meeting.id),
+        entityKind: "project",
+        entityId: toUuid(pid),
+        confidence: "explicit",
+        source: "record-link",
+      });
+    }
   }
   return store;
 }
