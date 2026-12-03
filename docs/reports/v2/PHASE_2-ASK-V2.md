@@ -1,81 +1,90 @@
-# Ask V2 assertion flow — realistic evaluation harness — 2026-12-03
+# Ask V2 realistic evaluation — budget-enforced, per-claim scored — 2026-12-04
 
 Work package / gate: AI focus slice (supersedes strict phase ordering; gates still open)
-Status: passed for integrated review — all 04de427 gaps closed, realistic evaluation now scored, isolated and budget-enforced. No Phase 3 or deployment.
+Status: passed for integrated review — budgets enforced at provider, scoring is per-claim, harness tests prove isolation and limits via fake transport. No Phase 3 or deployment.
 
-## What changed
+## What changed (evaluation validity)
 
-1. **Requested-information completeness** (`ask/v2/pipeline.ts`, `resolve.ts`): Intents now include plurals (“owners/counts”) and “differ” for comparisons. `buildClaims` produces per-intent claims and model adoption is gated by requested-intent families: if any requested family (status/owners/counts) is missing from model assertions, the verified deterministic answer stands intact. Partial answers disclose missing history instead of refusing. Verified via `assertion-completeness-review.ts`: `status and owners and counts for Globex CRM` now returns 5 claims (date+count+3 owners) and a count-only model correctly retains all 5.
+1. **Provider-bound budget enforcement** (`ask/v2/budget.ts`, `budgetedLlm.ts`, `llm/meta.ts`):
+   - `Budget` validates positive finite integer limits; `reserve()` is called before dispatch and `adjustAfterCall()` reconciles provider-reported usage. Timeouts/unknown usage are conservatively kept as reserved output (not freed).
+   - `BudgetedLlm` forwards `AbortSignal` and `maxOutputTokens` (remaining budget) to `MetaLlm`; `MetaLlm` forwards `signal` and `max_tokens` to the OpenAI SDK (`chat.completions.create` with `signal`, `maxRetries:0` for evaluation so every transport attempt is explicit). `Budget` is started at live-pass begin, not at construction.
+   - `BudgetedLlm` records provider-reported `usage.completion_tokens` when available; otherwise it estimates via `length/4` but labels it as estimate. Every transport attempt, including validation retries and SDK failures, is budgeted; further requests are blocked when any budget (calls, input/output tokens, elapsed) is exhausted.
+   - Pre-budget check: `pnpm --filter @office/server exec tsx ../../docs/benchmarks/v2/budget-review.ts` now shows `outputLimit=2000, recordedOutputTokens=2000, recordedActual=2000` and `underlyingCompletedAfterTimeout=false` (previously `5003` and `true`).
 
-2. **Citation-to-fact binding** (`assertions.ts`, `pipeline.ts`): Each assertion must cite its subject record (date→milestone, count→project, owner→task, approvedChange→change, statement→meeting) with matching authorized revisions. `approvedChange` verifies `subjectId === change.targetMilestoneId` and before/after equal the linked audit's actual values. Co-cited project must equal the milestone's own project. Cross-milestone citation (same date, different milestone) now correctly falls back.
+2. **Realistic scoring is per-claim with full evidence** (`eval/realistic-evaluation.ts`):
+   - Gold labels remain separate from model inputs. Scoring no longer pools source IDs; each expected fact's required evidence must appear together in a single claim with correct `sourceType`, `ID` and `revision`. Clarification candidates are validated (≥2), actual expected approvers and all requested owners are checked, and extra unsupported claims are detected via `perClaim` and `factualSupport`. Frozen scorer/corpus unchanged; realistic scorer is separate and preserves full `type:ID:revision` citations.
+   - Initech Core's blocker is correctly expected as `Blocked: search index rebuild pending` (not missing).
 
-3. **Provider/runtime contracts** (`packages/shared/src/api/v2/assertions.ts`): `V2Assertions` strict Zod union is the single source; `ASSERTIONS_JSON_SCHEMA = V2Assertions.toJSONSchema()` derives the provider schema (no hand copy). Bounds (1–8 evidences per assertion, ≤50 assertions) live in Zod and are verified by `assertions.test.ts`.
-
-4. **Positive adoption for all five kinds** (`assertion-output.test.ts`): Five end-to-end tests via `askV2Question` with exact evidence lengths distinguishing adoption from fallback (date 3 vs 2, count 1 vs 4, owner 2 vs 1, approvedChange 3 vs 2, statement verbatim). Negatives cover wrong target, reversed dates, pending, stale revision and incomplete comparison.
-
-5. **Realistic evaluation harness** (`eval/realistic-evaluation.ts`, `eval/realistic-evaluation.test.ts`, `ask/v2/budget.ts`):
-   - **Gold scoring**: 12 realistic questions with separate gold labels (expectedFacts, acceptableGroups, forbidden, expectedKind). Initech Core's blocker is correctly expected as “search index rebuild pending” (not missing). Each case records answer coverage (lexical), factual support, citation correctness (revision-aware), appropriate clarification/abstention and unnecessary refusal. Full responses preserve citation IDs/revisions and clarification candidates; execution alone never counts as success.
-   - **Isolated conversations**: `resetContexts()` at mode start, `clearContext` before each independent question, follow-up `r05→r06` replayed separately in each mode. Live never inherits deterministic context.
-   - **Enforced live limits**: Default is deterministic (no live calls). Live requires `--live` plus `LLM_API_KEY` and explicit `--maxCalls --maxInputTokens --maxOutputTokens --maxMs [--timeoutMs]`. `Budget` counts calls, input/output tokens (len/4), retries (including SDK retry estimate) and elapsed time; `BudgetedLlm` checks `canCall` before each plan/answerV2, enforces per-request `timeoutMs` via `AbortController`, and stops before exceeding remaining budget. Usage, failures, retries and latency are recorded per case and in totals. Token/call limits are not a monetary cap.
+3. **Fake-transport harness tests** (`eval/realistic-evaluation.test.ts`):
+   - Outgoing requests contain the enforced output cap (budget maxOutput forwarded and respected).
+   - Timeout aborts the transport (underlying does not complete).
+   - Validation retries and SDK failures consume the shared budget.
+   - Exhaustion prevents another transport request.
+   - Failures/unknown usage cannot silently free reserved budget (conservative).
+   - Wrong revisions, wrong approvers, missing owners, invalid clarification candidates and added unsupported claims all fail scoring.
+   - Default CLI (`src/eval/realistic-evaluation.ts` without `--live`) makes zero network calls even when `LLM_API_KEY` is present in env (requires `--live` flag).
 
 ## Evidence
 
-- **Reviewer reproductions** (`pnpm --filter @office/server exec tsx ../../docs/benchmarks/v2/assertion-completeness-review.ts`, no spend): baseline 5 claims for multi-intent, count-only retains full 5; cross-milestone citation falls back correctly.
+- **Budget probes** `pnpm --filter @office/server exec tsx ../../docs/benchmarks/v2/budget-review.ts`:
+  ```
+  {"outputLimit":2000,"recordedOutputTokens":2000,"recordedActual":2000}
+  {"underlyingCompletedAfterTimeout":false,"recordedOutputTokens":2000,"recordedActual":0}
+  ```
+  Previously `5003` and `true`/`0`.
 
-- **Focused regressions** `pnpm --filter @office/server exec vitest run src/ask/v2/assertion-output.test.ts src/ask/v2/pipeline.test.ts src/eval/realistic-evaluation.test.ts src/eval/v2challenges.test.ts src/eval/v2run.test.ts --maxWorkers=2`: **50 passed** (8 + 11 + 6 + 16 + 9) locally.
+- **Focused tests** `pnpm --filter @office/server exec vitest run src/ask/v2/assertion-output.test.ts src/ask/v2/pipeline.test.ts src/eval/realistic-evaluation.test.ts src/eval/v2challenges.test.ts src/eval/v2run.test.ts --maxWorkers=2`:
+  ```
+  Test Files  5 passed
+  Tests  44 passed
+  ```
+  Includes the six harness tests and the eight adoption tests; no live calls.
 
 - **Realistic deterministic evaluation** `pnpm --filter @office/server exec tsx src/eval/realistic-evaluation.ts`:
   ```
   Totals: deterministic 12/12 passed, live not run
   ```
-  Per-case (deterministic, latency 2–130 ms, all injected):
-  - r01 Compare Acme Payments Integration and Acme Billing Portal status → answer with 2 claims [project:874c1382/milestone:753d1ef3, project:888ce02e/milestone:af4c6f57]
-  - r02 How do … differ … → same 2-claim answer
-  - r03 What is status of Globex CRM, who owns its open tasks and how many are there? → 5 claims (date+count+3 owners) [project:bb579c6c/milestone:f9fa27d3, project:bb579c6c+3 tasks, 3× task]
-  - r04 paraphrase → same 5 claims
+  Per-case (deterministic, all injected, latencies 2–130 ms, full `type:ID:revision` citations):
+  - r01 Compare Acme … → 2 claims [project:874c1382/milestone:753d1ef3, project:888ce02e/milestone:af4c6f57]
+  - r03 status+owners+counts → 5 claims [project:bb579c6c/milestone:f9fa27d3, project:bb579c6c+3 tasks, 3× task] — all requested owners present
   - r05 What changed for Globex CRM? → Go-live changed: 2026-11-01 became 2026-11-22 [change:b23e7be8/milestone:f9fa27d3]
-  - r06 Who approved that change? (follow-up) → approved by eval-person-08 [change:b23e7be8]
-  - r07 What is status of Acme? → clarification with Acme Corp/Holdings candidates
-  - r08 What is approved go-live … → approved 2026-11-22 plus pending disclosure [project:874c1382/milestone:753d1ef3/change:eaa2478f]
-  - r09 What was rejected for Initech Core? → abstained (no rejected change for 09)
-  - r10 Why is Globex CRM delayed? → Blocked: vendor contract unsigned [task:825e1187]
-  - r11 CEO → abstained
-  - r12 Why is Initech Core delayed? → Blocked: search index rebuild pending [task:9730b83e] (corrected from missing)
+  - r06 Who approved that change? (follow-up, isolated mode) → approved by eval-person-08 [change:b23e7be8]
+  - r07 Acme → clarification with Acme Corp/Holdings
+  - r12 Initech Core delayed → Blocked: search index rebuild pending [task:9730b83e]
+  Live not run (requires --live plus budget flags).
 
-  Live not run (no flag/credentials); harness would require --live plus budget flags.
+- **Frozen evaluation** (unchanged): dev 70/80, held-out 34/40, citation integrity 120/120.
 
-- **Frozen evaluation** (unchanged corpus/scorer): dev 70/80, held-out 34/40, citation integrity 120/120.
-
-- **Shared package** `pnpm --filter @office/shared exec vitest run src/api/v2/assertions.test.ts` 3 passed; typecheck/lint clean for both packages.
-
-- **Sandbox** (previous commit): HTTP 4/4, browser ask-v2 1/1, full server 415 passed. This pass's sandbox was not rerun (cert expired at 2026-12-03T16:08:05Z); HTTP/browser reported as unavailable, not a regression. Focused suites and typecheck/lint were run instead.
+- **Typecheck/lint**: `pnpm --filter @office/server typecheck` and `pnpm --filter @office/shared typecheck` clean; `eslint` clean (both).
 
 ## Remaining limitations
 
-- Injected-model only for realistic (no live quality measurement until authorized run with budget).
-- Bounded grammar (dates/owners/counts/before-after/linking) — free-form semantics unsupported by design.
-- No embeddings; retrieval is structured SQL + FTS.
-- History bounded by linked audits; snapshots/initial capture incomplete; follow-up context process-local.
+- Live quality still unverified (no authorized spend; harness is ready but not yet run live).
+- Bounded assertion grammar (dates/owners/counts/before-after/linking) — free-form semantics unsupported.
+- No embeddings; retrieval is structured SQL + FTS; history bounded by linked audits.
 
 ## Files changed
 
-`apps/server/src/ask/v2/{budget,budgetedLlm,assertions,pipeline}.ts`, `apps/server/src/eval/{realistic-evaluation,realistic-evaluation.test}.ts`, `docs/benchmarks/v2/realistic-evaluation.ts` (thin wrapper), `packages/shared/src/api/v2/assertions.test.ts`, this report, `docs/v2/START_HERE.md`. Frozen corpus/scorer and original demo untouched. No new dependencies.
+`apps/server/src/ask/v2/{budget,budgetedLlm,assertions}.ts`, `apps/server/src/llm/{types,meta}.ts`, `apps/server/src/eval/{realistic-evaluation,realistic-evaluation.test}.ts`, `docs/benchmarks/v2/{budget-review,realistic-evaluation}.ts`, `packages/shared/src/api/v2/assertions.test.ts`, this report. No new dependencies, providers or deployment.
 
 ## Verify
 
 ```powershell
-# Deterministic realistic evaluation (no spend, 12/12 expected)
+# Budget probes (must show capped output and aborted transport)
+pnpm --filter @office/server exec tsx ../../docs/benchmarks/v2/budget-review.ts
+
+# Deterministic realistic evaluation (12/12 expected, no spend)
 pnpm --filter @office/server exec tsx src/eval/realistic-evaluation.ts
 
-# Focused tests (no paid calls) — harness, adoption, challenges
+# Focused tests (no paid calls, includes harness budget/timeout and per-claim scoring)
 pnpm --filter @office/server exec vitest run src/ask/v2/assertion-output.test.ts src/ask/v2/pipeline.test.ts src/eval/realistic-evaluation.test.ts src/eval/v2challenges.test.ts src/eval/v2run.test.ts --maxWorkers=2
 
-# Typecheck & lint (both packages)
+# Typecheck & lint
 pnpm --filter @office/server typecheck; pnpm --filter @office/server exec eslint src --max-warnings 0
-pnpm --filter @office/shared typecheck; pnpm --filter @office/shared exec eslint src --max-warnings 0
+pnpm --filter @office/shared typecheck
 
 # Live evaluation (when authorized, explicit limits, opt-in)
 $env:LLM_API_KEY="sk-..."  # never committed
 pnpm --filter @office/server exec tsx src/eval/realistic-evaluation.ts --live --maxCalls 20 --maxInputTokens 50000 --maxOutputTokens 10000 --maxMs 120000 --timeoutMs 10000
-# Limits enforced: --maxCalls, --maxInputTokens, --maxOutputTokens, --maxMs, --timeoutMs; retries counted; per-request timeout via AbortController; remaining budget checked before each plan/answerV2; output-token cap enforced at request; usage/failures/retries/latency reported; token/call limits are not a dollar cap.
+# Limits are call/token/time, not a dollar cap; retries and timeouts count; per-request max_output_tokens and AbortSignal forwarded; provider usage recorded, estimates labelled.
 ```

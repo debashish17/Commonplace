@@ -41,6 +41,7 @@ export interface MetaLlmOptions {
   reasoningEffort?: MetaReasoningEffort;
   /** Transport override for tests; the SDK default otherwise. */
   fetch?: typeof fetch;
+  maxRetries?: number;
   /**
    * Debug sink for call metadata (kind, latency, sizes). It never receives the key or
    * record content, and production leaves it unwired.
@@ -95,7 +96,7 @@ export class MetaLlm implements FeedbackLlm {
       baseURL: options.baseURL,
       apiKey: options.apiKey,
       timeout: 30_000,
-      maxRetries: 1,
+      maxRetries: options.maxRetries ?? 1,
       fetch: options.fetch,
     });
     this.model = options.model;
