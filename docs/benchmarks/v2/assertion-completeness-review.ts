@@ -32,3 +32,19 @@ const wrongCitation = await askV2Question({
   },
 });
 console.log(JSON.stringify({ wrongCitation }, null, 2));
+const oneOwner = await askV2Question({ ...input, llm: {
+  extractMeeting: async () => ({}), answer: async () => ({}),
+  answerV2: async () => ({ assertions: [
+    { kind: "date", subjectKind: "milestone", subjectId: toUuid("eval-milestone-05"), value: "2026-11-22", evidence: [
+      { sourceType: "project", sourceId: toUuid("eval-project-05"), revision: 1 },
+      { sourceType: "milestone", sourceId: toUuid("eval-milestone-05"), revision: 1 },
+    ] },
+    { kind: "count", subjectKind: "project", subjectId: toUuid("eval-project-05"), value: 3, evidence: [
+      { sourceType: "project", sourceId: toUuid("eval-project-05"), revision: 1 },
+    ] },
+    { kind: "owner", subjectKind: "task", subjectId: toUuid("eval-task-13"), ownerId: "eval-person-07", evidence: [
+      { sourceType: "task", sourceId: toUuid("eval-task-13"), revision: 1 },
+    ] },
+  ] }),
+} });
+console.log(JSON.stringify({ oneOwner }, null, 2));
