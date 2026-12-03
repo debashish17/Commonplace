@@ -21,6 +21,12 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Latest independent review (2026-12-03):** `docs/reports/v2/PHASE_2-30b6a0a-review.md`.
+  31 focused tests pass, but independent product probes still show lost intents
+  and another project's milestone accepted as a citation. Positive adoption for
+  all five kinds is not demonstrated by the submitted tests. Continue the same
+  integrated AI assignment; do not treat the builder's closure claims as acceptance.
+
 - **Latest assertion review:** `docs/reports/v2/PHASE_2-assertion-review.md`
   (review of 1a1bd76). Reviewer fixed provider-schema/rendering/citation wiring;
   28 focused tests, server typecheck and lint pass. Positive model adoption is
