@@ -21,6 +21,12 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Integrated submission (read FIRST):** `docs/reports/v2/PHASE_2-ASK-V2.md`.
+  Realistic evaluation now scored, isolated and budget-enforced; 12/12
+  deterministic passed with full citations and revisions. Live requires
+  --live plus explicit call/token/time limits; harness records usage
+  and enforces timeouts. Overall gates remain partial.
+
 - **Latest independent review:** `docs/reports/v2/PHASE_2-d3e6897-review.md`.
   All five assertion adoption paths verified. Server focused checks: 39 passed,
   4 DB-dependent skips; shared contract: 3 passed. The 12-question runner executes
