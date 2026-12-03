@@ -21,6 +21,13 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **First authorized live evaluation (2026-12-04):** `docs/reports/v2/PHASE_2-META-LIVE-2026-12-04.md`.
+  Meta Spark 1.3 Contributor, US$5 ceiling; 21 attempts including smoke, known
+  token cost ~$0.00675 plus one unknown timeout. All 12 final outputs equal the
+  deterministic baseline; 9/10 plans map to no supported intents. Fix actual
+  planner/validator mismatches using saved real response fixtures, then measure
+  useful adoption. No live-quality/release gate closed by this result.
+
 - **Latest review:** `docs/reports/v2/PHASE_2-37d667d-review.md`.
   Real-provider adapter cap and cancellation now pass the fake-HTTP probe;
   14 focused tests pass. Scorer still ignores revisions/extras and accepts arbitrary
