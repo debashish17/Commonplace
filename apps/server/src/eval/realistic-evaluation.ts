@@ -105,7 +105,7 @@ const realisticGold: Record<string, Omit<EvalLabel, "id"> & { question: string; 
     expectedIntent: "approve_provenance",
     expectedEntities: { projectId: toUuid("eval-project-05"), accountId: null, personId: null },
     acceptableEvidenceGroups: [[toUuid("eval-change-05")]],
-    expectedFacts: ["approved by"],
+    expectedFacts: ["approved by eval-person-08"],
     factEvidence: [[toUuid("eval-change-05")]],
     forbiddenClaims: [],
     expectedAnswerKind: "answer",

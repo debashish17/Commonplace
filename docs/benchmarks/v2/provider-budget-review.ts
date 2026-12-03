@@ -7,8 +7,26 @@ let aborted = false;
 let completed = false;
 const transport: typeof fetch = async (_url, init) => {
   requestCap = JSON.parse(String(init?.body)).max_tokens ?? null;
-  init?.signal?.addEventListener("abort", () => { aborted = true; });
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  let onAbort: (() => void) | null = null;
+  const abortPromise = new Promise<never>((_, reject) => {
+    onAbort = () => {
+      aborted = true;
+      reject(new Error("aborted"));
+    };
+    init?.signal?.addEventListener("abort", onAbort);
+  });
+  try {
+    await Promise.race([
+      new Promise((resolve) => setTimeout(resolve, 100)),
+      abortPromise,
+    ]);
+  } catch {
+    // Aborted before completion: do not mark completed, propagate abort
+    throw new Error("aborted");
+  } finally {
+    if (onAbort) init?.signal?.removeEventListener("abort", onAbort);
+  }
+  if (aborted) throw new Error("aborted");
   completed = true;
   return new Response(JSON.stringify({
     id: "fake", object: "chat.completion", created: 0, model: "fake",

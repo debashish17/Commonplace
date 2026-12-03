@@ -110,8 +110,14 @@ describe("realistic evaluation harness (no paid calls)", () => {
     const fakeLlm = {
       extractMeeting: async () => ({}),
       answer: async () => ({}),
-      plan: async () => {
-        await new Promise((r) => setTimeout(r, 200));
+      plan: async (inp: { signal?: AbortSignal }) => {
+        await new Promise<void>((resolve, reject) => {
+          const t = setTimeout(() => resolve(), 200);
+          inp?.signal?.addEventListener("abort", () => {
+            clearTimeout(t);
+            reject(new Error("aborted"));
+          });
+        });
         return { intents: ["project_status"], operations: ["structured_current"], entities: [], limit: 5 };
       },
       answerV2: async () => ({ assertions: [] }),
