@@ -90,6 +90,8 @@ export class MetaLlm implements FeedbackLlm {
   private readonly responseFormat: MetaResponseFormat;
   private readonly reasoningEffort: MetaReasoningEffort;
   private readonly onDebug: ((message: string) => void) | undefined;
+  /** Last provider usage (prompt/output tokens) for budget accounting. */
+  lastUsage: { inputTokens: number; outputTokens: number } | null = null;
 
   constructor(options: MetaLlmOptions) {
     this.client = new OpenAI({
@@ -161,6 +163,8 @@ export class MetaLlm implements FeedbackLlm {
     priorTurns?: string[];
     timezone?: string;
     asOf?: string;
+    signal?: AbortSignal;
+    maxOutputTokens?: number;
   }): Promise<unknown> {
     const started = Date.now();
     const content = await this.complete(
@@ -172,12 +176,13 @@ export class MetaLlm implements FeedbackLlm {
         (input.timezone ? `\nTimezone: ${input.timezone}` : "") +
         (input.asOf ? `\nAs of: ${input.asOf}` : ""),
       AskPlan.toJSONSchema() as unknown as Record<string, unknown>,
+      { signal: input.signal, maxOutputTokens: input.maxOutputTokens },
     );
     this.onDebug?.(`plan model=${this.model} ms=${Date.now() - started} outChars=${content.length}`);
     return parseContent(content);
   }
 
-  async answerV2(input: { question: string; priorTurns?: string[]; evidence: unknown[] }): Promise<unknown> {
+  async answerV2(input: { question: string; priorTurns?: string[]; evidence: unknown[]; signal?: AbortSignal; maxOutputTokens?: number }): Promise<unknown> {
     const started = Date.now();
     const content = await this.complete(
       "You select TYPED FACTUAL ASSERTIONS about office records from the evidence only. " +
@@ -190,6 +195,7 @@ export class MetaLlm implements FeedbackLlm {
         (input.priorTurns?.length ? `\nPrior questions: ${input.priorTurns.join(" | ")}` : "") +
         `\nEvidence (refs and values):\n${JSON.stringify(input.evidence)}`,
       ASSERTIONS_JSON_SCHEMA as unknown as Record<string, unknown>,
+      { signal: input.signal, maxOutputTokens: input.maxOutputTokens },
     );
     this.onDebug?.(`answerV2 model=${this.model} ms=${Date.now() - started} outChars=${content.length}`);
     return parseContent(content);
@@ -199,6 +205,7 @@ export class MetaLlm implements FeedbackLlm {
     system: string,
     user: string,
     schema: Record<string, unknown>,
+    opts: { signal?: AbortSignal; maxOutputTokens?: number } = {},
   ): Promise<string> {
     const responseFormat =
       this.responseFormat === "json_schema"
@@ -215,7 +222,20 @@ export class MetaLlm implements FeedbackLlm {
       ],
       response_format: responseFormat,
       reasoning_effort: this.reasoningEffort,
-    });
+      ...(opts.maxOutputTokens !== undefined ? { max_tokens: opts.maxOutputTokens } : {}),
+    }, {
+      signal: opts.signal,
+    } as never);
+    // Capture provider-reported usage for budget accounting (typed channel, not payload)
+    const usage = (completion as unknown as { usage?: { prompt_tokens?: number; completion_tokens?: number } }).usage;
+    if (usage) {
+      this.lastUsage = {
+        inputTokens: usage.prompt_tokens ?? 0,
+        outputTokens: usage.completion_tokens ?? 0,
+      };
+    } else {
+      this.lastUsage = null;
+    }
     return completion.choices[0]?.message?.content ?? "";
   }
 }
