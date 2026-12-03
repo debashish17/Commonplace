@@ -24,24 +24,36 @@ export function verifyAssertion(a: V2Assertion, facts: StructuredFacts): boolean
       if (!milestone) return false;
       // The subject must be the milestone of a read project (subject binding).
       if (!facts.projectName.has(milestone.projectId)) return false;
+      // The supporting source for this date must be the subject milestone.
+      if (!a.evidence.some((e) => e.sourceType === "milestone" && e.sourceId === a.subjectId)) return false;
+      // A co-cited project must be the milestone's own project.
+      for (const e of a.evidence) {
+        if (e.sourceType === "project" && e.sourceId !== milestone.projectId) return false;
+      }
       const equal = milestone.date.toLowerCase() === a.value.toLowerCase();
       return a.negated ? !equal : equal;
     }
     case "count": {
       const actual = facts.openCountByProject.get(a.subjectId);
       if (actual === undefined) return false;
+      // The supporting source must be the subject project record.
+      if (!a.evidence.some((e) => e.sourceType === "project" && e.sourceId === a.subjectId)) return false;
       return a.negated ? actual !== a.value : actual === a.value;
     }
     case "owner": {
       const actual = facts.taskOwner.get(a.subjectId);
       if (actual === undefined) return false;
+      // The supporting source must be the subject task record.
+      if (!a.evidence.some((e) => e.sourceType === "task" && e.sourceId === a.subjectId)) return false;
       return a.negated ? actual !== a.ownerId : actual === a.ownerId;
     }
     case "approvedChange": {
-      // Approved changes must belong to the claimed (subject) milestone.
       const actual = facts.changeActual.get(a.changeId);
+      // Approved changes must belong to the claimed (subject) milestone.
       if (!actual || actual.authority !== "approved") return false;
       if (a.subjectId !== actual.targetMilestoneId) return false;
+      // The supporting source must be the linked change record.
+      if (!a.evidence.some((e) => e.sourceType === "change" && e.sourceId === a.changeId)) return false;
       return (
         actual.before.toLowerCase() === a.before.toLowerCase() &&
         actual.after.toLowerCase() === a.after.toLowerCase()
