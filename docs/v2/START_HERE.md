@@ -21,6 +21,12 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Latest independent review:** `docs/reports/v2/PHASE_2-d3e6897-review.md`.
+  All five assertion adoption paths verified. Server focused checks: 39 passed,
+  4 DB-dependent skips; shared contract: 3 passed. The 12-question runner executes
+  but lacks gold scoring, isolated mode context and enforced live spend limits.
+  Complete evaluation preparation next; no further assertion review loop.
+
 - **Latest independent review:** `docs/reports/v2/PHASE_2-200000f-review.md`.
   Both prior product probes are fixed. Reviewer retained omitted deterministic
   facts to prevent losing individual owners, restored the 50-assertion bound,

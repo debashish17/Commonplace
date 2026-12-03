@@ -1,8 +1,8 @@
 /**
- * Realistic evaluation session (injected vs live) using synthetic records.
+ * Realistic evaluation session (deterministic vs live) using synthetic records.
  * Run: pnpm --filter @office/server exec tsx src/eval/realistic-evaluation.ts
- * Live calls are opt-in: set LLM_API_KEY (and optionally LLM_BASE_URL/LLM_MODEL) to enable.
- * Injected results are deterministic; live results are clearly labelled and not claimed as quality proof.
+ * Live calls require --live plus LLM_API_KEY (and optionally LLM_BASE_URL/LLM_MODEL).
+ * Deterministic results are deterministic; live results are clearly labelled and not claimed as quality proof.
  */
 import { buildCorpus } from "./corpus.js";
 import { EvalRepo } from "./repo.js";
@@ -35,29 +35,30 @@ async function runOne(q: { id: string; question: string; workspaceId: string; ac
   const claims = { workspaceId: q.workspaceId, userId: q.actorId, name: actor?.name ?? q.actorId };
   const store = await ingestCorpus(corpus, claims as never);
   const t0 = Date.now();
-  const injected = await askV2Question({ repo, store, claims: claims as never, question: q.question, priorTurns: q.priorTurns, now: Date.parse("2026-12-01T12:00:00Z") });
-  const injectedMs = Date.now() - t0;
-  let live: typeof injected | null = null;
+  const deterministic = await askV2Question({ repo, store, claims: claims as never, question: q.question, priorTurns: q.priorTurns, now: Date.parse("2026-12-01T12:00:00Z") });
+  const deterministicMs = Date.now() - t0;
+  let live: typeof deterministic | null = null;
   let liveMs: number | null = null;
   if (liveLlm) {
     const t1 = Date.now();
     live = await askV2Question({ repo, store, claims: claims as never, question: q.question, priorTurns: q.priorTurns, now: Date.parse("2026-12-01T12:00:00Z"), llm: liveLlm });
     liveMs = Date.now() - t1;
   }
-  return { q, injected, injectedMs, live, liveMs };
+  return { q, deterministic, deterministicMs, live, liveMs };
 }
 
 async function main() {
-  const liveEnabled = !!process.env.LLM_API_KEY;
+  const liveEnabled = process.argv.includes("--live");
+  if (liveEnabled && !process.env.LLM_API_KEY) throw new Error("--live requires LLM_API_KEY");
   const liveLlm = liveEnabled ? createLlm({ apiKey: process.env.LLM_API_KEY, baseURL: process.env.LLM_BASE_URL, model: process.env.LLM_MODEL, answer: fixtureAnswer }) : null;
-  console.log(`# Realistic evaluation (injected ${liveEnabled ? "+ live" : "only"}, ${new Date().toISOString()})`);
-  console.log(`Live enabled: ${liveEnabled} (set LLM_API_KEY to opt-in; no spend otherwise)`);
+  console.log(`# Realistic evaluation (deterministic ${liveEnabled ? "+ live" : "only"}, ${new Date().toISOString()})`);
+  console.log(`Live enabled: ${liveEnabled} (--live and LLM_API_KEY required; no spend otherwise)`);
   const results: unknown[] = [];
   for (const q of realistic) {
     const r = await runOne(q, liveLlm);
     results.push({
       id: q.id, question: q.question,
-      injected: { kind: r.injected.kind, answer: r.injected.kind === "clarification" ? r.injected.question : r.injected.answer, citations: r.injected.kind === "abstained" || r.injected.kind === "clarification" ? [] : r.injected.claims.map((c) => c.evidence.map((e) => `${e.sourceType}:${e.sourceId.slice(0,8)}`)), latencyMs: r.injectedMs },
+      deterministic: { kind: r.deterministic.kind, answer: r.deterministic.kind === "clarification" ? r.deterministic.question : r.deterministic.answer, citations: r.deterministic.kind === "abstained" || r.deterministic.kind === "clarification" ? [] : r.deterministic.claims.map((c) => c.evidence.map((e) => `${e.sourceType}:${e.sourceId.slice(0,8)}`)), latencyMs: r.deterministicMs },
       live: r.live ? { kind: r.live.kind, answer: r.live.kind === "clarification" ? r.live.question : r.live.answer, citations: r.live.kind === "abstained" || r.live.kind === "clarification" ? [] : (r.live as { claims: { evidence: { sourceType: string; sourceId: string }[] }[] }).claims.map((c) => c.evidence.map((e) => `${e.sourceType}:${e.sourceId.slice(0,8)}`)), latencyMs: r.liveMs } : null,
     });
     console.log(JSON.stringify(results[results.length - 1], null, 2));
@@ -71,3 +72,4 @@ async function main() {
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
+
