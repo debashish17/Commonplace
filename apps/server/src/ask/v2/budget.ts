@@ -39,10 +39,6 @@ export class Budget {
     return Date.now() - this.start;
   }
 
-  elapsedMs(): number {
-    return Date.now() - this.start;
-  }
-
   remainingCalls(): number {
     return this.limits.maxCalls - this.calls;
   }

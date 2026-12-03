@@ -221,7 +221,7 @@ async function runOne(
   const actor = corpus.people.find((p) => p.id === q.actorId);
   const claims = { workspaceId: q.workspaceId, userId: q.actorId, name: actor?.name ?? q.actorId };
   const store = await ingestCorpus(corpus, claims as never);
-  const effectiveLlm = llm && budget ? new BudgetedLlm(llm, budget, budget.limits) : llm;
+  const effectiveLlm = llm && budget ? new BudgetedLlm(llm, budget) : llm;
   const t0 = Date.now();
   const result = await askV2Question({
     repo,
@@ -439,3 +439,4 @@ function isPass(scored: ReturnType<typeof scoreCase> & { unnecessaryRefusal?: bo
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
+

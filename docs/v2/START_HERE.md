@@ -21,6 +21,12 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Latest review:** `docs/reports/v2/PHASE_2-952ef92-review.md`.
+  Committed code still lacks MetaLlm cap/signal/usage forwarding; actual fake-HTTP
+  probe confirms uncapped, uncancelled transport. Scoring requirements remain
+  incomplete. Reviewer fixed duplicate method/outdated constructor compile errors.
+  Do not treat the builder's successful cooperating fake as provider verification.
+
 - **Latest evaluation review (2026-12-04):** `docs/reports/v2/PHASE_2-348db2b-review.md`.
   Assertion adoption stays accepted. Six harness tests pass, but independent fake
   probes show output over budget and provider work continuing after timeout.

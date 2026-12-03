@@ -72,7 +72,7 @@ describe("realistic evaluation harness (no paid calls)", () => {
       },
       answerV2: async () => ({ assertions: [] }),
     };
-    const budgeted = new BudgetedLlm(fakeLlm as never, budget, budget.limits);
+    const budgeted = new BudgetedLlm(fakeLlm as never, budget);
     // First call will be retried by pipeline's callValidated (2 calls)
     const repo = new EvalRepo(buildCorpus());
     const claims = { workspaceId: "ws-eval-01", userId: "eval-person-01", name: "Maya" } as never;
@@ -93,7 +93,7 @@ describe("realistic evaluation harness (no paid calls)", () => {
       },
       answerV2: async () => ({ assertions: [] }),
     };
-    const budgeted = new BudgetedLlm(fakeLlm as never, budget, budget.limits);
+    const budgeted = new BudgetedLlm(fakeLlm as never, budget);
     const repo = new EvalRepo(buildCorpus());
     const claims = { workspaceId: "ws-eval-01", userId: "eval-person-01", name: "Maya" } as never;
     const store = await ingestCorpus(buildCorpus(), claims);
@@ -116,7 +116,7 @@ describe("realistic evaluation harness (no paid calls)", () => {
       },
       answerV2: async () => ({ assertions: [] }),
     };
-    const budgeted = new BudgetedLlm(fakeLlm as never, budget, budget.limits);
+    const budgeted = new BudgetedLlm(fakeLlm as never, budget);
     const repo = new EvalRepo(buildCorpus());
     const claims = { workspaceId: "ws-eval-01", userId: "eval-person-01", name: "Maya" } as never;
     const store = await ingestCorpus(buildCorpus(), claims);
@@ -145,3 +145,4 @@ describe("realistic evaluation harness (no paid calls)", () => {
     void fakeLive;
   });
 });
+
