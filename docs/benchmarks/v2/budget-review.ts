@@ -14,7 +14,7 @@ const fake = {
   },
 };
 await new BudgetedLlm(fake as never, budget).answerV2(input as never);
-console.log(JSON.stringify({ outputLimit: budget.limits.maxOutputTokens, recordedOutputTokens: budget.outputTokens, recordedActual: budget.actualOutputTokens }));
+console.log(JSON.stringify({ outputLimit: budget.limits.maxOutputTokens, recordedOutputTokens: budget.outputTokens, recordedActual: budget.actualOutputTokens, estimatedOutputTokens: budget.estimatedOutputTokens, actualInputTokens: budget.actualInputTokens }));
 
 let underlyingCompleted = false;
 const timed = new Budget({ maxCalls: 1, maxInputTokens: 10000, maxOutputTokens: 2000, maxMs: 10000, timeoutMs: 10 });
@@ -36,5 +36,5 @@ const slow = {
 };
 try { await new BudgetedLlm(slow as never, timed).answerV2(input as never); } catch { /* Expected wrapper timeout. */ }
 await new Promise((resolve) => setTimeout(resolve, 100));
-console.log(JSON.stringify({ underlyingCompletedAfterTimeout: underlyingCompleted, recordedOutputTokens: timed.outputTokens, recordedActual: timed.actualOutputTokens }));
+console.log(JSON.stringify({ underlyingCompletedAfterTimeout: underlyingCompleted, recordedOutputTokens: timed.outputTokens, recordedActual: timed.actualOutputTokens, reservedOutputTokens: timed.outputTokens, estimatedOutputTokens: timed.estimatedOutputTokens, actualInputTokens: timed.actualInputTokens }));
 

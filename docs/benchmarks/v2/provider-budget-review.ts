@@ -38,4 +38,4 @@ const budget = new Budget({ maxCalls: 1, maxInputTokens: 10000, maxOutputTokens:
 const adapter = new MetaLlm({ apiKey: "fake-key", baseURL: "https://fake.invalid/v1", model: "fake", fetch: transport, maxRetries: 0 });
 try { await new BudgetedLlm(adapter, budget).answerV2({ question: "status", evidence: [] }); } catch { /* Expected timeout. */ }
 await new Promise((resolve) => setTimeout(resolve, 200));
-console.log(JSON.stringify({ requestCap, providerAborted: aborted, providerCompletedAfterTimeout: completed, actualOutputTokens: budget.actualOutputTokens }));
+console.log(JSON.stringify({ requestCap, providerAborted: aborted, providerCompletedAfterTimeout: completed, actualOutputTokens: budget.actualOutputTokens, actualInputTokens: budget.actualInputTokens, reservedOutputTokens: budget.outputTokens, estimatedOutputTokens: budget.estimatedOutputTokens }));
