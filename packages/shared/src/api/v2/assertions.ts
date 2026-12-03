@@ -71,22 +71,6 @@ export const V2Assertions = z
 
 export type V2Assertion = z.infer<typeof V2Assertions>["assertions"][number];
 
-/** Plain-JSON view for the provider structured-output schema hint. */
-export const ASSERTIONS_JSON_SCHEMA = {
-  type: "object",
-  properties: {
-    assertions: {
-      type: "array",
-      maxItems: 50,
-      items: { anyOf: [
-        { type: "object", properties: { kind: { type: "string", const: "date" }, subjectKind: { type: "string", const: "milestone" }, subjectId: { type: "string" }, value: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" }, negated: { type: "boolean" }, evidence: { type: "array" } }, required: ["kind", "subjectKind", "subjectId", "value", "evidence"] },
-        { type: "object", properties: { kind: { type: "string", const: "count" }, subjectKind: { type: "string", const: "project" }, subjectId: { type: "string" }, value: { type: "integer", minimum: 0 }, negated: { type: "boolean" }, evidence: { type: "array" } }, required: ["kind", "subjectKind", "subjectId", "value", "evidence"] },
-        { type: "object", properties: { kind: { type: "string", const: "owner" }, subjectKind: { type: "string", const: "task" }, subjectId: { type: "string" }, ownerId: { type: "string" }, negated: { type: "boolean" }, evidence: { type: "array" } }, required: ["kind", "subjectKind", "subjectId", "ownerId", "evidence"] },
-        { type: "object", properties: { kind: { type: "string", const: "approvedChange" }, subjectKind: { type: "string", const: "milestone" }, subjectId: { type: "string" }, changeId: { type: "string" }, before: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" }, after: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" }, evidence: { type: "array" } }, required: ["kind", "subjectKind", "subjectId", "changeId", "before", "after", "evidence"] },
-        { type: "object", properties: { kind: { type: "string", const: "statement" }, subjectKind: { type: "string", const: "meeting" }, subjectId: { type: "string" }, projectId: { type: ["string", "null"] }, excerpt: { type: "string", minLength: 1, maxLength: 200 }, evidence: { type: "array" } }, required: ["kind", "subjectKind", "subjectId", "excerpt", "evidence"] },
-      ] },
-    },
-  },
-  required: ["assertions"],
-  additionalProperties: false,
-} as const;
+/** Provider structured-output hint DERIVED from the same Zod union as
+ *  runtime validation (`V2Assertions.toJSONSchema`); the two cannot drift. */
+export const ASSERTIONS_JSON_SCHEMA = V2Assertions.toJSONSchema() as unknown as Record<string, unknown>;

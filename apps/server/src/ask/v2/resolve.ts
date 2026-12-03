@@ -266,12 +266,12 @@ export function intentsFor(question: string): V2Intent[] {
     if (!intents.includes(intent)) intents.push(intent);
   };
   if (/compare|versus|\bvs\.?\b|difference\s+between/.test(text)) add("comparison");
-  if (/\bhow\s+many\b|\bcount\b|\bnumber\s+of\b/.test(text)) add("count");
+  if (/\bhow\s+many\b|\bcounts?\b|\bnumber\s+of\b/.test(text)) add("count");
   if (/\bwho\s+approved\b|\bwho\s+signed\s+off\b|\bwho\s+was\s+the\s+approver\b|\bwho\s+decided\b/.test(text)) add("approve_provenance");
   if (/\bapproved\b|\bapprove\b/.test(text)) add("pending_vs_approved");
   if (/\brejected\b|\brejection\b/.test(text)) add("rejected_proposal");
   if (/\bwhy\b.*\b(delay|late|blocked)\b|\bwhy\s+is\b.*\b(delayed|late|blocked)\b|\bwhich\s+projects\s+are\s+blocked\b|\bwhat('s|\s+is)\s+blocked\b/.test(text)) add("why_delayed");
-  if (/\bwho\s+owns?\b|\bowner\b|\bowned\s+by\b|\bwho\s+is\s+responsible\b/.test(text)) add("owner_lookup");
+  if (/\bwho\s+owns?\b|\bowners?\b|\bowned\s+by\b|\bwho\s+is\s+responsible\b/.test(text)) add("owner_lookup");
   if (/\bwhat\s+changed\b|\bchange\s+history\b|\bhow\s+has\b.*\bchanged\b|\bhistory\b|\bsince\s+(last|past)\b/.test(text)) add("history_change");
   if (/\bstatus\b|\bwhen\b|\bdeadline\b|\bdue\b|\bmile[a-z]*stone\b/.test(text)) add("project_status");
   if (intents.length === 0) add("other");

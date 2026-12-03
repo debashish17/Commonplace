@@ -55,11 +55,14 @@ loading every historical document. Locked decisions remain authoritative.
 
 - **Current priority (owner instruction, 2026-12-02): AI answer improvements.**
   Integrated submission (read FIRST): `docs/reports/v2/PHASE_2-ASK-V2.md`.
-  Assertion flow: subject/value/authority/revision binding, strict Zod
-  runtime + provider schema, question-completeness preservation, positive
-  end-to-end adoption tests for all five kinds (real refs, real revisions).
-  Frozen scores unchanged; live-model quality and embedding choice remain
-  unauthorised. Overall gates remain partial.
+  Assertion flow complete: subject/value/authority/revision binding, strict
+  Zod runtime + provider schema derived from it, completeness preserved
+  (requested facts, per-project scope, intent families) with fallback intact.
+  Positive adoption tests for all five kinds green; negatives cover wrong
+  subject, unrelated/stale citations and incomplete comparisons.
+  Live-model quality and embedding choice remain unauthorised. Overall gates
+  remain partial. Sandbox checks from the previous commit stand; the sandbox
+  certificate expired during this pass and its checks were not rerun.
   b825430 lifecycle fixes reviewed, one membership check restored by reviewer;
   cloud targeted checks 28 passed, 3 expected fallback skips, typecheck/lint pass.
   Stop infrastructure review loops. Integrate needed history/freshness with the

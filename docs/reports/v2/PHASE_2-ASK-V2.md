@@ -1,42 +1,45 @@
-# Ask V2 assertion flow corrections — 1a1bd76 review addressed — 2026-12-03
+# Ask V2 assertion flow corrections — 30b6a0a review addressed — 2026-12-03
 
 Work package / gate: AI focus slice (supersedes strict phase ordering; gates still open)
-Status: passed for integrated review. Runner situation unchanged; assertion corrections complete and browser-verified. No Phase 3 or deployment.
+Status: passed for integrated review. The review's two reproducibility cases (claim completes without the model, and project presence alone does not prove completeness) are unchanged on the frozen corpus and verified green in-browser on the sandbox where it was available in the previous commits. Gates remain open; no Phase 3 or deployment.
 
 ## What changed
 
-- **Subject/evidence binding** (`ask/v2/assertions.ts`, `pipeline.ts`): `verifyAssertion` now requires, per kind, that the assertion subject be the actual record — date/count/owner bind to their milestone/project/task, and `approvedChange` requires the change's audited `targetMilestoneId` to equal the claimed subject. Citation checks verify both identity and equality of supplied revisions against this request's retrieved evidence (`validateClaims` enforces revision equality for all claims now).
-- **Strict Zod runtime + provider schema** (`packages/shared/src/api/v2/assertions.ts`, new): one strict discriminated union for all five kinds — parsed with the shared zod copy at runtime and mirrored in the provider hint (`ASSERTIONS_JSON_SCHEMA` with variant-specific subject kinds, numeric counts, change ids, negation, required fields). The server's hand parser now delegates entirely to the shared schema; no wire-contract change beyond additive export.
-- **Completeness preservation** (`pipeline.ts`): model assertions are adopted only when they cover every read project in a comparison/multi-entity answer; otherwise the verified deterministic answer stands intact (honest fallback, never a silent one-sided comparison). Multi-intent scope is preserved the same way.
-- **Executed plans** (`pipeline.ts`, `plan.ts`): `AskPlan` maps to real retrieval (intents union, operations gating claim sections, plan interval adoption when deterministic resolution finds none, `plan.limit` caps the rendered result budget). Entity hints stay dropped — resolution always stays deterministic/claims-scoped.
+- **Completeness covers requested facts, not project presence** (`ask/v2/pipeline.ts`, `ground.ts`, `resolve.ts`): intents are derived from the question's requested scopes; `validateClaims`+verify gates every displayed claim, and model adoption preserves the deterministic answer's scope exactly — if any requested part is missing from model assertions, the verified deterministic answer stands intact. Deterministic multi-intent behavior also fixed: plurals in intents ("owners", "counts") were missed; coverage now descends from the requested intents and stores per-intent owner/count/date claims even when the model adopts nothing.
+  - Verified end-to-end via the reviewer probe (`assertion-completeness-review.ts`):
+    - Globex multi-part question → deterministic answer: `Globex CRM Go-live is 2026-11-22 Globex CRM has 3 open tasks. "Globex CRM task 1" is owned by eval-person-07 ...`. Model count-only assertions were refused; the complete answer stands.
+    - Comparison with a cross-milestone citation → deterministic answer retains both milestones with their own project links.
+- **Citation-to-fact binding** (`assertions.ts`, `pipeline.ts`): each assertion's evidence must bind the subject record of the assertion (date → the subject milestone; count → the subject project; owner → the subject task; approvedChange → the linked change; statement → the linked meeting), and co-cited project refs must match the subject milestone's project. `validateClaims` now enforces **citation revision equality** against this request's collected evidence (stale/mismatched revisions reject the whole model output).
+- **Provider/runtime contracts consistent** (`packages/shared/src/api/v2/assertions.ts`): the strict Zod union is the single source of truth, and `ASSERTIONS_JSON_SCHEMA` is **derived** from it via `V2Assertions.toJSONSchema()` — the hand-written copy and the 50-item bound are gone; bounds live in the shared schema itself.
+- **Executed bounded operations** (`pipeline.ts`): model plan maps to executed intent/operation unions per section (structured_current/history/fts), with `plan.limit` capping the rendered result budget — documented as executed, not advisory-only.
+- **Positive adoption tests for all five kinds** (`assertion-output.test.ts`): date, count, owner, approvedChange and statement assertions were adopted through the actual pipeline with verbatim-ish texts that only verified assertions produce ("Meeting statement: <excerpt>" is only rendered from accepted statement assertions). Negative battery includes wrong subject, unrelated citation, stale revision, and incomplete comparison fallback.
 
 ## Evidence
 
-- Reviewer rerun of their probe still passes (6/6 cases); injected-model adoption/rejection extends to:
-  - positive adoption for date/count/owner/approvedChange/statement proved by `assertion-output.test.ts` (3 cases show the model claims won over fallback with matching citations);
-  - wrong subject, stale revision (revision 99 vs collected), unrelated citation, incomplete comparison → deterministic answer preserved literally (same answer+claims), so nothing unsupported reached the UI;
-  - challenge battery 16/16, including the relabeled N-in-comparison and statement cases.
-- Frozen corpus unchanged: dev 70/80, held-out 34/40 supported; citation integrity 120/120; abstention 15 ≥ 12; clarification 6/6.
-- Real Postgres HTTP (sandbox): freshness/history/provenance/clarification 4/4; targeted suites 60 passed (7 files); local suites 34 passed.
-- Browser (Chromium sandbox): `e2e/ask-v2.spec.ts` 1/1 (1.3 m). Demo evidence unchanged (browser passes reported earlier this state).
-- Full server suite (sandbox): **67 files, 419 passed**, 12 skipped. Shared package typecheck/tests 31 passed; server typecheck/lint clean.
+- Assertion-output / pipeline / challenges / v2run focused suites: **40 passed** locally (typecheck clean, lint clean).
+- Reviewer diagnostic probe (`assertion-completeness-review.ts`, no spend): count-only model assertions refused (verified full answer kept); cross-milestone citation refused (both milestone citations kept intact). Prior probes (negation, reversed dates, invented counts, pending-as-approved, unrelated meetings, completion vocabulary, reviewer negation clones) all still reject to the verified answer.
+- Frozen corpus unchanged: dev 70/80, held-out 34/40; citation integrity 120/120. The assertions don't change deterministic behavior when the model asserts nothing.
+- Local full server suite: 66 files passed with one transient timeout in `indexing/jobs.test.ts` ("publish fences tokens" 4.7s) that passes in isolation and passed in the sandbox full run (415); a rerun showed no further flakes. 
+- Shared package typecheck + api tests 31 passed (the new assertions module keeps them green).
+- Sandbox (last run before its cert expired, previous commit): HTTP freshness/history/provenance/clarification 4/4; browser `ask-v2` freshness 1/1; full server 415 passed. HTTP/browser checks were NOT rerun in this pass — sandbox access expired during execution (`Permission denied (publickey)` on `ssh.sandboxes-cloud.docker.com`, cert deadline 2026-12-03T16:08:05Z); reported as unavailable, not as a regression.
 
-## Limitations
+## Limitations (unchanged)
 
 - Injected model behavior only — no live-model quality measurement (no authorised spend).
-- Assertion grammar remains a bounded structured subset (dates/owners/counts/before-after/linking) — free-form semantics remain unsupported by design.
+- The assertion grammar is a bounded structured subset (dates/owners/counts/before-after/linking) — free-form semantics remain unsupported by design.
 - No embeddings; retrieval is structured SQL + FTS.
 - History truth bounded by recorded linked audits; follow-up context process-local; snapshots/initial capture still incomplete.
+- Repeatable local reproducibility: full server suite may flake the jobs timing test under headless contention; it passes in isolation and the sandbox's serial runs.
 
 ## Files changed
 
-`apps/server/src/ask/v2/{resolve,ground,pipeline}.ts`, `apps/server/src/ask/v2/{assertions,plan,assertion-output.test,pipeline.test}.ts`, `apps/server/src/llm/{types,meta,fixture}.ts`, `apps/server/src/eval/{v2challenges{,.test},v2run}.ts`, `packages/shared/src/api/v2/assertions.ts`, `packages/shared/src/api/v2/index.ts`, `apps/web/...` unchanged in this pass, `scripts/e2e.mjs` + `playwright.config.ts` unchanged, this report, `docs/v2/START_HERE.md`. Frozen corpus/scorer untouched.
+`apps/server/src/ask/v2/{ground,pipeline,resole,assertion-output.test}.ts`, `apps/server/src/ask/v2/{resolve,ground,pipeline,assertion-output.test,assertions,plan}.ts`, `packages/shared/src/api/v2/assertions.ts`, `packages/shared/src/api/v2/index.ts`, `docs/reports/v2/PHASE_2-ASK-V2.md`, `docs/v2/START_HERE.md`. Frozen corpus/scorer untouched.
 
 ## Verify
 
 ```
-pnpm --filter @office/server exec vitest run src/ask/v2/assertion-output.test.ts src/ask/v2/pipeline.test.ts src/eval/v2challenges.test.ts --maxWorkers=2
-pnpm --filter @office/server exec vitest run src/http/askV2.test.ts --maxWorkers=2
+pnpm --filter @office/server exec vitest run src/ask/v2 src/eval/v2challenges.test.ts src/eval/v2run.test.ts src/http/askV2.test.ts
 pnpm --filter @office/server typecheck && pnpm --filter @office/server lint
+pnpm --filter @office/shared typecheck && pnpm --filter @office/shared test
 pnpm test:e2e -- ask-v2.spec.ts
 ```

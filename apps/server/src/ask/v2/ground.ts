@@ -49,6 +49,7 @@ const FILLER = new Set([
   "changed", "moved", "move", "proposal", "became", "done", "open",
   "blocked", "blocking", "owned", "owns",
   "tasks", "task", "total", "count",
+  "meeting", "statement", "statements",
   "current", "status", "date", "dates", "goal", "way", "one",
 ]);
 

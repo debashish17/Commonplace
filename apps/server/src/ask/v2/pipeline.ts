@@ -408,6 +408,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     return abstain();
   }
   const kind = built.partialMissing.length > 0 ? "partial" : "answer";
+  // Coverage for the final step: deterministic scope the answer must keep.
   const coverage = (() => {
     const linked = primaryTarget?.audits.filter((a) => a.changeId !== null) ?? [];
     if (!primaryTarget || linked.length === 0) return null;
@@ -458,6 +459,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     missing: built.partialMissing,
     coverage: coverage ?? undefined,
     interval: effectiveInterval ?? undefined,
+    intents: intents as V2Intent[],
     input,
     question,
     llm,
@@ -675,6 +677,35 @@ function isSingle(
   return t !== null && t.project !== null;
 }
 
+/** Intent coverage provided by each assertion kind. */
+const ASSERTION_INTENTS: Record<V2Assertion["kind"], V2Intent[]> = {
+  date: ["project_status", "pending_vs_approved"],
+  count: ["count"],
+  owner: ["owner_lookup"],
+  approvedChange: ["history_change", "pending_vs_approved"],
+  statement: ["why_delayed", "project_status"],
+};
+
+/** Does a deterministic claim evidence set address this intent family? */
+function intentCoveredByClaim(intent: V2Intent, claim: EvidenceClaim): boolean {
+  const kinds = new Set(claim.evidence.map((e) => e.sourceType));
+  switch (intent) {
+    case "project_status":
+    case "pending_vs_approved":
+      return kinds.has("milestone") || kinds.has("project");
+    case "owner_lookup":
+      return kinds.has("task") && /owned|owner/i.test(claim.text);
+    case "count":
+      return kinds.has("task") && /open tasks/i.test(claim.text);
+    case "history_change":
+      return kinds.has("change") && typeof claim.text === "string";
+    case "why_delayed":
+      return /blocked/i.test(claim.text);
+    default:
+      return false;
+  }
+}
+
 async function finishAskV2(args: {
   claimsOut: EvidenceClaim[];
   collected: CollectedEvidence[];
@@ -682,6 +713,7 @@ async function finishAskV2(args: {
   missing?: string[];
   coverage?: { reliableFrom: string; reliableTo: string; gaps: string[] };
   interval?: ResolvedInterval | { start: string; end: string };
+  intents?: V2Intent[];
   input: AskV2Input;
   question: string;
   llm?: LlmClient;
@@ -739,7 +771,15 @@ async function finishAskV2(args: {
           ),
         );
         const missingProjects = [...detProjects].filter((pid) => pid && !modelProjects.has(pid));
-        if (missingProjects.length === 0) {
+        // Requested-intent coverage: every family the deterministic answer
+        // covers (and the question requested) must be asserted at least once.
+        const requestedIntents = new Set<V2Intent>(args.intents ?? []);
+        const missingIntent = [...requestedIntents].some((intent) => {
+          const needed = args.claimsOut.some((c) => intentCoveredByClaim(intent, c));
+          if (!needed) return false;
+          return !modelOut.assertions.some((a) => ASSERTION_INTENTS[a.kind].includes(intent));
+        });
+        if (missingProjects.length === 0 && !missingIntent) {
           const rendered = modelOut.assertions.map((a) => {
             const evidenceRefs = a.evidence.map((r) => {
               const found = byKey.get(`${r.sourceType}:${r.sourceId}`)!;
