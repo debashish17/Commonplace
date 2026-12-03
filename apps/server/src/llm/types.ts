@@ -35,12 +35,16 @@ export interface V2PlanInput {
   priorTurns?: string[];
   timezone?: string;
   asOf?: string;
+  signal?: AbortSignal;
+  maxOutputTokens?: number;
 }
 
 export interface V2AnswerInput {
   question: string;
   priorTurns?: string[];
   evidence: unknown[];
+  signal?: AbortSignal;
+  maxOutputTokens?: number;
 }
 
 export interface EmbeddingClient {
