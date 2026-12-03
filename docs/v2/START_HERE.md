@@ -21,6 +21,12 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Latest evaluation review (2026-12-04):** `docs/reports/v2/PHASE_2-348db2b-review.md`.
+  Assertion adoption stays accepted. Six harness tests pass, but independent fake
+  probes show output over budget and provider work continuing after timeout.
+  Scoring loses citation revisions/claim binding. Finish transport-level limits
+  and realistic scoring before paid evaluation; current 12/12 is a limited diagnostic.
+
 - **Integrated submission (read FIRST):** `docs/reports/v2/PHASE_2-ASK-V2.md`.
   Realistic evaluation now scored, isolated and budget-enforced; 12/12
   deterministic passed with full citations and revisions. Live requires
