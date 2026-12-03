@@ -47,8 +47,7 @@ function assertionText(a: V2Assertion, facts: StructuredFacts): string {
     case "approvedChange": {
       const milestone = facts.milestones.get(a.subjectId);
       const name = milestone?.name ?? "milestone";
-      const project = milestone ? facts.projectName.get(milestone.projectId) : undefined;
-      return `${project ? `${project} ` : ""}${name} changed: ${a.before} became ${a.after}`;
+      return `${name} changed: ${a.before} became ${a.after}`;
     }
     case "statement": {
       const title = [...facts.linkedMeetings].includes(a.subjectId) ? a.excerpt : "";

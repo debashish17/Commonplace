@@ -265,7 +265,7 @@ export function intentsFor(question: string): V2Intent[] {
   const add = (intent: V2Intent): void => {
     if (!intents.includes(intent)) intents.push(intent);
   };
-  if (/compare|versus|\bvs\.?\b|difference\s+between/.test(text)) add("comparison");
+  if (/compare|versus|\bvs\.?\b|difference\s+between|\bdiffer\b|\bdifferences\b/.test(text)) add("comparison");
   if (/\bhow\s+many\b|\bcounts?\b|\bnumber\s+of\b/.test(text)) add("count");
   if (/\bwho\s+approved\b|\bwho\s+signed\s+off\b|\bwho\s+was\s+the\s+approver\b|\bwho\s+decided\b/.test(text)) add("approve_provenance");
   if (/\bapproved\b|\bapprove\b/.test(text)) add("pending_vs_approved");
