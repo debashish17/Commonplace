@@ -21,6 +21,13 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Latest independent review:** `docs/reports/v2/PHASE_2-200000f-review.md`.
+  Both prior product probes are fixed. Reviewer retained omitted deterministic
+  facts to prevent losing individual owners, restored the 50-assertion bound,
+  and added an adoption/completeness regression. 34 focused tests pass.
+  Approved-change positive adoption is still not established by the submitted
+  test; live-model/release gates remain open. Older findings below are historical.
+
 - **Latest independent review (2026-12-03):** `docs/reports/v2/PHASE_2-30b6a0a-review.md`.
   31 focused tests pass, but independent product probes still show lost intents
   and another project's milestone accepted as a citation. Positive adoption for

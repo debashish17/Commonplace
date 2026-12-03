@@ -795,8 +795,11 @@ async function finishAskV2(args: {
           });
           const verified = validateClaims(rendered, args.collected);
           if (verified.length === rendered.length) {
-            outputClaims = verified;
-            answer = composeAnswer(verified);
+            // Intent presence alone does not preserve every task/project fact.
+            // Keep independently verified claims omitted by the model.
+            const renderedTexts = new Set(verified.map((c) => c.text));
+            outputClaims = [...verified, ...args.claimsOut.filter((c) => !renderedTexts.has(c.text))];
+            answer = composeAnswer(outputClaims);
           }
         }
       }

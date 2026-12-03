@@ -3,7 +3,7 @@ import { buildCorpus } from "../../eval/corpus.js";
 import { EvalRepo, toUuid } from "../../eval/repo.js";
 import { ingestCorpus } from "../../eval/v2run.js";
 import { askV2Question } from "./pipeline.js";
-import type { AuthClaims } from "@office/shared";
+import { V2Assertions, type AuthClaims } from "@office/shared";
 
 const corpus = buildCorpus();
 const actor = corpus.people.find((p) => p.workspaceId === "ws-eval-01")!;
@@ -24,6 +24,30 @@ const C = (id: string): string => toUuid(id);
 const MEET = (id: string): string => toUuid(id);
 
 describe("positive adoption of typed assertions", () => {
+  it("adopts valid model facts without dropping other requested owners", async () => {
+    const result = await askV2Question({
+      ...input,
+      claims: { workspaceId: "ws-eval-02", userId: "eval-person-07", name: "Tom" },
+      question: "status and owners and counts for Globex CRM",
+      llm: llmWith([
+        { kind: "date", subjectKind: "milestone", subjectId: M("eval-milestone-05"), value: "2026-11-22", evidence: [{ sourceType: "project", sourceId: P("eval-project-05"), revision: 1 }, { sourceType: "milestone", sourceId: M("eval-milestone-05"), revision: 1 }] },
+        { kind: "count", subjectKind: "project", subjectId: P("eval-project-05"), value: 3, evidence: [{ sourceType: "project", sourceId: P("eval-project-05"), revision: 1 }] },
+        { kind: "owner", subjectKind: "task", subjectId: T("eval-task-13"), ownerId: "eval-person-07", evidence: [{ sourceType: "task", sourceId: T("eval-task-13"), revision: 1 }] },
+      ]),
+    });
+    if (result.kind !== "answer") throw new Error("expected answer");
+    // Fallback cites project + three tasks for the count; this proves adoption.
+    expect(result.claims.find((c) => c.text.includes("has 3 open tasks"))?.evidence).toHaveLength(1);
+    for (const owner of ["eval-person-07", "eval-person-08", "eval-person-09"]) {
+      expect(result.answer).toContain(`owned by ${owner}`);
+    }
+  });
+
+  it("bounds assertion output at 50 items", () => {
+    const assertion = { kind: "count", subjectKind: "project", subjectId: P("eval-project-05"), value: 3, evidence: [{ sourceType: "project", sourceId: P("eval-project-05"), revision: 1 }] };
+    expect(V2Assertions.safeParse({ assertions: Array.from({ length: 50 }, () => assertion) }).success).toBe(true);
+    expect(V2Assertions.safeParse({ assertions: Array.from({ length: 51 }, () => assertion) }).success).toBe(false);
+  });
   it("adopts both sides of a comparison with exactly their supporting evidence", async () => {
     const baseline = await askV2Question({
       ...input,

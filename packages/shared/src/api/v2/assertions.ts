@@ -66,7 +66,7 @@ export const V2Assertions = z
       excerpt: z.string().min(1).max(200),
       evidence: EvidenceList,
     }).strict(),
-  ])) })
+  ])).max(50) })
   .strict();
 
 export type V2Assertion = z.infer<typeof V2Assertions>["assertions"][number];
