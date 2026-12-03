@@ -21,6 +21,12 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Latest review:** `docs/reports/v2/PHASE_2-37d667d-review.md`.
+  Real-provider adapter cap and cancellation now pass the fake-HTTP probe;
+  14 focused tests pass. Scorer still ignores revisions/extras and accepts arbitrary
+  clarification pairs. Reserved timeout allowance is mislabelled actual usage;
+  input accounting omits actual prompts/schema. No paid calls made.
+
 - **Latest review:** `docs/reports/v2/PHASE_2-952ef92-review.md`.
   Committed code still lacks MetaLlm cap/signal/usage forwarding; actual fake-HTTP
   probe confirms uncapped, uncancelled transport. Scoring requirements remain
