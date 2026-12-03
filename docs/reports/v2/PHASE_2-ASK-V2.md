@@ -1,5 +1,14 @@
 # Ask V2 assertion flow — 04de427 review addressed — 2026-12-03
 
+Reviewer update: see `PHASE_2-d3e6897-review.md`. Five-kind adoption is verified.
+The runner below is an unscored deterministic smoke run, not a 12/12 quality pass;
+it does not enforce the claimed request-wide timeout or spend budget. Reviewer
+changed live activation to require `--live` plus credentials and repaired the docs
+entrypoint. The older live commands below now run deterministic mode unless that
+flag is explicitly supplied. Do not run live until evaluation budgets and mode
+isolation are implemented. In r12, Initech Core has a recorded blocker and answers
+with it; the missing-evidence description below is inaccurate.
+
 Work package / gate: AI focus slice (supersedes strict phase ordering; gates still open)
 Status: passed for integrated review — all 04de427 gaps closed, realistic evaluation runnable, browser verified where available. No Phase 3 or deployment.
 
