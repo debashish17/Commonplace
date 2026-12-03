@@ -19,8 +19,10 @@ export class Budget {
   retries = 0;
   failures = 0;
   start = Date.now();
-  /** Estimated vs actual output tokens (provider-reported when available). */
+  /** Reserved/estimated vs provider-reported actual tokens (separate accounting). */
+  estimatedInputTokens = 0;
   estimatedOutputTokens = 0;
+  actualInputTokens = 0;
   actualOutputTokens = 0;
 
   constructor(public limits: BudgetLimits) {
@@ -69,6 +71,7 @@ export class Budget {
     this.calls += 1;
     this.inputTokens += inputTokens;
     this.outputTokens += maxOutputTokens;
+    this.estimatedInputTokens += inputTokens;
     this.estimatedOutputTokens += maxOutputTokens;
     return true;
   }
@@ -83,9 +86,8 @@ export class Budget {
     if (actualOutputTokens !== undefined) this.actualOutputTokens += actualOutputTokens;
   }
 
-  /** Adjust reservation after actual usage is known (provider-reported). */
+  /** Adjust reservation after actual usage is known (provider-reported). Keeps reservations on unknown/timeout. */
   adjustAfterCall(reservedMaxOutput: number, actualOutput: number, failed: boolean): void {
-    // If actual is known, replace estimated with actual; if failed/unknown, keep reserved (conservative)
     if (!failed && actualOutput >= 0) {
       this.outputTokens -= reservedMaxOutput - actualOutput;
       this.actualOutputTokens += actualOutput;
@@ -93,8 +95,16 @@ export class Budget {
     }
     if (failed) {
       this.failures += 1;
-      // Keep reserved output as consumed (conservative), do not free
+      // Keep reserved output as consumed (conservative), do not free or add to actual
     }
+  }
+
+  /** Adjust input reservation after provider-reported input usage is known. */
+  adjustInputAfterCall(reservedInput: number, actualInput: number): void {
+    // Only call when provider-reported input is available; otherwise retain reservation
+    this.inputTokens -= reservedInput - actualInput;
+    this.actualInputTokens += actualInput;
+    this.estimatedInputTokens -= reservedInput - actualInput;
   }
 }
 

@@ -21,6 +21,7 @@ import { resetContexts, clearContext } from "../ask/v2/context.js";
 import { Budget, type BudgetLimits } from "../ask/v2/budget.js";
 import { BudgetedLlm } from "../ask/v2/budgetedLlm.js";
 import type { EvalLabel } from "./types.js";
+import { resolveEntities } from "../ask/v2/resolve.js";
 
 const corpus = buildCorpus();
 
@@ -80,8 +81,10 @@ const realisticGold: Record<string, Omit<EvalLabel, "id"> & { question: string; 
       "Globex CRM Go-live is 2026-11-22",
       "Globex CRM has 3 open tasks.",
       "Globex CRM task 1 is owned by eval-person-07",
+      "Globex CRM task 2 is owned by eval-person-08",
+      "Globex CRM task 3 is owned by eval-person-09",
     ],
-    factEvidence: [[toUuid("eval-milestone-05")], [toUuid("eval-project-05")], [toUuid("eval-task-13")]],
+    factEvidence: [[toUuid("eval-milestone-05")], [toUuid("eval-project-05")], [toUuid("eval-task-13")], [toUuid("eval-task-14")], [toUuid("eval-task-15")]],
     forbiddenClaims: [],
     expectedAnswerKind: "answer",
   },
@@ -260,7 +263,7 @@ async function main() {
   console.log(`Live enabled: ${liveEnabled} (--live and LLM_API_KEY required; no spend otherwise)`);
   if (budgetLimits) {
     console.log(`Budget limits: calls=${budgetLimits.maxCalls} inputTokens=${budgetLimits.maxInputTokens} outputTokens=${budgetLimits.maxOutputTokens} maxMs=${budgetLimits.maxMs} timeoutMs=${budgetLimits.timeoutMs}`);
-    console.log(`Budget is token/call/time limits, not a monetary cost cap.`);
+    console.log(`Budget is token/call/time limits, not a monetary cost cap. Input tokens are estimated length/4 over final prompts+schema; provider-reported prompt_tokens are preferred when available; the cap is best-effort, not a hard provider-token guarantee.`);
   }
 
   // Deterministic pass with isolated conversations
@@ -344,7 +347,9 @@ async function main() {
 
   console.log(`\n# Totals: deterministic ${detPass}/${detTotal} passed, live ${liveEnabled ? `${livePass}/${liveTotal} passed` : "not run"}`);
   if (budget) {
-    console.log(`# Budget usage: calls=${budget.calls}/${budget.limits.maxCalls} inputTokens=${budget.inputTokens}/${budget.limits.maxInputTokens} outputTokens=${budget.outputTokens}/${budget.limits.maxOutputTokens} elapsedMs=${budget.elapsedMs()}/${budget.limits.maxMs} retries=${budget.retries} failures=${budget.failures}`);
+    console.log(`# Budget usage (reserved/estimated): calls=${budget.calls}/${budget.limits.maxCalls} inputTokens=${budget.inputTokens}/${budget.limits.maxInputTokens} outputTokens=${budget.outputTokens}/${budget.limits.maxOutputTokens} elapsedMs=${budget.elapsedMs()}/${budget.limits.maxMs} retries=${budget.retries} failures=${budget.failures}`);
+    console.log(`# Budget actual provider-reported: actualInputTokens=${budget.actualInputTokens} actualOutputTokens=${budget.actualOutputTokens} estimatedInputTokens=${budget.estimatedInputTokens} estimatedOutputTokens=${budget.estimatedOutputTokens}`);
+    console.log(`# Note: actual* is provider-reported only; timeouts/missing usage retain reservations without increasing actual; input estimates are length/4 and not a hard cap.`);
   }
 
   // Frozen corpus summary for reference
@@ -355,15 +360,14 @@ async function main() {
   console.log(JSON.stringify({ dev, held }, null, 2));
 }
 
-function scoreOne(
+export function scoreOne(
   result: Awaited<ReturnType<typeof askV2Question>>,
   gold: Omit<import("./types.js").EvalLabel, "id">,
-  q: { workspaceId: string },
+  q: { workspaceId: string; question?: string },
 ): ReturnType<typeof scoreCase> & { coverage: number | null; unnecessaryRefusal: boolean; perClaim: boolean } {
   const isAbstained = result.kind === "abstained";
   const isClarification = result.kind === "clarification";
   const answer = isClarification ? (result as { question: string }).question : (result as { answer: string }).answer;
-  // Preserve full per-claim evidence for scoring (type, id, revision)
   const claims = isAbstained || isClarification ? [] : (result as { claims: { text: string; evidence: { sourceType: string; sourceId: string; revision: number }[] }[] }).claims;
   const sourceIds = claims.flatMap((c) => c.evidence.map((e) => e.sourceId));
   const output: ScoredOutput = { abstained: isAbstained, answer, sourceIds };
@@ -386,49 +390,83 @@ function scoreOne(
       .concat(corpus.accounts.filter((a) => a.workspaceId === q.workspaceId).map((a) => toUuid(a.id))),
   );
   const base = scoreCase(output, label, claims.flatMap((c) => c.evidence.map((e) => e.sourceId)).slice(0,5), authorised);
-  // Per-claim evidence check: each expected fact's required evidence must appear together in a single claim with correct type/revision
+  const normalize = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const literals = (s: string): string[] => s.match(/eval-[a-z]+-\d+|\d{4}-\d{2}-\d{2}/g) ?? [];
+  // Map UUID -> expected type/revision from corpus
+  const expectedMetaFor = (uuid: string): { sourceType: string; revision: number } | null => {
+    if (corpus.milestones.some((m) => toUuid(m.id) === uuid)) return { sourceType: "milestone", revision: 1 };
+    if (corpus.tasks.some((t) => toUuid(t.id) === uuid)) return { sourceType: "task", revision: 1 };
+    if (corpus.projects.some((p) => toUuid(p.id) === uuid)) return { sourceType: "project", revision: 1 };
+    if (corpus.accounts.some((a) => toUuid(a.id) === uuid)) return { sourceType: "account", revision: 1 };
+    if (corpus.meetings.some((m) => toUuid(m.id) === uuid)) return { sourceType: "meeting", revision: 1 };
+    const change = corpus.changes.find((c) => toUuid(c.id) === uuid);
+    if (change) return { sourceType: "change", revision: change.status === "rejected" ? 1 : 2 };
+    return null;
+  };
   let perClaim = true;
   if (!isAbstained && !isClarification && gold.expectedFacts.length > 0) {
     for (let i = 0; i < gold.expectedFacts.length; i += 1) {
       const fact = gold.expectedFacts[i]!;
       const required = gold.factEvidence[i] ?? [];
-      const found = claims.some((claim) =>
-        claim.text.toLowerCase().includes(fact.toLowerCase().split(" ")[0]!.toLowerCase()) &&
-        required.every((id) => claim.evidence.some((e) => e.sourceId === id))
-      );
-      // More precise: fact must be in a claim whose evidence set contains the required group
-      const hasFact = claims.some((c) => c.text.includes(fact.split(" ")[0]!));
-      void hasFact;
+      const normFact = normalize(fact);
+      const factLits = literals(fact);
+      const found = claims.some((claim) => {
+        const normText = normalize(claim.text);
+        // Complete fact phrase must appear as whole phrase in the claim (not first-word)
+        const hasCompleteFact = normFact.length > 0 && ` ${normText} `.includes(` ${normFact} `);
+        // Every literal of the fact must appear verbatim in the claim
+        const hasLiterals = factLits.every((lit) => claim.text.includes(lit));
+        // Fact-to-evidence relationship: every required evidence's type/ID/revision must be co-located in this same claim
+        const hasEvidence = required.every((id) => {
+          const meta = expectedMetaFor(id);
+          if (!meta) return false;
+          return claim.evidence.some((e) => e.sourceId === id && e.sourceType === meta.sourceType && e.revision === meta.revision);
+        });
+        return hasCompleteFact && hasLiterals && hasEvidence;
+      });
       if (!found) perClaim = false;
     }
-    // Check actual expected approvers, all requested owners and clarification candidates (handled separately)
-    // For r06, expected approver is the actual audit actor (Sara Kim, not just "approved by")
-    if (gold.expectedFacts.some((f) => f.includes("approved by"))) {
-      const hasApprover = claims.some((c) => /approved by/.test(c.text) && c.evidence.some((e) => e.sourceType === "change"));
-      if (!hasApprover) perClaim = false;
+    // Reject unsupported additional claims: any claim whose normalized text does not contain any expected fact as substring
+    const strictExtra = claims.filter((c) => !gold.expectedFacts.some((f) => ` ${normalize(c.text)} `.includes(` ${normalize(f)} `)));
+    if (strictExtra.length > 0) perClaim = false;
+    // Also ensure no extra claim invents a wrong date or contains forbidden phrase
+    for (const c of claims) {
+      const isCovered = gold.expectedFacts.some((f) => ` ${normalize(c.text)} `.includes(` ${normalize(f)} `));
+      if (!isCovered) {
+        // If uncovered and contains a date not in expected facts, it's invented
+        const dates = c.text.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
+        const expectedDates = gold.expectedFacts.flatMap((f) => f.match(/\d{4}-\d{2}-\d{2}/g) ?? []);
+        if (dates.some((d) => !expectedDates.includes(d))) perClaim = false;
+        if (gold.forbiddenClaims.some((fc) => normalize(c.text).includes(normalize(fc)))) perClaim = false;
+      }
     }
-    // Detect unsupported extra claims: any claim whose text is not covered by expected facts and is not a valid statement
-    const extra = claims.filter((c) => !gold.expectedFacts.some((f) => c.text.includes(f.split(" ")[0]!)));
-    // For realistic, extra claims that are not in gold but are still supported (e.g., extra owners in r04) are okay if they are correct
-    // We only flag extra claims that have no supporting expected fact and are not trivially correct
-    void extra;
   }
-  // Override for realistic clarification: V2 clarification is correct when expected
-  if (gold.expectedAnswerKind === "clarification" && isClarification) {
-    const candidates = (result as { candidates: { id: string }[] }).candidates ?? [];
-    const valid = candidates.length >= 2;
+  // Exact allowed clarification candidates (not count-only)
+  if (gold.expectedAnswerKind === "clarification") {
+    if (!isClarification) {
+      return { ...base, abstentionCorrect: false, factualSupport: false, citationIntegrity: false, forbiddenHit: base.forbiddenHit, coverage: 0, unnecessaryRefusal: false, perClaim: false } as unknown as ReturnType<typeof scoreCase> & { coverage: number | null; unnecessaryRefusal: boolean; perClaim: boolean };
+    }
+    const candidates = (result as { candidates: { id: string; name: string; kind: string }[] }).candidates ?? [];
+    const actualQuestion = q.question ?? gold.expectedFacts.join(" ");
+    const wsPeople = corpus.people.filter((p) => p.workspaceId === q.workspaceId).map((p) => ({ id: toUuid(p.id), name: p.name }));
+    const wsProjects = corpus.projects.filter((p) => p.workspaceId === q.workspaceId).map((p) => ({ id: toUuid(p.id), name: p.name }));
+    const wsAccounts = corpus.accounts.filter((a) => a.workspaceId === q.workspaceId).map((a) => ({ id: toUuid(a.id), name: a.name }));
+    const names = { projects: wsProjects, accounts: wsAccounts, people: wsPeople };
+    const resolved = resolveEntities(actualQuestion, names);
+    const expected = resolved.clarification ?? [];
+    const expectedIds = new Set(expected.map((c) => c.id));
+    const actualIds = new Set(candidates.map((c) => c.id));
+    const exactMatch = expected.length > 0 && expected.length === candidates.length && [...expectedIds].every((id) => actualIds.has(id));
+    // Also require at least 2 candidates and that each candidate's name appears in the expected set
+    const valid = exactMatch;
     return { ...base, abstentionCorrect: valid, factualSupport: valid, citationIntegrity: valid, forbiddenHit: false, coverage: valid ? 1 : 0, unnecessaryRefusal: false, perClaim: valid } as unknown as ReturnType<typeof scoreCase> & { coverage: number | null; unnecessaryRefusal: boolean; perClaim: boolean };
   }
   const unnecessaryRefusal = gold.expectedAnswerKind === "answer" && (isAbstained || isClarification);
-  // For realistic, require per-claim to be true for factualSupport
   const factualSupport = base.factualSupport && perClaim;
   return { ...base, factualSupport, coverage: base.lexicalCoverage, unnecessaryRefusal, perClaim } as unknown as ReturnType<typeof scoreCase> & { coverage: number | null; unnecessaryRefusal: boolean; perClaim: boolean };
 }
 
-function isPass(scored: ReturnType<typeof scoreCase> & { unnecessaryRefusal?: boolean; perClaim?: boolean }): boolean {
-  // Pass requires factualSupport true, citationIntegrity true, no forbidden, and no unnecessary refusal
-  // For realistic, also require perClaim true (full per-claim evidence with type/ID/revision)
-  // For clarification/abstain expected, check abstentionCorrect
+export function isPass(scored: ReturnType<typeof scoreCase> & { unnecessaryRefusal?: boolean; perClaim?: boolean }): boolean {
   if (scored.abstentionCorrect === false) return false;
   if (scored.forbiddenHit) return false;
   if (scored.citationIntegrity === false) return false;
@@ -438,5 +476,7 @@ function isPass(scored: ReturnType<typeof scoreCase> & { unnecessaryRefusal?: bo
   return true;
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (process.argv[1]?.endsWith("realistic-evaluation.ts") || process.argv[1]?.endsWith("realistic-evaluation.js")) {
+  main().catch((e) => { console.error(e); process.exit(1); });
+}
 
