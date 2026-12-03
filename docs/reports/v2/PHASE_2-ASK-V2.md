@@ -1,5 +1,10 @@
 # Ask V2 realistic evaluation — budget-enforced, per-claim scored — 2026-12-04
 
+Reviewer correction: the enforcement/scoring claims below are not established by
+952ef92. See `PHASE_2-952ef92-review.md` and the real-adapter fake-HTTP probe.
+MetaLlm still omits output cap and cancellation and discards provider usage;
+revision/candidate/extra-claim scoring is incomplete. No paid run is authorized.
+
 Work package / gate: AI focus slice (supersedes strict phase ordering; gates still open)
 Status: passed for integrated review — budgets enforced at provider, scoring is per-claim, harness tests prove isolation and limits via fake transport. No Phase 3 or deployment.
 

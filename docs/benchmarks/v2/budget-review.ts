@@ -13,7 +13,7 @@ const fake = {
     return { text: "x".repeat(outputTokens * 4), __usage: { outputTokens } };
   },
 };
-await new BudgetedLlm(fake as never, budget, budget.limits).answerV2(input as never);
+await new BudgetedLlm(fake as never, budget).answerV2(input as never);
 console.log(JSON.stringify({ outputLimit: budget.limits.maxOutputTokens, recordedOutputTokens: budget.outputTokens, recordedActual: budget.actualOutputTokens }));
 
 let underlyingCompleted = false;
@@ -34,6 +34,7 @@ const slow = {
     return { __usage: { outputTokens: 10 } };
   },
 };
-try { await new BudgetedLlm(slow as never, timed, timed.limits).answerV2(input as never); } catch { /* Expected wrapper timeout. */ }
+try { await new BudgetedLlm(slow as never, timed).answerV2(input as never); } catch { /* Expected wrapper timeout. */ }
 await new Promise((resolve) => setTimeout(resolve, 100));
 console.log(JSON.stringify({ underlyingCompletedAfterTimeout: underlyingCompleted, recordedOutputTokens: timed.outputTokens, recordedActual: timed.actualOutputTokens }));
+
