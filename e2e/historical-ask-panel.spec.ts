@@ -13,6 +13,7 @@ import {
 // Exercises real HTTP + AskPanel, not direct pipeline calls.
 
 test.setTimeout(900_000);
+test.skip(process.env.HISTORICAL_FIXTURE !== "1", "Historical walkthrough requires its explicit development fixture");
 
 test("historical Ask panel walkthrough", async ({ page }) => {
   await page.setViewportSize(DEMO_VIEWPORT);
