@@ -449,9 +449,18 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
         const histValue = valueAsOf(t.audits, m.id, asOfTs, snapshotsForHistory, claims);
         if (histValue && typeof histValue === "object" && "targetDate" in (histValue as Record<string, unknown>)) {
           const date = String((histValue as { targetDate: unknown }).targetDate);
-          // Supporting approved audit at or before asOf (for correct authority/revision)
+          // Supporting approved audit that actually establishes targetDate at the requested time
+          // (table/row/workspace checked, and after.targetDate must equal the projected date).
           const supporting = [...t.audits]
-            .filter((a) => a.rowId === m.id && a.action === "approve" && a.changeId !== null && a.ts <= asOfTs)
+            .filter((a) =>
+              a.rowId === m.id &&
+              a.table === "milestones" &&
+              a.workspaceId === claims.workspaceId &&
+              a.action === "approve" &&
+              a.changeId !== null &&
+              a.ts <= asOfTs &&
+              (a.after as { targetDate?: unknown } | null)?.targetDate === date,
+            )
             .sort((a, b) => b.ts - a.ts || (b.id < a.id ? 1 : -1))[0];
           let evidence: EvidenceRef;
           let provenance: "audit" | "snapshot" = "audit";

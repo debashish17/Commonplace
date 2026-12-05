@@ -7,6 +7,11 @@ import { createServer } from "./server.js";
 try {
   const env = loadEnv();
   const deps = buildDeps(env);
+  // Opt-in synthetic historical demo (HISTORICAL_FIXTURE=1) — in-memory only, does not affect Acme
+  if (process.env.HISTORICAL_FIXTURE === "1" || process.env.HISTORICAL_DEMO === "1") {
+    const { maybeSeedHistoricalFixture } = await import("./dev/historicalFixture.js");
+    await maybeSeedHistoricalFixture(deps.repo);
+  }
   OfficeRoom.verifier = deps.auth;
   OfficeRoom.chatPersist = deps.chat;
   const gameServer = createServer(deps);
