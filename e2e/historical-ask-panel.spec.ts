@@ -16,10 +16,24 @@ test.setTimeout(900_000);
 test.skip(process.env.HISTORICAL_FIXTURE !== "1", "Historical walkthrough requires its explicit development fixture");
 
 test("historical Ask panel walkthrough", async ({ page }) => {
-  await page.setViewportSize(DEMO_VIEWPORT);
+  // Load at small viewport for SwiftShader (640x360) then switch to desktop for readable Ask (review: 640 hid citations)
+  await page.setViewportSize({ width: 640, height: 360 });
   await page.goto("/?name=Maya&noao&noshadow");
   await waitReady(page);
   await waitOnline(page);
+  // Switch to desktop for Ask walkthrough so Approvals/People do not cover answer
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(1000);
+  // Close unrelated panels via real UI controls so Ask answer/citations are readable
+  const callPanel = page.getByTestId("call-panel");
+  if (await callPanel.isVisible().catch(() => false)) {
+    await page.getByRole("button", { name: "Dismiss" }).click({ timeout: 10_000 }).catch(() => {});
+    await expect(callPanel).toBeHidden({ timeout: 10_000 }).catch(() => {});
+  }
+  const drawerCollapse = page.locator(".pan-drawer").getByRole("button", { name: "Collapse panel" });
+  if (await drawerCollapse.isVisible().catch(() => false)) {
+    await drawerCollapse.click({ force: true, timeout: 10_000 }).catch(() => {});
+  }
   await freezeRender(page);
 
   // Helper to ask and wait for a substring, then screenshot
