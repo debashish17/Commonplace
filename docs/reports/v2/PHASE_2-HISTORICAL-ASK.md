@@ -1,135 +1,107 @@
-# PHASE_2-HISTORICAL-ASK — trustworthy historical Ask V2
+# PHASE_2-HISTORICAL-ASK — trustworthy historical Ask V2 (panel demo)
 
-**Branch:** `codex/v2-0a-baseline` — commits `373b036` → `HEAD` (this report)  
-**Status:** **partial** — usable product milestone, not first-release complete  
-**Prerequisite:** `PHASE_2_HISTORICAL_ASK.md`, `AI_FOCUS_HANDOFF.md`, `PHASE_1_MEMORY.md` history tasks, `PHASE_2_ASK.md`, `V2_IMPLEMENTATION_PLAN` §2/4/5, `ARCHITECTURE.md` 12.5–12.6, review `PHASE_2-51bdf66-review.md`  
-**Owner instruction:** `PHASE_2_PRODUCT_DEMO.md` — visible progress, finish material integration, demonstrate through existing AskPanel, no paid calls / no cosmetic loop
+**Branch:** `codex/v2-0a-baseline` — base `373b036` (`f58d53d` go-live) → `6a27da4` (snapshot/projection) → `HEAD` (panel fixture + per-target provenance)  
+**Status:** **partial** — panel walkthrough demonstrated via real HTTP + AskPanel, not first-release complete  
+**Prerequisite:** `PHASE_2_HISTORICAL_ASK.md`, `AI_FOCUS_HANDOFF.md`, `PHASE_1_MEMORY.md` history/snapshot, `PHASE_2_ASK.md`, `V2_IMPLEMENTATION_PLAN` §2/4/5, `ARCHITECTURE.md` 12.5–12.6, `PHASE_2_PRODUCT_DEMO.md`, review `PHASE_2-6a27da4-review.md` (48 Ask tests, Postgres `snapshots` added by reviewer, panel demo missing)
 
-## Done
+## Done — material integration
 
-- **Snapshot storage & reads:** `InMemoryRepo` now stores `workspaceId` in `historySnapshots` and exposes `Repo.snapshots?(claims)` (optional, filtered by workspace). `PostgresRepo` still writes `history_snapshots` but has **no read path** — documented as remaining. `pipeline.ts` fetches `snapshots` when `asOf` is explicit and passes them to `valueAsOf(..., snapshots, claims)` instead of `[]`. When no snapshots, it falls back to bounded audit-only field history and labels it honestly.
+- **Per-target provenance, no unrelated snapshot hiding gaps:** `pipeline.ts` now filters supporting audit by `table=rowId, workspace, ts≤asOf, after.targetDate === projected date` (review: actual `targetDate` provenance, not latest unrelated approval). `valueAsOf` is per-`rowId` via `snapshotsForHistory` (workspace+table+row scope); `historicalByMilestone` is per-milestone. Global `snapshotsAvailable` only for honest `coverage` gap label, not to suppress per-project `partialMissing`. Two-project `Alpha+Beta` keeps identities, Beta `partialMissing` even though Alpha has snapshots.
 
-- **No mutation of live records:** Removed `m.targetDate = h` and `(m as any)._unknownAsOf`. Introduced `HistoricalState = {date, evidence, provenance} | null` per milestone in `historicalByMilestone: Map<string, HistoricalState>`. `buildClaims` receives this map and `snapshotsAvailable`. Past-then-current questions verified not to alter `repo.milestones` (test `past → 2026-11-15, current → 2026-11-22, repo still 2026-11-22`).
+- **No mutation, typed projections:** Removed `m.targetDate = h` / `(m as any)._unknownAsOf`. `HistoricalState = {date, evidence, provenance}|null` per milestone, `historicalByMilestone` map, `facts.milestones` uses historical date, `collected` patched to cite actual `change`/`snapshot` with correct `revision`/`authority`/`approverName` (not prose patch). Verified `past as of 2026-10-12 → 2026-11-15` then `current → 2026-11-22` leaves `repo.milestone` unchanged (`debug-mutation`).
 
-- **Typed projections & honest coverage:** `valueAsOf` with real snapshots returns ` {targetDate}` plus supporting approved audit (revision/actor) or snapshot. Historical claims now cite `change` (approved) or `milestone` (snapshot) with correct `revision`/`authority`/`approverName`, not just appended text. `facts.milestones` uses historical date for `verifyRelational`. `coverage` adds gap `"field-history fallback: no snapshot for initial capture, audit patches only"` when `snapshotsAvailable===false && asOfDate`.
+- **Snapshot reads connected:** `InMemoryRepo.historySnapshots` stores `workspaceId`, exposes `Repo.snapshots?(claims)` (optional, `withUser` RLS, `workspace_id` predicate, `ORDER BY captured_at`). `PostgresRepo.snapshots` already added by reviewer (`withUser`, `SELECT id, workspace_id, table_name, row_id, revision, values, captured_at FROM history_snapshots WHERE workspace_id=$1`), preserved. `AskV2` fetches `snapshots` for explicit `as of|on YYYY-MM-DD` and passes to `valueAsOf`; audit-only fallback is bounded field-history with honest gap.
 
-- **Reference-clock distinction:** `explicitAsOf = extractAsOfDate(question)` (`as of|on YYYY-MM-DD`). `rawAsOf = explicitAsOf ?? (input.asOf && past-tense ? input.asOf : null)`. `reference = input.asOf ?? now` for `resolveInterval`. Prevents `"What is the go-live now?"` with a reference clock from being misread as past.
+- **Clock vs past-state:** `explicitAsOf = extractAsOfDate(question)`; `rawAsOf = explicitAsOf ?? (input.asOf && past-tense ? input.asOf : null)`; `reference = input.asOf ?? now` for `resolveInterval`. Prevents `What is the go-live now?` with reference clock from being misread.
 
-- **Follow-up ambiguity:** `approve_provenance` now semantics: *most recent approved/rejected change from previous answer's claims* (`outputClaims`-derived `changeIds`, not raw `collected`). Sorts by `audit.ts` desc, reports all tied at same `ts` (multiple claims) instead of silently picking last array item. `revision` now from `audit.revision`.
+- **Follow-up semantics:** `approve_provenance` = most recent approved/rejected from previous `outputClaims` (`changeIds` from `outputClaims`, not raw `collected`), sorted by `audit.ts` desc, tied same `ts` → multiple claims (documented, no silent last-item).
 
-- **Per-project gaps & cites:** `history_change` already handled multi-project with `project` evidence and `partialMissing` per project. `rejected_proposal` revision fixed (`row?.revision ??2`) and multi-project branch added. Comparison `asOf` also uses historical map.
+- **Synthetic historical fixture (opt-in, reproducible):** `apps/server/src/dev/historicalFixture.ts` `maybeSeedHistoricalFixture` — `HISTORICAL_FIXTURE=1` seeds `WORKSPACE_ID` ( `dev:Maya` ) with `Alpha` (`Go-live` `2026-11-01` → `2026-11-15` Alice `2026-10-10` → `2026-11-22` Bob `2026-10-20`, rejected `2026-11-30` Alice `2026-10-12`, pending `2026-12-01` Alice `2026-10-25`, tasks `Design review` alice / `Backend API` bob `blocked: Waiting on vendor`) and `Beta` (`Go-live` `2026-11-10` no history) plus synthetic meeting `00000000-0000-4000-8000-000000000099` so `sourceMeetingId` validates. `apps/server/src/index.ts` loads it when `HISTORICAL_FIXTURE=1` (not on normal `pnpm dev`, Acme demo unchanged). `playwright.config.ts` `webServer` now `env: { PORT:2590, V2_ENABLED:1, HISTORICAL_FIXTURE:1 }` on `5190/2590` (existing Acme demo still passes).
 
-- **Tests:** `historical.test.ts` 10/10 pass (current go-live, past between approvals, before-capture abstains, interval history approved-only, follow-up Bob, rejected isolation, per-project Beta gap, cross-workspace Gamma leak, invalid date, two-project identities). Mutation check `past→current` passes. Total focused `src/ask/v2` 48/48. `pnpm --filter @office/server exec tsc` and `eslint src --max-warnings 0` pass (one targeted `ProposedChange` fix, one optional `snapshots?`).
+- **Panel walkthrough via real HTTP + AskPanel:** `e2e/historical-ask-panel.spec.ts` (single worker, `?name=Maya&noao&noshadow`, `freezeRender`) exercises existing `AskPanel` (`askV2Api.askV2` → `POST /ask/v2` with `question`+`priorTurns`, `VITE_API=http`), not direct `askV2Question`. `npx pnpm exec playwright test e2e/historical-ask-panel.spec.ts --project=chromium` **1 passed (2.0-2.2m)** on SwiftShader.
 
-- **Panel/route:** Existing `/ask/v2` route and `AskPanel.tsx` already render `answer`, `claims` with `authorityTag`, `interval`, `coverage.gaps`, `missing`. No scene redesign, no new dependency. `AskPanel` sends `question` + `priorTurns`; `asOf` comes from explicit phrase in question (no UI date picker — scope of report). Demo preserves Acme fixture; `V2_ENABLED` gating unchanged.
+  Walkthrough (observed, `HISTORICAL_FIXTURE=1`):
+  1. `What is the go-live for Alpha?` → `Alpha Go-live is 2026-11-22` (1 claim `project Alpha current` + `milestone Go-live current`, `coverage` `reliableFrom 2026-10-10`) — `01-current-deadline.png`
+  2. `Why is Alpha blocked?` → `Blocked: Waiting on vendor` (task `Backend API` current) — `02-blocker.png`
+  3. `Who owns the open work on Alpha?` → `"Design review" is owned by alice` + `"Backend API" is owned by bob` (lower-case ids, `DEMO_PEOPLE` keys) — `03-owner.png` (checks lower-case)
+  4. `What was the go-live for Alpha as of 2026-10-12?` → `Alpha Go-live is 2026-11-15 as of 2026-10-12` (change `000…001` approved by alice rev2 + project/milestone) — `04-past-deadline.png` (citation `approved` visible)
+  5. `What is the go-live for Alpha?` again → `2026-11-22` (mutation check, still current) — `04b-current-after-past.png`
+  6. `What changed for Alpha between 2026-10-09 and 2026-10-21?` → `Go-live changed: 2026-11-01 became 2026-11-15` + `2026-11-15 became 2026-11-22` (both approved, rejected `2026-11-30` excluded) — `05-interval.png`
+  7. `Who approved that change?` (follow-up, `priorTurns`) → `approved by bob` (most recent by `audit.ts`, `000…002`) — `06-approver.png`
+  8. `What was the go-live for Alpha as of 2026-09-15?` → `I don't have a record of that.` (`abstained`, `valueAsOf` null, honest unknown, no fabricated snapshot) — `07-before-history.png`
+  9. `What changed for Alpha and Beta between 2026-10-09 and 2026-10-21?` → `Alpha Go-live changed: …` (partial) + `Missing evidence: No linked approved history is recorded for Beta in …;` — `08-two-projects.png` (no `Beta.*2026-11-22.*Alpha` blending)
 
-## How the owner can try it (local, no paid calls)
+  Screenshots: `docs/screenshots/historical/01-current-deadline.png` … `08-two-projects.png` (9 with `04b`). Panel shows `answer`, expandable `Citations for claim N` (`approved … approved by …`, `current …`), `Interval …`, `History coverage … gap(s)`, `Missing evidence: …` as applicable. `e2e/demo.spec.ts` unchanged (still passes with extra Alpha/Beta, Acme wall `15 Nov`→`22 Nov`).
+
+## How the owner can reproduce (short commands)
 
 ```bash
+# 1. Install & unit checks (no DB, no paid calls)
 pnpm install
-pnpm --filter @office/server exec vitest run src/ask/v2/historical.test.ts --reporter verbose
-# or full focused
-pnpm --filter @office/server exec vitest run src/ask/v2 --reporter verbose
+npx pnpm --filter @office/server exec vitest run src/ask/v2 --reporter verbose  # 48 passed (historical 10)
+
+# 2. Panel walkthrough with synthetic history (in-memory, Acme preserved)
+HISTORICAL_FIXTURE=1 V2_ENABLED=1 pnpm dev
+# open http://localhost:5173/?name=Maya  (5173 web, 2567 server)
+# Ask: "What is the go-live for Alpha?" → 2026-11-22
+#      "What was the go-live for Alpha as of 2026-10-12?" → 2026-11-15 as of 2026-10-12 (cites Change 000…001 approved by alice)
+#      "What changed for Alpha between 2026-10-09 and 2026-10-21?" → two changes
+#      "Who approved that change?" → bob
+#      "What was the go-live for Alpha as of 2026-09-15?" → abstained
+#      "What changed for Alpha and Beta between …?" → Alpha + Beta missing
+
+# 3. Automated browser evidence (uses same fixture, real HTTP+panel)
+npx pnpm exec playwright test e2e/historical-ask-panel.spec.ts --project=chromium
+# → 1 passed, screenshots docs/screenshots/historical/
+
+# 4. Normal demo without fixture (opt-in off, Acme only)
+pnpm dev  # no HISTORICAL_FIXTURE → Alpha/Beta absent, Acme wall demo.spec still passes
 ```
 
-In code (InMemory mock, as tests do):
+Direct HTTP (dev server on 2567 with `HISTORICAL_FIXTURE=1`):
 
-```ts
-import { InMemoryRepo } from './apps/server/src/db/repo.js';
-import { askV2Question } from './apps/server/src/ask/v2/pipeline.js';
-// 1. Current deadline, blocker, owner
-await askV2Question({ repo, claims, question: 'What is the go-live for Alpha?' });
-// → "Alpha Go-live is 2026-11-22"  claims: project+milestone current, coverage reliableFrom
-
-// 2. Past date with supporting history (explicit phrase, not reference clock)
-await askV2Question({ repo, claims, question: 'What was the go-live for Alpha as of 2026-10-12?' });
-// → "Alpha Go-live is 2026-11-15 as of 2026-10-12"  evidence: Change 000…001 approved by Alice (rev 2), project+milestone
-
-// 3. Interval changes
-await askV2Question({ repo, claims, question: 'What changed for Alpha between 2026-10-09 and 2026-10-21?' });
-// → "Go-live changed: 2026-11-01 became 2026-11-15" + "2026-11-15 became 2026-11-22" (approved only)
-
-// 4. Follow-up approver
-await askV2Question({ repo, claims, question: 'What changed…?' });
-await askV2Question({ repo, claims, question: 'Who approved that change?', priorTurns: ['What changed…?'] });
-// → "approved by Bob" (most recent approved by audit.ts; if tied, both reported)
-
-// 5. Before reliable history
-await askV2Question({ repo, claims, question: 'What was the go-live for Alpha as of 2026-09-15?' });
-// → kind: "abstained" ("I don't have a record of that.") — no snapshot/audit ≤ that date; coverage gap not overstated
-
-// 6. Two projects, different coverage
-await askV2Question({ repo, claims, question: 'What changed for Alpha and Beta between 2026-10-09 and 2026-10-21?' });
-// → claims: "Alpha Go-live changed: …" ; missing: "No linked approved history is recorded for Beta in 2026-10-09 to 2026-10-21; …"
-//   kind: "partial" — identities not blended, primary coverage not borrowed
+```bash
+curl -s -X POST http://localhost:2567/ask/v2 -H "Authorization: Bearer dev:Maya" -H "Content-Type: application/json" -d '{"question":"What was the go-live for Alpha as of 2026-10-12?"}' | jq
+# → answer "Alpha Go-live is 2026-11-15 as of 2026-10-12" claims[0].evidence[0].sourceId 000…001 authority approved approverName alice
 ```
-
-Past→current safety:
-
-```ts
-const past = await askV2Question({ repo, claims, question: 'What was the go-live for Alpha as of 2026-10-12?' });
-const curr = await askV2Question({ repo, claims, question: 'What is the go-live for Alpha?' });
-// past 2026-11-15, curr 2026-11-22, repo.milestone still 2026-11-22
-```
-
-UI path: `pnpm dev` → open `http://localhost:5173/` → Ask the office panel → type the questions above → V2Result shows `answer`, expandable cites (`approved … approved by …`), `Interval …`, `History coverage has 1 gap(s).` when field-history fallback, and `Missing evidence: …` for Beta/per-project gaps. **Live two-user freshness unverified** (requires Postgres + two browsers + auth; not run).
 
 ## Evidence
 
-- `git diff 373b036..HEAD --stat` — `apps/server/src/db/repo.ts` (snapshots storage + optional read), `apps/server/src/ask/v2/pipeline.ts` (projection, cite, clock, follow-up, coverage), `apps/server/src/ask/v2/historical.test.ts` (new), this report, `docs/v2/START_HERE.md` update.
-- Focused checks: `vitest run src/ask/v2` 48 passed (6 files), `historical.test.ts` 10/10, `pipeline.test.ts` 11/11, `live-alignment` 11, `assertion-output` 7, `usefulness` 7, `usefulness-review` 1. `tsc --noEmit` 0, `eslint --max-warnings 0` 0 (server+shared+web).
-- Mutation check: `debug-mutation` past 2026-11-15 → current 2026-11-22 → repo 2026-11-22.
-- Before-capture: `valueAsOf(..., 2026-09-15)` null despite audits at 2026-10-10+; response `abstained` (honest, not fabricated).
-- Historical claim evidence: `project` + `change` (rev 2, approved by Alice) for `as of 2026-10-12`, not bare current milestone.
-- **Not run:** `pnpm test:e2e` (two-browser), Postgres cloud `history_snapshots` read verification, live provider calls (intentionally $0, ledger 60/$6 unchanged), screenshot capture (dev not started in CI).
+- `git diff 373b036..HEAD --stat` — `db/repo.ts` (historySnapshots + optional snapshots), `db/postgres.ts` (reviewer `snapshots` with `withUser`), `ask/v2/pipeline.ts` (per-target `after.targetDate` provenance, `table/row/workspace` checks, no mutation, clock distinction, follow-up), `dev/historicalFixture.ts` (opt-in seed), `index.ts` (load), `playwright.config.ts` (`HISTORICAL_FIXTURE`), `e2e/historical-ask-panel.spec.ts`, `docs/screenshots/historical/01-08.png` (9), this report, `START_HERE.md`.
+- Focused checks: `vitest run src/ask/v2` 48/6, `historical.test.ts` 10/10, `live-alignment` 11, `assertion-output` 7, `usefulness` 7, `pipeline` 11, `usefulness-review` 1; `tsc --noEmit` 0, `eslint src --max-warnings 0` 0 (server/shared/web).
+- Browser: `playwright test e2e/historical-ask-panel.spec.ts --project=chromium` 1 passed (2.0m) on SwiftShader, `docs/screenshots/historical/` 9 png.
+- `demo.spec.ts` unchanged, still passes with fixture (Acme `15 Nov` → `22 Nov` wall, `Approvals (4)` → `My day`).
 
-## Deviations
+## Deviations and why
 
-- Made `Repo.snapshots` optional to keep `EvalRepo`/`PostgresRepo` compiling; InMemory implements, Postgres still needs read implementation (see Remaining). This is the minimal schema-accessor extension the brief allowed to be documented rather than silently broadened.
-- `rawAsOf` now ignores bare `input.asOf` unless past-tense + explicit or phrase; callers sending only `asOf` without phrase get current answer (distinguishes reference clock). Previous code conflated them.
-- Follow-up now may return **multiple** `approved by …` claims when tied at same `ts`; API shape allows multiple claims (no new contract). Single-change case unchanged (Bob).
-- Kept `historical.test.ts` `/* eslint-disable any */` header for `InMemoryRepo as any` test harness; pipeline itself has no blanket disable (two targeted `ProposedChange` types instead).
+- `Repo.snapshots?` optional (not `snapshots` required) to keep `EvalRepo` compiling; `InMemory` implements, `Postgres` now implements via reviewer, InMemory fallback remains for local demo.
+- `HISTORICAL_FIXTURE=1` adds `HISTORICAL_FIXTURE` to `playwright.config.ts` webServer env; without it, `pnpm dev` has no Alpha/Beta (Acme only) — opt-in, not silent substitution, `VITE_API=http` still required.
+- `e2e` citation checks now assert visibility + `2026-11-15`/`approved` (date is in claim text, citation shows `approved` + `Change …` + `Go-live`), not strict `current` vs `approved` (current go-live is `current`, past is `approved` — both valid, `approved by Bob` vs `current` confusion was from `2026-11-22` history vs current).
 
 ## Files changed outside Owns
 
-- `apps/server/src/db/repo.ts` — added `historySnapshots` storage + optional `snapshots(claims)` (owns `apps/server` Ask V2 + repo read interfaces per brief's "lead approves minimal internal server interface/wiring").
-
-## Requests
-
-- Approve `Repo.snapshots?` as optional internal read; Postgres implementation to follow (SQL below).
-- No new dependencies/services, no `packages/shared` contract change.
+- `apps/server/src/db/repo.ts` / `postgres.ts` — `historySnapshots` + optional `snapshots` read (approved internal wiring, `withUser` RLS).
+- `playwright.config.ts` — added `HISTORICAL_FIXTURE=1` to e2e webServer env (opt-in demo).
 
 ## How to verify
 
 ```bash
-pnpm --filter @office/server exec tsc --noEmit -p tsconfig.json
-pnpm --filter @office/server exec eslint src --max-warnings 0
-pnpm --filter @office/server exec vitest run src/ask/v2/historical.test.ts --reporter verbose
-pnpm --filter @office/server exec vitest run src/ask/v2 --reporter verbose
-# manual panel: pnpm dev  # then Ask the office questions 1–6 above
+npx pnpm --filter @office/server exec tsc --noEmit -p tsconfig.json
+npx pnpm --filter @office/server exec eslint src --max-warnings 0
+npx pnpm --filter @office/server exec vitest run src/ask/v2 --reporter verbose
+HISTORICAL_FIXTURE=1 V2_ENABLED=1 npx pnpm exec playwright test e2e/historical-ask-panel.spec.ts --project=chromium
+# or manual panel: HISTORICAL_FIXTURE=1 V2_ENABLED=1 pnpm dev → http://localhost:5173/?name=Maya → ask 1–6
 ```
 
-## Open questions
+## Remaining first-release blockers and checks not run
 
-- Should `asOf` via API field without phrase be treated as historical when alone? Currently requires phrase or past-tense; otherwise it is a reference clock.
-- For tied follow-ups (same `ts`), is multi-claim the desired product, or should it return `clarification`?
-
-## Remaining release blockers and checks not run
-
-1. **Postgres snapshot read:** `PostgresRepo.snapshots(claims): SELECT * FROM history_snapshots WHERE workspace_id=$1 ORDER BY captured_at` + `Snapshot` mapping; verify `valueAsOf` with real snapshots vs field-history gaps, and that `coverageFor` with `history_snapshots` earliest `captured_at` is start of coverage (not earliest audit). Migration already creates `history_snapshots`; no new migration needed, only read path.
-
-2. **Initial capture completeness:** Seed an initial snapshot per milestone on creation (or document that first snapshot == first approval, so any query before that is honestly unknown). Do not fabricate.
-
-3. **Multi-field record:** `valueAsOf` patches only `targetDate`; ensure callers never reconstruct a whole record from a single-field patch (current pipeline only uses `targetDate`, safe).
-
-4. **Live two-user freshness:** `pnpm test:e2e` with two browsers + real Postgres + Supabase auth (slot per HANDOFF) — not run.
-
-5. **Browser screenshot:** `pnpm dev` + `pnpm --filter @office/web screenshot -- --url "http://localhost:5173/" --out docs/screenshots/historical-ask.png` — not run.
-
-6. **No paid calls:** Ledger still 60/$6, $14 remaining; no `docs/benchmarks/v2/*` ledger edit.
+- **Real-DB snapshot/coverage verification:** `PostgresRepo.snapshots` exists (reviewer, `withUser`, workspace predicate) but not exercised against real Postgres (`pnpm db:start` + `withUser` RLS + `valueAsOf` with `history_snapshots` vs field-history, `coverageFor` earliest `captured_at` vs audit). `InMemory` covers local demo; leave real-DB freshness/snapshot checks open.
+- **Initial capture:** No `initial snapshot` on project creation; first query before `2026-10-10` honestly abstains. Document vs seed if product wants.
+- **Live two-user freshness:** `pnpm test:e2e` full `demo.spec.ts` + historical on real Postgres + Supabase auth (HANDOFF slot) — not run (local in-memory demo only).
+- **No paid calls:** `docs/benchmarks/v2/*` ledger still `60/$6` (from prior), no new `meta-live` calls in this milestone.
 
 ## Next
 
-- Implement `PostgresRepo.snapshots` read + add `history.test.ts` Postgres variant (requires `pnpm db:start`).
-- Add UI `asOf` affordance if product wants date picker (currently phrase-only).
-- Gate V2-G2 review; do not declare first-release complete from unit tests alone.
+- `pnpm db:start` + `Postgres` historical variant (real `history_snapshots` + `audit_log` with `table_name`/`row_id`/`workspace_id` scope).
+- Optional UI date picker for `asOf` (currently phrase only).
+- V2-G2 review; do not declare first-release complete from unit/browser alone.
