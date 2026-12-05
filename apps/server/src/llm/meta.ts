@@ -194,6 +194,7 @@ export class MetaLlm implements FeedbackLlm {
         "For date assertions about a milestone, cite that milestone (the server will link its project automatically). " +
         "For count assertions about a project, cite the project or its tasks that belong to it. " +
         "For owner assertions cite the task, for approvedChange cite the change (and its milestone), for statement cite the meeting. " +
+        "Only assert facts that directly answer the question; do not add unrelated extra facts, and do not duplicate the same blocked information in both statement and task forms. " +
         "Never invent values: dates, counts, owners and change dates must equal the evidence exactly. " +
         "If nothing is supported, return an empty assertions array. NEVER produce prose.",
       `Question: ${input.question}` +

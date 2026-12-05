@@ -750,7 +750,7 @@ async function finishAskV2(args: {
     if (modelOut && args.facts && modelOut.assertions.length > 0) {
       const byKey = new Map(args.collected.map((c) => [`${c.ref.sourceType}:${c.ref.sourceId}`, c]));
       // Per-assertion filtering: keep only independently verified claims.
-      const validAssertions = modelOut.assertions.filter((a) => {
+      let validAssertions = modelOut.assertions.filter((a) => {
         const idsOk = a.evidence.every((r) => {
           const found = byKey.get(`${r.sourceType}:${r.sourceId}`);
           return found !== undefined && found.ref.revision === r.revision;
@@ -758,6 +758,15 @@ async function finishAskV2(args: {
         if (!idsOk) return false;
         return verifyAssertion(a, args.facts!);
       });
+      // Small focus fix: drop valid but irrelevant extra assertions whose intent family was not requested.
+      // This prevents e.g. owners added to a pure comparison, or extra history on a status question.
+      if (validAssertions.length > 0 && (args.intents?.length ?? 0) > 0) {
+        const requested = new Set(args.intents as V2Intent[]);
+        const focused = validAssertions.filter((a) => ASSERTION_INTENTS[a.kind].some((intent) => requested.has(intent)));
+        // Only narrow when at least one focused assertion remains; otherwise keep original valid set
+        // to avoid discarding all adoption when model only provided extra families.
+        if (focused.length > 0) validAssertions = focused;
+      }
       if (validAssertions.length > 0) {
         // Completeness: valid assertions must cover every read project in a comparison.
         const detProjects = new Set(

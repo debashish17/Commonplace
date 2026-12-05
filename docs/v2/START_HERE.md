@@ -21,6 +21,9 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Live retest (2026-12-05):** `docs/reports/v2/PHASE_2-LIVE-RETEST.md`.
+  Bounded retest (19 new attempts, 10/10 canonical plans, 8/12 adopted vs 4 fallback) after alignment. Cumulative $20 ceiling, $4 reserved ($0.013 actual), $16 remaining. Owner names Sara Kim/Maya Chen etc., but extra owners/history and statement+blocked duplication reduce focus; small prompt+renderer focus fix applied and replayed offline. Frozen dev 56/80, held-out 28/40 (name→ID substitution explains old 70/34). Artifacts `meta-live-retest-results.json` + ledger preserved. Next: Codex review.
+
 - **Live alignment (2026-12-05):** `docs/reports/v2/PHASE_2-LIVE-ALIGNMENT.md`.
   Strict planner vocabulary (11 canonical intents, prompt/schema/execution aligned), authoritative project augmentation for dates/counts, per-assertion filtering, and person-name rendering (Tom Alvarez/Sara Kim). 11 new live-fixture tests verify strict rejection of old free-form plans and adoption of milestone-only/task-only citations; server 398 passed (62 skips), shared 161 passed, planner/assertion regressions green. Fixtures `meta-live-results.json`/`meta-live-analysis.json` remain immutable. No new paid evaluation; next: Codex review.
 
