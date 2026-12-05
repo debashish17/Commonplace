@@ -1,7 +1,7 @@
 // Offline fair comparison for answer-usefulness: deterministic vs saved-model replay with identical seeding
 import { readFile } from 'node:fs/promises';
 import { buildCorpus } from '../../../apps/server/src/eval/corpus.js';
-import { EvalRepo, toUuid } from '../../../apps/server/src/eval/repo.js';
+import { EvalRepo } from '../../../apps/server/src/eval/repo.js';
 import { ingestCorpus } from '../../../apps/server/src/eval/v2run.js';
 import { askV2Question } from '../../../apps/server/src/ask/v2/pipeline.js';
 import { resetContexts } from '../../../apps/server/src/ask/v2/context.js';
@@ -11,14 +11,9 @@ const saved = JSON.parse(await readFile(new URL('./answer-usefulness-results.jso
 const corpus = buildCorpus();
 const repo = new EvalRepo(corpus);
 
-// Validate gold against source records
-console.log('=== Gold validation against source records ===');
-for (const q of spec.questions) {
-  const expectedFacts = q.expected.facts;
-  // Simple validation: check that expected facts' IDs exist in corpus for that workspace
-  // For brevity, just flag known mistakes we already corrected: u-06, u-08, u-10 were fixed earlier
-  // Report if expected kind mismatches deterministic kind when run fairly
-}
+// This replay checks lexical coverage only; it does not validate gold, factual
+// support, citation correctness or semantic equivalence of claims.
+console.log('=== Offline replay diagnostics; gold and factual correctness not independently validated ===');
 const results: any[] = [];
 for (const q of spec.questions) {
   const savedRow = saved.records.find((r:any)=>r.id===q.id);
