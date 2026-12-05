@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   AskPlan,
   AskV2Request,
@@ -231,7 +230,14 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   }
   const effectiveInterval: { start: string; end: string } | null =
     interval ?? planInterval;
-  const rawAsOf = input.asOf ?? extractAsOfDate(question);
+  // Explicit past-state intent comes from the question text ("as of 2026-10-12", "on 2026-10-12").
+  // input.asOf is the query reference clock for relative intervals ("last month") and is not
+  // implicitly a historical request — this keeps "What is the go-live now?" with a reference
+  // clock from being misread as "what was it on that clock date".
+  // If the caller supplies asOf without a phrase but the question is past-tense ("what was…"),
+  // treat that as an explicit historical request as well.
+  const explicitAsOf = extractAsOfDate(question);
+  const rawAsOf = explicitAsOf ?? (input.asOf && /\bwas\b|\bwere\b|\bhad\b/i.test(question) ? input.asOf : null);
   let asOfDate: string | null = null;
   let asOfTs: number | null = null;
   if (rawAsOf) {
@@ -242,37 +248,58 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     asOfTs = Date.parse(asOfDate + 'T00:00:00Z');
   }
 
-  // --- Follow-up: "who approved that change?" via stored change refs. ---
+  // --- Follow-up: "who approved that change?" via stored change refs.
+  // Semantics: the referenced change is the most recent approved/rejected change from the
+  // previous answer's claims (ctx.changeIds derived from outputClaims, not raw collected).
+  // If multiple changes share the same latest timestamp (true ambiguity), all are reported
+  // rather than silently picking the last array item.
   if (intents.includes("approve_provenance") && priorTurns.length > 0) {
-    const changeId = ctx?.changeIds[ctx.changeIds.length - 1] ?? ctx?.changeIds[0];
-    if (!changeId) {
+    const allIds = ctx?.changeIds ?? [];
+    if (allIds.length === 0) {
       return abstain("I don't have the earlier change in this session — ask after a change question so I can track it.");
     }
-    const change = await repo.change(claims, changeId);
-    if (!change || change.status === "pending") {
+    const auditsAll = await repo.audit(claims);
+    // Resolve each stored id to its change and audit row
+    const candidates: Array<{ change: ProposedChange; audit: AuditRow | undefined }> = [];
+    for (const id of allIds) {
+      const ch = await repo.change(claims, id);
+      if (!ch || ch.status === "pending") continue;
+      const row = auditsAll.find((a) => a.changeId === ch.id);
+      candidates.push({ change: ch, audit: row });
+    }
+    if (candidates.length === 0) {
       return abstain("That change has no approval record in your workspace.");
     }
-    const audits = await repo.audit(claims);
-    const auditRow = audits.find((a) => a.changeId === change.id);
-    const approver = auditRow ? personName(people, auditRow.actorId) : null;
-    const actorId = auditRow?.actorId ?? null;
-    const before = String((change.before as { targetDate?: unknown } | null)?.targetDate ?? "");
-    const after = String((change.after as { targetDate?: unknown })?.targetDate ?? "");
-    const evidence: EvidenceRef[] = [
-      ref({
-        sourceType: "change",
-        sourceId: change.id,
-        revision: 2,
-        authority: change.status === "rejected" ? "rejected" : "approved",
-        label: `Change ${change.id}`,
-        approverName: approver ?? undefined,
-      }),
-    ];
-    const collected: CollectedEvidence[] = evidence.map((r) => ({ ref: r, values: `change ${change.id} ${approver ?? ""} ${actorId ?? ""} ${before} ${after}` }));
-    const text = change.status === "rejected"
-      ? `rejected: proposal ${before} to ${after} was rejected`
-      : `approved by ${approver ?? actorId ?? "unknown"}`;
-    const claimsOut = validateClaims([claim(text, evidence)], collected);
+    // Most recent by audit timestamp
+    candidates.sort((a, b) => (b.audit?.ts ?? 0) - (a.audit?.ts ?? 0) || (b.change.id < a.change.id ? 1 : -1));
+    const latestTs = candidates[0]?.audit?.ts ?? 0;
+    const tied = candidates.filter((c) => (c.audit?.ts ?? 0) === latestTs);
+    // If multiple tied at same ts, report all rather than silently picking one
+    const toReport = tied.length > 1 ? tied : [candidates[0]!];
+    const collected: CollectedEvidence[] = [];
+    const claimsForFollowUp: EvidenceClaim[] = [];
+    for (const { change, audit } of toReport) {
+      const approver = audit ? personName(people, audit.actorId) : null;
+      const actorId = audit?.actorId ?? null;
+      const before = String((change.before as { targetDate?: unknown } | null)?.targetDate ?? "");
+      const after = String((change.after as { targetDate?: unknown })?.targetDate ?? "");
+      const evidence: EvidenceRef[] = [
+        ref({
+          sourceType: "change",
+          sourceId: change.id,
+          revision: audit?.revision ?? 2,
+          authority: change.status === "rejected" ? "rejected" : "approved",
+          label: `Change ${change.id}`,
+          approverName: approver ?? undefined,
+        }),
+      ];
+      for (const r of evidence) collected.push({ ref: r, values: `change ${change.id} ${approver ?? ""} ${actorId ?? ""} ${before} ${after}` });
+      const text = change.status === "rejected"
+        ? `rejected: proposal ${before} to ${after} was rejected`
+        : `approved by ${approver ?? actorId ?? "unknown"}`;
+      claimsForFollowUp.push(claim(text, evidence));
+    }
+    const claimsOut = validateClaims(claimsForFollowUp, collected);
     return finishAskV2({ claimsOut, collected, kind: "answer", input, question, llm });
   }
 
@@ -399,27 +426,89 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   }
 
   const primaryTarget = projectsToRead[0] ? targets.get(projectsToRead[0])! : null;
-  const historicalDates = new Map<string, string>();
-  if (asOfTs !== null) {
+  // Historical projection without mutating repository-owned records.
+  // Snapshots provide bounded coverage; when absent we fall back to audit-only
+  // field history and explicitly label it as such (no fabricated initial capture).
+  type HistoricalState = {
+    date: string;
+    evidence: EvidenceRef;
+    provenance: "audit" | "snapshot";
+  } | null;
+  const historicalByMilestone = new Map<string, HistoricalState>();
+  let snapshotsAvailable = false;
+  let snapshotsForHistory: import("../../memory/history.js").Snapshot[] = [];
+  if (asOfTs !== null && asOfDate) {
+    try {
+      snapshotsForHistory = (await repo.snapshots?.(claims)) ?? [];
+      snapshotsAvailable = snapshotsForHistory.length > 0;
+    } catch {
+      snapshotsForHistory = [];
+    }
     for (const t of targets.values()) {
       for (const m of t.milestones) {
-        const hist: any = valueAsOf(t.audits as any, m.id, asOfTs, [], claims as any);
-        if (hist && typeof hist === 'object' && 'targetDate' in hist) {
-          const h = String(hist.targetDate);
-          m.targetDate = h;
-          historicalDates.set(m.id, h);
+        const histValue = valueAsOf(t.audits, m.id, asOfTs, snapshotsForHistory, claims);
+        if (histValue && typeof histValue === "object" && "targetDate" in (histValue as Record<string, unknown>)) {
+          const date = String((histValue as { targetDate: unknown }).targetDate);
+          // Supporting approved audit at or before asOf (for correct authority/revision)
+          const supporting = [...t.audits]
+            .filter((a) => a.rowId === m.id && a.action === "approve" && a.changeId !== null && a.ts <= asOfTs)
+            .sort((a, b) => b.ts - a.ts || (b.id < a.id ? 1 : -1))[0];
+          let evidence: EvidenceRef;
+          let provenance: "audit" | "snapshot" = "audit";
+          if (supporting) {
+            evidence = ref({
+              sourceType: "change",
+              sourceId: supporting.changeId as string,
+              revision: supporting.revision ?? 2,
+              authority: "approved",
+              label: `Change ${supporting.changeId}`,
+              approverName: personName(people, supporting.actorId) ?? undefined,
+            });
+          } else {
+            // Snapshot-only provenance (e.g., initial capture with no prior audit)
+            const snap = [...snapshotsForHistory]
+              .filter((s) => s.rowId === m.id && s.ts <= asOfTs)
+              .sort((a, b) => b.ts - a.ts || (b.id < a.id ? 1 : -1))[0];
+            if (snap) {
+              evidence = ref({
+                sourceType: "milestone",
+                sourceId: m.id,
+                revision: snap.revision,
+                authority: "current",
+                label: m.name,
+              });
+              provenance = "snapshot";
+            } else {
+              // Audit-only field-history fallback: cite the current milestone but the date
+              // comes from replayed patches, not a full snapshot. Keep authority current
+              // but note fallback in coverage (see below).
+              evidence = ref({
+                sourceType: "milestone",
+                sourceId: m.id,
+                revision: 1,
+                authority: "current",
+                label: m.name,
+              });
+            }
+          }
+          historicalByMilestone.set(m.id, { date, evidence, provenance });
         } else {
-          (m as any)._unknownAsOf = true;
+          historicalByMilestone.set(m.id, null);
         }
       }
     }
-    if (asOfDate) {
-      for (const c of collected) {
-        if (c.ref.sourceType === 'milestone' && historicalDates.has(c.ref.sourceId)) {
-          c.values = `${c.values} ${historicalDates.get(c.ref.sourceId)} ${asOfDate}`;
-        }
-        if (c.ref.sourceType === 'project' && projectsToRead.some(pid => pid === c.ref.sourceId)) {
-          c.values = `${c.values} ${asOfDate}`;
+    // Patch collected so historical asOf claims cite actual supporting event/snapshot
+    // and pass lexical validation for the explicit asOf date literal.
+    if (asOfDate && historicalByMilestone.size > 0) {
+      for (const [, state] of historicalByMilestone) {
+        if (!state) continue;
+        const key = `${state.evidence.sourceType}:${state.evidence.sourceId}:${state.evidence.revision}`;
+        const found = collected.find((c) => `${c.ref.sourceType}:${c.ref.sourceId}:${c.ref.revision}` === key);
+        if (found) {
+          if (!found.values.includes(asOfDate)) found.values = `${found.values} ${asOfDate}`;
+          if (!found.values.includes(state.date)) found.values = `${found.values} ${state.date}`;
+        } else {
+          collected.push({ ref: state.evidence, values: `${state.date} ${asOfDate} ${state.evidence.label ?? ""}` });
         }
       }
     }
@@ -443,6 +532,8 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
       return day >= effectiveInterval.start && day <= effectiveInterval.end;
     }),
     people,
+    historicalByMilestone,
+    snapshotsAvailable,
   });
   // Executed operations gate claim sections; the plan limit caps budget.
   const claimsBudgeted = built.claims.slice(0, planLimit);
@@ -453,13 +544,20 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   }
   const kind = built.partialMissing.length > 0 ? "partial" : "answer";
   // Coverage for the final step: deterministic scope the answer must keep.
+  // When snapshots are absent, this is a bounded field-history fallback (audit patches only),
+  // not full snapshot coverage — never claim initial capture is complete.
   const coverage = (() => {
     const linked = primaryTarget?.audits.filter((a) => a.changeId !== null) ?? [];
     if (!primaryTarget || linked.length === 0) return null;
-    return coverageFor(
+    const base = coverageFor(
       primaryTarget.audits,
       new Date(Math.min(...linked.map((a) => a.ts))).toISOString().slice(0, 10),
     );
+    if (!snapshotsAvailable && asOfDate) {
+      const gapMsg = "field-history fallback: no snapshot for initial capture, audit patches only";
+      if (!base.gaps.includes(gapMsg)) base.gaps.push(gapMsg);
+    }
+    return base;
   })();
   // Typed facts for relational claim validation (this request only).
   const facts: StructuredFacts = {
@@ -478,7 +576,11 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     if (t.project) facts.projectName.set(t.project.id, t.project.name);
     facts.openCountByProject.set(t.project?.id ?? "", t.tasks.filter((x) => x.status !== "done").length);
     for (const m of t.milestones) {
-      facts.milestones.set(m.id, { projectId: m.projectId, name: m.name, date: m.targetDate });
+      const hist = asOfDate ? historicalByMilestone.get(m.id) : undefined;
+      // Use historical date for facts when asOf is active and known; unknown stays current (no claim)
+      const date = hist ? hist.date : m.targetDate;
+      if (hist === null) continue; // unknown asOf: no fact to verify against, claim is partial missing
+      facts.milestones.set(m.id, { projectId: m.projectId, name: m.name, date });
     }
     for (const task of t.tasks) {
       if (task.ownerId) facts.taskOwner.set(task.id, task.ownerId);
@@ -545,6 +647,10 @@ interface BuildInput {
   /** Executed operations union: claim sections need their op present. */
   allowedOps: Set<string>;
   people: { id: string; name: string }[];
+  /** Historical projection by milestone id; null = unknown as of that date */
+  historicalByMilestone?: Map<string, { date: string; evidence: EvidenceRef; provenance: "audit" | "snapshot" } | null>;
+  /** Whether snapshots were available for the asOf projection (for honest coverage labeling) */
+  snapshotsAvailable?: boolean;
 }
 
 function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: string[]; abstainText?: string } {
@@ -559,20 +665,27 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
   const statusSection = (target: NonNullable<BuildInput["primaryTarget"]>): void => {
     const milestone = target.milestones[0];
     if (!target.project || !milestone) return;
-    if ((milestone as any)._unknownAsOf) {
-      partialMissing.push(`No record of ${target.project.name} ${milestone.name} as of ${asOf}; earlier values stay unknown.`);
-      return;
-    }
     if (asOf) {
-      const refs = [
-        ref({ sourceType: "project", sourceId: target.project.id, revision: 1, authority: "current", label: target.project.name }),
-        ref({ sourceType: "milestone", sourceId: milestone.id, revision: 1, authority: "current", label: milestone.name }),
-      ];
-      claims.push(claim(
-        `${target.project.name} ${milestone.name} is ${milestone.targetDate} as of ${asOf}`,
-        refs,
-      ));
-      return;
+      const hist = b.historicalByMilestone?.get(milestone.id);
+      if (hist === null) {
+        const label = b.snapshotsAvailable ? "No record" : "No snapshot-backed record (audit field-history only)";
+        partialMissing.push(`${label} of ${target.project.name} ${milestone.name} as of ${asOf}; earlier values stay unknown.`);
+        return;
+      }
+      if (hist) {
+        const refs: EvidenceRef[] = [
+          hist.evidence,
+          ref({ sourceType: "project", sourceId: target.project.id, revision: 1, authority: "current", label: target.project.name }),
+        ];
+        if (hist.evidence.sourceType !== "milestone") {
+          refs.push(ref({ sourceType: "milestone", sourceId: milestone.id, revision: 1, authority: "current", label: milestone.name }));
+        }
+        claims.push(claim(
+          `${target.project.name} ${milestone.name} is ${hist.date} as of ${asOf}`,
+          refs,
+        ));
+        return;
+      }
     }
     const approved = /\bapproved\b|\bapprove\b/.test(b.question.toLowerCase());
     const refs = [
@@ -591,11 +704,30 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
     for (const target of b.projectsToRead) {
       const milestone = target.milestones[0];
       if (!target.project) continue;
-      if ((milestone as any)?._unknownAsOf) {
-        partialMissing.push(`No record of ${target.project.name} ${milestone?.name ?? "milestone"} as of ${asOf}; earlier values stay unknown.`);
-        continue;
+      if (asOf) {
+        const hist = milestone ? b.historicalByMilestone?.get(milestone.id) : undefined;
+        if (hist === null) {
+          const label = b.snapshotsAvailable ? "No record" : "No snapshot-backed record (audit field-history only)";
+          partialMissing.push(`${label} of ${target.project.name} ${milestone?.name ?? "milestone"} as of ${asOf}; earlier values stay unknown.`);
+          continue;
+        }
+        if (hist) {
+          const refs: EvidenceRef[] = [
+            hist.evidence,
+            ref({ sourceType: "project", sourceId: target.project.id, revision: 1, authority: "current", label: target.project.name }),
+          ];
+          if (hist.evidence.sourceType !== "milestone" && milestone) {
+            refs.push(ref({ sourceType: "milestone", sourceId: milestone.id, revision: 1, authority: "current", label: milestone.name }));
+          }
+          claims.push(claim(
+            `${target.project.name} ${milestone?.name ?? "milestone"} is ${hist.date} as of ${asOf}`,
+            refs,
+          ));
+          continue;
+        }
       }
       const dateText = asOf ? `${milestone?.targetDate ?? "unscheduled"} as of ${asOf}` : milestone?.targetDate ?? "unscheduled";
+      // For current (no asOf), use current milestone date; for asOf fallback without hist map, use current
       claims.push(claim(
         `${target.project.name} ${milestone?.name ?? "milestone"} is ${dateText}`,
         milestone
@@ -661,7 +793,7 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
     if (b.projectsToRead.length > 1) {
       for (const target of b.projectsToRead) {
         const milestone = target.milestones[0];
-        const audited = b.relevantChanges(target as any).flatMap((c: any) => {
+        const audited = b.relevantChanges(target as unknown as NonNullable<BuildInput["primaryTarget"]>).flatMap((c: ProposedChange) => {
           const row = target.audits.find((a) => a.changeId === c.id && a.action === "approve");
           return row ? [{ change: c, row }] : [];
         });
@@ -737,7 +869,7 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
     }
   } else if (intents.has("rejected_proposal") && hasOp("structured_history") && b.projectsToRead.length >= 1) {
     for (const target of b.projectsToRead) {
-      for (const c of target.changes.filter((x: any) => x.status === "rejected")) {
+      for (const c of target.changes.filter((x: ProposedChange) => x.status === "rejected")) {
         const row = target.audits.find((a) => a.changeId === c.id);
         const before = String((c.before as { targetDate?: unknown } | null)?.targetDate ?? "");
         const after = String((c.after as { targetDate?: unknown })?.targetDate ?? "");

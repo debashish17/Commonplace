@@ -132,6 +132,7 @@ export interface Repo {
   approveChange(claims: AuthClaims, id: string): Promise<void>;
   rejectChange(claims: AuthClaims, id: string): Promise<void>;
   audit(claims: AuthClaims): Promise<AuditRow[]>;
+  snapshots?(claims: AuthClaims): Promise<import("../memory/history.js").Snapshot[]>;
   saveChat(claims: AuthClaims, input: { name: string; text: string }): Promise<ChatMessage>;
   chat(claims: AuthClaims, limit?: number): Promise<ChatMessage[]>;
 }
@@ -171,7 +172,7 @@ export class InMemoryRepo implements Repo {
   /** Target revision captured when each proposal was saved (1B.2 stale check). */
   private readonly expectedAtProposal = new Map<string, number>();
   /** Initial + per-approval snapshots for as-of history (1B.3). */
-  private readonly snapshots: Array<{ id: string; rowId: string; revision: number; values: Record<string, unknown>; ts: number }> = [];
+  private readonly historySnapshots: Array<{ id: string; workspaceId: string; rowId: string; revision: number; values: Record<string, unknown>; ts: number }> = [];
   /** Indexing outbox (transactional enqueue, task 1D.1 mirror). */
   private readonly jobs: JobBackend;
   private readonly jobModelKey: string;
@@ -421,8 +422,9 @@ export class InMemoryRepo implements Repo {
     change.status = "approved";
     // Initial snapshot + per-approval snapshot for scoped as-of reads.
     const snapshotValues = this.snapshotAfter(change, rowId);
-    this.snapshots.push({
+    this.historySnapshots.push({
       id: randomUUID(),
+      workspaceId: claims.workspaceId,
       rowId,
       revision: this.revisions.get(rowId) ?? 1,
       values: (snapshotValues as Record<string, unknown> | unknown) as Record<string, unknown>,
@@ -533,6 +535,25 @@ export class InMemoryRepo implements Repo {
       return [];
     }
     return structuredClone(this.auditRows);
+  }
+
+  async snapshots(claims: AuthClaims): Promise<import("../memory/history.js").Snapshot[]> {
+    if (!this.allowed(claims)) {
+      return [];
+    }
+    return structuredClone(
+      this.historySnapshots
+        .filter((s) => s.workspaceId === claims.workspaceId)
+        .map((s) => ({
+          id: s.id,
+          workspaceId: s.workspaceId,
+          table: "milestones" as const,
+          rowId: s.rowId,
+          revision: s.revision,
+          values: s.values,
+          ts: s.ts,
+        })),
+    );
   }
 
   async saveChat(claims: AuthClaims, input: { name: string; text: string }): Promise<ChatMessage> {

@@ -21,6 +21,9 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Historical Ask (2026-12-06):** `docs/reports/v2/PHASE_2-HISTORICAL-ASK.md`.
+  InMemory snapshots now stored with workspace and exposed via `Repo.snapshots?`; `AskV2` past-state uses typed `historicalByMilestone` projections (no `m.targetDate` mutation) citing actual `change`/`snapshot` with correct `revision`/`authority`; reference clock (`input.asOf`) vs explicit `as of|on YYYY-MM-DD` distinguished; follow-up picks most-recent approved by `audit.ts` (tied → multiple claims); per-project `history_change`/`rejected` keep identities and per-project gaps; field-history fallback honestly labelled when no snapshot. `historical.test.ts` 10/10, `src/ask/v2` 48/48, `tsc`/`eslint` pass. **Try:** `What is the go-live for Alpha?` → current; `…as of 2026-10-12` → `2026-11-15` citing Alice; `What changed …between 2026-10-09 and 2026-10-21?` → two approved; `Who approved that change?` → Bob (most recent); `…as of 2026-09-15` → abstained (honest unknown); `…Alpha and Beta between…` → Alpha changes + Beta missing. Panel via `pnpm dev` → Ask the office. **Remaining:** `PostgresRepo.snapshots` read, initial capture docs, `pnpm test:e2e` + screenshot, live freshness. No paid calls (60/$6).
+
 - **Usefulness repair (2026-12-05):** `docs/reports/v2/PHASE_2-USEFULNESS-REPAIR.md`.
   Safe consolidation (exact text+evidence, keep statement authority, distinct projects/tasks/dates/negations/pending) replaces unsafe first-date/normalized-blocker merging; 7 usefulness regressions pass, held-out 4/4, fair offline replay shows 12/14 same as deterministic except 2 extra verified facts (u-04 Go-live, u-05 history). No new paid calls (60 attempts/$6 reserved/$14 remaining). Next: Codex review.
 
