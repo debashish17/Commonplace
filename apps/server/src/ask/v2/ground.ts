@@ -32,12 +32,16 @@ export interface StructuredFacts {
   openCountByProject: Map<string, number>;
   taskOwner: Map<string, string>;
   taskTitle: Map<string, string>;
+  /** Task -> project relationship for count evidence. */
+  taskProject: Map<string, string>;
   changeActual: Map<string, { before: string; after: string; authority: string; targetMilestoneId: string }>;
   /** Workspace meetingIds linked to a project read in this request. */
   linkedMeetings: Set<string>;
   /** Workspace meeting text (for statement verbatim checks). */
   statementText: Map<string, string>;
   projectName: Map<string, string>;
+  /** Person id -> name for rendering. */
+  personName: Map<string, string>;
 }
 
 const FILLER = new Set([

@@ -80,8 +80,9 @@ describe("positive adoption of typed assertions (all five kinds)", () => {
     });
     expect(adopted.kind).toBe("answer");
     if (adopted.kind !== "answer") throw new Error("expected adopted");
-    expect(adopted.answer).toContain("owned by eval-person-07");
-    const ownerClaim = adopted.claims.find((c) => c.text.includes("owned by eval-person-07"));
+    // Owner rendering now uses person name (Tom Alvarez) rather than raw ID
+    expect(adopted.answer).toContain("owned by Tom Alvarez");
+    const ownerClaim = adopted.claims.find((c) => c.text.includes("owned by Tom Alvarez"));
     expect(ownerClaim?.evidence).toHaveLength(2);
     // Fallback owner claim for this specific task would have 1 evidence (task only)
     const baseline = await askV2Question({ ...input, claims: claims2, question: "Who owns Globex CRM task 1?" });

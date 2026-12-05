@@ -169,8 +169,10 @@ export class MetaLlm implements FeedbackLlm {
     const started = Date.now();
     const content = await this.complete(
       "You plan a read-only question about office records. Reply with JSON only matching the schema. " +
-        "Operations may only be read-only retrievals; you never supply SQL, a workspace, or writes. " +
-        "Resolve entity NAMES only from the question itself; the server resolves IDs deterministically.",
+        "Allowed intents (use ONLY these exact strings): project_status, account_status, owner_lookup, history_change, why_delayed, approve_provenance, pending_vs_approved, rejected_proposal, comparison, count, other. " +
+        "Allowed operations (read-only only): structured_current, structured_history, fts_transcript. " +
+        "You never supply SQL, a workspace, or writes. Resolve entity NAMES only from the question itself; the server resolves IDs deterministically. " +
+        "For dates use ISO YYYY-MM-DD. Limit is 1..50.",
       `Question: ${input.question}` +
         (input.priorTurns?.length ? `\nPrior questions: ${input.priorTurns.join(" | ")}` : "") +
         (input.timezone ? `\nTimezone: ${input.timezone}` : "") +
@@ -189,6 +191,9 @@ export class MetaLlm implements FeedbackLlm {
         "Reply with JSON only matching the schema: { assertions: [...] }. " +
         "Each assertion has a kind (date/count/owner/approvedChange/statement), subject id, value(s), " +
         "optional negated flag, and at least one evidence item citing records from the evidence. " +
+        "For date assertions about a milestone, cite that milestone (the server will link its project automatically). " +
+        "For count assertions about a project, cite the project or its tasks that belong to it. " +
+        "For owner assertions cite the task, for approvedChange cite the change (and its milestone), for statement cite the meeting. " +
         "Never invent values: dates, counts, owners and change dates must equal the evidence exactly. " +
         "If nothing is supported, return an empty assertions array. NEVER produce prose.",
       `Question: ${input.question}` +

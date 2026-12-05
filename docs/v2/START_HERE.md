@@ -21,6 +21,9 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Live alignment (2026-12-05):** `docs/reports/v2/PHASE_2-LIVE-ALIGNMENT.md`.
+  Strict planner vocabulary (11 canonical intents, prompt/schema/execution aligned), authoritative project augmentation for dates/counts, per-assertion filtering, and person-name rendering (Tom Alvarez/Sara Kim). 11 new live-fixture tests verify strict rejection of old free-form plans and adoption of milestone-only/task-only citations; server 398 passed (62 skips), shared 161 passed, planner/assertion regressions green. Fixtures `meta-live-results.json`/`meta-live-analysis.json` remain immutable. No new paid evaluation; next: Codex review.
+
 - **First authorized live evaluation (2026-12-04):** `docs/reports/v2/PHASE_2-META-LIVE-2026-12-04.md`.
   Meta Spark 1.3 Contributor, US$5 ceiling; 21 attempts including smoke, known
   token cost ~$0.00675 plus one unknown timeout. All 12 final outputs equal the

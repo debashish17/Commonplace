@@ -34,10 +34,26 @@ export const DateInterval = z
   .refine((v) => v.start <= v.end, { message: "interval start after end" });
 export type DateInterval = z.infer<typeof DateInterval>;
 
+/** Explicit intent vocabulary shared by planner prompt, schema and execution. */
+export const V2Intent = z.enum([
+  "project_status",
+  "account_status",
+  "owner_lookup",
+  "history_change",
+  "why_delayed",
+  "approve_provenance",
+  "pending_vs_approved",
+  "rejected_proposal",
+  "comparison",
+  "count",
+  "other",
+]);
+export type V2Intent = z.infer<typeof V2Intent>;
+
 /** Planner output (LLM): strict-allowlisted, bounded, validated with Zod. */
 export const AskPlan = z
   .object({
-    intents: z.array(z.string().trim().min(1)).min(1).max(5),
+    intents: z.array(V2Intent).min(1).max(5),
     operations: z.array(RetrievalOperation).min(1).max(V2_MAX_TOOL_CALLS),
     entities: z.array(ResolvedEntity).max(V2_MAX_EVIDENCE),
     interval: DateInterval.optional(),

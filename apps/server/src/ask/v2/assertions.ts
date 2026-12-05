@@ -36,8 +36,16 @@ export function verifyAssertion(a: V2Assertion, facts: StructuredFacts): boolean
     case "count": {
       const actual = facts.openCountByProject.get(a.subjectId);
       if (actual === undefined) return false;
-      // The supporting source must be the subject project record.
-      if (!a.evidence.some((e) => e.sourceType === "project" && e.sourceId === a.subjectId)) return false;
+      // Count may be supported by the project itself or by tasks that belong to it.
+      const hasProject = a.evidence.some((e) => e.sourceType === "project" && e.sourceId === a.subjectId);
+      const hasTaskForProject = a.evidence.some(
+        (e) => e.sourceType === "task" && facts.taskProject.get(e.sourceId) === a.subjectId,
+      );
+      if (!hasProject && !hasTaskForProject) return false;
+      for (const e of a.evidence) {
+        if (e.sourceType === "project" && e.sourceId !== a.subjectId) return false;
+        if (e.sourceType === "task" && facts.taskProject.get(e.sourceId) !== a.subjectId) return false;
+      }
       return a.negated ? actual !== a.value : actual === a.value;
     }
     case "owner": {
