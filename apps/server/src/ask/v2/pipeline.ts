@@ -40,9 +40,10 @@ function assertionText(a: V2Assertion, facts: StructuredFacts): string {
     }
     case "owner": {
       const title = facts.taskTitle.get(a.subjectId) ?? "a task";
+      const ownerName = facts.personName.get(a.ownerId) ?? a.ownerId;
       return a.negated
-        ? `"${title}" is not owned by ${a.ownerId}`
-        : `"${title}" is owned by ${a.ownerId}`;
+        ? `"${title}" is not owned by ${ownerName}`
+        : `"${title}" is owned by ${ownerName}`;
     }
     case "approvedChange": {
       const milestone = facts.milestones.get(a.subjectId);
@@ -251,10 +252,10 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
         approverName: approver ?? undefined,
       }),
     ];
-    const collected: CollectedEvidence[] = evidence.map((r) => ({ ref: r, values: `change ${change.id} ${actorId ?? ""}` }));
+    const collected: CollectedEvidence[] = evidence.map((r) => ({ ref: r, values: `change ${change.id} ${approver ?? ""} ${actorId ?? ""}` }));
     const text = change.status === "rejected"
       ? `rejected: proposal ${before} to ${after} was rejected`
-      : `approved by ${actorId ?? approver ?? "unknown"}`;
+      : `approved by ${approver ?? actorId ?? "unknown"}`;
     const claimsOut = validateClaims([claim(text, evidence)], collected);
     return finishAskV2({ claimsOut, collected, kind: "answer", input, question, llm });
   }
@@ -294,9 +295,10 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
         `${m.name} ${m.targetDate} ${m.status}`);
     }
     for (const task of tasks) {
+      const ownerName = personName(people, task.ownerId) ?? "";
       collect(collected,
         ref({ sourceType: "task", sourceId: task.id, revision: 1, authority: "current", label: task.title }),
-        `${task.title} ${task.ownerId ?? ""} ${task.dueDate ?? ""} ${task.status} ${task.blockedReason ?? ""}`);
+        `${task.title} ${task.ownerId ?? ""} ${ownerName} ${task.dueDate ?? ""} ${task.status} ${task.blockedReason ?? ""}`);
     }
     // Change evidence with actual before/after values (proposals carry
     // before/after too, but only linked audit rows are "approved" history).
@@ -309,13 +311,14 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
           : "";
       const before = tgt(row?.before) || tgt(change.before);
       const after = tgt(row?.after) || tgt(change.after);
+      const approverName = row ? personName(people, row.actorId) ?? "" : "";
       collect(collected,
         ref({
           sourceType: "change", sourceId: change.id, revision: row?.revision ?? 2, authority,
           label: `Change ${change.id}`,
-          approverName: row ? personName(people, row.actorId) ?? undefined : undefined,
+          approverName: approverName || undefined,
         }),
-        `${change.id} ${before} ${after} ${row?.actorId ?? change.id}`);
+        `${change.id} ${before} ${after} ${row?.actorId ?? change.id} ${approverName}`);
       if (change.sourceMeetingId) {
         const meeting = await repo.meeting(claims, change.sourceMeetingId);
         if (meeting) {
@@ -422,10 +425,12 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     openCountByProject: new Map(),
     taskOwner: new Map(),
     taskTitle: new Map(),
+    taskProject: new Map(),
     changeActual: new Map(),
     linkedMeetings: new Set(statementDocs.map((d) => d.sourceId)),
     statementText: new Map(statementDocs.map((d) => [d.sourceId, d.text])),
     projectName: new Map(),
+    personName: new Map(people.map((p) => [p.id, p.name])),
   };
   for (const t of targets.values()) {
     if (t.project) facts.projectName.set(t.project.id, t.project.name);
@@ -436,6 +441,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     for (const task of t.tasks) {
       if (task.ownerId) facts.taskOwner.set(task.id, task.ownerId);
       facts.taskTitle.set(task.id, task.title);
+      facts.taskProject.set(task.id, task.projectId ?? t.project?.id ?? "");
     }
     for (const c of t.changes) {
       const row = t.audits.find((a) => a.changeId === c.id);
@@ -579,8 +585,9 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
 
   if (intents.has("owner_lookup") && hasOp("structured_current") && isSingle(t) && t) {
     for (const task of t.tasks.filter((x) => x.status !== "done")) {
+      const ownerName = personName(b.people, task.ownerId) ?? task.ownerId ?? "unassigned";
       claims.push(claim(
-        `"${task.title}" is owned by ${task.ownerId ?? "unassigned"}`,
+        `"${task.title}" is owned by ${ownerName}`,
         [ref({ sourceType: "task", sourceId: task.id, revision: 1, authority: "current", label: task.title })],
       ));
     }
@@ -742,26 +749,24 @@ async function finishAskV2(args: {
     const modelOut = raw === null ? null : raw;
     if (modelOut && args.facts && modelOut.assertions.length > 0) {
       const byKey = new Map(args.collected.map((c) => [`${c.ref.sourceType}:${c.ref.sourceId}`, c]));
-      const idsOk = modelOut.assertions.every((a) =>
-        a.evidence.every((r) => {
+      // Per-assertion filtering: keep only independently verified claims.
+      const validAssertions = modelOut.assertions.filter((a) => {
+        const idsOk = a.evidence.every((r) => {
           const found = byKey.get(`${r.sourceType}:${r.sourceId}`);
-          // Both identity and revision must match this request's evidence.
           return found !== undefined && found.ref.revision === r.revision;
-        }),
-      );
-      const factsOk = modelOut.assertions.every((a) => verifyAssertion(a, args.facts!));
-      if (idsOk && factsOk) {
-        // Completeness: the model assertions must cover every read project
-        // in a multi-project/comparison answer. Otherwise keep the verified
-        // deterministic answer intact (honest fallback, never a partial
-        // comparison that quietly drops one side).
+        });
+        if (!idsOk) return false;
+        return verifyAssertion(a, args.facts!);
+      });
+      if (validAssertions.length > 0) {
+        // Completeness: valid assertions must cover every read project in a comparison.
         const detProjects = new Set(
           args.claimsOut.flatMap((c) => c.evidence
             .filter((e) => e.sourceType === "project" || e.sourceType === "milestone")
             .map((e) => args.facts!.milestones.get(e.sourceId)?.projectId ?? e.sourceId)),
         );
         const modelProjects = new Set(
-          modelOut.assertions.flatMap((a) =>
+          validAssertions.flatMap((a) =>
             a.kind === "date" || a.kind === "approvedChange"
               ? [args.facts!.milestones.get(a.subjectId)?.projectId ?? a.subjectId]
               : a.kind === "count"
@@ -770,17 +775,15 @@ async function finishAskV2(args: {
           ),
         );
         const missingProjects = [...detProjects].filter((pid) => pid && !modelProjects.has(pid));
-        // Requested-intent coverage: every family the deterministic answer
-        // covers (and the question requested) must be asserted at least once.
         const requestedIntents = new Set<V2Intent>(args.intents ?? []);
         const missingIntent = [...requestedIntents].some((intent) => {
           const needed = args.claimsOut.some((c) => intentCoveredByClaim(intent, c));
           if (!needed) return false;
-          return !modelOut.assertions.some((a) => ASSERTION_INTENTS[a.kind].includes(intent));
+          return !validAssertions.some((a) => ASSERTION_INTENTS[a.kind].includes(intent));
         });
         if (missingProjects.length === 0 && !missingIntent) {
-          const rendered = modelOut.assertions.map((a) => {
-            const evidenceRefs = a.evidence.map((r) => {
+          const rendered = validAssertions.map((a) => {
+            const baseRefs = a.evidence.map((r) => {
               const found = byKey.get(`${r.sourceType}:${r.sourceId}`)!;
               return {
                 sourceType: r.sourceType,
@@ -790,12 +793,37 @@ async function finishAskV2(args: {
                 label: found.ref.label,
               };
             });
+            // Augment with authoritative linked evidence so rendered names are covered.
+            let evidenceRefs = baseRefs;
+            if (a.kind === "date") {
+              const milestone = args.facts!.milestones.get(a.subjectId);
+              if (milestone) {
+                const hasProject = evidenceRefs.some((e) => e.sourceType === "project" && e.sourceId === milestone.projectId);
+                if (!hasProject) {
+                  const proj = byKey.get(`project:${milestone.projectId}`);
+                  if (proj) evidenceRefs = [...evidenceRefs, { sourceType: "project" as const, sourceId: milestone.projectId, revision: proj.ref.revision, authority: proj.ref.authority, label: proj.ref.label }];
+                }
+              }
+            } else if (a.kind === "count") {
+              const hasProject = evidenceRefs.some((e) => e.sourceType === "project" && e.sourceId === a.subjectId);
+              if (!hasProject) {
+                const proj = byKey.get(`project:${a.subjectId}`);
+                if (proj) evidenceRefs = [...evidenceRefs, { sourceType: "project" as const, sourceId: a.subjectId, revision: proj.ref.revision, authority: proj.ref.authority, label: proj.ref.label }];
+              }
+            } else if (a.kind === "approvedChange") {
+              const milestone = args.facts!.milestones.get(a.subjectId);
+              if (milestone) {
+                const hasMilestone = evidenceRefs.some((e) => e.sourceType === "milestone" && e.sourceId === a.subjectId);
+                if (!hasMilestone) {
+                  const m = byKey.get(`milestone:${a.subjectId}`);
+                  if (m) evidenceRefs = [...evidenceRefs, { sourceType: "milestone" as const, sourceId: a.subjectId, revision: m.ref.revision, authority: m.ref.authority, label: m.ref.label }];
+                }
+              }
+            }
             return claim(assertionText(a, args.facts!), evidenceRefs);
           });
           const verified = validateClaims(rendered, args.collected);
           if (verified.length === rendered.length) {
-            // Intent presence alone does not preserve every task/project fact.
-            // Keep independently verified claims omitted by the model.
             const renderedTexts = new Set(verified.map((c) => c.text));
             outputClaims = [...verified, ...args.claimsOut.filter((c) => !renderedTexts.has(c.text))];
             answer = composeAnswer(outputClaims);

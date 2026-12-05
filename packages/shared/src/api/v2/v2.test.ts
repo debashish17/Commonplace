@@ -72,15 +72,16 @@ describe("V2 contracts (Phase 1, task 1A.2)", () => {
     expect(RetrievalOperation.safeParse("run_sql").success).toBe(false);
     expect(
       AskPlan.parse({
-        intents: ["status"],
+        intents: ["project_status"],
         operations: ["structured_current"],
         entities: [{ kind: "project", id: id(3) }],
         limit: 5,
       }),
     ).toBeTruthy();
     expect(AskPlan.safeParse({ intents: [], operations: ["structured_current"], entities: [], limit: 5 }).success).toBe(false);
-    expect(AskPlan.safeParse({ intents: ["x"], operations: [], entities: [], limit: 5 }).success).toBe(false);
-    expect(AskPlan.safeParse({ intents: ["x"], operations: ["vector_semantic"], entities: [], limit: 51 }).success).toBe(false);
+    expect(AskPlan.safeParse({ intents: ["project_status"], operations: [], entities: [], limit: 5 }).success).toBe(false);
+    expect(AskPlan.safeParse({ intents: ["project_status"], operations: ["vector_semantic"], entities: [], limit: 51 }).success).toBe(false);
+    expect(AskPlan.safeParse({ intents: ["not_an_intent"], operations: ["structured_current"], entities: [], limit: 5 }).success).toBe(false);
     expect(V2_MAX_TOOL_CALLS).toBe(8);
   });
 

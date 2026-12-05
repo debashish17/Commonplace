@@ -19,18 +19,8 @@ export interface EntityNames {
   people: NamedEntity[];
 }
 
-export type V2Intent =
-  | "project_status"
-  | "account_status"
-  | "owner_lookup"
-  | "history_change"
-  | "why_delayed"
-  | "approve_provenance"
-  | "pending_vs_approved"
-  | "rejected_proposal"
-  | "comparison"
-  | "count"
-  | "other";
+import type { V2Intent as SharedV2Intent } from "@office/shared";
+export type V2Intent = SharedV2Intent;
 
 export interface ResolvedEntities {
   /** All explicitly matched projects (1 = single, 2+ = comparison). */
