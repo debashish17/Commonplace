@@ -21,6 +21,9 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Answer usefulness (2026-12-05):** `docs/reports/v2/PHASE_2-ANSWER-USEFULNESS.md`.
+  14 NEW questions (10 dev + 4 held-out) specified independently; bounded live (20 new attempts, 60 total, $6 reserved/$0.019 actual, $14 remaining) shows correct clarifications/abstentions, names, and 3 extra-fact cases (u-04 Go-live, u-05 history) with single blocked consolidation (10/12) now. Held-out 4/4 correct. Focus filter + prompt + equivalent-fact consolidation applied and verified offline. Next: Codex review.
+
 - **Live retest (2026-12-05):** `docs/reports/v2/PHASE_2-LIVE-RETEST.md`.
   Bounded retest (19 new attempts, 10/10 canonical plans, 8/12 adopted vs 4 fallback) after alignment. Cumulative $20 ceiling, $4 reserved ($0.013 actual), $16 remaining. Owner names Sara Kim/Maya Chen etc., but extra owners/history and statement+blocked duplication reduce focus; small prompt+renderer focus fix applied and replayed offline. Frozen dev 56/80, held-out 28/40 (name→ID substitution explains old 70/34). Artifacts `meta-live-retest-results.json` + ledger preserved. Next: Codex review.
 
