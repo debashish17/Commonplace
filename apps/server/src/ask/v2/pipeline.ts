@@ -13,7 +13,7 @@ import {
 import type { AuditRow, Repo } from "../../db/repo.js";
 import type { LlmClient } from "../../llm/types.js";
 import type { MemoryDocument } from "../../memory/documents.js";
-import { coverageFor } from "../../memory/history.js";
+import { coverageFor, valueAsOf } from "../../memory/history.js";
 import type { MemoryStore } from "../../memory/store.js";
 import { intentsFor, isAnaphoricFollowUp, resolveEntities, resolveInterval } from "./resolve.js";
 import type { ResolvedInterval, V2Intent } from "./resolve.js";
@@ -100,6 +100,11 @@ function ref(
 function personName(people: { id: string; name: string }[], id: string | null | undefined): string | null {
   if (!id) return null;
   return people.find((p) => p.id === id)?.name ?? id;
+}
+
+function extractAsOfDate(question: string): string | null {
+  const m = /(?:as of|on)\s+(\d{4}-\d{2}-\d{2})/i.exec(question);
+  return m ? m[1]! : null;
 }
 
 function collect(
@@ -225,6 +230,16 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   }
   const effectiveInterval: { start: string; end: string } | null =
     interval ?? planInterval;
+  const rawAsOf = input.asOf ?? extractAsOfDate(question);
+  let asOfDate: string | null = null;
+  let asOfTs: number | null = null;
+  if (rawAsOf) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rawAsOf) || Number.isNaN(Date.parse(rawAsOf + 'T00:00:00Z'))) {
+      return abstain();
+    }
+    asOfDate = rawAsOf;
+    asOfTs = Date.parse(asOfDate + 'T00:00:00Z');
+  }
 
   // --- Follow-up: "who approved that change?" via stored change refs. ---
   if (intents.includes("approve_provenance") && priorTurns.length > 0) {
@@ -388,6 +403,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     intents,
     question,
     interval: effectiveInterval ?? null,
+    asOf: asOfDate,
     projectsToRead: projectsToRead.map((pid) => targets.get(pid)!).filter(Boolean),
     primaryTarget,
     blockedScan,
@@ -476,6 +492,7 @@ interface BuildInput {
   intents: V2Intent[];
   question: string;
   interval: ResolvedInterval | null;
+  asOf: string | null;
   projectsToRead: Array<{
     project: Project | null;
     milestones: Awaited<ReturnType<Repo["milestones"]>>;
@@ -511,6 +528,14 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
   const hasOp = (op: string): boolean => b.allowedOps.has(op);
   const t = b.primaryTarget;
   const projectName = t?.project?.name ?? "";
+  const asOf = b.asOf ?? null;
+  const asOfTs = asOf ? Date.parse(asOf + 'T00:00:00Z') : null;
+  const historicalDateFor = (target: NonNullable<BuildInput["primaryTarget"]>, milestone: { id: string } | undefined): string | null => {
+    if (!asOf || asOfTs === null || !milestone) return null;
+    const hist = valueAsOf(target.audits, milestone.id, asOfTs, [], { workspaceId: target.project?.id ?? '', userId: '', name: '' } as any);
+    if (hist && typeof hist === 'object' && 'targetDate' in hist) return String((hist as any).targetDate);
+    return null;
+  };
 
   const statusSection = (target: NonNullable<BuildInput["primaryTarget"]>): void => {
     const milestone = target.milestones[0];
