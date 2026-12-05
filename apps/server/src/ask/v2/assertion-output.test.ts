@@ -133,8 +133,7 @@ describe("positive adoption of typed assertions (all five kinds)", () => {
     });
     expect(accepted.kind).toBe("answer");
     if (accepted.kind !== "answer") throw new Error("expected adoption");
-    // After consolidation, equivalent blocked facts are merged: meeting statement + task blocked become single "Blocked: ..." with combined citations
-    expect(accepted.answer).toContain("Blocked: vendor contract unsigned");
+    expect(accepted.answer).toContain(`Meeting statement: ${excerpt}`);
     const unrelated = await askV2Question({
       repo: input.repo, store, claims,
       question: "Why is Globex CRM delayed?",

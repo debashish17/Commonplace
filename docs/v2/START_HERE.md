@@ -21,6 +21,9 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- **Usefulness repair (2026-12-05):** `docs/reports/v2/PHASE_2-USEFULNESS-REPAIR.md`.
+  Safe consolidation (exact text+evidence, keep statement authority, distinct projects/tasks/dates/negations/pending) replaces unsafe first-date/normalized-blocker merging; 7 usefulness regressions pass, held-out 4/4, fair offline replay shows 12/14 same as deterministic except 2 extra verified facts (u-04 Go-live, u-05 history). No new paid calls (60 attempts/$6 reserved/$14 remaining). Next: Codex review.
+
 - **Answer usefulness (2026-12-05):** `docs/reports/v2/PHASE_2-ANSWER-USEFULNESS.md`.
   14 NEW questions (10 dev + 4 held-out) specified independently; bounded live (20 new attempts, 60 total, $6 reserved/$0.019 actual, $14 remaining) shows correct clarifications/abstentions, names, and 3 extra-fact cases (u-04 Go-live, u-05 history) with single blocked consolidation (10/12) now. Held-out 4/4 correct. Focus filter + prompt + equivalent-fact consolidation applied and verified offline. Next: Codex review.
 

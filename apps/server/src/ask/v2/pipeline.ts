@@ -712,92 +712,33 @@ function intentCoveredByClaim(intent: V2Intent, claim: EvidenceClaim): boolean {
   }
 }
 
-/** Consolidate genuinely equivalent facts (blocked statement vs blocked task, duplicate dates) with combined citations. */
+/** Conservative consolidation: only merge when semantic identity is proven.
+ * Two claims are equivalent only when they have identical text and identical
+ * evidence set (sourceType, sourceId, revision, authority). Different
+ * authorities (statement vs current), different subjects (different taskIds),
+ * different dates, negations, or pending/rejected remain distinct. Meeting
+ * statements retain their statement authority even when a task shares words.
+ * It is acceptable to retain minor repetition rather than lose facts.
+ */
 function consolidateEquivalentClaims(claims: EvidenceClaim[]): EvidenceClaim[] {
   if (claims.length <= 1) return claims;
-  // Blocked equivalence: normalized blocked reason
-  const normalizeBlocked = (text: string): string | null => {
-    const lower = text.toLowerCase();
-    if (!/blocked/.test(lower)) return null;
-    // Extract reason after "blocked:" or "blocked because"
-    const m = /blocked\s*(?:because)?\s*[:]?([^.!]+)/i.exec(text);
-    const raw = m ? m[1]! : text;
-    return raw.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  };
-  const blockedGroups = new Map<string, EvidenceClaim[]>();
-  const nonBlocked: EvidenceClaim[] = [];
+  const seen = new Map<string, EvidenceClaim>();
+  const result: EvidenceClaim[] = [];
   for (const c of claims) {
-    // Workspace scans carry project identity in their text. Never erase that
-    // identity by merging equal reasons from different projects.
-    if (c.evidence.some((e) => e.sourceType === "project")) {
-      nonBlocked.push(c);
-      continue;
+    const evidenceKey = [...c.evidence]
+      .map((e) => `${e.sourceType}:${e.sourceId}:${e.revision}:${e.authority}`)
+      .sort()
+      .join('|');
+    const key = `${c.text}::${evidenceKey}`;
+    if (!seen.has(key)) {
+      seen.set(key, c);
+      result.push(c);
     }
-    const norm = normalizeBlocked(c.text);
-    if (norm) {
-      const arr = blockedGroups.get(norm) ?? [];
-      arr.push(c);
-      blockedGroups.set(norm, arr);
-    } else {
-      nonBlocked.push(c);
-    }
+    // Exact duplicate (same text + same evidence) is dropped; different text
+    // or different evidence (different task, different authority, etc.) is kept.
   }
-  const merged: EvidenceClaim[] = [...nonBlocked];
-  for (const [norm, group] of blockedGroups) {
-    if (group.length === 1) {
-      merged.push(group[0]!);
-      continue;
-    }
-    // Merge evidence from all equivalent blocked claims, keep one concise text
-    const allEvidence = new Map<string, EvidenceClaim["evidence"][number]>();
-    for (const g of group) for (const e of g.evidence) allEvidence.set(`${e.sourceType}:${e.sourceId}:${e.revision}`, e);
-    // Prefer the task-style "Blocked: <Reason>" text if present, else first
-    const taskStyle = group.find((g) => /^blocked:/i.test(g.text));
-    const representative = taskStyle ?? group[0]!;
-    // Use normalized reason to produce canonical text, but keep original representative's casing for reason
-    const reason = representative.text.replace(/^.*blocked\s*(?:because)?\s*[:]?/i, '').replace(/^\s+/, '').replace(/[.!]*$/, '').trim() || norm;
-    const text = `Blocked: ${reason}`;
-    merged.push({ text, evidence: [...allEvidence.values()] });
-  }
-  // Date duplication: same milestone + same date, keep most informative (most evidence / longest text)
-  const dateRegex = /\d{4}-\d{2}-\d{2}/;
-  const dateGroups = new Map<string, EvidenceClaim[]>();
-  const other: EvidenceClaim[] = [];
-  for (const c of merged) {
-    const m = dateRegex.exec(c.text);
-    const milestone = c.evidence.find((e) => e.sourceType === 'milestone');
-    if (m && milestone) {
-      const key = `${milestone.sourceId}:${m[0]}`;
-      const arr = dateGroups.get(key) ?? [];
-      arr.push(c);
-      dateGroups.set(key, arr);
-    } else {
-      other.push(c);
-    }
-  }
-  const final: EvidenceClaim[] = [...other];
-  for (const [, group] of dateGroups) {
-    if (group.length === 1) {
-      final.push(group[0]!);
-      continue;
-    }
-    // If multiple claims share same milestone+date, keep the one with most evidence (likely pending composite) and merge citations
-    const sorted = [...group].sort((a, b) => b.evidence.length - a.evidence.length || b.text.length - a.text.length);
-    const keeper = sorted[0]!;
-    const allEvidence = new Map<string, EvidenceClaim["evidence"][number]>();
-    for (const g of group) for (const e of g.evidence) allEvidence.set(`${e.sourceType}:${e.sourceId}:${e.revision}`, e);
-    // If keeper is a simple date and another is composite with pending, prefer composite
-    const composite = group.find((g) => /pending proposal/i.test(g.text));
-    const chosen = composite ?? keeper;
-    // Merge evidence from all into chosen
-    const mergedEvidence = new Map<string, EvidenceClaim["evidence"][number]>();
-    for (const g of group) for (const e of g.evidence) mergedEvidence.set(`${e.sourceType}:${e.sourceId}:${e.revision}`, e);
-    // Ensure chosen keeps its text, but evidence is merged
-    final.push({ text: chosen.text, evidence: [...mergedEvidence.values()] });
-  }
-  return final;
+  return result;
 }
-
 async function finishAskV2(args: {
   claimsOut: EvidenceClaim[];
   collected: CollectedEvidence[];
@@ -836,7 +777,7 @@ async function finishAskV2(args: {
     if (modelOut && args.facts && modelOut.assertions.length > 0) {
       const byKey = new Map(args.collected.map((c) => [`${c.ref.sourceType}:${c.ref.sourceId}`, c]));
       // Per-assertion filtering: keep only independently verified claims.
-      let validAssertions = modelOut.assertions.filter((a) => {
+      const validAssertions = modelOut.assertions.filter((a) => {
         const idsOk = a.evidence.every((r) => {
           const found = byKey.get(`${r.sourceType}:${r.sourceId}`);
           return found !== undefined && found.ref.revision === r.revision;
@@ -844,15 +785,6 @@ async function finishAskV2(args: {
         if (!idsOk) return false;
         return verifyAssertion(a, args.facts!);
       });
-      // Small focus fix: drop valid but irrelevant extra assertions whose intent family was not requested.
-      // This prevents e.g. owners added to a pure comparison, or extra history on a status question.
-      if (validAssertions.length > 0 && (args.intents?.length ?? 0) > 0) {
-        const requested = new Set(args.intents as V2Intent[]);
-        const focused = validAssertions.filter((a) => ASSERTION_INTENTS[a.kind].some((intent) => requested.has(intent)));
-        // Only narrow when at least one focused assertion remains; otherwise keep original valid set
-        // to avoid discarding all adoption when model only provided extra families.
-        if (focused.length > 0) validAssertions = focused;
-      }
       if (validAssertions.length > 0) {
         // Completeness: valid assertions must cover every read project in a comparison.
         const detProjects = new Set(
