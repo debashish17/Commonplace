@@ -8,7 +8,8 @@ import { askV2Question } from "../../../apps/server/src/ask/v2/pipeline.js";
 import { resetContexts } from "../../../apps/server/src/ask/v2/context.js";
 
 for (const split of ["dev", "held-out"] as const) console.log(JSON.stringify(await compareSplit(split)));
-const saved = JSON.parse(await readFile(new URL("./meta-live-results.json", import.meta.url), "utf8"));
+const artifact = process.argv.includes("--retest") ? "./meta-live-retest-results.json" : "./meta-live-results.json";
+const saved = JSON.parse(await readFile(new URL(artifact, import.meta.url), "utf8"));
 const corpus = buildCorpus();
 const repo = new EvalRepo(corpus);
 // Diagnostic only: do not change gold, official scores, or product responses.
