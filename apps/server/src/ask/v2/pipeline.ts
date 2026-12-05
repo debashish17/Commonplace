@@ -712,6 +712,86 @@ function intentCoveredByClaim(intent: V2Intent, claim: EvidenceClaim): boolean {
   }
 }
 
+/** Consolidate genuinely equivalent facts (blocked statement vs blocked task, duplicate dates) with combined citations. */
+function consolidateEquivalentClaims(claims: EvidenceClaim[]): EvidenceClaim[] {
+  if (claims.length <= 1) return claims;
+  // Blocked equivalence: normalized blocked reason
+  const normalizeBlocked = (text: string): string | null => {
+    const lower = text.toLowerCase();
+    if (!/blocked/.test(lower)) return null;
+    // Extract reason after "blocked:" or "blocked because"
+    const m = /blocked\s*(?:because)?\s*[:]?([^.!]+)/i.exec(text);
+    const raw = m ? m[1]! : text;
+    return raw.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  };
+  const blockedGroups = new Map<string, EvidenceClaim[]>();
+  const nonBlocked: EvidenceClaim[] = [];
+  for (const c of claims) {
+    const norm = normalizeBlocked(c.text);
+    if (norm) {
+      const arr = blockedGroups.get(norm) ?? [];
+      arr.push(c);
+      blockedGroups.set(norm, arr);
+    } else {
+      nonBlocked.push(c);
+    }
+  }
+  const merged: EvidenceClaim[] = [...nonBlocked];
+  for (const [norm, group] of blockedGroups) {
+    if (group.length === 1) {
+      merged.push(group[0]!);
+      continue;
+    }
+    // Merge evidence from all equivalent blocked claims, keep one concise text
+    const allEvidence = new Map<string, EvidenceClaim["evidence"][number]>();
+    for (const g of group) for (const e of g.evidence) allEvidence.set(`${e.sourceType}:${e.sourceId}:${e.revision}`, e);
+    // Prefer the task-style "Blocked: <Reason>" text if present, else first
+    const taskStyle = group.find((g) => /^blocked:/i.test(g.text));
+    const representative = taskStyle ?? group[0]!;
+    // Use normalized reason to produce canonical text, but keep original representative's casing for reason
+    const reason = representative.text.replace(/^.*blocked\s*(?:because)?\s*[:]?/i, '').replace(/^\s+/, '').replace(/[.!]*$/, '').trim() || norm;
+    const text = `Blocked: ${reason}`;
+    merged.push({ text, evidence: [...allEvidence.values()] });
+  }
+  // Date duplication: same milestone + same date, keep most informative (most evidence / longest text)
+  const dateRegex = /\d{4}-\d{2}-\d{2}/;
+  const dateGroups = new Map<string, EvidenceClaim[]>();
+  const other: EvidenceClaim[] = [];
+  for (const c of merged) {
+    const m = dateRegex.exec(c.text);
+    const milestone = c.evidence.find((e) => e.sourceType === 'milestone');
+    if (m && milestone) {
+      const key = `${milestone.sourceId}:${m[0]}`;
+      const arr = dateGroups.get(key) ?? [];
+      arr.push(c);
+      dateGroups.set(key, arr);
+    } else {
+      other.push(c);
+    }
+  }
+  const final: EvidenceClaim[] = [...other];
+  for (const [, group] of dateGroups) {
+    if (group.length === 1) {
+      final.push(group[0]!);
+      continue;
+    }
+    // If multiple claims share same milestone+date, keep the one with most evidence (likely pending composite) and merge citations
+    const sorted = [...group].sort((a, b) => b.evidence.length - a.evidence.length || b.text.length - a.text.length);
+    const keeper = sorted[0]!;
+    const allEvidence = new Map<string, EvidenceClaim["evidence"][number]>();
+    for (const g of group) for (const e of g.evidence) allEvidence.set(`${e.sourceType}:${e.sourceId}:${e.revision}`, e);
+    // If keeper is a simple date and another is composite with pending, prefer composite
+    const composite = group.find((g) => /pending proposal/i.test(g.text));
+    const chosen = composite ?? keeper;
+    // Merge evidence from all into chosen
+    const mergedEvidence = new Map<string, EvidenceClaim["evidence"][number]>();
+    for (const g of group) for (const e of g.evidence) mergedEvidence.set(`${e.sourceType}:${e.sourceId}:${e.revision}`, e);
+    // Ensure chosen keeps its text, but evidence is merged
+    final.push({ text: chosen.text, evidence: [...mergedEvidence.values()] });
+  }
+  return final;
+}
+
 async function finishAskV2(args: {
   claimsOut: EvidenceClaim[];
   collected: CollectedEvidence[];
@@ -840,6 +920,12 @@ async function finishAskV2(args: {
         }
       }
     }
+  }
+  // Consolidate genuinely equivalent facts (blocked statement vs blocked task) with combined citations
+  const consolidated = consolidateEquivalentClaims(outputClaims);
+  if (consolidated.length !== outputClaims.length || consolidated.some((c, i) => c.text !== outputClaims[i]?.text || c.evidence.length !== outputClaims[i]?.evidence.length)) {
+    outputClaims = consolidated;
+    answer = composeAnswer(outputClaims);
   }
   const base = {
     ...(args.interval ? { interval: { start: args.interval.start, end: args.interval.end } } : {}),
