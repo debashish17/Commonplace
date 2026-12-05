@@ -263,7 +263,7 @@ export function intentsFor(question: string): V2Intent[] {
   if (/\bwhy\b.*\b(delay|late|blocked)\b|\bwhy\s+is\b.*\b(delayed|late|blocked)\b|\bwhich\s+projects\s+are\s+blocked\b|\bwhat('s|\s+is)\s+blocked\b/.test(text)) add("why_delayed");
   if (/\bwho\s+owns?\b|\bowners?\b|\bowned\s+by\b|\bwho\s+is\s+responsible\b/.test(text)) add("owner_lookup");
   if (/\bwhat\s+changed\b|\bchange\s+history\b|\bhow\s+has\b.*\bchanged\b|\bhistory\b|\bsince\s+(last|past)\b/.test(text)) add("history_change");
-  if (/\bstatus\b|\bwhen\b|\bdeadline\b|\bdue\b|\bmile[a-z]*stone\b/.test(text)) add("project_status");
+  if (/\bstatus\b|\bwhen\b|\bdeadline\b|\bdue\b|\bmile[a-z]*stone\b|go-live|go live/.test(text)) add("project_status");
   if (intents.length === 0) add("other");
   return intents;
 }
