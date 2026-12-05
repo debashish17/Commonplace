@@ -18,6 +18,7 @@ import {
 } from "@office/shared";
 import postgres, { type Row, type Sql, type TransactionSql } from "postgres";
 import { UnauthorizedError } from "../auth/verify.js";
+import type { Snapshot } from "../memory/history.js";
 import {
   NotFoundError,
   NotPendingError,
@@ -676,6 +677,26 @@ export class PostgresRepo implements Repo {
         SELECT * FROM audit_log WHERE workspace_id = ${claims.workspaceId} ORDER BY ts
       `;
       return rows.map(mapAudit);
+    });
+  }
+
+  async snapshots(claims: AuthClaims): Promise<Snapshot[]> {
+    return this.withUser(claims, async (tx) => {
+      const rows = await tx`
+        SELECT id, workspace_id, table_name, row_id, revision, values, captured_at
+        FROM history_snapshots
+        WHERE workspace_id = ${claims.workspaceId}
+        ORDER BY captured_at, id
+      `;
+      return rows.map((row) => ({
+        id: String(row.id),
+        workspaceId: String(row.workspace_id),
+        table: String(row.table_name),
+        rowId: String(row.row_id),
+        revision: Number(row.revision),
+        values: row.values as Record<string, unknown>,
+        ts: Number(row.captured_at),
+      }));
     });
   }
 
