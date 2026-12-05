@@ -727,6 +727,12 @@ function consolidateEquivalentClaims(claims: EvidenceClaim[]): EvidenceClaim[] {
   const blockedGroups = new Map<string, EvidenceClaim[]>();
   const nonBlocked: EvidenceClaim[] = [];
   for (const c of claims) {
+    // Workspace scans carry project identity in their text. Never erase that
+    // identity by merging equal reasons from different projects.
+    if (c.evidence.some((e) => e.sourceType === "project")) {
+      nonBlocked.push(c);
+      continue;
+    }
     const norm = normalizeBlocked(c.text);
     if (norm) {
       const arr = blockedGroups.get(norm) ?? [];
