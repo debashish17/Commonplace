@@ -140,10 +140,11 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     let ansBefore = await waitAskAnswer(asker.page, "asker", "2026-11-22", 120_000);
     expect(ansBefore).toContain("2026-11-22");
     expect(ansBefore).toContain(fixture.projectAlphaName);
-    // Evidence: click citations to show approved history — must be fatal
+    // Evidence: click citations to show current status — current milestone is cited, not approved change
     await asker.page.getByRole("button", { name: /Citations for claim/ }).first().click({ force: true });
     await expect(asker.page.locator(".pan-item-reason").first()).toBeVisible({ timeout: 30_000 });
-    await expect(asker.page.locator(".pan-item-reason").first()).toContainText("approved");
+    await expect(asker.page.locator(".pan-item-reason").first()).toContainText("current");
+    await expect(asker.page.locator(".pan-item-reason").first()).toContainText(fixture.projectAlphaName);
     await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-before.png", fullPage: false });
 
     // --- A approves pending date change through existing Approvals UI (real HTTP, not repo direct) ---
@@ -182,7 +183,8 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     expect(ansAfter).toContain(fixture.projectAlphaName);
     await asker.page.getByRole("button", { name: /Citations for claim/ }).first().click({ force: true });
     await expect(asker.page.locator(".pan-item-reason").first()).toBeVisible({ timeout: 30_000 });
-    await expect(asker.page.locator(".pan-item-reason").first()).toContainText("approved");
+    await expect(asker.page.locator(".pan-item-reason").first()).toContainText("current");
+    await expect(asker.page.locator(".pan-item-reason").first()).toContainText(fixture.projectAlphaName);
     await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-after.png", fullPage: false });
 
     // --- History and follow-up identify actual approver name ---
@@ -199,8 +201,8 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     const approverAns = await waitAskAnswer(asker.page, "asker", "approved by", 120_000);
     // Exact expected approver is userA (Alice Persist) who performed the UI approval
     expect(approverAns).toContain("Alice Persist");
-    await expect(asker.page.locator(".pan-item-reason").first()).toBeVisible({ timeout: 30_000 }).catch(() => {}); // allow panel render
-    await asker.page.getByRole("button", { name: /Citations for claim/ }).first().click({ force: true }).catch(() => {});
+    await asker.page.getByRole("button", { name: /Citations for claim/ }).first().click({ force: true });
+    await expect(asker.page.locator(".pan-item-reason").first()).toBeVisible({ timeout: 30_000 });
     await expect(asker.page.locator(".pan-item-reason").first()).toContainText("Alice Persist", { timeout: 30_000 });
     await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-approver.png", fullPage: false });
 
