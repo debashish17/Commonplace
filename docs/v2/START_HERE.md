@@ -21,8 +21,10 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
-- **Phase 2 completion assessment (2026-12-07, `f87d26a`):** `docs/reports/v2/PHASE_2-COMPLETION.md` — single bounded product checkpoint for Phase 2.
-  Deterministic multi-project + historical Ask with second-user freshness is implemented: persistent-browser slice shows all 8 release-story behaviours (current 2026-11-22 → 2026-12-01 without reload, history two approved, `approved by Alice Persist`, past-as-of 2026-11-15, before-history abstained, two-project `partial` with `Missing evidence: HistB-…`, other-workspace `abstained|clarification`, reload retains) via real `audit_log` + `history_snapshots` with `withUser` RLS (isolated `HistA-<suffix>` names prevent `alpha` hijack). **Honest gap:** recorded cloud pass `b01e5b5` local `6a55697`/remote `448c4d9` **1 passed 4.3m** (12 containers, `supabase_migrations` 12, `POST /proposed-changes/:id/approve 200`, `receipt-history approved`, `src/ask/v2` 53/7 cloud / 48/6 local, `historical.test.ts` 10/10) **predates** `f87d26a` (`RightDrawer` restores My day default while keeping Approvals receipts accessible). `f87d26a` is verified only by `ApprovalsPanel.test.tsx` **3/3** + web `tsc 0` (reviewer at `f87d26a`); cloud browser rerun at `f87d26a` remains **unverified** — not claimed as passed. Structured SQL + FTS retrieval + deterministic claim checks are the implemented capability; vector/semantic retrieval and live-model quality are intentionally limited/unverified. Real-Postgres `postgres.historical.test.ts` **5 passed** on cloud (same DB, `hist-*` isolated workspaces, `DELETE FROM workspaces`) vs local `1|5 skipped`. Original `e2e/demo` Acme still passes clean (12.5m). Per-target `after.targetDate` provenance (`workspace/row/table + ts≤asOf`), no mutation, honest `gap`/`partial` coverage. USD20 cumulative authorisation exists; this task spent **$0**, no paid calls, no code changes, no cloud rerun — recorded execution evidence, not a fresh reviewer rerun. Model: owner switched to Meta `muse-spark-1.2`; Sonnet 5 delegation failed `Bedrock 403` (no substitute). V2-G2 **not closed** — needs one `f87d26a` cloud rerun + published gate record (live evaluation optional, see report §Finite path).
+- Review of f24f8d1: core deterministic Ask and persistent two-user browser slice are implemented; G2 remains open. See the corrected gate recommendation in PHASE_2-COMPLETION.md.
+- Recorded cloud browser pass predates f87d26a navigation correction; component tests 3/3 and web typecheck passed on that correction. A final browser check remains unverified.
+- The original plan forbids closing live-quality G2 with fixture-only evidence or silently dropping semantic retrieval. Snapshot coverage and actual retrieval quality need evidence, not assumptions from seeded tests.
+- Next: bounded live AI usefulness work on existing development questions, within the already authorised cumulative USD20. Preserve held-out corpus/scorer. Meta is the owner's current delegate model after Bedrock failures. No Phase 3 or deployment.
 
 ## Previous checkpoints (historical — retained, not current)
 
@@ -38,7 +40,7 @@ loading every historical document. Locked decisions remain authoritative.
   serial checks and original demo passed; environment/live-quality gaps remain.
 - Local DB execution and embedding-provider configuration remain prerequisites
   for their respective acceptance checks. Do not convert skipped tests into passes.
-- Next: one `f87d26a` cloud browser rerun → publish V2-G2 gate record (deterministic-only); optionally one bounded live run. No Phase 3, no vector work, no janitor.
+- Next: follow the current checkpoint above; older deterministic-only gate recommendations are superseded.
 
 ## Phase map and review boundaries
 
