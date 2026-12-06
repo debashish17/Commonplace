@@ -21,10 +21,10 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
-- Review 78ec10c: live relevance filter rejected because it drops requested paraphrased intents in compound questions. Reviewer restored the previous pipeline and added a regression. See PHASE_2-78ec10c-review.md.
-- Next assignment: PHASE_2_INTENT_COMPLETENESS.md. Offline integrated repair, no paid calls. Preserve complete grounded answers if relevance cannot be distinguished safely.
-- Existing paid ledger: 72 attempts, USD7.20 conservative reservation of USD20. Six latest live cases are diagnostic, not accepted improvement or gate closure. Do not retune against held-out cases.
-- Persistent browser story passed before f87d26a navigation correction; correction component tests/typecheck passed, final browser check unverified. Original live-quality/semantic retrieval/history gates remain open. No Phase3 or deployment.
+- 23649a8 intent-completeness repair accepted conservatively; independent reviewer 25 focused tests passed. Requested paraphrases and deterministic fallback are retained. Some planner-added extra detail remains; no new live quality claim.
+- Next assigned: PHASE_2_FINAL_MEASUREMENT.md. Freeze candidate and measure existing held-out live split against unchanged gold/scorer, plus one outstanding cloud browser check. No more wording tuning during measurement.
+- Existing ledger: 72 attempts / USD7.20 reserved of USD20. Next task ceiling USD8 / 80 additional attempts within cumulative limit; actual spend must be recorded separately. Prior consulted held-out examples are not new unseen data.
+- Original live quality, retrieval and historical coverage gates remain open until evidence meets them. No Phase3/deployment.
 
 ## Previous checkpoints (historical — retained, not current)
 
