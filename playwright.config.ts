@@ -39,7 +39,21 @@ export default defineConfig({
       // demo flow is preserved, /ask and /ask/v2 are both live).
       // HISTORICAL_FIXTURE=1 seeds Alpha/Beta synthetic history for the
       // panel walkthrough (opt-in, does not affect Acme demo).
-      env: { PORT: String(SERVER_PORT), WS_PING_RELAXED: "1", V2_ENABLED: "1", HISTORICAL_FIXTURE: process.env.HISTORICAL_FIXTURE === "1" ? "1" : "0" },
+      // For persistent history (real Postgres), DATABASE_URL etc. are injected via supabase status -o env (see localSupabase) when PERSISTENT_HISTORY=1.
+      env: {
+        PORT: String(SERVER_PORT),
+        WS_PING_RELAXED: "1",
+        V2_ENABLED: "1",
+        HISTORICAL_FIXTURE: process.env.HISTORICAL_FIXTURE === "1" ? "1" : "0",
+        ...(process.env.PERSISTENT_HISTORY === "1"
+          ? {
+              DATABASE_URL: process.env.DATABASE_URL ?? "",
+              SUPABASE_URL: process.env.SUPABASE_URL ?? "",
+              SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY ?? "",
+              SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
+            }
+          : {}),
+      },
       port: SERVER_PORT,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
@@ -51,6 +65,14 @@ export default defineConfig({
         VITE_SERVER_URL: `http://localhost:${SERVER_PORT}`,
         // The demo spec drives the real stack; the other specs never call the api.
         VITE_API: "http",
+        // Persistent history with real Supabase uses supabase mode when requested
+        ...(process.env.PERSISTENT_HISTORY === "1"
+          ? {
+              VITE_AUTH_MODE: "supabase",
+              VITE_SUPABASE_URL: process.env.SUPABASE_URL ?? "http://127.0.0.1:54321",
+              VITE_SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY ?? "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH",
+            }
+          : {}),
       },
       port: WEB_PORT,
       reuseExistingServer: !process.env.CI,
