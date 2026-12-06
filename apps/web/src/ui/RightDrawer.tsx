@@ -14,10 +14,11 @@ type DrawerTab = "approvals" | "myday" | "notes";
 export default function RightDrawer() {
   const pending = useRecords((s) => s.pending);
   const [open, setOpen] = useState(true);
-  const [tab, setTab] = useState<DrawerTab>("approvals");
+  const [tab, setTab] = useState<DrawerTab>(() => pending.length > 0 ? "approvals" : "myday");
   const hasPending = pending.length > 0;
   useEffect(() => {
     if (hasPending) setTab("approvals");
+    else setTab((current) => current === "approvals" ? "myday" : current);
   }, [hasPending]);
   const showApprovals = tab === "approvals";
   const showNotes = tab === "notes" && !showApprovals;
