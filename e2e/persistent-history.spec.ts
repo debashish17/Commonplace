@@ -197,6 +197,7 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-reload.png", fullPage: false });
 
     // Also verify before-history unknown is honest
+    await ensureAskOpen(asker.page);
     await askQuestion(asker.page, "What was the go-live for Alpha as of 2026-09-15?");
     const unknown = await waitAskAnswer(asker.page, "asker", "I don't have a record", 120_000);
     expect(unknown).toContain("I don't have a record");
