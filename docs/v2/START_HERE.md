@@ -21,153 +21,24 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
-- **Database release check (2026-12-07):** `docs/reports/v2/PHASE_2-DATABASE-RELEASE-CHECK.md`.
-  Cloud sandbox supabase_db_meta-virtual healthy (12 containers, supabase_migrations 12 after db push --local --yes additive), Commonplace-verify at 5e93d5e (1207a04 → 2e2b35 → 5e93d5e), itest run src/ask/v2/postgres.historical.test.ts **5 passed** (was 3 passed + 2 failed, fixed) + local 1 passed | 5 skipped (explicit), 	sc/eslint 0, historical.test.ts 10/10, src/ask/v2 53/7 on cloud (vs 48/6 local). Local this machine still DATABASE_URL not set, docker not found → 1|5 skipped correct, not claimed as 6 passed.
+- **Phase 2 completion assessment (2026-12-07, `f87d26a`):** `docs/reports/v2/PHASE_2-COMPLETION.md` — single bounded product checkpoint for Phase 2.
+  Deterministic multi-project + historical Ask with second-user freshness is implemented: persistent-browser slice shows all 8 release-story behaviours (current 2026-11-22 → 2026-12-01 without reload, history two approved, `approved by Alice Persist`, past-as-of 2026-11-15, before-history abstained, two-project `partial` with `Missing evidence: HistB-…`, other-workspace `abstained|clarification`, reload retains) via real `audit_log` + `history_snapshots` with `withUser` RLS (isolated `HistA-<suffix>` names prevent `alpha` hijack). **Honest gap:** recorded cloud pass `b01e5b5` local `6a55697`/remote `448c4d9` **1 passed 4.3m** (12 containers, `supabase_migrations` 12, `POST /proposed-changes/:id/approve 200`, `receipt-history approved`, `src/ask/v2` 53/7 cloud / 48/6 local, `historical.test.ts` 10/10) **predates** `f87d26a` (`RightDrawer` restores My day default while keeping Approvals receipts accessible). `f87d26a` is verified only by `ApprovalsPanel.test.tsx` **3/3** + web `tsc 0` (reviewer at `f87d26a`); cloud browser rerun at `f87d26a` remains **unverified** — not claimed as passed. Structured SQL + FTS retrieval + deterministic claim checks are the implemented capability; vector/semantic retrieval and live-model quality are intentionally limited/unverified. Real-Postgres `postgres.historical.test.ts` **5 passed** on cloud (same DB, `hist-*` isolated workspaces, `DELETE FROM workspaces`) vs local `1|5 skipped`. Original `e2e/demo` Acme still passes clean (12.5m). Per-target `after.targetDate` provenance (`workspace/row/table + ts≤asOf`), no mutation, honest `gap`/`partial` coverage. USD20 cumulative authorisation exists; this task spent **$0**, no paid calls, no code changes, no cloud rerun — recorded execution evidence, not a fresh reviewer rerun. Model: owner switched to Meta `muse-spark-1.2`; Sonnet 5 delegation failed `Bedrock 403` (no substitute). V2-G2 **not closed** — needs one `f87d26a` cloud rerun + published gate record (live evaluation optional, see report §Finite path).
 
-- **Historical Ask — usable desktop demo (2026-12-07):** `docs/reports/v2/PHASE_2-HISTORICAL-ASK.md`.
-  Per-target `after.targetDate` provenance (`table/row/workspace` + `ts≤asOf`), `InMemory` `historySnapshots` + `Repo.snapshots?` (workspace `withUser` RLS, `Postgres` added by reviewer), `valueAsOf` per-row, no `m.targetDate` mutation, `facts` uses historical date, `coverage` honest gap when no snapshot. Fixture `apps/server/src/dev/historicalFixture.ts` opt-in `HISTORICAL_FIXTURE=1` seeds `WORKSPACE_ID` `Alpha` (`Go-live` `2026-11-01`→`2026-11-15` Alice `2026-10-10` →`2026-11-22` Bob `2026-10-20`, rejected `2026-11-30`, pending `2026-12-01`, tasks `Backend API` blocked `Waiting on vendor`/alice) + `Beta` (`2026-11-10` no history) via `index.ts` + `playwright.config.ts` (`V2_ENABLED=1`, `HISTORICAL_FIXTURE` forwarded only when `=== "1"` else `"0"`, `e2e` skips when not `1`). Panel walkthrough `e2e/historical-ask-panel.spec.ts` now `640→1440×900` hybrid (load `640×360` for SwiftShader, then `1440×900`, dismiss `Call` + collapse `.pan-drawer` via real clicks before `freezeRender`) — `HISTORICAL_FIXTURE=1` **1 passed (3.2m)** `01 current 2026-11-22`, `02 blocker`, `03 owner alice/bob`, `04 past 2026-11-15 as of 2026-10-12` (`Change 000…001` Alice), `04b current after past` still `2026-11-22` (no mutation), `05 interval` two approved, `06 approver bob`, `07 before-history` abstained, `08 two-project` `Alpha`+`Beta` missing (readable `1440` screenshots `docs/screenshots/historical/01-08.png` 9); clean `e2e/demo.spec.ts` with `HISTORICAL_FIXTURE=0` **1 passed (12.5m)** Acme `15 Nov`→`22 Nov` (separate server, not claimed from fixture run). `historical.test.ts` 10/10, `src/ask/v2` 48/48, `tsc`/`eslint` 0, no paid calls. **Reproduce (PowerShell):** `$env:HISTORICAL_FIXTURE="1"; $env:V2_ENABLED="1"; npx pnpm exec playwright test e2e/historical-ask-panel.spec.ts --project=chromium` (5190/2590, `VITE_API=http`, 3.2m, 1440×900 readable) + clean `$env:HISTORICAL_FIXTURE="0"; npx pnpm exec playwright test e2e/demo.spec.ts --project=chromium` (12.5m Acme 15 Nov→22 Nov, no Alpha/Beta); or `$env:HISTORICAL_FIXTURE="1"; $env:V2_ENABLED="1"; npx pnpm dev` → http://localhost:5173/?name=Maya (5173/2567). **Remaining:** real-DB history_snapshots withUser RLS (cloud verified at 5e93d5e 5 passed, local still DATABASE_URL not set) + two-user freshness.
+## Previous checkpoints (historical — retained, not current)
 
-- **Usefulness repair (2026-12-05):** `docs/reports/v2/PHASE_2-USEFULNESS-REPAIR.md`.
-  Safe consolidation (exact text+evidence, keep statement authority, distinct projects/tasks/dates/negations/pending) replaces unsafe first-date/normalized-blocker merging; 7 usefulness regressions pass, held-out 4/4, fair offline replay shows 12/14 same as deterministic except 2 extra verified facts (u-04 Go-live, u-05 history). No new paid calls (60 attempts/$6 reserved/$14 remaining). Next: Codex review.
-
-- **Answer usefulness (2026-12-05):** `docs/reports/v2/PHASE_2-ANSWER-USEFULNESS.md`.
-  14 NEW questions (10 dev + 4 held-out) specified independently; bounded live (20 new attempts, 60 total, $6 reserved/$0.019 actual, $14 remaining) shows correct clarifications/abstentions, names, and 3 extra-fact cases (u-04 Go-live, u-05 history) with single blocked consolidation (10/12) now. Held-out 4/4 correct. Focus filter + prompt + equivalent-fact consolidation applied and verified offline. Next: Codex review.
-
-- **Live retest (2026-12-05):** `docs/reports/v2/PHASE_2-LIVE-RETEST.md`.
-  Bounded retest (19 new attempts, 10/10 canonical plans, 8/12 adopted vs 4 fallback) after alignment. Cumulative $20 ceiling, $4 reserved ($0.013 actual), $16 remaining. Owner names Sara Kim/Maya Chen etc., but extra owners/history and statement+blocked duplication reduce focus; small prompt+renderer focus fix applied and replayed offline. Frozen dev 56/80, held-out 28/40 (nameâ†’ID substitution explains old 70/34). Artifacts `meta-live-retest-results.json` + ledger preserved. Next: Codex review.
-
-- **Live alignment (2026-12-05):** `docs/reports/v2/PHASE_2-LIVE-ALIGNMENT.md`.
-  Strict planner vocabulary (11 canonical intents, prompt/schema/execution aligned), authoritative project augmentation for dates/counts, per-assertion filtering, and person-name rendering (Tom Alvarez/Sara Kim). 11 new live-fixture tests verify strict rejection of old free-form plans and adoption of milestone-only/task-only citations; server 398 passed (62 skips), shared 161 passed, planner/assertion regressions green. Fixtures `meta-live-results.json`/`meta-live-analysis.json` remain immutable. No new paid evaluation; next: Codex review.
-
-- **First authorized live evaluation (2026-12-04):** `docs/reports/v2/PHASE_2-META-LIVE-2026-12-04.md`.
-  Meta Spark 1.3 Contributor, US$5 ceiling; 21 attempts including smoke, known
-  token cost ~$0.00675 plus one unknown timeout. All 12 final outputs equal the
-  deterministic baseline; 9/10 plans map to no supported intents. Fix actual
-  planner/validator mismatches using saved real response fixtures, then measure
-  useful adoption. No live-quality/release gate closed by this result.
-
-- **Latest review:** `docs/reports/v2/PHASE_2-37d667d-review.md`.
-  Real-provider adapter cap and cancellation now pass the fake-HTTP probe;
-  14 focused tests pass. Scorer still ignores revisions/extras and accepts arbitrary
-  clarification pairs. Reserved timeout allowance is mislabelled actual usage;
-  input accounting omits actual prompts/schema. No paid calls made.
-
-- **Latest review:** `docs/reports/v2/PHASE_2-952ef92-review.md`.
-  Committed code still lacks MetaLlm cap/signal/usage forwarding; actual fake-HTTP
-  probe confirms uncapped, uncancelled transport. Scoring requirements remain
-  incomplete. Reviewer fixed duplicate method/outdated constructor compile errors.
-  Do not treat the builder's successful cooperating fake as provider verification.
-
-- **Latest evaluation review (2026-12-04):** `docs/reports/v2/PHASE_2-348db2b-review.md`.
-  Assertion adoption stays accepted. Six harness tests pass, but independent fake
-  probes show output over budget and provider work continuing after timeout.
-  Scoring loses citation revisions/claim binding. Finish transport-level limits
-  and realistic scoring before paid evaluation; current 12/12 is a limited diagnostic.
-
-- **Integrated submission (read FIRST):** `docs/reports/v2/PHASE_2-ASK-V2.md`.
-  Realistic evaluation now scored, isolated and budget-enforced; 12/12
-  deterministic passed with full citations and revisions. Live requires
-  --live plus explicit call/token/time limits; harness records usage
-  and enforces timeouts. Overall gates remain partial.
-
-- **Latest independent review:** `docs/reports/v2/PHASE_2-d3e6897-review.md`.
-  All five assertion adoption paths verified. Server focused checks: 39 passed,
-  4 DB-dependent skips; shared contract: 3 passed. The 12-question runner executes
-  but lacks gold scoring, isolated mode context and enforced live spend limits.
-  Complete evaluation preparation next; no further assertion review loop.
-
-- **Latest independent review:** `docs/reports/v2/PHASE_2-200000f-review.md`.
-  Both prior product probes are fixed. Reviewer retained omitted deterministic
-  facts to prevent losing individual owners, restored the 50-assertion bound,
-  and added an adoption/completeness regression. 34 focused tests pass.
-  Approved-change positive adoption is still not established by the submitted
-  test; live-model/release gates remain open. Older findings below are historical.
-
-- **Latest independent review (2026-12-03):** `docs/reports/v2/PHASE_2-30b6a0a-review.md`.
-  31 focused tests pass, but independent product probes still show lost intents
-  and another project's milestone accepted as a citation. Positive adoption for
-  all five kinds is not demonstrated by the submitted tests. Continue the same
-  integrated AI assignment; do not treat the builder's closure claims as acceptance.
-
-- **Latest assertion review:** `docs/reports/v2/PHASE_2-assertion-review.md`
-  (review of 1a1bd76). Reviewer fixed provider-schema/rendering/citation wiring;
-  28 focused tests, server typecheck and lint pass. Positive model adoption is
-  now explicitly tested. Subject/citation binding and answer completeness remain
-  open; injected tests are not live-model quality evidence. Earlier reviews below
-  are historical. No Phase 3 started.
-
-- **Latest model-path review:** `docs/reports/v2/PHASE_2-model-path-review.md`
-  (3bd8abf). Known injected phrases rejected, but omitted count qualifiers and
-  unsupported completion still reach UI. Next single AI task: typed assertions
-  checked against structured facts and rendered with their citations. Avoid
-  further regex patch rounds; keep live free-form prose gated until verified.
-
-- **Latest review:** `docs/reports/v2/PHASE_2-product-rereview.md` (c8b677a).
-  The six earlier product probes now work. Reviewer contained a remaining model
-  grounding hole (negated facts/invented small counts) by keeping independently
-  composed answer semantics; live free-form paraphrasing stays unverified.
-  Continue model-backed answer-quality work, not infrastructure review loops.
-  Earlier product findings below are historical; use this newer review first.
-
-- **Latest AI review:** `docs/reports/v2/PHASE_2-product-review.md` (fed0ec7).
-  Existing demo works, but independent product probes fail multi-project queries,
-  counts, general follow-ups and unsupported model-narrative rejection. Complete
-  its single integrated AI assignment. Do not return to infrastructure polishing.
-  The 82.5% figure is a fixture diagnostic, not general/live-model acceptance.
-
-- **Current priority (owner instruction, 2026-12-02): AI answer improvements.**
-  Integrated submission (read FIRST): `docs/reports/v2/PHASE_2-ASK-V2.md`.
-  Assertion flow complete: subject/value/authority/revision binding, strict
-  Zod runtime + provider schema derived from it, completeness preserved
-  (requested facts, per-project scope, intent families) with fallback intact.
-  Positive adoption tests for all five kinds green; negatives cover wrong
-  subject, unrelated/stale citations and incomplete comparisons.
-  Live-model quality and embedding choice remain unauthorised. Overall gates
-  remain partial. Sandbox checks from the previous commit stand; the sandbox
-  certificate expired during this pass and its checks were not rerun.
-  b825430 lifecycle fixes reviewed, one membership check restored by reviewer;
-  cloud targeted checks 28 passed, 3 expected fallback skips, typecheck/lint pass.
-  Stop infrastructure review loops. Integrate needed history/freshness with the
-  Ask flow; evaluate actual answers/citations against the old pipeline. Overall
-  gates remain partial. The older checkpoint entries below are historical.
-
-- Previous independent review: `docs/reports/v2/PHASE_1-indexing-repair-review.md`
-  (0da357c, 2026-12-02, read FIRST). Its three blocking findings (publication
-  fencing, durable deletion, attempt limits/backoff) are closed by the
-  builder submission below; re-review once with concurrency evidence.
-- Builder submission: `docs/reports/v2/PHASE_1-indexing-lifecycle-repair.md`
-  (2026-12-02). Claim tokens + atomic one-transaction `publish`, persistent
-  per-source deletion fence with advisory locking, crash limits enforced at
-  claim time, and retry backoff with injected clocks. Reviewer's probe now
-  reports `expiredCompletionAccepted:false, attempts 3/3 failed,
-  liveChunksAfterDeletion:0`; full server suite in the cloud sandbox: 62
-  files, 380 passed, 11 skipped. Remaining Phase 1 items: historical
-  coverage/snapshot integration, source freshness, embedding/vector
-  acceptance. No Phase 2.
-- Previous verification: `docs/reports/v2/PHASE_1-cloud-review.md`.
-  Code at d5400ab: cloud Chromium demo passed; typecheck/lint passed; fresh
-  Postgres checks 45 passed, with 8 expected DB-unavailable placeholders skipped.
-  Its basic job-completion defect is fixed, but lifecycle blockers remain per
-  the independent review above; its other
-  items (blocker 3) remain open. The dec1f28 review below is historical and
-  must not override this newer evidence.
+- **Persistent browser (b01e5b5, 2026-12-07):** `docs/reports/v2/PHASE_2-PERSISTENT-BROWSER.md` + review `docs/reports/v2/PHASE_2-b01e5b5-review.md` (accepted slice, 1 passed 4.3m, exact UI approve, `receipt-history approved`, isolation `true`). Review follow-up at `f87d26a` fixed My day navigation (ApprovalsPanel 3/3) — browser rerun pending.
+- **Database release check (2026-12-07):** `docs/reports/v2/PHASE_2-DATABASE-RELEASE-CHECK.md` — cloud `5e93d5e` 5 passed (was 3+2 fixed) + local 1|5 skipped, `history_snapshots` withUser RLS.
+- **Historical Ask desktop demo (2026-12-07):** `docs/reports/v2/PHASE_2-HISTORICAL-ASK.md` — per-target provenance, `valueAsOf`, 9 screenshots 1440×900, `HISTORICAL_FIXTURE=1` 1 passed 3.2m + clean `demo` 1 passed 12.5m.
+- **Usefulness / live alignment slices (2026-12-05):** `PHASE_2-USEFULNESS-REPAIR.md`, `PHASE_2-ANSWER-USEFULNESS.md`, `PHASE_2-LIVE-RETEST.md`, `PHASE_2-LIVE-ALIGNMENT.md`, `PHASE_2-META-LIVE-2026-12-04.md`, `PHASE_2-ASK-V2.md` (12/12 strict deterministic, budget truthful). Live quality remains diagnostic, not gate-closing; cumulative USD20 authorised.
+- **Phase 1 indexing lifecycle (2026-12-02):** `PHASE_1-indexing-lifecycle-repair.md` (380 passed, 11 skipped) closed prior fencing/deletion/attempt blockers; remaining historical coverage integrated during Phase 2. See `PHASE_1-review.md` history.
 
 - Branch: `codex/v2-0a-baseline`; original tag: `v2-baseline-d6ed27f`.
 - Phase 0 corrections are committed in `7799e9d`; scorer `v0-corpus-4`
   distinguishes fixture diagnostics from unverified semantic quality. Saved
   serial checks and original demo passed; environment/live-quality gaps remain.
-- Phase 1 completion was submitted through `dec1f28` and rechecked. Lead review:
-  `docs/reports/v2/PHASE_1-review.md`. Phase 1 is **partial**, not ready for Phase 2.
-  Read the review's â€œCurrent recheckâ€ first. Complete one real approval-to-outbox-
-  to-worker-to-evidence-to-SQL-query flow; the report distinguishes missing code
-  from missing environment evidence. Small wiring/history guards are fixed.
-- Small excerpt-offset and authoritative-context-selection fixes were completed
-  during review. Use the review's verification section for current results.
-- Dependencies/browser are installed and Git identity is configured locally.
-  Check existing state before installing or configuring anything; preserve edits.
 - Local DB execution and embedding-provider configuration remain prerequisites
   for their respective acceptance checks. Do not convert skipped tests into passes.
-- Next assignment: complete Phase 1 against its brief and the consolidated review.
+- Next: one `f87d26a` cloud browser rerun → publish V2-G2 gate record (deterministic-only); optionally one bounded live run. No Phase 3, no vector work, no janitor.
 
 ## Phase map and review boundaries
 
