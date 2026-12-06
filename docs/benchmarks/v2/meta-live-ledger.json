@@ -2,7 +2,7 @@
   "model": "muse-spark-1.3-contributor",
   "authorizedUSD": 20,
   "reservationPerAttemptUSD": 0.1,
-  "reservedUSD": 7.2,
+  "reservedUSD": 14.5,
   "attempts": [
     {
       "bytes": 1600,
@@ -1144,6 +1144,1174 @@
         }
       },
       "ms": 6363
+    },
+    {
+      "bytes": 2075,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 615,
+        "prompt_tokens": 487,
+        "total_tokens": 1102,
+        "completion_tokens_details": {
+          "reasoning_tokens": 568
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 5475
+    },
+    {
+      "bytes": 7776,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 2000,
+        "prompt_tokens": 2010,
+        "total_tokens": 4010,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1215
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 12329
+    },
+    {
+      "bytes": 7776,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1864,
+        "prompt_tokens": 2010,
+        "total_tokens": 3874,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1048
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 9712
+    },
+    {
+      "bytes": 2076,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 533,
+        "prompt_tokens": 486,
+        "total_tokens": 1019,
+        "completion_tokens_details": {
+          "reasoning_tokens": 486
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 4699
+    },
+    {
+      "bytes": 7801,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1229,
+        "prompt_tokens": 1982,
+        "total_tokens": 3211,
+        "completion_tokens_details": {
+          "reasoning_tokens": 621
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 7762
+    },
+    {
+      "bytes": 2078,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 713,
+        "prompt_tokens": 487,
+        "total_tokens": 1200,
+        "completion_tokens_details": {
+          "reasoning_tokens": 666
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 5287
+    },
+    {
+      "bytes": 7787,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1915,
+        "prompt_tokens": 2008,
+        "total_tokens": 3923,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1102
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 10148
+    },
+    {
+      "bytes": 2080,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 637,
+        "prompt_tokens": 487,
+        "total_tokens": 1124,
+        "completion_tokens_details": {
+          "reasoning_tokens": 590
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 5851
+    },
+    {
+      "bytes": 7842,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1352,
+        "prompt_tokens": 1958,
+        "total_tokens": 3310,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1083
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 9115
+    },
+    {
+      "bytes": 2134,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 627,
+        "prompt_tokens": 500,
+        "total_tokens": 1127,
+        "completion_tokens_details": {
+          "reasoning_tokens": 571
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 4088
+    },
+    {
+      "bytes": 7835,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1777,
+        "prompt_tokens": 2023,
+        "total_tokens": 3800,
+        "completion_tokens_details": {
+          "reasoning_tokens": 961
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 10682
+    },
+    {
+      "bytes": 2077,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 619,
+        "prompt_tokens": 487,
+        "total_tokens": 1106,
+        "completion_tokens_details": {
+          "reasoning_tokens": 572
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 6135
+    },
+    {
+      "bytes": 7802,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1418,
+        "prompt_tokens": 1983,
+        "total_tokens": 3401,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1137
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 9788
+    },
+    {
+      "bytes": 2078,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 697,
+        "prompt_tokens": 487,
+        "total_tokens": 1184,
+        "completion_tokens_details": {
+          "reasoning_tokens": 650
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 5235
+    },
+    {
+      "bytes": 7787,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1320,
+        "prompt_tokens": 2008,
+        "total_tokens": 3328,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1204
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 9949
+    },
+    {
+      "bytes": 2079,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 479,
+        "prompt_tokens": 486,
+        "total_tokens": 965,
+        "completion_tokens_details": {
+          "reasoning_tokens": 431
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 3760
+    },
+    {
+      "bytes": 7841,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1749,
+        "prompt_tokens": 1957,
+        "total_tokens": 3706,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1134
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 11478
+    },
+    {
+      "bytes": 2075,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 520,
+        "prompt_tokens": 487,
+        "total_tokens": 1007,
+        "completion_tokens_details": {
+          "reasoning_tokens": 473
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 4164
+    },
+    {
+      "bytes": 7776,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1292,
+        "prompt_tokens": 2010,
+        "total_tokens": 3302,
+        "completion_tokens_details": {
+          "reasoning_tokens": 997
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 10014
+    },
+    {
+      "bytes": 2142,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 860,
+        "prompt_tokens": 502,
+        "total_tokens": 1362,
+        "completion_tokens_details": {
+          "reasoning_tokens": 784
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 6285
+    },
+    {
+      "bytes": 7867,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1770,
+        "prompt_tokens": 1998,
+        "total_tokens": 3768,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1210
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 11726
+    },
+    {
+      "bytes": 2079,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 847,
+        "prompt_tokens": 488,
+        "total_tokens": 1335,
+        "completion_tokens_details": {
+          "reasoning_tokens": 800
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 6559
+    },
+    {
+      "bytes": 7780,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 661,
+        "prompt_tokens": 2011,
+        "total_tokens": 2672,
+        "completion_tokens_details": {
+          "reasoning_tokens": 395
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 4353
+    },
+    {
+      "bytes": 2092,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 872,
+        "prompt_tokens": 491,
+        "total_tokens": 1363,
+        "completion_tokens_details": {
+          "reasoning_tokens": 825
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 7332
+    },
+    {
+      "bytes": 7817,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 673,
+        "prompt_tokens": 1987,
+        "total_tokens": 2660,
+        "completion_tokens_details": {
+          "reasoning_tokens": 380
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 4242
+    },
+    {
+      "bytes": 2079,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 681,
+        "prompt_tokens": 487,
+        "total_tokens": 1168,
+        "completion_tokens_details": {
+          "reasoning_tokens": 634
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 6117
+    },
+    {
+      "bytes": 7788,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 769,
+        "prompt_tokens": 2008,
+        "total_tokens": 2777,
+        "completion_tokens_details": {
+          "reasoning_tokens": 460
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 4524
+    },
+    {
+      "bytes": 2084,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 683,
+        "prompt_tokens": 488,
+        "total_tokens": 1171,
+        "completion_tokens_details": {
+          "reasoning_tokens": 636
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 6161
+    },
+    {
+      "bytes": 7846,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 584,
+        "prompt_tokens": 1959,
+        "total_tokens": 2543,
+        "completion_tokens_details": {
+          "reasoning_tokens": 277
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 1137
+        }
+      },
+      "ms": 3545
+    },
+    {
+      "bytes": 2090,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 627,
+        "prompt_tokens": 491,
+        "total_tokens": 1118,
+        "completion_tokens_details": {
+          "reasoning_tokens": 580
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 4483
+    },
+    {
+      "bytes": 7791,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 634,
+        "prompt_tokens": 2014,
+        "total_tokens": 2648,
+        "completion_tokens_details": {
+          "reasoning_tokens": 323
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 4205
+    },
+    {
+      "bytes": 2078,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 596,
+        "prompt_tokens": 487,
+        "total_tokens": 1083,
+        "completion_tokens_details": {
+          "reasoning_tokens": 549
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 4766
+    },
+    {
+      "bytes": 7803,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 605,
+        "prompt_tokens": 1983,
+        "total_tokens": 2588,
+        "completion_tokens_details": {
+          "reasoning_tokens": 312
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 1137
+        }
+      },
+      "ms": 4750
+    },
+    {
+      "bytes": 2087,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 794,
+        "prompt_tokens": 488,
+        "total_tokens": 1282,
+        "completion_tokens_details": {
+          "reasoning_tokens": 724
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 7175
+    },
+    {
+      "bytes": 7788,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1206,
+        "prompt_tokens": 2011,
+        "total_tokens": 3217,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1009
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 6664
+    },
+    {
+      "bytes": 2086,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 770,
+        "prompt_tokens": 488,
+        "total_tokens": 1258,
+        "completion_tokens_details": {
+          "reasoning_tokens": 723
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 6644
+    },
+    {
+      "bytes": 7811,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 804,
+        "prompt_tokens": 1984,
+        "total_tokens": 2788,
+        "completion_tokens_details": {
+          "reasoning_tokens": 617
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 1137
+        }
+      },
+      "ms": 5565
+    },
+    {
+      "bytes": 2081,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1264,
+        "prompt_tokens": 486,
+        "total_tokens": 1750,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1194
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 9374
+    },
+    {
+      "bytes": 7790,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1035,
+        "prompt_tokens": 2007,
+        "total_tokens": 3042,
+        "completion_tokens_details": {
+          "reasoning_tokens": 836
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 7150
+    },
+    {
+      "bytes": 2092,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1380,
+        "prompt_tokens": 488,
+        "total_tokens": 1868,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1299
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 10961
+    },
+    {
+      "bytes": 7854,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1034,
+        "prompt_tokens": 1959,
+        "total_tokens": 2993,
+        "completion_tokens_details": {
+          "reasoning_tokens": 855
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 1137
+        }
+      },
+      "ms": 6063
+    },
+    {
+      "bytes": 2136,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1193,
+        "prompt_tokens": 496,
+        "total_tokens": 1689,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1124
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 8430
+    },
+    {
+      "bytes": 5792,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 561,
+        "prompt_tokens": 1345,
+        "total_tokens": 1906,
+        "completion_tokens_details": {
+          "reasoning_tokens": 547
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 4653
+    },
+    {
+      "bytes": 2084,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 773,
+        "prompt_tokens": 488,
+        "total_tokens": 1261,
+        "completion_tokens_details": {
+          "reasoning_tokens": 726
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 5966
+    },
+    {
+      "bytes": 7785,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 906,
+        "prompt_tokens": 2011,
+        "total_tokens": 2917,
+        "completion_tokens_details": {
+          "reasoning_tokens": 709
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 1137
+        }
+      },
+      "ms": 5781
+    },
+    {
+      "bytes": 2080,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 729,
+        "prompt_tokens": 486,
+        "total_tokens": 1215,
+        "completion_tokens_details": {
+          "reasoning_tokens": 666
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 5507
+    },
+    {
+      "bytes": 7805,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1113,
+        "prompt_tokens": 1982,
+        "total_tokens": 3095,
+        "completion_tokens_details": {
+          "reasoning_tokens": 926
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 1137
+        }
+      },
+      "ms": 7064
+    },
+    {
+      "bytes": 2090,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 874,
+        "prompt_tokens": 488,
+        "total_tokens": 1362,
+        "completion_tokens_details": {
+          "reasoning_tokens": 786
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 6343
+    },
+    {
+      "bytes": 7799,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1281,
+        "prompt_tokens": 2009,
+        "total_tokens": 3290,
+        "completion_tokens_details": {
+          "reasoning_tokens": 980
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 7796
+    },
+    {
+      "bytes": 2092,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1092,
+        "prompt_tokens": 488,
+        "total_tokens": 1580,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1022
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 8710
+    },
+    {
+      "bytes": 7854,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1036,
+        "prompt_tokens": 1959,
+        "total_tokens": 2995,
+        "completion_tokens_details": {
+          "reasoning_tokens": 857
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 1905
+        }
+      },
+      "ms": 6439
+    },
+    {
+      "bytes": 2148,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1563,
+        "prompt_tokens": 500,
+        "total_tokens": 2063,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1494
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 12435
+    },
+    {
+      "bytes": 5804,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 460,
+        "prompt_tokens": 1349,
+        "total_tokens": 1809,
+        "completion_tokens_details": {
+          "reasoning_tokens": 446
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 1137
+        }
+      },
+      "ms": 3906
+    },
+    {
+      "bytes": 2068,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 794,
+        "prompt_tokens": 485,
+        "total_tokens": 1279,
+        "completion_tokens_details": {
+          "reasoning_tokens": 743
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 5590
+    },
+    {
+      "bytes": 12753,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 571,
+        "prompt_tokens": 3139,
+        "total_tokens": 3710,
+        "completion_tokens_details": {
+          "reasoning_tokens": 457
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 3637
+    },
+    {
+      "bytes": 2068,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 577,
+        "prompt_tokens": 485,
+        "total_tokens": 1062,
+        "completion_tokens_details": {
+          "reasoning_tokens": 522
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 4548
+    },
+    {
+      "bytes": 12753,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 632,
+        "prompt_tokens": 3139,
+        "total_tokens": 3771,
+        "completion_tokens_details": {
+          "reasoning_tokens": 518
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 3057
+        }
+      },
+      "ms": 4399
+    },
+    {
+      "bytes": 2068,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 627,
+        "prompt_tokens": 485,
+        "total_tokens": 1112,
+        "completion_tokens_details": {
+          "reasoning_tokens": 576
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 3921
+    },
+    {
+      "bytes": 12753,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 641,
+        "prompt_tokens": 3139,
+        "total_tokens": 3780,
+        "completion_tokens_details": {
+          "reasoning_tokens": 527
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 3057
+        }
+      },
+      "ms": 5027
+    },
+    {
+      "bytes": 2070,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 683,
+        "prompt_tokens": 485,
+        "total_tokens": 1168,
+        "completion_tokens_details": {
+          "reasoning_tokens": 619
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 4984
+    },
+    {
+      "bytes": 2091,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 914,
+        "prompt_tokens": 490,
+        "total_tokens": 1404,
+        "completion_tokens_details": {
+          "reasoning_tokens": 859
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 6426
+    },
+    {
+      "bytes": 7792,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1542,
+        "prompt_tokens": 2013,
+        "total_tokens": 3555,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1247
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 9575
+    },
+    {
+      "bytes": 2089,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 755,
+        "prompt_tokens": 489,
+        "total_tokens": 1244,
+        "completion_tokens_details": {
+          "reasoning_tokens": 708
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 5965
+    },
+    {
+      "bytes": 7798,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1075,
+        "prompt_tokens": 2010,
+        "total_tokens": 3085,
+        "completion_tokens_details": {
+          "reasoning_tokens": 774
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 7056
+    },
+    {
+      "bytes": 2087,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 973,
+        "prompt_tokens": 489,
+        "total_tokens": 1462,
+        "completion_tokens_details": {
+          "reasoning_tokens": 921
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 7411
+    },
+    {
+      "bytes": 7788,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1510,
+        "prompt_tokens": 2012,
+        "total_tokens": 3522,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1215
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 1137
+        }
+      },
+      "ms": 8934
+    },
+    {
+      "bytes": 2094,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 814,
+        "prompt_tokens": 490,
+        "total_tokens": 1304,
+        "completion_tokens_details": {
+          "reasoning_tokens": 762
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 6047
+    },
+    {
+      "bytes": 7803,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 837,
+        "prompt_tokens": 2011,
+        "total_tokens": 2848,
+        "completion_tokens_details": {
+          "reasoning_tokens": 638
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 1137
+        }
+      },
+      "ms": 5933
+    },
+    {
+      "bytes": 2077,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 730,
+        "prompt_tokens": 486,
+        "total_tokens": 1216,
+        "completion_tokens_details": {
+          "reasoning_tokens": 678
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 5091
+    },
+    {
+      "bytes": 7802,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 587,
+        "prompt_tokens": 1982,
+        "total_tokens": 2569,
+        "completion_tokens_details": {
+          "reasoning_tokens": 573
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "ms": 4371
+    },
+    {
+      "bytes": 2089,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 887,
+        "prompt_tokens": 487,
+        "total_tokens": 1374,
+        "completion_tokens_details": {
+          "reasoning_tokens": 835
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 6719
+    },
+    {
+      "bytes": 7851,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 1273,
+        "prompt_tokens": 1958,
+        "total_tokens": 3231,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1092
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 1137
+        }
+      },
+      "ms": 8913
+    },
+    {
+      "bytes": 2088,
+      "status": 200,
+      "usage": {
+        "completion_tokens": 431,
+        "prompt_tokens": 488,
+        "total_tokens": 919,
+        "completion_tokens_details": {
+          "reasoning_tokens": 383
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 369
+        }
+      },
+      "ms": 3191
     }
   ]
 }

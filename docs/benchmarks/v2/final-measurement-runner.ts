@@ -4,6 +4,7 @@
  * No product edits. Ledger-enforced, offline validation before spend.
  */
 import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { buildCorpus, buildManifest } from '../../../apps/server/src/eval/corpus.js';
@@ -24,7 +25,10 @@ const BASE_URL = 'https://api.meta.ai/v1';
 function sha256(s: string): string { return createHash('sha256').update(s).digest('hex'); }
 
 async function main() {
-  const mode = process.argv.includes('--offline-only') ? 'offline' : 'full';
+  const mode = process.argv.includes('--live') && !process.argv.includes('--offline-only') ? 'full' : 'offline';
+  if (mode === 'full' && !process.env.LLM_API_KEY) {
+    try { process.loadEnvFile(fileURLToPath(new URL('../../../.env.local', import.meta.url))); } catch { /* report missing key below without exposing configuration */ }
+  }
   // Freeze block
   let headCommit = '';
   try { headCommit = execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim(); } catch { headCommit = 'unknown'; }
@@ -81,6 +85,7 @@ async function main() {
       ...corpus.tasks.filter(t => t.workspaceId === q.workspaceId).map(t => t.id),
       ...corpus.commitments.filter(c => c.workspaceId === q.workspaceId).map(c => c.id),
       ...corpus.meetings.filter(m => m.workspaceId === q.workspaceId).map(m => m.id),
+      ...corpus.changes.filter(c => c.workspaceId === q.workspaceId).map(c => c.id),
     ]);
     const score = scoreCase({ abstained: result.kind === 'abstained', answer: result.kind === 'clarification' ? result.question : result.answer, sourceIds: sourceCorpusIds }, label, [], authorised);
     offlineRows.push({
@@ -213,9 +218,11 @@ async function main() {
     const detMs = Date.now() - detT0;
     const detSourceIds = detResult.kind === 'clarification' || detResult.kind === 'abstained' || detResult.kind === 'error' ? [] : (detResult.claims ?? []).flatMap((c:any)=>c.evidence.map((e:any)=> new EvalRepo(corpus).toCorpusId(e.sourceId) ?? e.sourceId));
 
-    // Live mode isolated
+    // Live mode isolated — providerCallsBefore includes prior-turn usage
     clearContext(q.actorId, q.workspaceId);
     const liveStore = await ingestCorpus(corpus, claims);
+    const providerCallsBefore = attempts.length;
+    const liveT0 = Date.now();
     let livePriorDone = false;
     if (q.priorTurns?.length) {
       for (const pt of q.priorTurns) {
@@ -223,8 +230,6 @@ async function main() {
       }
       livePriorDone = true;
     }
-    const liveT0 = Date.now();
-    const providerCallsBefore = attempts.length;
     let liveResult: any;
     let liveError: string | null = null;
     try {
@@ -238,6 +243,8 @@ async function main() {
     const providerMs = attempts.slice(providerCallsBefore).reduce((s,a)=>s+(a.ms||0),0);
     const usage = attempts.slice(providerCallsBefore).filter(a=>a.usage).map(a=>a.usage);
     const totalTokens = usage.reduce((s,u)=>s+(u.total_tokens||0),0);
+    const providerFailed = attempts.slice(providerCallsBefore).some((a:any)=>a.status!==undefined && a.status!==200 || a.error);
+    const measurementStatus = liveError ? 'provider_failed' : providerFailed ? 'provider_failed_fallback' : providerCalls===0 ? 'deterministic_only' : 'live_pipeline_exercised';
     const liveSourceIds = liveResult.kind === 'clarification' || liveResult.kind === 'abstained' || liveResult.kind === 'error' ? [] : (liveResult.claims ?? []).flatMap((c:any)=>c.evidence.map((e:any)=> new EvalRepo(corpus).toCorpusId(e.sourceId) ?? e.sourceId));
     const authorisedSet = new Set([
       ...corpus.accounts.filter(a => a.workspaceId === q.workspaceId).map(a => a.id),
@@ -246,6 +253,7 @@ async function main() {
       ...corpus.tasks.filter(t => t.workspaceId === q.workspaceId).map(t => t.id),
       ...corpus.commitments.filter(c => c.workspaceId === q.workspaceId).map(c => c.id),
       ...corpus.meetings.filter(m => m.workspaceId === q.workspaceId).map(m => m.id),
+      ...corpus.changes.filter(c => c.workspaceId === q.workspaceId).map(c => c.id),
     ]);
     const detScore = scoreCase({ abstained: detResult.kind === 'abstained', answer: detResult.kind==='clarification'?detResult.question: (detResult.answer ?? ''), sourceIds: detSourceIds }, label, [], authorisedSet);
     const liveScore = liveResult.kind === 'error' ? { error: liveError, citationIntegrity: false, factualSupport: false, abstentionCorrect: false, forbiddenHit: false } : scoreCase({ abstained: liveResult.kind==='abstained', answer: liveResult.kind==='clarification'?liveResult.question:liveResult.answer, sourceIds: liveSourceIds }, label, [], authorisedSet);
@@ -253,29 +261,31 @@ async function main() {
       id: q.id, category: q.category, expectedKind: label.expectedAnswerKind, expectedFacts: label.expectedFacts, factEvidence: label.factEvidence,
       question: q.question, priorTurns: q.priorTurns ?? [],
       det: { kind: detResult.kind, answer: detResult.kind==='clarification'?detResult.question:detResult.answer, claims: detResult.claims?.length ?? 0, sourceIds: detSourceIds, evidence: detResult.claims?.map((c:any)=>({text:c.text, evidence:c.evidence})) ?? [], score: detScore, totalMs: detMs },
-      live: { kind: liveResult.kind, answer: liveResult.kind==='clarification'?liveResult.question:liveResult.answer, claims: liveResult.claims?.length ?? 0, sourceIds: liveSourceIds, evidence: liveResult.claims?.map((c:any)=>({text:c.text, evidence:c.evidence})) ?? [], score: liveScore, totalMs: liveTotalMs, providerMs, providerCalls, usage, totalTokens, error: liveError },
+      live: { measurementStatus, kind: liveResult.kind, answer: liveResult.kind==='clarification'?liveResult.question:liveResult.answer, claims: liveResult.claims?.length ?? 0, sourceIds: liveSourceIds, evidence: liveResult.claims?.map((c:any)=>({text:c.text, evidence:c.evidence})) ?? [], score: liveScore, totalMs: liveTotalMs, providerMs, providerCalls, usage, totalTokens, error: liveError },
     });
-    console.log(JSON.stringify({ id:q.id, det:detResult.kind, live:liveResult.kind, detScore:detScore.factualSupport, liveScore:(liveScore as any).factualSupport, calls:providerCalls }));
+    console.log(JSON.stringify({ id:q.id, det:detResult.kind, live:liveResult.kind, measurementStatus, detScore:detScore.factualSupport, liveScore:(liveScore as any).factualSupport, calls:providerCalls }));
     const outPath = new URL('./final-measurement-results.json', import.meta.url);
     await writeFile(outPath, JSON.stringify({ frozen: { candidate: ROOT_COMMIT_CANDIDATE, headCommit, corpusHash: manifest.corpusHash, questionsHash: manifest.questionsHash, labelsHash: manifest.labelsHash, scorerVersion: manifest.scorerVersion, datasetVersion: manifest.datasetVersion, model: MODEL, baseURL: BASE_URL }, ledger: { startAttempts, endAttempts: attempts.length, newAttempts: attempts.length-startAttempts, reservedUSD: attempts.length*0.1, authorizedUSD }, heldOutCount: heldOut.length, rows: liveRows, summary: null }, null, 2));
-    if (attempts.slice(providerCallsBefore).some((a:any)=>a.status!==undefined && a.status>=400)) { console.log('Provider error encountered, continuing to next case distinct failure'); }
+    if (providerFailed) { console.log('Provider failure: stopping without treating fallback as live success'); break; }
     if (attempts.length - startIdx >=3 && attempts.slice(-3).every((a:any)=>a.status!==200 && a.status!==undefined && !a.status)) break;
   }
   const endAttempts = attempts.length;
   await saveLedger();
-  // finalize summary
+  // finalize summary — only live_pipeline_exercised counts as live success
   const summary = {
     attempted: liveRows.length,
-    completedLive: liveRows.filter(r=>r.live.kind!=='error').length,
+    completedLive: liveRows.filter(r=>r.live.measurementStatus==='live_pipeline_exercised' && r.live.kind!=='error').length,
+    deterministicOnly: liveRows.filter(r=>r.live.measurementStatus==='deterministic_only').length,
+    providerFailed: liveRows.filter(r=>r.live.measurementStatus?.startsWith('provider_failed')).length,
     errors: liveRows.filter(r=>r.live.kind==='error').length,
-    liveFactualSupport: liveRows.filter(r=>(r.live.score as any).factualSupport).length,
-    liveCitationIntegrity: liveRows.filter(r=>r.live.score.citationIntegrity).length,
-    liveAbstentionCorrect: liveRows.filter(r=>r.live.score.abstentionCorrect).length,
+    liveFactualSupport: liveRows.filter(r=>r.live.measurementStatus==='live_pipeline_exercised' && (r.live.score as any).factualSupport).length,
+    liveCitationIntegrity: liveRows.filter(r=>r.live.measurementStatus==='live_pipeline_exercised' && r.live.score.citationIntegrity).length,
+    liveAbstentionCorrect: liveRows.filter(r=>r.live.measurementStatus==='live_pipeline_exercised' && r.live.score.abstentionCorrect).length,
     byCategory: {} as any
   };
   for (const cat of [...new Set(liveRows.map(r=>r.category))]) {
     const grp = liveRows.filter(r=>r.category===cat);
-    summary.byCategory[cat] = { total: grp.length, liveFactual: grp.filter(r=>(r.live.score as any).factualSupport).length, detFactual: grp.filter(r=>r.det.score.factualSupport).length };
+    summary.byCategory[cat] = { total: grp.length, liveFactual: grp.filter(r=>r.live.measurementStatus==='live_pipeline_exercised' && (r.live.score as any).factualSupport).length, detFactual: grp.filter(r=>r.det.score.factualSupport).length };
   }
   const finalOut = new URL('./final-measurement-results.json', import.meta.url);
   let existing: any = JSON.parse(await readFile(finalOut,'utf8'));
