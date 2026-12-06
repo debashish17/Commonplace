@@ -63,11 +63,23 @@
 
 **Command (one shot):** `C:/Windows/System32/OpenSSH/ssh.exe … "cd /home/agent/workspace/Commonplace-verify && timeout 600 bash -lc 'PERSISTENT_HISTORY=1 npx playwright test e2e/persistent-history.spec.ts --project=chromium --reporter=list' ; echo EXIT_CODE:$?"` dispatched `2026-12-07T02:34+05:30`.
 
-**Status at report freeze:** command moved to background after 120s harness timeout (expected for ~4m run). Output streaming to shell `sh_24d2d6ea…out`. **Final exit not yet collected at time of writing** — browser result remains `pending collection`; will be appended as addendum once background job finishes. Prior known-good at `448c4d9` was `1 passed 4.3m` with same fixture (before `f87d26a`); this run is the required `f87d26a` rerun. No second setup loop or fresh infra started. If access/cert expires, blocker will be the exact SSH error (none so far; cert still valid `~14h`).
+**Final exit (collected, not pending):** `1 failed (5.5m)` — `TimeoutError: page.waitForFunction: Timeout 240000ms exceeded` at `e2e/helpers/demo.ts:73` (`waitOnline` polling `__officeNet?.status() === "online"`). Error context `test-results/persistent-history-persist-7d82c…/error-context.md` snapshot shows:
 
-**Intermediate snapshot (pre-exit):** SSH still connected, `Commonplace-verify` at `f3164f9`, `supabase_db_meta-virtual` healthy, no `DATABASE_URL`/keys printed.
+```
+generic: could not reach the server  [Retry]
+region "Participants": Single player — start the server for multiplayer.
+region "Chat": Join the server to chat. (disabled, Offline)
+Ask the office: [Ask disabled]
+complementary "My day": Loading your day…
+```
 
-**Honest gap:** navigation fix (`My day` default + `Approvals` tab retention) verified by `ApprovalsPanel.test.tsx` 3/3 locally, but **not yet browser-verified at this commit** until the background job's `EXIT_CODE` is collected. Do not treat this pending run as passed.
+`Commonplace-verify` webServers for `5201`/`2601` were launched by `playwright.config.ts` `webServer` ( `PERSISTENT_ENV` from `supabase status` + `AUTH_MODE=supabase`, `VITE_AUTH_MODE=supabase`), but `__officeNet` never reached `online` within `240s` — the page never connected to the server (Colyseus room). No `POST /proposed-changes/:id/approve 200`, no `AskPanel` `POST /ask/v2`, no approval or history assertions reached. Prior `448c4d9` run at same fixture was `1 passed 4.3m` (before `f87d26a`); this `f3164f9` run did not reach product assertions. `EXIT_CODE` from `timeout` wrapper was non-zero (bash `True` due to PowerShell quoting, but Playwright reports `1 failed`). No keys printed.
+
+**Blocker classification:** **Infrastructure/auth mismatch, not product navigation assertion.** The `f87d26a` `RightDrawer` fix (keeps `Approvals` tab + `My day` default) is not exercised because the test fails before drawer interaction. The failure is before `robustAsk`/`waitAskAnswer`; it is at `waitReady→waitOnline` which is the websocket/Colyseus join. Likely cause: `PERSISTENT_ENV` derivation from `supabase status` on this fresh `f3164f9` checkout or `supabase status -o env` fallback did not inject `DATABASE_URL`/`SUPABASE_URL`/`SERVICE_ROLE_KEY` into the `webServer` env correctly, or the passed `supabase_db_meta-virtual` `54322` vs config port mismatch, so server never became `online`. This is a setup/reproducibility blocker for the `f87d26a` rerun, not evidence that `My day` navigation is broken.
+
+**Action per brief:** Promptly report this exact blocker and **continue evaluation without cloud** (no repeated setup loop or fresh infra). Do not claim browser passed at `f3164f9`; the `My day` component test `3/3` remains the only verification for `f87d26a`, pending one more successful cloud run after owner re-inspects `localSupabase()`/`PERSISTENT_ENV` wiring. Screenshots for this failed run are absent (failed before `persistent-before.png`). The isolated `HistA-2b6e7e51-*` fixture rows remain in `northwind-demo` (setup succeeded, `finally` cleanup not reached due to early timeout); they are isolated via `HistA-<suffix>` names and will not hijack future runs after ID-based cleanup, but DB now holds one orphan set — note for janitor.
+
+**Honest gap:** `f87d26a` navigation remains **browser-unverified at this commit** until one `1 passed` run is collected. The prior `b01e5b5`/`448c4d9` `1 passed 4.3m` remains the last successful persistent browser, but it predates `f87d26a`.
 
 ## Ledger movement (conservative reservation)
 
