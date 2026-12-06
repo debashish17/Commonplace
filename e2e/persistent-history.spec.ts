@@ -25,21 +25,27 @@ async function ensureAskOpen(page: import("@playwright/test").Page) {
 async function robustAsk(page: import("@playwright/test").Page, question: string) {
   await ensureAskOpen(page);
   // Direct DOM fill to bypass Playwright fill stall under SwiftShader + React controlled input
+  // Handles same-question re-ask by clearing first (React ignores same-value input)
   await page.evaluate((q: string) => {
     const el = document.querySelector('input[aria-label="Your question"]') as HTMLInputElement | null;
     if (!el) throw new Error('Ask input not found');
     el.focus();
-    // Reset React's value tracker so the next input event is seen as a change
     const tracker = (el as unknown as { _valueTracker?: { setValue(v: string): void } })._valueTracker;
-    if (tracker) tracker.setValue("");
     const proto = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value");
     const setter = proto?.set;
     const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value");
     const nativeSetter = desc?.set ?? setter;
-    if (nativeSetter) nativeSetter.call(el, q);
-    else el.value = q;
-    el.dispatchEvent(new InputEvent("input", { bubbles: true, data: q }));
-    el.dispatchEvent(new Event("change", { bubbles: true }));
+    const set = (v: string) => {
+      if (tracker) tracker.setValue("");
+      if (nativeSetter) nativeSetter.call(el, v);
+      else el.value = v;
+      el.dispatchEvent(new InputEvent("input", { bubbles: true, data: v }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    // Clear first to ensure same-question is seen as change
+    set("");
+    // Then set to desired question
+    set(q);
   }, question);
   await page.waitForTimeout(600);
   // Wait for Ask button to enable (React state update)
