@@ -107,13 +107,12 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     await waitOnline(approver.page);
     await waitOnline(asker.page);
 
-    // Enlarge to readable viewport (SwiftShader workaround: start small, then enlarge) then freeze 3D to free main thread for UI (Approvals + Ask) under dual-context SwiftShader
+    // Enlarge to readable viewport (SwiftShader workaround: start small, then enlarge)
     await approver.page.setViewportSize({ width: 1440, height: 900 });
     await asker.page.setViewportSize({ width: 1440, height: 900 });
     await approver.page.waitForTimeout(800);
     await asker.page.waitForTimeout(800);
-    await freezeRender(approver.page);
-    await freezeRender(asker.page);
+    // Freeze only asker for now; approver needs responsive UI for Approve click (freeze after Approve)
 
     // Dismiss unrelated panels but keep Approvals visible
     for (const ctx of [approver, asker]) {
@@ -160,7 +159,16 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
         approve?.click();
       });
     }
-    await approver.page.waitForTimeout(1000);
+    await approver.page.waitForTimeout(1500);
+    {
+      const receiptVisible = await approver.page.locator('[data-testid="receipt-history"]').first().isVisible().catch(() => false);
+      if (!receiptVisible) {
+        const notice = await approver.page.locator(".pan-notice").textContent().catch(() => "(no notice)");
+        const pendingCount = await approver.page.locator(".pan-change").count().catch(() => -1);
+        console.log(`[persistent] no receipt after Approve, notice: ${notice}, pendingCount: ${pendingCount}`);
+        console.log(`[persistent] drawer HTML:`, await approver.page.locator(".pan-drawer").innerHTML().then((s) => s.slice(0, 1000)).catch(() => "no html"));
+      }
+    }
     // After approve, the card should move to Decided section with receipt - there is also a prior rejected 30 Nov, so find the 01 Dec approved one
     await expect(approver.page.locator('[data-testid="receipt-history"]').first()).toBeVisible({ timeout: 30_000 });
     // Find any decided receipt that was approved (the 22 Nov -> 01 Dec one), not the earlier rejected 22 Nov -> 30 Nov
