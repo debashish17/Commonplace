@@ -243,7 +243,9 @@ export async function verifyOtherWorkspaceIsolation(
       await admin`DELETE FROM workspaces WHERE id = ${otherWs}`;
       await admin`DELETE FROM auth.users WHERE id = ${otherUserId}`;
       await admin`DELETE FROM profiles WHERE id = ${otherUserId}`;
-    } catch {}
+    } catch (_e) {
+      void _e;
+    }
     await admin.end().catch(() => {});
     await adminClient.auth.admin.deleteUser(otherUserId).catch(() => {});
   }
