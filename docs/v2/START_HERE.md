@@ -21,11 +21,10 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
-- **Live product progress (this task, 2026-12-07):** `docs/reports/v2/PHASE_2-LIVE-PRODUCT-PROGRESS.md` — grounded intent-family filtering in `apps/server/src/ask/v2/pipeline.ts` (base `intentsFor` only, not planner-added). Saved replay: usefulness 14 now 0 extra for 13/14, retest 12 extra collapsed (id1 8→2, id10/12 4→2). Bounded live verification 6 dev questions, `muse-spark-1.3-contributor`, 12 new attempts (+$1.20, $6.00→$7.20 reserved, ~$0.0036 actual), 5/6 live identical to deterministic (u-05 date+history within pending family remains), no missing facts, citation integrity preserved. No held-out gate closed, no semantic retrieval added. Commit on `codex/v2-0a-baseline` (base `14ab998`).
-- Review of f24f8d1: core deterministic Ask and persistent two-user browser slice are implemented; G2 remains open. See the corrected gate recommendation in PHASE_2-COMPLETION.md.
-- Recorded cloud browser pass predates f87d26a navigation correction; component tests 3/3 and web typecheck passed on that correction. A final browser check remains unverified (separate small verification item).
-- The original plan forbids closing live-quality G2 with fixture-only evidence or silently dropping semantic retrieval. Snapshot coverage and actual retrieval quality need evidence, not assumptions from seeded tests. Remaining blockers: published held-out live gate record, semantic retrieval scope decision, final browser rerun.
-- Next: bounded held-out live evaluation and final browser verification as separate small items; no Phase 3 or deployment without G2 review.
+- Review 78ec10c: live relevance filter rejected because it drops requested paraphrased intents in compound questions. Reviewer restored the previous pipeline and added a regression. See PHASE_2-78ec10c-review.md.
+- Next assignment: PHASE_2_INTENT_COMPLETENESS.md. Offline integrated repair, no paid calls. Preserve complete grounded answers if relevance cannot be distinguished safely.
+- Existing paid ledger: 72 attempts, USD7.20 conservative reservation of USD20. Six latest live cases are diagnostic, not accepted improvement or gate closure. Do not retune against held-out cases.
+- Persistent browser story passed before f87d26a navigation correction; correction component tests/typecheck passed, final browser check unverified. Original live-quality/semantic retrieval/history gates remain open. No Phase3 or deployment.
 
 ## Previous checkpoints (historical — retained, not current)
 
