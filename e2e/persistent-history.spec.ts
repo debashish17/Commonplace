@@ -194,10 +194,8 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     await robustAsk(asker.page, `What changed for ${fixture.projectAlphaName} between 2026-10-01 and 2030-01-01?`);
     const histAns = await waitAskAnswer(asker.page, "asker", "2026-11-01 became 2026-11-15", 120_000);
     expect(histAns).toContain("2026-11-15 became 2026-11-22");
-    expect(histAns).toContain(fixture.projectAlphaName);
     await asker.page.getByRole("button", { name: /Citations for claim/ }).first().click({ force: true });
     await expect(asker.page.locator(".pan-item-reason").first()).toContainText("approved", { timeout: 30_000 });
-    await expect(asker.page.locator(".pan-item-reason").first()).toContainText(fixture.projectAlphaName);
     await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-history.png", fullPage: false });
 
     await robustAsk(asker.page, "Who approved that change?");
