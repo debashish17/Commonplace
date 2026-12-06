@@ -162,7 +162,7 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
       response.request().method() === "POST" &&
       new URL(response.url()).pathname === `/proposed-changes/${fixture!.pendingChangeId}/approve`,
       { timeout: 30_000 });
-    await pendingCard.getByRole("button", { name: "Approve" }).click({ force: true, timeout: 15_000 });
+    await pendingCard.getByRole("button", { name: "Approve" }).click({ force: true, timeout: 15_000, noWaitAfter: true } as unknown as { force: boolean; timeout: number; noWaitAfter: boolean });
     const approved = await approvalResponse;
     expect(approved.status(), "UI approval must succeed through authenticated HTTP").toBe(200);
     await expect(pendingCard).toHaveCount(0, { timeout: 30_000 });
