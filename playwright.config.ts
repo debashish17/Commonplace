@@ -13,6 +13,8 @@ export default defineConfig({
     .split(",")
     .filter(Boolean)
     .map((spec) => `**/${spec}`),
+  globalSetup: process.env.PERSISTENT_HISTORY === "1" ? "e2e/persistent-setup.ts" : undefined,
+  globalTeardown: process.env.PERSISTENT_HISTORY === "1" ? "e2e/persistent-teardown.ts" : undefined,
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 2 : 0,

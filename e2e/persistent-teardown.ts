@@ -1,5 +1,5 @@
-import postgres from "postgres";
-import { localSupabase } from "../apps/server/src/db/local.js";
+import postgres from "../apps/server/node_modules/postgres/src/index.js";
+import { localSupabase } from "../apps/server/src/db/local.ts";
 import fs from "node:fs/promises";
 
 export default async function globalTeardown() {

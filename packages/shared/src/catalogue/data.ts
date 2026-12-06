@@ -1,5 +1,5 @@
-import buildsJson from "./builds.generated.json";
-import catalogueJson from "./catalogue.generated.json";
+﻿import buildsJson from "./builds.generated.json" with { type: "json" };
+import catalogueJson from "./catalogue.generated.json" with { type: "json" };
 import { Builds } from "./builds.js";
 import { Catalogue } from "./schema.js";
 

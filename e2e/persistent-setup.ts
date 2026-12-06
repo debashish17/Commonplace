@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import postgres from "postgres";
-import { localSupabase } from "../apps/server/src/db/local.js";
+// postgres is only in apps/server, not at root — use relative path for e2e globalSetup
+import postgres from "../apps/server/node_modules/postgres/src/index.js";
+import { localSupabase } from "../apps/server/src/db/local.ts";
 import { createPostgresRepo } from "../apps/server/src/db/postgres.js";
 
 export default async function globalSetup() {

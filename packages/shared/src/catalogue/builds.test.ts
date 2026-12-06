@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
-import builds from "./builds.generated.json";
-import catalogue from "./catalogue.generated.json";
+﻿import { describe, expect, it } from "vitest";
+import builds from "./builds.generated.json" with { type: "json" };
+import catalogue from "./catalogue.generated.json" with { type: "json" };
 import { BuildItem, Builds, verdictOf } from "./builds.js";
 import { Catalogue } from "./schema.js";
 
