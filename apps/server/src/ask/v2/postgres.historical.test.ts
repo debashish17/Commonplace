@@ -7,10 +7,12 @@ import { localSupabase } from "../../db/local.js";
 import { createPostgresRepo, PostgresRepo } from "../../db/postgres.js";
 
 async function probeDatabase(): Promise<string | null> {
+  const explicitUrl = process.env.DATABASE_URL ?? process.env.DB_URL;
   let databaseUrl: string;
   try {
-    databaseUrl = localSupabase().databaseUrl;
+    databaseUrl = explicitUrl || localSupabase().databaseUrl;
   } catch {
+    if (explicitUrl) throw new Error("Configured historical-test database is unreachable; check connection access (credentials omitted)");
     return null;
   }
   const sql = postgres(databaseUrl, { connect_timeout: 5, max: 1 });
@@ -18,6 +20,7 @@ async function probeDatabase(): Promise<string | null> {
     await sql`SELECT 1`;
     return databaseUrl;
   } catch {
+    if (explicitUrl) throw new Error("Configured historical-test database is unreachable; check connection access (credentials omitted)");
     return null;
   } finally {
     await sql.end();
@@ -26,11 +29,9 @@ async function probeDatabase(): Promise<string | null> {
 
 const DATABASE_URL = await probeDatabase();
 
-describe.runIf(DATABASE_URL === null)("Postgres historical Ask (skipped)", () => {
-  it("needs local Supabase", () => {
-    console.warn("[postgres-historical] skipping: local Supabase not reachable (`pnpm db:start`) — DATABASE_URL not set and docker not available");
-  });
-});
+if (DATABASE_URL === null) {
+  console.warn("[postgres-historical] five real database tests skipped: no reachable configured database");
+}
 
 describe.runIf(DATABASE_URL !== null)("Postgres historical Ask — real snapshots/RLS/freshness", () => {
   let repo: PostgresRepo;
@@ -61,6 +62,7 @@ describe.runIf(DATABASE_URL !== null)("Postgres historical Ask — real snapshot
     const milestoneBeta = randomUUID();
     const meetingId = randomUUID();
     await admin`INSERT INTO workspaces (id, name) VALUES (${workspaceId}, ${tag})`;
+    workspaces.push(workspaceId);
     await admin`INSERT INTO memberships (workspace_id, user_id, role) VALUES (${workspaceId}, ${userA}, 'member'), (${workspaceId}, ${userB}, 'member')`;
     await admin`INSERT INTO accounts (id, workspace_id, name, deal_stage, owner_id) VALUES (${accountId}, ${workspaceId}, 'Acme', 'Negotiation', ${userA})`;
     await admin`INSERT INTO projects (id, workspace_id, account_id, name, owner_id) VALUES (${projectAlpha}, ${workspaceId}, ${accountId}, 'Alpha', ${userA}), (${projectBeta}, ${workspaceId}, ${accountId}, 'Beta', ${userA})`;
@@ -69,7 +71,6 @@ describe.runIf(DATABASE_URL !== null)("Postgres historical Ask — real snapshot
     // Also need tasks for blocker/owner demo (not strictly needed for history, but for completeness)
     const taskId = randomUUID();
     await admin`INSERT INTO tasks (id, workspace_id, project_id, title, owner_id, status, blocked_reason) VALUES (${taskId}, ${workspaceId}, ${projectAlpha}, 'Backend API', ${userB}, 'blocked', 'Waiting on vendor')`;
-    workspaces.push(workspaceId);
     return {
       workspaceId, userA, userB,
       claimsA: { userId: userA, name: "Maya", workspaceId },
