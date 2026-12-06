@@ -1041,6 +1041,24 @@ async function finishAskV2(args: {
         return verifyAssertion(a, args.facts!);
       });
       if (validAssertions.length > 0) {
+        // Conservative relevance: drop model assertions whose family is outside the deterministic+planner union
+        // only when the remaining set still covers every requested intent that has deterministic support.
+        // This removes demonstrably unsolicited extras (e.g., history on a pure count+owner question)
+        // while preserving legitimate paraphrases inside the union (count+owner, dates+blocker, history+approver).
+        let effectiveValid = validAssertions;
+        const requestedForFilter = new Set<V2Intent>(args.intents ?? []);
+        if (!requestedForFilter.has("other") && requestedForFilter.size > 0) {
+          const narrowed = validAssertions.filter((a) => ASSERTION_INTENTS[a.kind].some((intent) => requestedForFilter.has(intent)));
+          if (narrowed.length > 0 && narrowed.length < validAssertions.length) {
+            const coversAll = [...requestedForFilter].every((intent) => {
+              if (intent === "other") return true;
+              const needed = args.claimsOut.some((c) => intentCoveredByClaim(intent, c));
+              if (!needed) return true;
+              return narrowed.some((a) => ASSERTION_INTENTS[a.kind].includes(intent));
+            });
+            if (coversAll) effectiveValid = narrowed;
+          }
+        }
         // Completeness: valid assertions must cover every read project in a comparison.
         const detProjects = new Set(
           args.claimsOut.flatMap((c) => c.evidence
@@ -1048,7 +1066,7 @@ async function finishAskV2(args: {
             .map((e) => args.facts!.milestones.get(e.sourceId)?.projectId ?? e.sourceId)),
         );
         const modelProjects = new Set(
-          validAssertions.flatMap((a) =>
+          effectiveValid.flatMap((a) =>
             a.kind === "date" || a.kind === "approvedChange"
               ? [args.facts!.milestones.get(a.subjectId)?.projectId ?? a.subjectId]
               : a.kind === "count"
@@ -1061,10 +1079,10 @@ async function finishAskV2(args: {
         const missingIntent = [...requestedIntents].some((intent) => {
           const needed = args.claimsOut.some((c) => intentCoveredByClaim(intent, c));
           if (!needed) return false;
-          return !validAssertions.some((a) => ASSERTION_INTENTS[a.kind].includes(intent));
+          return !effectiveValid.some((a) => ASSERTION_INTENTS[a.kind].includes(intent));
         });
         if (missingProjects.length === 0 && !missingIntent) {
-          const rendered = validAssertions.map((a) => {
+          const rendered = effectiveValid.map((a) => {
             const baseRefs = a.evidence.map((r) => {
               const found = byKey.get(`${r.sourceType}:${r.sourceId}`)!;
               return {
