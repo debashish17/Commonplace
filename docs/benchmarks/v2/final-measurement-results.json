@@ -1,0 +1,42 @@
+{
+  "frozen": {
+    "candidate": "23649a8e3d10dfa01798615ff8f7b8b438de3a58",
+    "headCommit": "f3164f986df5b5727d81e31af63849585edb3bb0",
+    "corpusHash": "e2ea3fea2637548d3338649ae5a8d47fd895864d4bfa1bf2c10f726b58ab061b",
+    "questionsHash": "2fad1a5d8a0b3107d97a44139a128751f38efee96601ca5a02b147643043fd68",
+    "labelsHash": "ce801a52daafd632518d0da0fe768011b6bb3a303a938b49c523c3b8b891faf4",
+    "scorerVersion": "v0-corpus-4",
+    "datasetVersion": "v2-corrected-20261127",
+    "model": "muse-spark-1.3-contributor",
+    "baseURL": "https://api.meta.ai/v1"
+  },
+  "ledger": {
+    "startAttempts": 72,
+    "endAttempts": 72,
+    "newAttempts": 0,
+    "reservedUSD": 7.2,
+    "authorizedUSD": 20
+  },
+  "heldOutCount": 40,
+  "status": "LIVE_INCOMPLETE — LLM_API_KEY missing; no provider calls made in this assignment",
+  "disclosure": "Existing held-out split (40 questions) has been consulted previously and is not newly unseen independent data; see docs/benchmarks/v2/corpus-manifest.json",
+  "offlineSummary": {
+    "count": 40,
+    "answerKinds": {
+      "answer": 33,
+      "abstained": 5,
+      "clarification": 2
+    },
+    "abstentionCorrect": 38,
+    "factualSupport": 16,
+    "citationIntegrity": 25
+  },
+  "rows": [],
+  "summary": {
+    "attempted": 0,
+    "completedLive": 0,
+    "errors": 0,
+    "note": "Live blocked — key missing; offline deterministic evidence retained"
+  },
+  "elapsedMs": 575
+}
