@@ -68,16 +68,27 @@ for(const q of questions){
   if(Date.now()-experimentStart >= maxElapsedMs) break;
   if(attempts.length - startAttempts >= maxAllowedAttempts) break;
   const claims = { workspaceId: q.workspaceId, userId: q.actorId, name: corpus.people.find((p:any)=>p.id===q.actorId)!.name };
-  if(q.id !== 'u-09') clearContext(q.actorId, q.workspaceId);
-  const store = await ingestCorpus(corpus, claims);
-  const start = Date.now(); const traceStart = trace.length; const callStart = attempts.length;
-  if(q.id === 'u-09'){
-    await askV2Question({ repo, store, claims, question: 'What changed for Initech Core since last month?', now: Date.parse('2026-12-01T12:00:00Z') });
-  }
-  // Deterministic baseline for comparison (identical records, no llm)
+  // Isolate conversation state per comparison mode: deterministic and live must not share actor context
+  // Review 78ec10c noted shared context contaminated comparison; reset separately for each mode.
+  clearContext(q.actorId, q.workspaceId);
   const detStore = await ingestCorpus(corpus, claims);
+  if(q.id === 'u-09'){
+    await askV2Question({ repo, store: detStore, claims, question: 'What changed for Initech Core since last month?', now: Date.parse('2026-12-01T12:00:00Z') });
+    clearContext(q.actorId, q.workspaceId);
+    // re-seed after clear for actual question's prior context? u-09 needs its seeded history isolated
+    const reseed = await ingestCorpus(corpus, claims);
+    await askV2Question({ repo, store: reseed, claims, question: 'What changed for Initech Core since last month?', now: Date.parse('2026-12-01T12:00:00Z') });
+  }
+  const traceStart = trace.length; const callStart = attempts.length;
+  const start = Date.now();
   const det = await askV2Question({ repo, store: detStore, claims, question: q.question, now: Date.parse('2026-12-01T12:00:00Z'), priorTurns: q.priorTurns });
-  const live = await askV2Question({ repo, store, claims, question: q.question, llm: llm as any, now: Date.parse('2026-12-01T12:00:00Z'), priorTurns: q.priorTurns });
+  // Live mode isolated: fresh context and fresh store, no bleed from deterministic
+  clearContext(q.actorId, q.workspaceId);
+  const liveStore = await ingestCorpus(corpus, claims);
+  if(q.id === 'u-09'){
+    await askV2Question({ repo, store: liveStore, claims, question: 'What changed for Initech Core since last month?', now: Date.parse('2026-12-01T12:00:00Z') });
+  }
+  const live = await askV2Question({ repo, store: liveStore, claims, question: q.question, llm: llm as any, now: Date.parse('2026-12-01T12:00:00Z'), priorTurns: q.priorTurns });
   records.push({ id: q.id, question: q.question, det: { kind: det.kind, answer: (det as any).answer, claims: (det as any).claims?.length }, live: { kind: live.kind, answer: (live as any).answer, claims: (live as any).claims?.length }, ms: Date.now()-start, providerCalls: attempts.length - callStart, trace: trace.slice(traceStart), expected: q.expected });
   await writeFile(output, JSON.stringify({ model, records, startAttempts, endAttempts: attempts.length }, null, 2));
   console.log(JSON.stringify({ id:q.id, detKind:det.kind, liveKind:live.kind, detClaims:(det as any).claims?.length, liveClaims:(live as any).claims?.length, calls:attempts.length-callStart }));
