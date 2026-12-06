@@ -167,9 +167,9 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     console.log(`[persistent] approve POST ${approved.status()}`);
     expect(approved.status(), "UI approval must succeed through authenticated HTTP").toBe(200);
     await expect(pendingCard).toHaveCount(0, { timeout: 30_000 });
-    // Receipt appears after broadcast + refetch; wait for any receipt then verify approved one
+    // Receipt appears after broadcast + refetch; wait for any receipt then verify approved one exists
     await expect(approver.page.locator('[data-testid="receipt-history"]').first()).toBeVisible({ timeout: 30_000 });
-    await expect(approver.page.locator('[data-testid="receipt-history"]')).toContainText("approved", { timeout: 30_000 });
+    await expect(approver.page.locator('[data-testid="receipt-history"]').filter({ hasText: "approved" }).first()).toBeVisible({ timeout: 30_000 });
     await approver.page.screenshot({ path: "docs/screenshots/historical/persistent-after-approve.png", fullPage: false });
     // Freeze approver now that UI approve is done; both pages frozen saves GPU for remaining Asks
     await freezeRender(approver.page);
