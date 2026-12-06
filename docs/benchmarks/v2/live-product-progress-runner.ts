@@ -11,7 +11,8 @@ const key = process.env.LLM_API_KEY;
 if (!key) throw new Error('LLM_API_KEY missing');
 const ledgerPath = new URL('./meta-live-ledger.json', import.meta.url);
 let ledger: any;
-try { ledger = JSON.parse(await readFile(ledgerPath,'utf8')); } catch { ledger = { model, authorizedUSD:20, reservationPerAttemptUSD:0.1, reservedUSD:0, attempts:[] }; }
+try { ledger = JSON.parse(await readFile(ledgerPath,'utf8')); } catch { throw new Error('Spend ledger unavailable; refusing paid calls'); }
+if (!Array.isArray(ledger.attempts) || ledger.authorizedUSD !== 20 || !Number.isFinite(ledger.reservedUSD)) throw new Error('Invalid spend ledger; refusing paid calls');
 let attempts = ledger.attempts ?? [];
 const startAttempts = attempts.length;
 const authorizedUSD = 20;
