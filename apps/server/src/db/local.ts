@@ -48,6 +48,39 @@ function cliEnv(): Record<string, string> {
         found[match[1]] = match[2];
       }
     }
+    if (found["DATABASE_URL"] || found["DB_URL"]) return found;
+  } catch {
+    // fall through to try plain status
+  }
+  // Fallback for environments where `supabase status -o env` fails (e.g. cloud sandbox with supabase_db_meta-virtual)
+  try {
+    const out2 = execFileSync(process.execPath, [cli, "status"], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 60_000,
+    });
+    const found: Record<string, string> = {};
+    // Parse the table output: look for "Database" URL line
+    const dbMatch = /URL\s*│\s*(postgresql:\/\/[^ \n]+)/.exec(out2);
+    if (dbMatch?.[1]) {
+      found["DATABASE_URL"] = dbMatch[1].trim();
+    }
+    const urlMatch = /Project URL\s*│\s*(http:\/\/[^ \n]+)/.exec(out2);
+    if (urlMatch?.[1]) {
+      found["SUPABASE_URL"] = urlMatch[1].trim();
+      found["API_URL"] = urlMatch[1].trim();
+    }
+    const anonMatch = /Publishable\s*│\s*(sb_publishable_[^ \n]+)/.exec(out2);
+    if (anonMatch?.[1]) {
+      found["SUPABASE_ANON_KEY"] = anonMatch[1].trim();
+      found["ANON_KEY"] = anonMatch[1].trim();
+    }
+    const serviceMatch = /Secret\s*│\s*(sb_secret_[^ \n]+)/.exec(out2);
+    if (serviceMatch?.[1]) {
+      found["SUPABASE_SERVICE_ROLE_KEY"] = serviceMatch[1].trim();
+      found["SERVICE_ROLE_KEY"] = serviceMatch[1].trim();
+    }
     return found;
   } catch {
     return {};
