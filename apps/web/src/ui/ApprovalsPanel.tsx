@@ -18,7 +18,7 @@ function ChangeCard({
   onDecide: (id: string, decision: "approve" | "reject") => void;
 }) {
   return (
-    <li className="pan-item pan-change">
+    <li className="pan-item pan-change" data-change-id={change.id}>
       <div className="pan-change-head">
         <p className="pan-item-title">{changeTitle(change.type)}</p>
         {change.needsReview && <span className="pan-review">Needs review</span>}

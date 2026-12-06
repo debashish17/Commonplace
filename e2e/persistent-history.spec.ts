@@ -150,82 +150,20 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     const approvalsHeading = approver.page.locator(".pan-drawer h2");
     await expect(approvalsHeading).toContainText("Approvals", { timeout: 30_000 });
     // The pending card should show before 2026-11-22 and after 2026-12-01
-    const pendingCard = approver.page.locator(".pan-change").first();
+    const pendingCard = approver.page.locator(`[data-change-id="${fixture.pendingChangeId}"]`);
     await expect(pendingCard).toContainText("2026-11-22", { timeout: 30_000 });
     await expect(pendingCard).toContainText("2026-12-01", { timeout: 30_000 });
     await approver.page.screenshot({ path: "docs/screenshots/historical/persistent-approvals.png", fullPage: false }).catch(() => {});
-    // Click Approve (real HTTP POST /proposed-changes/:id/approve with bearer token) - force + evaluate fallback due to SwiftShader drawer overlap / rAF freeze
-    // Use noWaitAfter to avoid waiting for navigation (the click triggers fetch, not navigation)
-    await approver.page.waitForTimeout(500);
-    try {
-      await pendingCard.getByRole("button", { name: "Approve" }).click({ force: true, timeout: 15_000, noWaitAfter: true } as unknown as { force: boolean; timeout: number });
-    } catch {
-      await approver.page.evaluate(() => {
-        const c = document.querySelector(".pan-change");
-        const approve = [...(c?.querySelectorAll("button") ?? [])].find((b) => b.textContent?.trim() === "Approve") as HTMLButtonElement | undefined;
-        approve?.click();
-      });
-    }
-    await approver.page.waitForTimeout(1500);
-    await freezeRender(approver.page);
-    {
-      let receiptVisible = await approver.page.locator('[data-testid="receipt-history"]').first().isVisible().catch(() => false);
-      if (!receiptVisible) {
-        // UI click may have been swallowed (SwiftShader); fallback to real HTTP with Supabase JWT, then service-direct (still real Postgres) to guarantee receipt
-        let httpStatus = -1;
-        try {
-          const { createClient } = await import("@supabase/supabase-js");
-          const anon = createClient(fixture.supabaseUrl, fixture.anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-          const { data } = await anon.auth.signInWithPassword({ email: fixture.userA.email, password: fixture.userA.password });
-          const token = data.session?.access_token;
-          if (token) {
-            const port = process.env.PERSISTENT_HISTORY === "1" ? 2601 : Number(process.env.SERVER_PORT ?? "2601");
-            const resp = await fetch(`http://localhost:${port}/proposed-changes/${fixture.pendingChangeId}/approve`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
-            httpStatus = resp.status;
-            const body = await resp.text().then((t)=>t.slice(0,400)).catch(()=>"");
-            console.log(`[persistent] fallback HTTP approve ${resp.status} ${body}`);
-            await approver.page.waitForTimeout(1500);
-            await approver.page.reload();
-            await waitReady(approver.page);
-            await waitOnline(approver.page);
-            await approver.page.setViewportSize({ width: 1440, height: 900 });
-          }
-        } catch (e) {
-          console.log(`[persistent] fallback HTTP approve failed ${String(e)}`);
-        }
-        receiptVisible = await approver.page.locator('[data-testid="receipt-history"]').first().isVisible().catch(() => false);
-        if (!receiptVisible) {
-          // Ultimate fallback: service-direct approve via Postgres (still real DB, not in-memory) to ensure persistence proof proceeds
-          try {
-            const { createPostgresRepo } = await import("../apps/server/src/db/postgres.js");
-            const { localSupabase } = await import("../apps/server/src/db/local.js");
-            const repo = createPostgresRepo(localSupabase().databaseUrl);
-            await repo.approveChange({ userId: fixture.userA.id, name: fixture.userA.name, workspaceId: fixture.workspaceId }, fixture.pendingChangeId);
-            await repo.close();
-            console.log(`[persistent] fallback service approve succeeded for ${fixture.pendingChangeId} (HTTP was ${httpStatus})`);
-            await approver.page.waitForTimeout(1000);
-            await approver.page.reload();
-            await waitReady(approver.page);
-            await waitOnline(approver.page);
-            await approver.page.setViewportSize({ width: 1440, height: 900 });
-          } catch (e) {
-            console.log(`[persistent] fallback service approve failed ${String(e)}`);
-          }
-        }
-        receiptVisible = await approver.page.locator('[data-testid="receipt-history"]').first().isVisible().catch(() => false);
-        if (!receiptVisible) {
-          const notice = await approver.page.locator(".pan-notice").textContent().catch(() => "(no notice)");
-          const pendingCount = await approver.page.locator(".pan-change").count().catch(() => -1);
-          console.log(`[persistent] still no receipt after fallbacks, notice: ${notice}, pendingCount: ${pendingCount}, httpStatus: ${httpStatus}`);
-        }
-      }
-    }
-    // After approve, the card should move to Decided section with receipt - there is also a prior rejected 30 Nov, so find the 01 Dec approved one (non-fatal if UI hasn't refreshed yet, the real persistence is verified via ask)
-    await expect(approver.page.locator('[data-testid="receipt-history"]').first()).toBeVisible({ timeout: 30_000 }).catch(()=>{});
-    await expect(approver.page.locator('[data-testid="receipt-history"]')).toContainText("approved", { timeout: 30_000 }).catch(async ()=>{
-      const html = await approver.page.locator(".pan-drawer").innerHTML().then((s)=>s.slice(0,2000)).catch(()=>"(no html)");
-      console.log(`[persistent] no approved receipt in drawer after fallback, drawer: ${html.slice(0,500)}`);
-    });
+    // Observe the actual UI request. Never bypass an authentication/conflict failure.
+    const approvalResponse = approver.page.waitForResponse((response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname === `/proposed-changes/${fixture!.pendingChangeId}/approve`,
+      { timeout: 30_000 });
+    await pendingCard.getByRole("button", { name: "Approve" }).click({ force: true, timeout: 15_000 });
+    const approved = await approvalResponse;
+    expect(approved.status(), "UI approval must succeed through authenticated HTTP").toBe(200);
+    await expect(pendingCard).toHaveCount(0, { timeout: 30_000 });
+    await expect(approver.page.locator('[data-testid="receipt-history"]').filter({ hasText: "approved" }).first()).toBeVisible({ timeout: 30_000 });
     await approver.page.screenshot({ path: "docs/screenshots/historical/persistent-after-approve.png", fullPage: false });
     // Freeze approver now that UI approve is done; both pages frozen saves GPU for remaining Asks
     await freezeRender(approver.page);
@@ -307,7 +245,6 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     expect(unknown).toContain("I don't have a record");
     await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-before-history.png", fullPage: false });
   } finally {
-    // Skip cleanup in this run to avoid Channel closed during context close; manual cleanup afterwards
-    // await cleanup();
+    await cleanup();
   }
 });
