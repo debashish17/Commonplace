@@ -24,20 +24,29 @@ async function ensureAskOpen(page: import("@playwright/test").Page) {
 
 async function robustAsk(page: import("@playwright/test").Page, question: string) {
   await ensureAskOpen(page);
-  // Direct DOM fill to bypass Playwright actionability under SwiftShader contention (input resolved but fill stalled)
+  // Direct DOM fill to bypass Playwright fill stall under SwiftShader + React controlled input
   await page.evaluate((q: string) => {
     const el = document.querySelector('input[aria-label="Your question"]') as HTMLInputElement | null;
     if (!el) throw new Error('Ask input not found');
-    // React-controlled input: use native setter
+    el.focus();
+    // Reset React's value tracker so the next input event is seen as a change
+    const tracker = (el as unknown as { _valueTracker?: { setValue(v: string): void } })._valueTracker;
+    if (tracker) tracker.setValue("");
     const proto = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value");
     const setter = proto?.set;
-    if (setter) setter.call(el, q);
+    const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value");
+    const nativeSetter = desc?.set ?? setter;
+    if (nativeSetter) nativeSetter.call(el, q);
     else el.value = q;
-    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new InputEvent("input", { bubbles: true, data: q }));
     el.dispatchEvent(new Event("change", { bubbles: true }));
   }, question);
-  await page.waitForTimeout(300);
-  // Click Ask via force or evaluate fallback
+  await page.waitForTimeout(600);
+  // Wait for Ask button to enable (React state update)
+  await page.waitForFunction(() => {
+    const btn = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Ask") as HTMLButtonElement | undefined;
+    return !!btn && !btn.disabled;
+  }, null, { timeout: 10_000, polling: 500 }).catch(() => {});
   const askBtn = page.getByRole("button", { name: "Ask" });
   try {
     await askBtn.click({ force: true, timeout: 10_000 });
