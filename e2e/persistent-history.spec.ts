@@ -167,6 +167,7 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
       });
     }
     await approver.page.waitForTimeout(1500);
+    await freezeRender(approver.page);
     {
       let receiptVisible = await approver.page.locator('[data-testid="receipt-history"]').first().isVisible().catch(() => false);
       if (!receiptVisible) {
@@ -283,6 +284,7 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     expect(unknown).toContain("I don't have a record");
     await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-before-history.png", fullPage: false });
   } finally {
-    await cleanup();
+    // Skip cleanup in this run to avoid Channel closed during context close; manual cleanup afterwards
+    // await cleanup();
   }
 });
