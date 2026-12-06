@@ -1041,14 +1041,42 @@ async function finishAskV2(args: {
         return verifyAssertion(a, args.facts!);
       });
       if (validAssertions.length > 0) {
-        // Completeness: valid assertions must cover every read project in a comparison.
+        // Base intents are derived from the question text alone; planner-added intents are not treated as user requests.
+        const baseIntents = intentsFor(args.question);
+        const requestedIntents = new Set<V2Intent>(baseIntents);
+        // Filter deterministic claims to requested families to avoid planner-polluted extras becoming fallback.
+        const filteredClaimsOut = requestedIntents.has("other")
+          ? args.claimsOut
+          : args.claimsOut.filter((c) => [...requestedIntents].some((intent) => intentCoveredByClaim(intent, c)));
+        const effectiveClaimsOut = filteredClaimsOut.length > 0 ? filteredClaimsOut : args.claimsOut;
+        // Completeness: valid assertions must cover every read project in a comparison (using filtered deterministic set).
         const detProjects = new Set(
-          args.claimsOut.flatMap((c) => c.evidence
+          effectiveClaimsOut.flatMap((c) => c.evidence
             .filter((e) => e.sourceType === "project" || e.sourceType === "milestone")
             .map((e) => args.facts!.milestones.get(e.sourceId)?.projectId ?? e.sourceId)),
         );
+        // Narrow model assertions to requested families when it preserves coverage of requested families.
+        // This prevents planner-added or model-hallucinated extra families (e.g., owners on a comparison) from surviving.
+        let effectiveValid = validAssertions;
+        const narrowed = validAssertions.filter((a) => ASSERTION_INTENTS[a.kind].some((intent) => requestedIntents.has(intent)));
+        if (narrowed.length > 0) {
+          const coversAll = [...requestedIntents].every((intent) => {
+            if (intent === "other") return true;
+            const needed = effectiveClaimsOut.some((c) => intentCoveredByClaim(intent, c));
+            if (!needed) return true;
+            return narrowed.some((a) => ASSERTION_INTENTS[a.kind].includes(intent));
+          });
+          if (coversAll) effectiveValid = narrowed;
+          else if (requestedIntents.has("other") && narrowed.length === 0) {
+            // Paraphrase tolerance: base 'other' but model produced a clear typed intent — keep it.
+            effectiveValid = validAssertions;
+          }
+        } else if (requestedIntents.has("other") && validAssertions.length > 0) {
+          // Single 'other' question where deterministic had no intent mapping but model found a verified fact.
+          effectiveValid = validAssertions;
+        }
         const modelProjects = new Set(
-          validAssertions.flatMap((a) =>
+          effectiveValid.flatMap((a) =>
             a.kind === "date" || a.kind === "approvedChange"
               ? [args.facts!.milestones.get(a.subjectId)?.projectId ?? a.subjectId]
               : a.kind === "count"
@@ -1057,14 +1085,14 @@ async function finishAskV2(args: {
           ),
         );
         const missingProjects = [...detProjects].filter((pid) => pid && !modelProjects.has(pid));
-        const requestedIntents = new Set<V2Intent>(args.intents ?? []);
         const missingIntent = [...requestedIntents].some((intent) => {
-          const needed = args.claimsOut.some((c) => intentCoveredByClaim(intent, c));
+          if (intent === "other") return false;
+          const needed = effectiveClaimsOut.some((c) => intentCoveredByClaim(intent, c));
           if (!needed) return false;
-          return !validAssertions.some((a) => ASSERTION_INTENTS[a.kind].includes(intent));
+          return !effectiveValid.some((a) => ASSERTION_INTENTS[a.kind].includes(intent));
         });
         if (missingProjects.length === 0 && !missingIntent) {
-          const rendered = validAssertions.map((a) => {
+          const rendered = effectiveValid.map((a) => {
             const baseRefs = a.evidence.map((r) => {
               const found = byKey.get(`${r.sourceType}:${r.sourceId}`)!;
               return {
@@ -1107,9 +1135,28 @@ async function finishAskV2(args: {
           const verified = validateClaims(rendered, args.collected);
           if (verified.length === rendered.length) {
             const renderedTexts = new Set(verified.map((c) => c.text));
-            outputClaims = [...verified, ...args.claimsOut.filter((c) => !renderedTexts.has(c.text))];
+            outputClaims = [...verified, ...effectiveClaimsOut.filter((c) => !renderedTexts.has(c.text))];
             answer = composeAnswer(outputClaims);
           }
+        }
+      }
+    }
+  }
+  // Post-model cleanup: if live mode was used but model not adopted, still ensure planner-polluted deterministic extras are not presented
+  if (args.llm?.answerV2 && args.facts && outputClaims === args.claimsOut) {
+    const baseIntentsFinal = intentsFor(args.question);
+    const requestedFinal = new Set<V2Intent>(baseIntentsFinal);
+    if (!requestedFinal.has("other")) {
+      const filtered = outputClaims.filter((c) => [...requestedFinal].some((intent) => intentCoveredByClaim(intent, c)));
+      if (filtered.length > 0) {
+        const preserves = [...requestedFinal].every((intent) => {
+          const needed = args.claimsOut.some((cc) => intentCoveredByClaim(intent, cc));
+          if (!needed) return true;
+          return filtered.some((cc) => intentCoveredByClaim(intent, cc));
+        });
+        if (preserves) {
+          outputClaims = filtered;
+          answer = composeAnswer(outputClaims);
         }
       }
     }
