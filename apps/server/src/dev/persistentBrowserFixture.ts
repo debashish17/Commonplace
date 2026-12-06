@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
+import { WORKSPACE_ID } from "@office/shared";
 import { localSupabase } from "../db/local.js";
 import { createPostgresRepo } from "../db/postgres.js";
 
@@ -57,7 +58,10 @@ export async function setupPersistentBrowserFixture(): Promise<PersistentFixture
   const databaseUrl = env.databaseUrl;
 
   const suffix = randomUUID().slice(0, 8);
-  const workspaceId = `hist-persist-${randomUUID()}`;
+  // Use the real workspace so Colyseus join (hardcoded WORKSPACE_ID) matches the
+  // verified claims.workspaceId (SupabaseAuth lookup returns membership workspace).
+  // Rows are still isolated via random project/milestone/user ids and cleaned up.
+  const workspaceId = WORKSPACE_ID;
   const userAEmail = `hist-a-${suffix}-${randomUUID().slice(0, 4)}@test.local`;
   const userBEmail = `hist-b-${suffix}-${randomUUID().slice(0, 4)}@test.local`;
   const userAName = "Alice Persist";
@@ -94,12 +98,12 @@ export async function setupPersistentBrowserFixture(): Promise<PersistentFixture
 
   const admin = postgres(databaseUrl, { max: 1 });
   try {
-    await admin`INSERT INTO workspaces (id, name) VALUES (${workspaceId}, 'Hist Persistent')`;
+    await admin`INSERT INTO workspaces (id, name) VALUES (${workspaceId}, 'Northwind Software') ON CONFLICT (id) DO NOTHING`;
     // Profiles for approver display names
     await admin`INSERT INTO profiles (id, name) VALUES (${userAId}, ${userAName}) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name`;
     await admin`INSERT INTO profiles (id, name) VALUES (${userBId}, ${userBName}) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name`;
-    // Sole workspace membership for each isolated user (no extra workspaces)
-    await admin`INSERT INTO memberships (workspace_id, user_id, role) VALUES (${workspaceId}, ${userAId}, 'member'), (${workspaceId}, ${userBId}, 'member')`;
+    // Membership in the real workspace (so verified claims.workspaceId matches JoinOptions.WORKSPACE_ID)
+    await admin`INSERT INTO memberships (workspace_id, user_id, role) VALUES (${workspaceId}, ${userAId}, 'member'), (${workspaceId}, ${userBId}, 'member') ON CONFLICT DO NOTHING`;
     await admin`INSERT INTO accounts (id, workspace_id, name, deal_stage, owner_id) VALUES (${accountId}, ${workspaceId}, 'Acme Persist', 'Negotiation', ${userAId})`;
     await admin`INSERT INTO projects (id, workspace_id, account_id, name, owner_id) VALUES (${projectAlpha}, ${workspaceId}, ${accountId}, 'Alpha', ${userAId}), (${projectBeta}, ${workspaceId}, ${accountId}, 'Beta', ${userAId})`;
     await admin`INSERT INTO milestones (id, workspace_id, project_id, name, target_date, status) VALUES (${milestoneAlpha}, ${workspaceId}, ${projectAlpha}, 'Go-live', '2026-11-01', 'upcoming'), (${milestoneBeta}, ${workspaceId}, ${projectBeta}, 'Go-live', '2026-11-10', 'upcoming')`;
@@ -172,12 +176,20 @@ export async function teardownPersistentBrowserFixture(fixture: PersistentFixtur
   }
   const admin = postgres(databaseUrl, { max: 1 });
   try {
-    await admin`DELETE FROM workspaces WHERE id = ${fixture.workspaceId}`;
+    // Delete audit/history first (FKs may reference changes/milestones)
+    await admin`DELETE FROM audit_log WHERE workspace_id = ${fixture.workspaceId} AND row_id IN (${fixture.milestoneAlpha}, ${fixture.milestoneBeta})`;
+    await admin`DELETE FROM history_snapshots WHERE workspace_id = ${fixture.workspaceId} AND row_id IN (${fixture.milestoneAlpha}, ${fixture.milestoneBeta})`;
+    await admin`DELETE FROM proposed_changes WHERE workspace_id = ${fixture.workspaceId} AND meeting_id = ${fixture.meetingId}`;
+    await admin`DELETE FROM milestones WHERE id IN (${fixture.milestoneAlpha}, ${fixture.milestoneBeta})`;
+    await admin`DELETE FROM tasks WHERE workspace_id = ${fixture.workspaceId} AND project_id IN (${fixture.projectAlpha}, ${fixture.projectBeta})`;
+    await admin`DELETE FROM projects WHERE id IN (${fixture.projectAlpha}, ${fixture.projectBeta})`;
+    await admin`DELETE FROM accounts WHERE id = ${fixture.accountId}`;
+    await admin`DELETE FROM meetings WHERE id = ${fixture.meetingId}`;
+    await admin`DELETE FROM memberships WHERE workspace_id = ${fixture.workspaceId} AND user_id IN (${fixture.userA.id}, ${fixture.userB.id})`;
+    // Do NOT delete the shared workspace itself (WORKSPACE_ID is shared)
     // Cleanup isolated auth users (best effort)
-    await admin`DELETE FROM auth.users WHERE id = ${fixture.userA.id}`;
-    await admin`DELETE FROM auth.users WHERE id = ${fixture.userB.id}`;
-    await admin`DELETE FROM profiles WHERE id = ${fixture.userA.id}`;
-    await admin`DELETE FROM profiles WHERE id = ${fixture.userB.id}`;
+    await admin`DELETE FROM auth.users WHERE id IN (${fixture.userA.id}, ${fixture.userB.id})`;
+    await admin`DELETE FROM profiles WHERE id IN (${fixture.userA.id}, ${fixture.userB.id})`;
   } finally {
     await admin.end().catch(() => {});
   }
