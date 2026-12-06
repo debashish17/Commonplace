@@ -161,9 +161,11 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
       });
     }
     await approver.page.waitForTimeout(1000);
-    // After approve, the card should move to Decided section with receipt
+    // After approve, the card should move to Decided section with receipt - there is also a prior rejected 30 Nov, so find the 01 Dec approved one
     await expect(approver.page.locator('[data-testid="receipt-history"]').first()).toBeVisible({ timeout: 30_000 });
-    await expect(approver.page.locator('[data-testid="receipt-history"]').first()).toContainText("approved", { timeout: 10_000 });
+    // Find any decided receipt that was approved (the 22 Nov -> 01 Dec one), not the earlier rejected 22 Nov -> 30 Nov
+    await expect(approver.page.locator('[data-testid="receipt-history"]').filter({ hasText: "approved" }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(approver.page.locator('[data-testid="receipt-history"]').filter({ hasText: "approved" }).first()).toContainText("approved", { timeout: 10_000 });
     await approver.page.screenshot({ path: "docs/screenshots/historical/persistent-after-approve.png", fullPage: false });
 
     // Wait for B's records_changed via websocket to reflect approval (no reload for B yet)
