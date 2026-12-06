@@ -21,6 +21,8 @@ export interface PersistentFixture {
   milestoneAlpha: string;
   projectBeta: string;
   milestoneBeta: string;
+  projectAlphaName: string;
+  projectBetaName: string;
   meetingId: string;
   pendingChangeId: string;
   databaseUrl: string;
@@ -61,7 +63,11 @@ export async function setupPersistentBrowserFixture(): Promise<PersistentFixture
   // Use the real workspace so Colyseus join (hardcoded WORKSPACE_ID) matches the
   // verified claims.workspaceId (SupabaseAuth lookup returns membership workspace).
   // Rows are still isolated via random project/milestone/user ids and cleaned up.
+  // Project names are unique per run (HistA-<suffix>, HistB-<suffix>) so abandoned
+  // Alpha/Beta rows from prior failed runs cannot hijack entity resolution.
   const workspaceId = WORKSPACE_ID;
+  const projectAlphaName = `HistA-${suffix}`;
+  const projectBetaName = `HistB-${suffix}`;
   const userAEmail = `hist-a-${suffix}-${randomUUID().slice(0, 4)}@test.local`;
   const userBEmail = `hist-b-${suffix}-${randomUUID().slice(0, 4)}@test.local`;
   const userAName = "Alice Persist";
@@ -105,9 +111,9 @@ export async function setupPersistentBrowserFixture(): Promise<PersistentFixture
     // Membership in the real workspace (so verified claims.workspaceId matches JoinOptions.WORKSPACE_ID)
     await admin`INSERT INTO memberships (workspace_id, user_id, role) VALUES (${workspaceId}, ${userAId}, 'member'), (${workspaceId}, ${userBId}, 'member') ON CONFLICT DO NOTHING`;
     await admin`INSERT INTO accounts (id, workspace_id, name, deal_stage, owner_id) VALUES (${accountId}, ${workspaceId}, 'Acme Persist', 'Negotiation', ${userAId})`;
-    await admin`INSERT INTO projects (id, workspace_id, account_id, name, owner_id) VALUES (${projectAlpha}, ${workspaceId}, ${accountId}, 'Alpha', ${userAId}), (${projectBeta}, ${workspaceId}, ${accountId}, 'Beta', ${userAId})`;
+    await admin`INSERT INTO projects (id, workspace_id, account_id, name, owner_id) VALUES (${projectAlpha}, ${workspaceId}, ${accountId}, ${projectAlphaName}, ${userAId}), (${projectBeta}, ${workspaceId}, ${accountId}, ${projectBetaName}, ${userAId})`;
     await admin`INSERT INTO milestones (id, workspace_id, project_id, name, target_date, status) VALUES (${milestoneAlpha}, ${workspaceId}, ${projectAlpha}, 'Go-live', '2026-11-01', 'upcoming'), (${milestoneBeta}, ${workspaceId}, ${projectBeta}, 'Go-live', '2026-11-10', 'upcoming')`;
-    await admin`INSERT INTO meetings (id, workspace_id, zone_id, started_at, transcript, summary, decisions) VALUES (${meetingId}, ${workspaceId}, 'project_room', ${Date.now()}, 'synthetic', 'Alpha Go-live discussions', '[]')`;
+    await admin`INSERT INTO meetings (id, workspace_id, zone_id, started_at, transcript, summary, decisions) VALUES (${meetingId}, ${workspaceId}, 'project_room', ${Date.now()}, 'synthetic', ${projectAlphaName + " Go-live discussions"}, '[]')`;
     await admin`INSERT INTO tasks (id, workspace_id, project_id, title, owner_id, status, blocked_reason) VALUES (${randomUUID()}, ${workspaceId}, ${projectAlpha}, 'Backend API', ${userBId}, 'blocked', 'Waiting on vendor')`;
 
     const repo = createPostgresRepo(databaseUrl);
@@ -151,6 +157,8 @@ export async function setupPersistentBrowserFixture(): Promise<PersistentFixture
       milestoneAlpha,
       projectBeta,
       milestoneBeta,
+      projectAlphaName,
+      projectBetaName,
       meetingId,
       pendingChangeId: pendingId,
       databaseUrl,
@@ -246,7 +254,7 @@ export async function verifyOtherWorkspaceIsolation(
     const resp = await fetch(`http://localhost:${serverPort}/ask/v2`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ question: "What is the go-live for Alpha?" }),
+      body: JSON.stringify({ question: `What is the go-live for ${fixture.projectAlphaName}?` }),
     });
     const body = (await resp.json()) as { kind: string };
     isolated = body.kind === "abstained" || body.kind === "clarification";
