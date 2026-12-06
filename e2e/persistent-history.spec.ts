@@ -164,24 +164,11 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
       { timeout: 30_000 });
     await pendingCard.getByRole("button", { name: "Approve" }).click({ force: true, timeout: 15_000, noWaitAfter: true } as unknown as { force: boolean; timeout: number; noWaitAfter: boolean });
     const approved = await approvalResponse;
-    const approvedBody = await approved.text().catch(() => "(no body)");
-    console.log(`[persistent] approve POST ${approved.status()} body:${approvedBody.slice(0,200)}`);
+    console.log(`[persistent] approve POST ${approved.status()}`);
     expect(approved.status(), "UI approval must succeed through authenticated HTTP").toBe(200);
     await expect(pendingCard).toHaveCount(0, { timeout: 30_000 });
     // Receipt appears after broadcast + refetch; wait for any receipt then verify approved one
-    try {
-      await expect(approver.page.locator('[data-testid="receipt-history"]').first()).toBeVisible({ timeout: 30_000 });
-    } catch (e) {
-      const html = await approver.page.locator(".pan-drawer").innerHTML().catch(() => "(no drawer)");
-      const notice = await approver.page.locator(".pan-notice").textContent().catch(() => "(no notice)");
-      console.log(`[persistent] receipt missing, drawer:${html.slice(0,2000)}, notice:${notice}`);
-      // Also try direct HTTP receipts fetch for diagnosis (capture only status/kind, no token)
-      try {
-        const token = await approver.page.evaluate(() => (window as unknown as { __supabaseToken?: string }).__supabaseToken ?? "");
-        console.log(`[persistent] token present:${!!token}`);
-      } catch {}
-      throw e;
-    }
+    await expect(approver.page.locator('[data-testid="receipt-history"]').first()).toBeVisible({ timeout: 30_000 });
     await expect(approver.page.locator('[data-testid="receipt-history"]')).toContainText("approved", { timeout: 30_000 });
     await approver.page.screenshot({ path: "docs/screenshots/historical/persistent-after-approve.png", fullPage: false });
     // Freeze approver now that UI approve is done; both pages frozen saves GPU for remaining Asks
