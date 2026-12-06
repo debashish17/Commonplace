@@ -118,7 +118,8 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     await asker.page.setViewportSize({ width: 1440, height: 900 });
     await approver.page.waitForTimeout(800);
     await asker.page.waitForTimeout(800);
-    // Freeze only asker for now; approver needs responsive UI for Approve click (freeze after Approve)
+    // Freeze asker early to save SwiftShader budget (dual 1440 is heavy); approver stays live for Approve click, then both freeze
+    await freezeRender(asker.page);
 
     // Dismiss unrelated panels but keep Approvals visible
     for (const ctx of [approver, asker]) {
@@ -202,7 +203,9 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     await expect(approver.page.locator('[data-testid="receipt-history"]').filter({ hasText: "approved" }).first()).toBeVisible({ timeout: 30_000 });
     await expect(approver.page.locator('[data-testid="receipt-history"]').filter({ hasText: "approved" }).first()).toContainText("approved", { timeout: 10_000 });
     await approver.page.screenshot({ path: "docs/screenshots/historical/persistent-after-approve.png", fullPage: false });
-
+    // Freeze approver now that UI approve is done; both pages frozen saves GPU for remaining Asks
+    await freezeRender(approver.page);
+    // Unfreeze asker briefly for Ask UI (robustAsk needs responsive DOM, but frozen rAF is ok for DOM - keep frozen per demo precedent, Ask works frozen)
     // Wait for B's records_changed via websocket to reflect approval (no reload for B yet)
     await asker.page.waitForTimeout(2500);
 
