@@ -107,11 +107,13 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     await waitOnline(approver.page);
     await waitOnline(asker.page);
 
-    // Enlarge to readable viewport (SwiftShader workaround: start small, then enlarge)
+    // Enlarge to readable viewport (SwiftShader workaround: start small, then enlarge) then freeze 3D to free main thread for UI (Approvals + Ask) under dual-context SwiftShader
     await approver.page.setViewportSize({ width: 1440, height: 900 });
     await asker.page.setViewportSize({ width: 1440, height: 900 });
     await approver.page.waitForTimeout(800);
     await asker.page.waitForTimeout(800);
+    await freezeRender(approver.page);
+    await freezeRender(asker.page);
 
     // Dismiss unrelated panels but keep Approvals visible
     for (const ctx of [approver, asker]) {
@@ -146,8 +148,18 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     await expect(pendingCard).toContainText("2026-11-22", { timeout: 30_000 });
     await expect(pendingCard).toContainText("2026-12-01", { timeout: 30_000 });
     await approver.page.screenshot({ path: "docs/screenshots/historical/persistent-approvals.png", fullPage: false });
-    // Click Approve (real HTTP POST /proposed-changes/:id/approve with bearer token) - force due to SwiftShader drawer overlap
-    await pendingCard.getByRole("button", { name: "Approve" }).click({ force: true, timeout: 30_000 });
+    // Click Approve (real HTTP POST /proposed-changes/:id/approve with bearer token) - force + evaluate fallback due to SwiftShader drawer overlap / rAF freeze
+    try {
+      await pendingCard.getByRole("button", { name: "Approve" }).click({ force: true, timeout: 15_000 });
+    } catch {
+      await approver.page.evaluate(() => {
+        const c = document.querySelector(".pan-change");
+        const btn = c?.querySelector('button') as HTMLButtonElement | null;
+        // Find Approve by text
+        const approve = [...(c?.querySelectorAll("button") ?? [])].find((b) => b.textContent?.trim() === "Approve") as HTMLButtonElement | undefined;
+        (approve ?? btn)?.click();
+      });
+    }
     // After approve, the card should move to Decided section with receipt
     await expect(approver.page.locator('[data-testid="receipt-history"]').first()).toBeVisible({ timeout: 30_000 });
     await expect(approver.page.locator('[data-testid="receipt-history"]').first()).toContainText("approved", { timeout: 10_000 });
