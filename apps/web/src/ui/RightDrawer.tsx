@@ -19,9 +19,9 @@ export default function RightDrawer() {
   useEffect(() => {
     if (hasPending) setTab("approvals");
   }, [hasPending]);
-  const showApprovals = hasPending && tab === "approvals";
+  const showApprovals = tab === "approvals";
   const showNotes = tab === "notes" && !showApprovals;
-  const title = showApprovals ? `Approvals (${pending.length})` : showNotes ? "Notes" : "My day";
+  const title = showApprovals ? (hasPending ? `Approvals (${pending.length})` : "Approvals") : showNotes ? "Notes" : "My day";
 
   if (!open) {
     return (
@@ -45,17 +45,15 @@ export default function RightDrawer() {
         </button>
       </header>
       <div className="pan-tabs" role="tablist" aria-label="Right drawer">
-        {hasPending && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={showApprovals}
-            className={showApprovals ? "pan-tab on" : "pan-tab"}
-            onClick={() => setTab("approvals")}
-          >
-            Approvals ({pending.length})
-          </button>
-        )}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={showApprovals}
+          className={showApprovals ? "pan-tab on" : "pan-tab"}
+          onClick={() => setTab("approvals")}
+        >
+          {hasPending ? `Approvals (${pending.length})` : "Approvals"}
+        </button>
         <button
           type="button"
           role="tab"
