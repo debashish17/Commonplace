@@ -98,6 +98,15 @@ export async function setupPersistentBrowserFixture(): Promise<PersistentFixture
 
   const admin = postgres(databaseUrl, { max: 1 });
   try {
+    // Pre-clean any orphan Alpha/Beta from previous failed runs (teardown not reached due to timeout/OOM)
+    await admin`DELETE FROM history_snapshots WHERE workspace_id=${workspaceId} AND row_id::text IN (SELECT id::text FROM milestones WHERE workspace_id=${workspaceId} AND project_id IN (SELECT id FROM projects WHERE workspace_id=${workspaceId} AND name IN ('Alpha','Beta')))`;
+    await admin`DELETE FROM audit_log WHERE workspace_id=${workspaceId} AND row_id::text IN (SELECT id::text FROM milestones WHERE workspace_id=${workspaceId} AND project_id IN (SELECT id FROM projects WHERE workspace_id=${workspaceId} AND name IN ('Alpha','Beta')))`;
+    await admin`DELETE FROM proposed_changes WHERE workspace_id=${workspaceId} AND meeting_id IN (SELECT id FROM meetings WHERE workspace_id=${workspaceId} AND summary='Alpha Go-live discussions')`;
+    await admin`DELETE FROM milestones WHERE workspace_id=${workspaceId} AND project_id IN (SELECT id FROM projects WHERE workspace_id=${workspaceId} AND name IN ('Alpha','Beta'))`;
+    await admin`DELETE FROM tasks WHERE workspace_id=${workspaceId} AND project_id IN (SELECT id FROM projects WHERE workspace_id=${workspaceId} AND name IN ('Alpha','Beta'))`;
+    await admin`DELETE FROM projects WHERE workspace_id=${workspaceId} AND name IN ('Alpha','Beta')`;
+    await admin`DELETE FROM accounts WHERE workspace_id=${workspaceId} AND name='Acme Persist'`;
+    await admin`DELETE FROM meetings WHERE workspace_id=${workspaceId} AND summary='Alpha Go-live discussions'`;
     await admin`INSERT INTO workspaces (id, name) VALUES (${workspaceId}, 'Northwind Software') ON CONFLICT (id) DO NOTHING`;
     // Profiles for approver display names
     await admin`INSERT INTO profiles (id, name) VALUES (${userAId}, ${userAName}) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name`;
