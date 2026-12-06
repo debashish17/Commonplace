@@ -22,6 +22,33 @@ async function ensureAskOpen(page: import("@playwright/test").Page) {
   await page.getByLabel("Your question").waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
 }
 
+async function robustAsk(page: import("@playwright/test").Page, question: string) {
+  await ensureAskOpen(page);
+  // Direct DOM fill to bypass Playwright actionability under SwiftShader contention (input resolved but fill stalled)
+  await page.evaluate((q: string) => {
+    const el = document.querySelector('input[aria-label="Your question"]') as HTMLInputElement | null;
+    if (!el) throw new Error('Ask input not found');
+    // React-controlled input: use native setter
+    const proto = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value");
+    const setter = proto?.set;
+    if (setter) setter.call(el, q);
+    else el.value = q;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }, question);
+  await page.waitForTimeout(300);
+  // Click Ask via force or evaluate fallback
+  const askBtn = page.getByRole("button", { name: "Ask" });
+  try {
+    await askBtn.click({ force: true, timeout: 10_000 });
+  } catch {
+    await page.evaluate(() => {
+      const btn = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Ask") as HTMLButtonElement | undefined;
+      btn?.click();
+    });
+  }
+}
+
 test("persistent history — two users, real Postgres, browser (isolated hist-*)", async ({ alice: bobCtx, bob: aliceCtx }) => {
   // aliceCtx = user A (approver), bobCtx = user B (asker) — names swapped to avoid confusion with helper's alice/bob ordering
   // Use descriptive variables
@@ -92,8 +119,7 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
 
     // --- B sees original approved date (2026-11-22) before A's UI approval ---
     await asker.page.bringToFront();
-    await ensureAskOpen(asker.page);
-    await askQuestion(asker.page, "What is the go-live for Alpha?");
+    await robustAsk(asker.page, "What is the go-live for Alpha?");
     let ansBefore = await waitAskAnswer(asker.page, "asker", "2026-11-22", 120_000);
     expect(ansBefore).toContain("2026-11-22");
     // Evidence: click citations to show approved history
@@ -123,8 +149,7 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
 
     // --- B asks again WITHOUT PAGE RELOAD and sees new approved date with evidence ---
     await asker.page.bringToFront();
-    await ensureAskOpen(asker.page);
-    await askQuestion(asker.page, "What is the go-live for Alpha?");
+    await robustAsk(asker.page, "What is the go-live for Alpha?");
     let ansAfter = await waitAskAnswer(asker.page, "asker", "2026-12-01", 120_000);
     expect(ansAfter).toContain("2026-12-01");
     expect(ansAfter).not.toContain("2026-11-22");
@@ -133,37 +158,32 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-after.png", fullPage: false });
 
     // --- History and follow-up identify actual approver name ---
-    await ensureAskOpen(asker.page);
-    await askQuestion(asker.page, "What changed for Alpha between 2026-10-01 and 2030-01-01?");
+    await robustAsk(asker.page, "What changed for Alpha between 2026-10-01 and 2030-01-01?");
     const histAns = await waitAskAnswer(asker.page, "asker", "2026-11-01 became 2026-11-15", 120_000);
     expect(histAns).toContain("2026-11-15 became 2026-11-22");
     await asker.page.getByRole("button", { name: /Citations for claim/ }).first().click({ force: true }).catch(() => {});
     await expect(asker.page.locator(".pan-item-reason").first()).toContainText("approved", { timeout: 30_000 }).catch(() => {});
     await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-history.png", fullPage: false });
 
-    await ensureAskOpen(asker.page);
-    await askQuestion(asker.page, "Who approved that change?");
+    await robustAsk(asker.page, "Who approved that change?");
     const approverAns = await waitAskAnswer(asker.page, "asker", "approved by", 120_000);
     // Approver is Alice Persist or Bob Persist (the two who approved earlier); after UI approval, latest is Alice Persist (userA)
     expect(approverAns.toLowerCase()).toMatch(/alice persist|bob persist|alice|bob/);
     await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-approver.png", fullPage: false });
 
     // --- Past-date query between two recorded approvals returns intermediate value, current remains newest ---
-    await ensureAskOpen(asker.page);
-    await askQuestion(asker.page, "What was the go-live for Alpha as of 2026-10-12?");
+    await robustAsk(asker.page, "What was the go-live for Alpha as of 2026-10-12?");
     const pastAns = await waitAskAnswer(asker.page, "asker", "2026-11-15", 120_000);
     expect(pastAns).toContain("2026-11-15");
     await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-past.png", fullPage: false });
 
     // Verify current still newest after historical query (no mutation)
-    await ensureAskOpen(asker.page);
-    await askQuestion(asker.page, "What is the go-live for Alpha?");
+    await robustAsk(asker.page, "What is the go-live for Alpha?");
     const currentAfterPast = await waitAskAnswer(asker.page, "asker", "2026-12-01", 120_000);
     expect(currentAfterPast).toContain("2026-12-01");
 
     // --- Two projects different coverage: Beta has no history, honestly stated ---
-    await ensureAskOpen(asker.page);
-    await askQuestion(asker.page, "What changed for Alpha and Beta between 2026-10-01 and 2030-01-01?");
+    await robustAsk(asker.page, "What changed for Alpha and Beta between 2026-10-01 and 2030-01-01?");
     await asker.page.waitForFunction(() => document.querySelector(".pan-ask-result p")?.textContent?.includes("Alpha") === true, null, { timeout: 120_000, polling: 1000 });
     const twoProjAns = await asker.page.locator(".pan-ask-result p").first().textContent();
     expect(twoProjAns ?? "").toContain("Alpha");
@@ -190,15 +210,13 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     await waitOnline(asker.page);
     await asker.page.setViewportSize({ width: 1440, height: 900 });
     await freezeRender(asker.page);
-    await ensureAskOpen(asker.page);
-    await askQuestion(asker.page, "What is the go-live for Alpha?");
+    await robustAsk(asker.page, "What is the go-live for Alpha?");
     const afterReload = await waitAskAnswer(asker.page, "asker", "2026-12-01", 120_000);
     expect(afterReload).toContain("2026-12-01");
     await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-reload.png", fullPage: false });
 
     // Also verify before-history unknown is honest
-    await ensureAskOpen(asker.page);
-    await askQuestion(asker.page, "What was the go-live for Alpha as of 2026-09-15?");
+    await robustAsk(asker.page, "What was the go-live for Alpha as of 2026-09-15?");
     const unknown = await waitAskAnswer(asker.page, "asker", "I don't have a record", 120_000);
     expect(unknown).toContain("I don't have a record");
     await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-before-history.png", fullPage: false });
