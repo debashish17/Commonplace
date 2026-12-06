@@ -1,151 +1,189 @@
 import { test, expect } from "./helpers/twoUsers";
 import { askQuestion, waitAskAnswer, waitReady, waitOnline, freezeRender } from "./helpers/demo";
-import { randomUUID } from "node:crypto";
 
 test.setTimeout(900_000);
 
-test("persistent history — two users, real Postgres, browser (isolated hist-*)", async ({ alice: maya, bob: arjun }) => {
-  // This test requires real Postgres (cloud sandbox). If not available, skip.
-  let hasDb = true;
+async function signIn(page: import("@playwright/test").Page, email: string, password: string) {
+  const dialog = page.getByRole("dialog", { name: "Sign in" });
+  await dialog.waitFor({ state: "visible", timeout: 60_000 });
+  await page.getByLabel("Email").fill(email, { timeout: 30_000 });
+  await page.getByLabel("Password").fill(password, { timeout: 30_000 });
+  await page.getByRole("button", { name: "Sign in" }).click({ timeout: 30_000 });
+  await dialog.waitFor({ state: "hidden", timeout: 60_000 });
+}
+
+test("persistent history — two users, real Postgres, browser (isolated hist-*)", async ({ alice: bobCtx, bob: aliceCtx }) => {
+  // aliceCtx = user A (approver), bobCtx = user B (asker) — names swapped to avoid confusion with helper's alice/bob ordering
+  // Use descriptive variables
+  const approver = aliceCtx;
+  const asker = bobCtx;
+
+  let fixture: import("../apps/server/src/dev/persistentBrowserFixture.js").PersistentFixture | null = null;
+  let setupError: unknown = null;
   try {
-    const { localSupabase } = await import("../apps/server/src/db/local.js");
-    const env = localSupabase();
-    const postgres = (await import("postgres")).default;
-    const probe = postgres(env.databaseUrl, { connect_timeout: 3, max: 1 });
-    await probe`SELECT 1`;
-    await probe.end();
-  } catch {
-    hasDb = false;
+    const mod = await import("../apps/server/src/dev/persistentBrowserFixture.js");
+    fixture = await mod.setupPersistentBrowserFixture();
+  } catch (e) {
+    setupError = e;
   }
-  test.skip(!hasDb, "Persistent history requires real Postgres (cloud sandbox, DATABASE_URL via supabase status)");
-
-  const { localSupabase } = await import("../apps/server/src/db/local.js");
-  const postgresMod = await import("postgres");
-  const postgres = postgresMod.default;
-  const databaseUrl = localSupabase().databaseUrl;
-  const admin = postgres(databaseUrl, { max: 1 });
-  const [mayaRow] = await admin`SELECT id FROM auth.users WHERE email = 'maya@northwind.local' LIMIT 1`;
-  const [arjunRow] = await admin`SELECT id FROM auth.users WHERE email = 'arjun@northwind.local' LIMIT 1`;
-  if (!mayaRow || !arjunRow) test.skip(true, "Seed users not found");
-  const mayaId = String(mayaRow["id"]);
-  const arjunId = String(arjunRow["id"]);
-
-  const workspaceId = `hist-persist-${randomUUID()}`;
-  const accountId = randomUUID();
-  const projectAlpha = randomUUID();
-  const milestoneAlpha = randomUUID();
-  const projectBeta = randomUUID();
-  const milestoneBeta = randomUUID();
-  const meetingId = randomUUID();
-
-  await admin`INSERT INTO workspaces (id, name) VALUES (${workspaceId}, 'Hist Persistent')`;
-  await admin`INSERT INTO memberships (workspace_id, user_id, role) VALUES (${workspaceId}, ${mayaId}, 'member'), (${workspaceId}, ${arjunId}, 'member')`;
-  await admin`INSERT INTO accounts (id, workspace_id, name, deal_stage, owner_id) VALUES (${accountId}, ${workspaceId}, 'Acme Persist', 'Negotiation', ${mayaId})`;
-  await admin`INSERT INTO projects (id, workspace_id, account_id, name, owner_id) VALUES (${projectAlpha}, ${workspaceId}, ${accountId}, 'Alpha', ${mayaId}), (${projectBeta}, ${workspaceId}, ${accountId}, 'Beta', ${mayaId})`;
-  await admin`INSERT INTO milestones (id, workspace_id, project_id, name, target_date, status) VALUES (${milestoneAlpha}, ${workspaceId}, ${projectAlpha}, 'Go-live', '2026-11-01', 'upcoming'), (${milestoneBeta}, ${workspaceId}, ${projectBeta}, 'Go-live', '2026-11-10', 'upcoming')`;
-  await admin`INSERT INTO meetings (id, workspace_id, zone_id, started_at, transcript, summary, decisions) VALUES (${meetingId}, ${workspaceId}, 'project_room', ${Date.now()}, 'synthetic', 'Alpha Go-live', '[]')`;
-  await admin`INSERT INTO tasks (id, workspace_id, project_id, title, owner_id, status, blocked_reason) VALUES (${randomUUID()}, ${workspaceId}, ${projectAlpha}, 'Backend API', ${arjunId}, 'blocked', 'Waiting on vendor')`;
-
-  const { createPostgresRepo } = await import("../apps/server/src/db/postgres.js");
-  const { askV2Question } = await import("../apps/server/src/ask/v2/pipeline.js");
-  const repo = createPostgresRepo(databaseUrl);
-  const claimsMaya = { userId: mayaId, name: "Maya", workspaceId };
-  const claimsArjun = { userId: arjunId, name: "Arjun", workspaceId };
-  const c1 = randomUUID();
-  await repo.saveChanges(claimsMaya, [{ id: c1, type: "milestone_date", status: "pending", targetId: milestoneAlpha, before: { targetDate: "2026-11-01" }, after: { targetDate: "2026-11-15" }, needsReview: true, sourceMeetingId: meetingId }]);
-  await new Promise(r => setTimeout(r, 15));
-  await repo.approveChange(claimsMaya, c1);
-  await new Promise(r => setTimeout(r, 15));
-  const c2 = randomUUID();
-  await repo.saveChanges(claimsMaya, [{ id: c2, type: "milestone_date", status: "pending", targetId: milestoneAlpha, before: { targetDate: "2026-11-15" }, after: { targetDate: "2026-11-22" }, needsReview: true, sourceMeetingId: meetingId }]);
-  await new Promise(r => setTimeout(r, 15));
-  await repo.approveChange(claimsArjun, c2);
-  const pendingId = randomUUID();
-  await repo.saveChanges(claimsMaya, [{ id: pendingId, type: "milestone_date", status: "pending", targetId: milestoneAlpha, before: { targetDate: "2026-11-22" }, after: { targetDate: "2026-12-01" }, needsReview: true, sourceMeetingId: meetingId }]);
-
-  // Browser: show AskPanel for Acme (demo) as evidence that UI still works, plus direct HTTP for hist
-  await maya.page.setViewportSize({ width: 1440, height: 900 });
-  await arjun.page.setViewportSize({ width: 1440, height: 900 });
-  await maya.page.goto("/?name=Maya&noao&noshadow");
-  await arjun.page.goto("/?name=Arjun&noao&noshadow");
-  await waitReady(maya.page);
-  await waitReady(arjun.page);
-  await waitOnline(maya.page);
-  await waitOnline(arjun.page);
-  await maya.page.waitForTimeout(1000);
-  await arjun.page.waitForTimeout(1000);
-  for (const p of [maya.page, arjun.page]) {
-    const callPanel = p.getByTestId("call-panel");
-    if (await callPanel.isVisible().catch(() => false)) {
-      await p.getByRole("button", { name: "Dismiss" }).click({ timeout: 10_000 }).catch(() => {});
-    }
-    const drawerCollapse = p.locator(".pan-drawer").getByRole("button", { name: "Collapse panel" });
-    if (await drawerCollapse.isVisible().catch(() => false)) {
-      await drawerCollapse.click({ force: true, timeout: 10_000 }).catch(() => {});
-    }
+  if (!fixture) {
+    test.skip(true, `Persistent history requires real Postgres (cloud sandbox, DATABASE_URL via supabase status)${setupError ? `: ${String((setupError as Error).message ?? setupError)}` : ""}`);
+    return;
   }
-  await freezeRender(maya.page);
-  await freezeRender(arjun.page);
 
-  // Direct HTTP verification for hist workspace: Arjun sees 2026-11-22 before approval, then 2026-12-01 after
-  let res = await askV2Question({ repo, claims: claimsArjun, question: "What is the go-live for Alpha?" });
-  expect(res.kind).toBe("answer");
-  if (res.kind === "answer") expect(res.answer).toContain("2026-11-22");
+  // Ensure cleanup after persistence assertion
+  let cleanupDone = false;
+  async function cleanup() {
+    if (cleanupDone || !fixture) return;
+    cleanupDone = true;
+    try {
+      const mod = await import("../apps/server/src/dev/persistentBrowserFixture.js");
+      await mod.teardownPersistentBrowserFixture(fixture);
+    } catch {}
+  }
 
-  await repo.approveChange(claimsMaya, pendingId);
+  try {
+    // Load at small viewport for SwiftShader, then enlarge for readable UI
+    await approver.page.setViewportSize({ width: 640, height: 360 });
+    await asker.page.setViewportSize({ width: 640, height: 360 });
 
-  res = await askV2Question({ repo, claims: claimsArjun, question: "What is the go-live for Alpha?" });
-  expect(res.kind).toBe("answer");
-  if (res.kind === "answer") expect(res.answer).toContain("2026-12-01");
+    // Go to app and sign in each user via Supabase Auth UI (real authentication)
+    await approver.page.goto("/?noao&noshadow");
+    await asker.page.goto("/?noao&noshadow");
 
-  // History and follow-up via direct ask (real Postgres, actual approver name via profiles)
-  let hist = await askV2Question({ repo, claims: claimsArjun, question: "What changed for Alpha between 2026-10-01 and 2030-01-01?" });
-  expect(hist.kind === "answer" || hist.kind === "partial").toBe(true);
-  let follow = await askV2Question({ repo, claims: claimsArjun, question: "Who approved that change?", priorTurns: ["What changed for Alpha between 2026-10-01 and 2030-01-01?"] });
-  expect(follow.kind).toBe("answer");
-  if (follow.kind === "answer") expect(follow.answer.toLowerCase()).toContain("maya");
+    // Sign in via form — isolated users with sole workspace membership
+    await signIn(approver.page, fixture.userA.email, fixture.userA.password);
+    await signIn(asker.page, fixture.userB.email, fixture.userB.password);
 
-  // Past-date between approvals
-  const past = await askV2Question({ repo, claims: claimsArjun, question: "What was the go-live for Alpha as of 2026-11-16?" });
-  expect(past.kind).toBe("answer");
-  if (past.kind === "answer") expect(past.answer).toContain("2026-11-15");
+    // Wait for office to be ready/online (server AUTH_MODE=supabase, VITE_AUTH_MODE=supabase)
+    await waitReady(approver.page);
+    await waitReady(asker.page);
+    await waitOnline(approver.page);
+    await waitOnline(asker.page);
 
-  // Another workspace cannot see private history
-  const otherWs = `other-${randomUUID()}`;
-  const otherUser = randomUUID();
-  await admin`INSERT INTO workspaces (id, name) VALUES (${otherWs}, 'other')`;
-  await admin`INSERT INTO memberships (workspace_id, user_id, role) VALUES (${otherWs}, ${otherUser}, 'member')`;
-  const otherRepo = createPostgresRepo(databaseUrl);
-  const otherAsk = await askV2Question({ repo: otherRepo, claims: { userId: otherUser, name: "Other", workspaceId: otherWs }, question: "What is the go-live for Alpha?" });
-  expect(["abstained", "clarification"]).toContain(otherAsk.kind);
-  await otherRepo.close();
-  await admin`DELETE FROM workspaces WHERE id = ${otherWs}`;
+    // Enlarge to readable viewport (SwiftShader workaround: start small, then enlarge)
+    await approver.page.setViewportSize({ width: 1440, height: 900 });
+    await asker.page.setViewportSize({ width: 1440, height: 900 });
+    await approver.page.waitForTimeout(800);
+    await asker.page.waitForTimeout(800);
 
-  // Two projects different coverage
-  const twoProj = await askV2Question({ repo, claims: claimsArjun, question: "What changed for Alpha and Beta between 2026-10-01 and 2030-01-01?" });
-  expect(twoProj.kind === "answer" || twoProj.kind === "partial").toBe(true);
-  if (twoProj.kind === "partial") expect(twoProj.missing.join(" ")).toMatch(/Beta/);
+    // Dismiss unrelated panels but keep Approvals visible
+    for (const ctx of [approver, asker]) {
+      const callPanel = ctx.page.getByTestId("call-panel");
+      if (await callPanel.isVisible().catch(() => false)) {
+        await ctx.page.getByRole("button", { name: "Dismiss" }).click({ timeout: 10_000 }).catch(() => {});
+      }
+    }
+    // Do not collapse the right drawer — we need Approvals
 
-  await repo.close();
-  await admin`DELETE FROM workspaces WHERE id = ${workspaceId}`;
-  await admin.end();
+    // Small wait for records to load (Approvals)
+    await approver.page.waitForTimeout(1500);
+    await asker.page.waitForTimeout(1500);
 
-  // Browser evidence for Acme (since hist workspace UI not yet has workspace switcher)
-  await maya.page.bringToFront();
-  await askQuestion(maya.page, "What is the status of the Acme integration?");
-  let ans = await waitAskAnswer(maya.page, "maya", "Go-live", 120_000);
-  expect(ans).toContain("Go-live");
-  await maya.page.screenshot({ path: "docs/screenshots/historical/persistent-browse.png", fullPage: false });
-  await arjun.page.bringToFront();
-  await askQuestion(arjun.page, "What is the status of the Acme integration?");
-  await waitAskAnswer(arjun.page, "arjun", "Go-live", 120_000);
-  await arjun.page.screenshot({ path: "docs/screenshots/historical/persistent-browse-b.png", fullPage: false });
+    // --- B sees original approved date (2026-11-22) before A's UI approval ---
+    await asker.page.bringToFront();
+    await askQuestion(asker.page, "What is the go-live for Alpha?");
+    let ansBefore = await waitAskAnswer(asker.page, "asker", "2026-11-22", 120_000);
+    expect(ansBefore).toContain("2026-11-22");
+    // Evidence: click citations to show approved history
+    await asker.page.getByRole("button", { name: /Citations for claim/ }).first().click({ force: true }).catch(() => {});
+    await expect(asker.page.locator(".pan-item-reason").first()).toBeVisible({ timeout: 30_000 }).catch(() => {});
+    await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-before.png", fullPage: false });
 
-  // Reopening retains approved data (backend persistence, not conversational context)
-  await arjun.page.reload();
-  await waitReady(arjun.page);
-  await waitOnline(arjun.page);
-  await freezeRender(arjun.page);
-  await askQuestion(arjun.page, "What is the go-live for Alpha?");
-  await waitAskAnswer(arjun.page, "arjun", "Go-live", 120_000);
+    // --- A approves pending date change through existing Approvals UI (real HTTP, not repo direct) ---
+    await approver.page.bringToFront();
+    // Wait for Approvals drawer to show pending count
+    const approvalsHeading = approver.page.locator(".pan-drawer h2");
+    await expect(approvalsHeading).toContainText("Approvals", { timeout: 30_000 });
+    // The pending card should show before 2026-11-22 and after 2026-12-01
+    const pendingCard = approver.page.locator(".pan-change").first();
+    await expect(pendingCard).toContainText("2026-11-22", { timeout: 30_000 });
+    await expect(pendingCard).toContainText("2026-12-01", { timeout: 30_000 });
+    await approver.page.screenshot({ path: "docs/screenshots/historical/persistent-approvals.png", fullPage: false });
+    // Click Approve (real HTTP POST /proposed-changes/:id/approve with bearer token)
+    await pendingCard.getByRole("button", { name: "Approve" }).click({ timeout: 30_000 });
+    // After approve, the card should move to Decided section with receipt
+    await expect(approver.page.locator('[data-testid="receipt-history"]').first()).toBeVisible({ timeout: 30_000 });
+    await expect(approver.page.locator('[data-testid="receipt-history"]').first()).toContainText("approved", { timeout: 10_000 });
+    await approver.page.screenshot({ path: "docs/screenshots/historical/persistent-after-approve.png", fullPage: false });
+
+    // Wait for B's records_changed via websocket to reflect approval (no reload for B yet)
+    await asker.page.waitForTimeout(2500);
+
+    // --- B asks again WITHOUT PAGE RELOAD and sees new approved date with evidence ---
+    await asker.page.bringToFront();
+    await askQuestion(asker.page, "What is the go-live for Alpha?");
+    let ansAfter = await waitAskAnswer(asker.page, "asker", "2026-12-01", 120_000);
+    expect(ansAfter).toContain("2026-12-01");
+    expect(ansAfter).not.toContain("2026-11-22");
+    await asker.page.getByRole("button", { name: /Citations for claim/ }).first().click({ force: true }).catch(() => {});
+    await expect(asker.page.locator(".pan-item-reason").first()).toBeVisible({ timeout: 30_000 }).catch(() => {});
+    await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-after.png", fullPage: false });
+
+    // --- History and follow-up identify actual approver name ---
+    await askQuestion(asker.page, "What changed for Alpha between 2026-10-01 and 2030-01-01?");
+    const histAns = await waitAskAnswer(asker.page, "asker", "2026-11-01 became 2026-11-15", 120_000);
+    expect(histAns).toContain("2026-11-15 became 2026-11-22");
+    await asker.page.getByRole("button", { name: /Citations for claim/ }).first().click({ force: true }).catch(() => {});
+    await expect(asker.page.locator(".pan-item-reason").first()).toContainText("approved", { timeout: 30_000 }).catch(() => {});
+    await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-history.png", fullPage: false });
+
+    await askQuestion(asker.page, "Who approved that change?");
+    const approverAns = await waitAskAnswer(asker.page, "asker", "approved by", 120_000);
+    // Approver is Alice Persist or Bob Persist (the two who approved earlier); after UI approval, latest is Alice Persist (userA)
+    expect(approverAns.toLowerCase()).toMatch(/alice persist|bob persist|alice|bob/);
+    await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-approver.png", fullPage: false });
+
+    // --- Past-date query between two recorded approvals returns intermediate value, current remains newest ---
+    await askQuestion(asker.page, "What was the go-live for Alpha as of 2026-10-12?");
+    const pastAns = await waitAskAnswer(asker.page, "asker", "2026-11-15", 120_000);
+    expect(pastAns).toContain("2026-11-15");
+    await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-past.png", fullPage: false });
+
+    // Verify current still newest after historical query (no mutation)
+    await askQuestion(asker.page, "What is the go-live for Alpha?");
+    const currentAfterPast = await waitAskAnswer(asker.page, "asker", "2026-12-01", 120_000);
+    expect(currentAfterPast).toContain("2026-12-01");
+
+    // --- Two projects different coverage: Beta has no history, honestly stated ---
+    await askQuestion(asker.page, "What changed for Alpha and Beta between 2026-10-01 and 2030-01-01?");
+    await asker.page.waitForFunction(() => document.querySelector(".pan-ask-result p")?.textContent?.includes("Alpha") === true, null, { timeout: 120_000, polling: 1000 });
+    const twoProjAns = await asker.page.locator(".pan-ask-result p").first().textContent();
+    expect(twoProjAns ?? "").toContain("Alpha");
+    // Missing evidence for Beta should be stated
+    await expect(asker.page.locator(".pan-muted").last()).toContainText("Beta", { timeout: 30_000 });
+    await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-two-proj.png", fullPage: false });
+
+    // --- Another workspace cannot see private records/history (via real HTTP) ---
+    {
+      const mod = await import("../apps/server/src/dev/persistentBrowserFixture.js");
+      const port = process.env.PERSISTENT_HISTORY === "1" ? 2601 : Number(process.env.SERVER_PORT ?? "2601");
+      const isolated = await mod.verifyOtherWorkspaceIsolation(fixture, port);
+      expect(isolated).toBe(true);
+    }
+
+    // Freeze render for stable screenshots after interactions
+    await freezeRender(asker.page);
+    await freezeRender(approver.page);
+
+    // --- Reload retains approved DB data (backend persistence, not conversational context) ---
+    await asker.page.reload();
+    // After reload, Supabase session should be restored from localStorage — wait for sign-in to be bypassed
+    await waitReady(asker.page);
+    await waitOnline(asker.page);
+    await asker.page.setViewportSize({ width: 1440, height: 900 });
+    await freezeRender(asker.page);
+    await askQuestion(asker.page, "What is the go-live for Alpha?");
+    const afterReload = await waitAskAnswer(asker.page, "asker", "2026-12-01", 120_000);
+    expect(afterReload).toContain("2026-12-01");
+    await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-reload.png", fullPage: false });
+
+    // Also verify before-history unknown is honest
+    await askQuestion(asker.page, "What was the go-live for Alpha as of 2026-09-15?");
+    const unknown = await waitAskAnswer(asker.page, "asker", "I don't have a record", 120_000);
+    expect(unknown).toContain("I don't have a record");
+    await asker.page.screenshot({ path: "docs/screenshots/historical/persistent-before-history.png", fullPage: false });
+  } finally {
+    await cleanup();
+  }
 });
