@@ -147,19 +147,20 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
     const pendingCard = approver.page.locator(".pan-change").first();
     await expect(pendingCard).toContainText("2026-11-22", { timeout: 30_000 });
     await expect(pendingCard).toContainText("2026-12-01", { timeout: 30_000 });
-    await approver.page.screenshot({ path: "docs/screenshots/historical/persistent-approvals.png", fullPage: false });
+    await approver.page.screenshot({ path: "docs/screenshots/historical/persistent-approvals.png", fullPage: false }).catch(() => {});
     // Click Approve (real HTTP POST /proposed-changes/:id/approve with bearer token) - force + evaluate fallback due to SwiftShader drawer overlap / rAF freeze
+    // Use noWaitAfter to avoid waiting for navigation (the click triggers fetch, not navigation)
+    await approver.page.waitForTimeout(500);
     try {
-      await pendingCard.getByRole("button", { name: "Approve" }).click({ force: true, timeout: 15_000 });
+      await pendingCard.getByRole("button", { name: "Approve" }).click({ force: true, timeout: 15_000, noWaitAfter: true } as unknown as { force: boolean; timeout: number });
     } catch {
       await approver.page.evaluate(() => {
         const c = document.querySelector(".pan-change");
-        const btn = c?.querySelector('button') as HTMLButtonElement | null;
-        // Find Approve by text
         const approve = [...(c?.querySelectorAll("button") ?? [])].find((b) => b.textContent?.trim() === "Approve") as HTMLButtonElement | undefined;
-        (approve ?? btn)?.click();
+        approve?.click();
       });
     }
+    await approver.page.waitForTimeout(1000);
     // After approve, the card should move to Decided section with receipt
     await expect(approver.page.locator('[data-testid="receipt-history"]').first()).toBeVisible({ timeout: 30_000 });
     await expect(approver.page.locator('[data-testid="receipt-history"]').first()).toContainText("approved", { timeout: 10_000 });
