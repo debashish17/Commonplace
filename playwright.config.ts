@@ -2,8 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 // End-to-end stack on its own ports (5190/2590), so it never collides with an
 // agent's dev stack (HANDOFF.md section 5). Run with `pnpm test:e2e`.
-const WEB_PORT = 5190;
-const SERVER_PORT = 2590;
+// Persistent history with real Postgres uses 5201/2601 to avoid colliding with the default e2e stack.
+const WEB_PORT = process.env.PERSISTENT_HISTORY === "1" ? 5201 : 5190;
+const SERVER_PORT = process.env.PERSISTENT_HISTORY === "1" ? 2601 : 2590;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -13,8 +14,6 @@ export default defineConfig({
     .split(",")
     .filter(Boolean)
     .map((spec) => `**/${spec}`),
-  globalSetup: process.env.PERSISTENT_HISTORY === "1" ? "e2e/persistent-setup.ts" : undefined,
-  globalTeardown: process.env.PERSISTENT_HISTORY === "1" ? "e2e/persistent-teardown.ts" : undefined,
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 2 : 0,
