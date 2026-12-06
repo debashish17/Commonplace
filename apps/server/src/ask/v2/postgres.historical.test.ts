@@ -64,6 +64,7 @@ describe.runIf(DATABASE_URL !== null)("Postgres historical Ask — real snapshot
     await admin`INSERT INTO workspaces (id, name) VALUES (${workspaceId}, ${tag})`;
     workspaces.push(workspaceId);
     await admin`INSERT INTO memberships (workspace_id, user_id, role) VALUES (${workspaceId}, ${userA}, 'member'), (${workspaceId}, ${userB}, 'member')`;
+    await admin`INSERT INTO profiles (id, name) VALUES (${userA}, 'Maya'), (${userB}, 'Arjun')`;
     await admin`INSERT INTO accounts (id, workspace_id, name, deal_stage, owner_id) VALUES (${accountId}, ${workspaceId}, 'Acme', 'Negotiation', ${userA})`;
     await admin`INSERT INTO projects (id, workspace_id, account_id, name, owner_id) VALUES (${projectAlpha}, ${workspaceId}, ${accountId}, 'Alpha', ${userA}), (${projectBeta}, ${workspaceId}, ${accountId}, 'Beta', ${userA})`;
     await admin`INSERT INTO milestones (id, workspace_id, project_id, name, target_date, status) VALUES (${milestoneAlpha}, ${workspaceId}, ${projectAlpha}, 'Go-live', '2026-11-01', 'upcoming'), (${milestoneBeta}, ${workspaceId}, ${projectBeta}, 'Go-live', '2026-11-10', 'upcoming')`;
@@ -152,10 +153,13 @@ describe.runIf(DATABASE_URL !== null)("Postgres historical Ask — real snapshot
     const snapsB = await repo.snapshots(fxB.claimsA);
     expect(snapsA.some((s) => s.rowId === fxA.milestoneAlpha)).toBe(true);
     expect(snapsB.some((s) => s.rowId === fxA.milestoneAlpha)).toBe(false);
-    // B's ask for Alpha should not leak A's history
+    // B's ask for Alpha should see B's own Alpha (2026-11-01), not leak A's 2026-11-15
     const leak = await askV2Question({ repo, claims: fxB.claimsA, question: "What is the go-live for Alpha?" });
-    // Alpha does not exist in B's workspace (different project), so should be abstained or clarification, not leak
-    expect(["abstained", "clarification"]).toContain(leak.kind);
+    expect(leak.kind).toBe("answer");
+    if (leak.kind === "answer") {
+      expect(leak.answer).toContain("2026-11-01");
+      expect(leak.answer).not.toContain("2026-11-15");
+    }
   });
 
   it("later audit changing different field does not become false provenance for targetDate", async () => {
