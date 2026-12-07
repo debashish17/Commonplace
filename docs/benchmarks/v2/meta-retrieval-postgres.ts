@@ -2,7 +2,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
-import postgres from "postgres";
 import { AskPlan } from "../../../packages/shared/src/api/v2/retrieval.js";
 import { localSupabase } from "../../../apps/server/src/db/local.js";
 import { createPostgresRepo } from "../../../apps/server/src/db/postgres.js";
@@ -14,7 +13,6 @@ const saved = JSON.parse(await readFile(new URL("./meta-retrieval-dev.json", imp
 const example = saved.examples.find((row: { id: string }) => row.id === "dev-meta-02");
 const plan = AskPlan.parse(example.planRaw);
 const databaseUrl = process.env.DATABASE_URL ?? localSupabase().databaseUrl;
-const admin = postgres(databaseUrl, { max: 1 });
 const repo = createPostgresRepo(databaseUrl);
 const store = createPostgresMemoryStore(repo);
 const workspaceId = `retrieval-review-${randomUUID()}`;
@@ -27,12 +25,14 @@ const text = String(example.doc.text);
 const documentId = `${meetingId}:0`;
 let created = false;
 try {
+  await repo.withService(async (admin) => {
   await admin`INSERT INTO workspaces (id, name) VALUES (${workspaceId}, 'Retrieval acceptance')`;
   created = true;
   await admin`INSERT INTO memberships (workspace_id, user_id, role) VALUES (${workspaceId}, ${userId}, 'member')`;
   await admin`INSERT INTO accounts (id, workspace_id, name, deal_stage, owner_id) VALUES (${accountId}, ${workspaceId}, 'Acme', 'Negotiation', ${userId})`;
   await admin`INSERT INTO projects (id, workspace_id, account_id, name, owner_id) VALUES (${projectId}, ${workspaceId}, ${accountId}, 'Acme Payments Integration', ${userId})`;
   await admin`INSERT INTO meetings (id, workspace_id, zone_id, started_at, transcript, summary, decisions) VALUES (${meetingId}, ${workspaceId}, 'review', ${Date.now()}, ${text}, 'Payment provider discussion', '[]')`;
+  });
   await store.upsertDocuments(claims, [{
     id: documentId, workspaceId, sourceType: "meeting", sourceId: meetingId,
     revision: 2, authority: "statement", text, speaker: null,
@@ -74,8 +74,7 @@ try {
   await writeFile(new URL("./meta-retrieval-postgres-result.json", import.meta.url), JSON.stringify(artifact, null, 2));
   console.log(JSON.stringify({ passed: true, originalHits: 0, fullQuestionHits: 0, without: outputs[0]!.result.kind, with: outputs[1]!.result.kind, providerCalls: 0 }));
 } finally {
-  if (created) await admin`DELETE FROM workspaces WHERE id = ${workspaceId}`;
+  if (created) await repo.withService(async (admin) => { await admin`DELETE FROM workspaces WHERE id = ${workspaceId}`; });
   await repo.close();
-  await admin.end();
   resetContexts();
 }
