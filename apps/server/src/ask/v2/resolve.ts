@@ -260,7 +260,7 @@ export function intentsFor(question: string): V2Intent[] {
   if (/\bwho\s+approved\b|\bwho\s+signed\s+off\b|\bwho\s+was\s+the\s+approver\b|\bwho\s+decided\b/.test(text)) add("approve_provenance");
   if (/\bapproved\b|\bapprove\b/.test(text)) add("pending_vs_approved");
   if (/\brejected\b|\brejection\b/.test(text)) add("rejected_proposal");
-  if (/\bwhy\b.*\b(delay|late|blocked)\b|\bwhy\s+is\b.*\b(delayed|late|blocked)\b|\bwhich\s+projects\s+are\s+blocked\b|\bwhat('s|\s+is)\s+blocked\b/.test(text)) add("why_delayed");
+  if (/\bwhy\b.*\b(delay|late|blocked)\b|\bwhy\s+is\b.*\b(delayed|late|blocked)\b|\bwhich\s+projects\s+are\s+blocked\b|\bwhat('s|\s+is)\s+blocked\b|\b(holding up|holds up|holding|preventing|prevented|stuck|held up|blocking|blocked)\b/.test(text)) add("why_delayed");
   if (/\bwho\s+owns?\b|\bowners?\b|\bowned\s+by\b|\bwho\s+is\s+responsible\b|\bhandling\b|\bassigned\b|\bresponsible for\b|\bworking on\b|\btaking care\b/.test(text)) add("owner_lookup");
   if (/\bwhat\s+changed\b|\bchange\s+history\b|\bhow\s+has\b.*\bchanged\b|\bhistory\b|\bsince\s+(last|past)\b/.test(text)) add("history_change");
   if (/\bstatus\b|\bwhen\b|\bdeadline\b|\bdue\b|\bmile[a-z]*stone\b|go-live|go live/.test(text)) add("project_status");

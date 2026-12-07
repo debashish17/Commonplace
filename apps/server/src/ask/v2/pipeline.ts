@@ -402,11 +402,11 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
       if (t.tasks.some((task) => (task.blockedReason ?? "").length > 0)) blockedScan.push(t);
     }
   }
-  // Transcript statements for "why": fetched only when linked to the
-  // selected project (no workspace-wide "blocked" dump). They are
-  // collected as candidates but never emitted as the delay fact — the
-  // structured blockedReason on the task record carries that claim.
+  // Transcript statements for "why": fetched per requested project via explicit links,
+  // not a workspace-wide dump. Structured blockedReason carries the primary fact;
+  // linked meeting statements complement it (including meeting-only paraphrases).
   let statementDocs: MemoryDocument[] = [];
+  const meetingToProjects = new Map<string, Set<string>>();
   if (intents.includes("why_delayed") && input.store) {
     try {
       const baseQueries = ["blocked"];
@@ -436,18 +436,22 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
         }
       }
       const docs = [...merged.values()];
-      const primary = projectsToRead[0];
-      if (primary) {
+      if (projectsToRead.length > 0) {
+        const requested = new Set(projectsToRead);
         const kept: MemoryDocument[] = [];
         for (const doc of docs) {
           if (doc.sourceType !== "meeting") continue;
           const links = await input.store.linksForMeeting(claims, doc.sourceId);
-          if (links.some((l) => l.entityId === primary)) kept.push(doc);
+          const matched = links.filter((l) => requested.has(l.entityId)).map((l) => l.entityId);
+          if (matched.length === 0) continue;
+          kept.push(doc);
+          meetingToProjects.set(doc.sourceId, new Set(matched));
         }
         statementDocs = kept.slice(0, 30);
       }
     } catch {
       statementDocs = [];
+      meetingToProjects.clear();
     }
     for (const d of statementDocs) {
       const excerpt = d.text;
@@ -580,6 +584,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     historicalByMilestone,
     snapshotsAvailable,
     statementDocs,
+    meetingToProjects,
   });
   // Executed operations gate claim sections; the plan limit caps budget.
   const claimsBudgeted = built.claims.slice(0, planLimit);
@@ -699,6 +704,8 @@ interface BuildInput {
   snapshotsAvailable?: boolean;
   /** Authorised linked meeting excerpts for why_delayed (statement authority, revision-bound, exact offsets). */
   statementDocs?: MemoryDocument[];
+  /** Meeting -> requested projectIds it is explicitly linked to (for per-project attribution). */
+  meetingToProjects?: Map<string, Set<string>>;
 }
 
 function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: string[]; abstainText?: string } {
@@ -930,7 +937,66 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
   }
 
   if (intents.has("why_delayed")) {
-    if (isSingle(t) && t) {
+    // Multi-project blocker comparison (2+ explicit projects). Each project's
+    // actual blockers come from its own structured tasks and explicitly linked
+    // meeting evidence. Missing evidence for one project is reported as partial
+    // without equating absence to "not blocked".
+    if (b.projectsToRead.length >= 2) {
+      let anyClaim = false;
+      for (const target of b.projectsToRead) {
+        const name = target.project?.name ?? "project";
+        const blocked = target.tasks.filter((task) => (task.blockedReason ?? "").length > 0);
+        for (const task of blocked) {
+          claims.push(claim(
+            `${name} — Blocked: ${task.blockedReason}`,
+            [
+              ref({ sourceType: "project", sourceId: target.project!.id, revision: 1, authority: "current", label: name }),
+              ref({ sourceType: "task", sourceId: task.id, revision: 1, authority: "current", label: task.title }),
+            ],
+          ));
+          anyClaim = true;
+        }
+        if (hasOp("fts_transcript") && b.statementDocs && b.statementDocs.length > 0) {
+          const forThis = b.statementDocs.filter((doc) => {
+            const linked = b.meetingToProjects?.get(doc.sourceId);
+            return linked ? linked.has(target.project!.id) : false;
+          }).slice(0, 2);
+          for (const doc of forThis) {
+            const excerpt = doc.text;
+            claims.push(claim(`${name} — Meeting statement: ${excerpt}`, [
+              ref({ sourceType: "project", sourceId: target.project!.id, revision: 1, authority: "current", label: name }),
+              ref({
+                sourceType: "meeting",
+                sourceId: doc.sourceId,
+                revision: doc.revision,
+                authority: "statement",
+                label: excerpt.slice(0, 80),
+                excerpt,
+                startOffset: doc.startOffset,
+                endOffset: doc.startOffset + excerpt.length,
+              }),
+            ]));
+            anyClaim = true;
+          }
+        }
+        const hasBlocked = blocked.length > 0;
+        const hasMeeting = hasOp("fts_transcript") && b.statementDocs ? b.statementDocs.some((doc) => b.meetingToProjects?.get(doc.sourceId)?.has(target.project!.id)) : false;
+        if (!hasBlocked && !hasMeeting) {
+          partialMissing.push(`No blocked reason is recorded for ${name} in current records; absence of evidence is not evidence of being unblocked.`);
+        }
+      }
+      if (!anyClaim && partialMissing.length === b.projectsToRead.length && !intents.has("project_status")) {
+        return { claims: [], partialMissing: [], abstainText: ABSTAIN_TEXT };
+      }
+      if (claims.length === 0 && partialMissing.length > 0) {
+        return { claims: [], partialMissing: [], abstainText: ABSTAIN_TEXT };
+      }
+      if (claims.length === 0 && partialMissing.length === 0) {
+        return { claims: [], partialMissing: [], abstainText: ABSTAIN_TEXT };
+      }
+      // Multi-project blockers have been handled; do not also run single/workspace branches.
+      // Fall through to other intent sections (e.g., account) then return.
+    } else if (isSingle(t) && t) {
       const blocked = t.tasks.filter((task) => (task.blockedReason ?? "").length > 0);
       for (const task of blocked) {
         claims.push(claim(
