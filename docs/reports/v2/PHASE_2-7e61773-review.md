@@ -1,0 +1,9 @@
+# Review 7e61773 — meeting-only cited answer demonstrated
+
+Inspected code and paired artifact: same validated Meta-generated plan and source records, expansion off abstains; expansion on returns the exact newly retrieved meeting excerpt with statement authority, revision2 and matching offsets. This is an observable answer improvement beyond the prior task-only result. It is saved-live-plan replay through deterministic grounded rendering, not a new paid end-to-end run or broad quality measurement.
+
+Reviewer fixed a real backend compatibility issue: saved expansion "Payments Integration stuck" matches the in-memory any-term store but cannot match the example transcript under Postgres plainto_tsquery's all-term semantics. Entity identity is already enforced by explicit links, so remove resolved project-name terms from expansion content queries, deduplicate and keep bounded queries. Added an all-term constraint to existing meeting-only test (not a replacement for real PG verification). Independent focused run: expansion7 + pipeline11 + assertion-output8 = 26 passed.
+
+Initial/final evidence revisions and excerpt offsets now use actual document values, and meeting-only claims survive the former early abstention. Explicit statement labels preserve distinction from approved operational facts. Broader relevance, multi-project retrieval and original vector gate are not claimed closed by this narrow example.
+
+Actual cloud access check during review: pinned SSH returned Permission denied (publickey). Therefore current Postgres FTS execution remains unverified. Need renewed sandbox SSH credentials to run that path; no DB reset/new infrastructure or further tests-only delegation is warranted while access is unavailable. No paid calls in review. Cumulative conservative reservation stays USD15.70/20 (not billed cost), task12/20 attempts used.

@@ -410,7 +410,16 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   if (intents.includes("why_delayed") && input.store) {
     try {
       const baseQueries = ["blocked"];
-      const expanded = planSearchQueries.slice(0, 3);
+      // Entity identity is enforced by explicit links below. Do not require its
+      // name to occur in transcript prose as well: Postgres FTS ANDs these terms.
+      const entityTerms = new Set(projectsToRead.flatMap((id) =>
+        (targets.get(id)?.project?.name ?? "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [],
+      ));
+      const expanded = [...new Set(planSearchQueries.map((query) =>
+        query.split(/\s+/).filter((term) =>
+          !entityTerms.has(term.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")),
+        ).join(" ").trim(),
+      ).filter(Boolean))].slice(0, 3);
       const queries = [...baseQueries, ...expanded].slice(0, 4);
       const merged = new Map<string, MemoryDocument>();
       for (const q of queries) {
