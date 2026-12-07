@@ -22,9 +22,9 @@ loading every historical document. Locked decisions remain authoritative.
 ## Current checkpoint
 
 - Meta-only expanded retrieval now yields a meeting-only final cited answer where no-expansion abstains (saved live plan paired replay). See PHASE_2-7e61773-review.md. Statement authority, actual revision and excerpt offsets retained; no vector-search claim.
-- Reviewer removed resolved entity-name terms from expansion queries for Postgres all-term FTS compatibility; 26 focused tests passed. Real current PG execution pending: pinned SSH returns Permission denied (publickey). Renew connection credentials rather than repeat offline test loops.
+- Reviewer removed resolved entity-name terms from expansion queries for Postgres all-term FTS compatibility; 26 focused tests passed. Refreshed SSH on 2026-12-07 enabled actual Postgres acceptance: original queries find no evidence; saved Meta expansion changes abstention to an exact cited meeting statement. See PHASE_2-META-RETRIEVAL-POSTGRES.md and meta-retrieval-postgres-result.json. Zero new provider calls.
 - Browser integration and initial milestone history were accepted with real cloud evidence. Overall prior live/baseline literal scores each28/40, authorised-ID citations40/40; broad quality/vector gates remain open.
-- Meta only, no Bedrock. Budget USD15.70 conservative reservation of USD20, no new spend in review. No Phase3/deployment. Await refreshed cloud access for actual FTS verification.
+- Meta only, no Bedrock. Budget USD15.70 conservative reservation of USD20, no new spend in review. No Phase3/deployment. This retrieval integration slice is accepted; broader live usefulness and original vector gates remain open.
 
 ## Previous checkpoints (historical — retained, not current)
 
