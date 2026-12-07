@@ -703,6 +703,15 @@ export class PostgresRepo implements Repo {
   async captureInitialMilestones(claims: AuthClaims): Promise<number> {
     return this.withService(async (tx) => {
       await this.requireMember(tx, claims);
+      // Share the target-row locks used by approval. A separate statement after
+      // acquiring them sees any prior capture/approval commit before NOT EXISTS.
+      // Stable ordering also serializes two workspace captures without deadlock.
+      await tx`
+        SELECT id FROM milestones
+        WHERE workspace_id = ${claims.workspaceId}
+        ORDER BY id FOR UPDATE
+      `;
+      // Timestamp the observed values only after waiting for concurrent writers.
       const now = Date.now();
       const inserted = await tx`
         INSERT INTO history_snapshots (workspace_id, table_name, row_id, revision, values, captured_at)
