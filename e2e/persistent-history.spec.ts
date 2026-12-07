@@ -162,7 +162,13 @@ test("persistent history — two users, real Postgres, browser (isolated hist-*)
       response.request().method() === "POST" &&
       new URL(response.url()).pathname === `/proposed-changes/${fixture!.pendingChangeId}/approve`,
       { timeout: 30_000 });
-    await pendingCard.getByRole("button", { name: "Approve" }).click({ force: true, timeout: 15_000, noWaitAfter: true } as unknown as { force: boolean; timeout: number; noWaitAfter: boolean });
+    // Robust click via evaluate to bypass SwiftShader main-thread contention (previous click timed out at 15s under 1440×900 dual pages)
+    await approver.page.evaluate((id) => {
+      const card = document.querySelector(`[data-change-id="${id}"]`);
+      const btn = card?.querySelector('button') as HTMLButtonElement | null;
+      if (!btn) throw new Error(`Approve button not found for ${id}`);
+      btn.click();
+    }, fixture.pendingChangeId);
     const approved = await approvalResponse;
     console.log(`[persistent] approve POST ${approved.status()}`);
     expect(approved.status(), "UI approval must succeed through authenticated HTTP").toBe(200);

@@ -110,7 +110,7 @@ export default defineConfig({
         ...(process.env.PERSISTENT_HISTORY === "1" ? { AUTH_MODE: "supabase" } : {}),
       },
       port: SERVER_PORT,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: process.env.PERSISTENT_HISTORY === "1" ? false : !process.env.CI,
       timeout: 120_000,
     },
     {
@@ -129,7 +129,7 @@ export default defineConfig({
           : {}),
       },
       port: WEB_PORT,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: process.env.PERSISTENT_HISTORY === "1" ? false : !process.env.CI,
       timeout: 120_000,
     },
   ],
