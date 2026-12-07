@@ -715,14 +715,14 @@ export class PostgresRepo implements Repo {
       const now = Date.now();
       const inserted = await tx`
         INSERT INTO history_snapshots (workspace_id, table_name, row_id, revision, values, captured_at)
-        SELECT m.workspace_id, 'milestones', m.id, COALESCE(m.revision, 1), jsonb_build_object('targetDate', m.target_date), ${now}
+        SELECT m.workspace_id, 'milestones', m.id::text, COALESCE(m.revision, 1), jsonb_build_object('targetDate', m.target_date), ${now}
         FROM milestones m
         WHERE m.workspace_id = ${claims.workspaceId}
           AND NOT EXISTS (
             SELECT 1 FROM history_snapshots h
             WHERE h.workspace_id = m.workspace_id
               AND h.table_name = 'milestones'
-              AND h.row_id = m.id
+              AND h.row_id = m.id::text
           )
         RETURNING id
       `;
