@@ -24,7 +24,8 @@ loading every historical document. Locked decisions remain authoritative.
 - Reviewed live measurement at 24a91d6: 40 questions completed; 35 provider-exercised and 5 correct deterministic fast paths. Overall live-enabled and baseline each score 28/40 literal fact matches and 40/40 authorised-ID citation integrity. All four expected abstentions and two clarifications are correct. Earlier claims of three live over-answers were denominator errors.
 - 33/40 answers identical; one changed answer adds requested history, other changes mostly add detail. No broad live quality lift or G2 closure demonstrated. See reviewer correction in PHASE_2-FINAL-MEASUREMENT.md.
 - Spend ledger 145 attempts / USD14.50 reserved of USD20; remaining USD5.50 conservative headroom, not actual billed cost. No further paid evaluations currently assigned.
-- Next: PHASE_2_BROWSER_CONNECTION.md, diagnose actual waitOnline failure once and complete current browser story if possible. Preserve all acceptance checks. Original semantic retrieval/history/quality gates remain open. No Phase3 or deployment.
+- Browser connection at 0d0f5da: diagnosed waitOnline 240s reuseExistingServer hang (stale tsx watch, curl refused 2601/5201, Supabase healthy), fixed via `reuseExistingServer:false` for persistent + evaluate Approve click, strict persistent-history 1 passed 4.5m (REMOTE_EXIT:0, HistA/B, Alice Persist, 10 screenshots). See `docs/reports/v2/PHASE_2-BROWSER-CONNECTION.md`.
+- Next: owner review at V2-G2; original semantic retrieval/history/quality gates remain open. No Phase3 or deployment.
 
 ## Previous checkpoints (historical — retained, not current)
 
