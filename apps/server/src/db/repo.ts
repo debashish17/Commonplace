@@ -133,6 +133,8 @@ export interface Repo {
   rejectChange(claims: AuthClaims, id: string): Promise<void>;
   audit(claims: AuthClaims): Promise<AuditRow[]>;
   snapshots?(claims: AuthClaims): Promise<import("../memory/history.js").Snapshot[]>;
+  /** Idempotent initial capture of current milestone state for history (V2-1B). */
+  captureInitialMilestones?(claims: AuthClaims): Promise<number>;
   saveChat(claims: AuthClaims, input: { name: string; text: string }): Promise<ChatMessage>;
   chat(claims: AuthClaims, limit?: number): Promise<ChatMessage[]>;
 }
@@ -554,6 +556,30 @@ export class InMemoryRepo implements Repo {
           ts: s.ts,
         })),
     );
+  }
+
+  async captureInitialMilestones(claims: AuthClaims): Promise<number> {
+    this.checkMember(claims);
+    let captured = 0;
+    const now = Date.now();
+    for (const milestone of this.milestonesById.values()) {
+      // Workspace isolation: only milestones whose project belongs to this workspace
+      // InMemoryRepo uses single WORKSPACE_ID, but we still check via allowed.
+      if (!this.allowed(claims)) continue;
+      const exists = this.historySnapshots.some((s) => s.workspaceId === claims.workspaceId && s.rowId === milestone.id);
+      if (exists) continue;
+      const revision = this.revisions.get(milestone.id) ?? 1;
+      this.historySnapshots.push({
+        id: randomUUID(),
+        workspaceId: claims.workspaceId,
+        rowId: milestone.id,
+        revision,
+        values: { targetDate: milestone.targetDate } as Record<string, unknown>,
+        ts: now,
+      });
+      captured += 1;
+    }
+    return captured;
   }
 
   async saveChat(claims: AuthClaims, input: { name: string; text: string }): Promise<ChatMessage> {
