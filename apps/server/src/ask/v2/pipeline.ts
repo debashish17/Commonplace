@@ -153,7 +153,9 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   if (repo.captureInitialMilestones) {
     try {
       await repo.captureInitialMilestones(claims);
-    } catch {}
+    } catch {
+      // capture is best-effort; history still serves audit fallback
+    }
   }
 
   // --- Deterministic resolution over visible names only. ---
@@ -218,6 +220,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   };
   const activeOps = new Set<string>(intents.map((it) => INTENT_OPS[it] ?? "structured_current"));
   let planLimit = 50;
+  let planSearchQueries: string[] = [];
   if (llm?.plan) {
     const plan = await callValidated(
       () => llm.plan!({ question, priorTurns: parsed.data.priorTurns, timezone: parsed.data.timezone, asOf: parsed.data.asOf }),
@@ -231,6 +234,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
       for (const op of resolved.operations) activeOps.add(op);
       planInterval = resolved.interval;
       planLimit = Math.max(1, Math.min(50, resolved.limit));
+      planSearchQueries = resolved.searchQueries;
     }
   }
   const effectiveInterval: { start: string; end: string } | null =
@@ -405,7 +409,24 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   let statementDocs: MemoryDocument[] = [];
   if (intents.includes("why_delayed") && input.store) {
     try {
-      const docs = await input.store.searchFts!(claims, "blocked", 30);
+      const baseQueries = ["blocked"];
+      const expanded = planSearchQueries.slice(0, 3);
+      const queries = [...baseQueries, ...expanded].slice(0, 4);
+      const merged = new Map<string, MemoryDocument>();
+      for (const q of queries) {
+        try {
+          const docs = await input.store.searchFts!(claims, q, 30);
+          for (const d of docs) {
+            if (!merged.has(d.id)) merged.set(d.id, d);
+            if (merged.size >= 30) break;
+          }
+          if (merged.size >= 30) break;
+        } catch {
+          // per-query FTS failure falls back to remaining queries
+          continue;
+        }
+      }
+      const docs = [...merged.values()];
       const primary = projectsToRead[0];
       if (primary) {
         const kept: MemoryDocument[] = [];
@@ -414,7 +435,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
           const links = await input.store.linksForMeeting(claims, doc.sourceId);
           if (links.some((l) => l.entityId === primary)) kept.push(doc);
         }
-        statementDocs = kept;
+        statementDocs = kept.slice(0, 30);
       }
     } catch {
       statementDocs = [];

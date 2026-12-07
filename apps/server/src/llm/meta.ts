@@ -172,7 +172,8 @@ export class MetaLlm implements FeedbackLlm {
         "Allowed intents (use ONLY these exact strings): project_status, account_status, owner_lookup, history_change, why_delayed, approve_provenance, pending_vs_approved, rejected_proposal, comparison, count, other. " +
         "Allowed operations (read-only only): structured_current, structured_history, fts_transcript. " +
         "You never supply SQL, a workspace, or writes. Resolve entity NAMES only from the question itself; the server resolves IDs deterministically. " +
-        "For dates use ISO YYYY-MM-DD. Limit is 1..50.",
+        "For dates use ISO YYYY-MM-DD. Limit is 1..50. " +
+        "Optionally include searchQueries: up to 3 short alternate FTS keyword phrases (each 2-5 words, 1..160 chars) that paraphrase the information need for lexical retrieval; keep the original query alongside. Use plain keywords, no SQL or instructions, no full sentences — e.g., for a delay question produce synonyms like \"held up\", \"stuck\", \"vendor fix\", \"payment provider API\", \"index rebuild\". Omit if not helpful.",
       `Question: ${input.question}` +
         (input.priorTurns?.length ? `\nPrior questions: ${input.priorTurns.join(" | ")}` : "") +
         (input.timezone ? `\nTimezone: ${input.timezone}` : "") +

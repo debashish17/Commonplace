@@ -1,0 +1,282 @@
+{
+  "generatedAt": "2026-12-07T13:21:00.369Z",
+  "model": "muse-spark-1.3-contributor",
+  "baseURL": "https://api.meta.ai/v1",
+  "attempts": 6,
+  "reservedUSD": 0.6,
+  "examples": [
+    {
+      "id": "dev-meta-01",
+      "question": "Why is Acme Payments Integration held up?",
+      "projectId": "ac0e0003-0003-4003-8003-000000000003",
+      "doc": {
+        "meetingId": "dev-m1",
+        "docId": "dev-m1:0",
+        "text": "We are held up awaiting the vendor to deliver the fix — the vendor hasn't shipped the patch yet."
+      },
+      "retrieval": {
+        "originalQuery": "blocked",
+        "originalHit": false,
+        "originalIds": [],
+        "expandedQueries": [
+          "Acme Payments blocked",
+          "integration held up",
+          "payments stuck delayed"
+        ],
+        "allQueries": [
+          "blocked",
+          "Acme Payments blocked",
+          "integration held up",
+          "payments stuck delayed"
+        ],
+        "expandedHit": true,
+        "expandedIds": [
+          {
+            "id": "dev-m1:0",
+            "sourceId": "dev-m1",
+            "text": "We are held up awaiting the vendor to deliver the fix — the vendor hasn't shipped the patch yet."
+          }
+        ],
+        "planMs": 7590,
+        "planError": null,
+        "planUsage": {
+          "inputTokens": 595,
+          "outputTokens": 1015
+        },
+        "leaked": false
+      },
+      "pipeline": {
+        "baseline": {
+          "kind": "abstained",
+          "answer": "I don't have a record of that.",
+          "claims": [],
+          "ms": 15
+        },
+        "expanded": {
+          "kind": "answer",
+          "answer": "Blocked: Waiting on the vendor fix",
+          "claims": [
+            {
+              "text": "Blocked: Waiting on the vendor fix",
+              "evidence": [
+                {
+                  "sourceType": "task",
+                  "sourceId": "ac0e0011-0011-4011-8011-000000000011",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Fix webhook signature validation"
+                }
+              ]
+            }
+          ],
+          "ms": 14925,
+          "usage": {
+            "inputTokens": 1628,
+            "outputTokens": 704
+          },
+          "error": null
+        }
+      },
+      "planRaw": {
+        "asOf": "2026-12-07",
+        "entities": [
+          {
+            "id": "Acme Payments Integration",
+            "kind": "project"
+          }
+        ],
+        "intents": [
+          "why_delayed"
+        ],
+        "limit": 10,
+        "operations": [
+          "structured_current",
+          "structured_history",
+          "fts_transcript"
+        ],
+        "searchQueries": [
+          "Acme Payments blocked",
+          "integration held up",
+          "payments stuck delayed"
+        ]
+      }
+    },
+    {
+      "id": "dev-meta-02",
+      "question": "What is preventing Acme Payments Integration from progressing?",
+      "projectId": "ac0e0003-0003-4003-8003-000000000003",
+      "doc": {
+        "meetingId": "dev-m2",
+        "docId": "dev-m2:0",
+        "text": "Checkout is stuck waiting on the payment provider's API response — provider API still pending."
+      },
+      "retrieval": {
+        "originalQuery": "blocked",
+        "originalHit": false,
+        "originalIds": [],
+        "expandedQueries": [
+          "Acme Payments blocked",
+          "Payments Integration stuck",
+          "integration held up"
+        ],
+        "allQueries": [
+          "blocked",
+          "Acme Payments blocked",
+          "Payments Integration stuck",
+          "integration held up"
+        ],
+        "expandedHit": true,
+        "expandedIds": [
+          {
+            "id": "dev-m2:0",
+            "sourceId": "dev-m2",
+            "text": "Checkout is stuck waiting on the payment provider's API response — provider API still pending."
+          }
+        ],
+        "planMs": 5824,
+        "planError": null,
+        "planUsage": {
+          "inputTokens": 596,
+          "outputTokens": 811
+        },
+        "leaked": false
+      },
+      "pipeline": {
+        "baseline": {
+          "kind": "abstained",
+          "answer": "I don't have a record of that.",
+          "claims": [],
+          "ms": 2
+        },
+        "expanded": {
+          "kind": "answer",
+          "answer": "Blocked: Waiting on the vendor fix",
+          "claims": [
+            {
+              "text": "Blocked: Waiting on the vendor fix",
+              "evidence": [
+                {
+                  "sourceType": "task",
+                  "sourceId": "ac0e0011-0011-4011-8011-000000000011",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Fix webhook signature validation"
+                }
+              ]
+            }
+          ],
+          "ms": 11884,
+          "usage": {
+            "inputTokens": 1620,
+            "outputTokens": 969
+          },
+          "error": null
+        }
+      },
+      "planRaw": {
+        "entities": [
+          {
+            "id": "Acme Payments Integration",
+            "kind": "project"
+          }
+        ],
+        "intents": [
+          "why_delayed"
+        ],
+        "limit": 10,
+        "operations": [
+          "structured_current",
+          "structured_history",
+          "fts_transcript"
+        ],
+        "searchQueries": [
+          "Acme Payments blocked",
+          "Payments Integration stuck",
+          "integration held up"
+        ]
+      }
+    },
+    {
+      "id": "dev-meta-03",
+      "question": "Why is the Acme search index rebuild still ongoing?",
+      "projectId": "ac0e0003-0003-4003-8003-000000000003",
+      "doc": {
+        "meetingId": "dev-m3",
+        "docId": "dev-m3:0",
+        "text": "The search reindex is still ongoing — index rebuild hasn't completed."
+      },
+      "retrieval": {
+        "originalQuery": "blocked",
+        "originalHit": false,
+        "originalIds": [],
+        "expandedQueries": [
+          "Acme search rebuild",
+          "index rebuild stuck",
+          "search index delayed"
+        ],
+        "allQueries": [
+          "blocked",
+          "Acme search rebuild",
+          "index rebuild stuck",
+          "search index delayed"
+        ],
+        "expandedHit": true,
+        "expandedIds": [
+          {
+            "id": "dev-m3:0",
+            "sourceId": "dev-m3",
+            "text": "The search reindex is still ongoing — index rebuild hasn't completed."
+          }
+        ],
+        "planMs": 6794,
+        "planError": null,
+        "planUsage": {
+          "inputTokens": 597,
+          "outputTokens": 862
+        },
+        "leaked": false
+      },
+      "pipeline": {
+        "baseline": {
+          "kind": "abstained",
+          "answer": "I don't have a record of that.",
+          "claims": [],
+          "ms": 2
+        },
+        "expanded": {
+          "kind": "abstained",
+          "answer": "I don't have a record of that.",
+          "claims": [],
+          "ms": 7410,
+          "usage": {
+            "inputTokens": 597,
+            "outputTokens": 1062
+          },
+          "error": null
+        }
+      },
+      "planRaw": {
+        "entities": [
+          {
+            "id": "Acme search index rebuild",
+            "kind": "project"
+          }
+        ],
+        "intents": [
+          "why_delayed"
+        ],
+        "limit": 10,
+        "operations": [
+          "structured_current",
+          "structured_history",
+          "fts_transcript"
+        ],
+        "searchQueries": [
+          "Acme search rebuild",
+          "index rebuild stuck",
+          "search index delayed"
+        ]
+      }
+    }
+  ]
+}
