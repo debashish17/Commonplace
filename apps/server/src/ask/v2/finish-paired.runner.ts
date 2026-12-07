@@ -17,7 +17,6 @@ const TASK_ID = "ac0e0011-0011-4011-8011-000000000011";
 const MEETING_ID = "b0eeb27a-0001-4001-8001-0000000000f1";
 const DOC_REVISION = 2; // not hardcoded 1, to verify binding
 
-const CLAIMS: AuthClaims = { userId: "maya", name: "Maya Chen", workspaceId: WORKSPACE_ID };
 
 // Saved live plan (reuse) – from dev-meta-02, bounded 3 phrases, validated
 const PLAN_WITH = {
@@ -49,7 +48,6 @@ async function main() {
   // Force workspace to match our finish workspace: patch allowed check via claims
   // InMemoryRepo.allowed checks WORKSPACE_ID === demo workspace; we need to monkey-patch to allow ws-finish
   // Easiest: set repo's internal allowed to accept our workspace – override checkMember/allowed
-  const originalAllowed = repo.allowed?.bind(repo);
   repo.allowed = (claims: AuthClaims) => claims.workspaceId === WORKSPACE_ID || claims.workspaceId === "test-ws" || claims.workspaceId === (global as any).WORKSPACE_ID;
   // Actually InMemoryRepo.allowed is private; patch by adding method override via prototype
   // Simpler: directly manipulate private maps to include our workspace data: we can add project/task for ws-finish
@@ -209,7 +207,6 @@ async function main() {
 async function checkPostgresFts() {
   // Check SSH cert validity once and attempt to verify cloud reachability
   try {
-    const fs = await import("node:fs/promises");
     const { execSync } = await import("node:child_process");
     // Cert validity
     const certOut = execSync("ssh-keygen -L -f C:/Users/hp/.ssh/commonplace_cloud/cert.pub", { encoding: "utf8" });
