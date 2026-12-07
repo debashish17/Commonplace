@@ -167,14 +167,13 @@ try {
       await tx`INSERT INTO workspaces (id, name) VALUES (${workspaceId}, 'MP Blockers')`;
       created = true;
       await tx`INSERT INTO memberships (workspace_id, user_id, role) VALUES (${workspaceId}, ${userId}, 'member')`;
-      await tx`INSERT INTO profiles (id, name) VALUES (${userId}, 'Blocker Tester') ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name`;
       await tx`INSERT INTO accounts (id, workspace_id, name, deal_stage, owner_id) VALUES (${accountId}, ${workspaceId}, 'Acme', 'Negotiation', ${userId})`;
       await tx`INSERT INTO projects (id, workspace_id, account_id, name, owner_id) VALUES (${pAcmeId}, ${workspaceId}, ${accountId}, 'Acme Payments', ${userId})`;
       await tx`INSERT INTO projects (id, workspace_id, account_id, name, owner_id) VALUES (${pGlobexId}, ${workspaceId}, ${accountId}, 'Globex CRM', ${userId})`;
       await tx`INSERT INTO projects (id, workspace_id, account_id, name, owner_id) VALUES (${pInitechId}, ${workspaceId}, ${accountId}, 'Initech Portal', ${userId})`;
-      await tx`INSERT INTO milestones (id, workspace_id, project_id, name, target_date, status) VALUES (${randomUUID()}, ${workspaceId}, ${pAcmeId}, 'Go-live', '2026-12-15', 'planned')`;
-      await tx`INSERT INTO milestones (id, workspace_id, project_id, name, target_date, status) VALUES (${randomUUID()}, ${workspaceId}, ${pGlobexId}, 'Launch', '2026-12-20', 'planned')`;
-      await tx`INSERT INTO milestones (id, workspace_id, project_id, name, target_date, status) VALUES (${randomUUID()}, ${workspaceId}, ${pInitechId}, 'Release', '2026-12-25', 'planned')`;
+      await tx`INSERT INTO milestones (id, workspace_id, project_id, name, target_date, status) VALUES (${randomUUID()}, ${workspaceId}, ${pAcmeId}, 'Go-live', '2026-12-15', 'upcoming')`;
+      await tx`INSERT INTO milestones (id, workspace_id, project_id, name, target_date, status) VALUES (${randomUUID()}, ${workspaceId}, ${pGlobexId}, 'Launch', '2026-12-20', 'upcoming')`;
+      await tx`INSERT INTO milestones (id, workspace_id, project_id, name, target_date, status) VALUES (${randomUUID()}, ${workspaceId}, ${pInitechId}, 'Release', '2026-12-25', 'upcoming')`;
       await tx`INSERT INTO tasks (id, workspace_id, project_id, title, owner_id, status, blocked_reason) VALUES (${tAcmeId}, ${workspaceId}, ${pAcmeId}, 'Fix vendor API', ${userId}, 'todo', 'Waiting on vendor API fix')`;
       await tx`INSERT INTO tasks (id, workspace_id, project_id, title, owner_id, status, blocked_reason) VALUES (${tGlobexId}, ${workspaceId}, ${pGlobexId}, 'Reindex search', ${userId}, 'todo', NULL)`;
       await tx`INSERT INTO tasks (id, workspace_id, project_id, title, owner_id, status, blocked_reason) VALUES (${tInitechId}, ${workspaceId}, ${pInitechId}, 'Setup infra', ${userId}, 'todo', NULL)`;
@@ -377,7 +376,7 @@ try {
     note: "Paired comparison toggles only searchQueries; live answers use real Meta plan+answer. Small diagnostic set, not a frozen benchmark.",
   };
   await writeFile(outResultPath, JSON.stringify(artifact, null, 2));
-  console.log(JSON.stringify({ artifact: outResultPath.toString(), results: results.length, ledger: artifact.ledger }, null, 2)));
+  console.log(JSON.stringify({ artifact: outResultPath.toString(), results: results.length, ledger: artifact.ledger }, null, 2));
 } finally {
   if (usingPostgres && created) {
     try {
