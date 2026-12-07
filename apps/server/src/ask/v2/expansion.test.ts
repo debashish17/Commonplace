@@ -220,6 +220,16 @@ describe("Meta-assisted FTS expansion: retrieval", () => {
     }
     const store = createInMemoryMemoryStore();
     const meetingId = "b0eeb27a-0001-4001-8001-0000000000f1";
+    // Model the production all-term constraint, rather than relying on the
+    // in-memory store's any-term matching to hide entity-name pollution.
+    const search = store.searchFts!.bind(store);
+    const searched: string[] = [];
+    store.searchFts = async (actor, query, limit) => {
+      searched.push(query);
+      return (await search(actor, query, limit)).filter((doc) =>
+        query.toLowerCase().split(/\s+/).every((term) => doc.text.toLowerCase().includes(term)),
+      );
+    };
     const text = "Checkout is stuck waiting on the payment provider's API response — provider API still pending.";
     await store.registerSource!(claims, "meeting", meetingId);
     await store.registerSource!(claims, "project", "ac0e0003-0003-4003-8003-000000000003");
@@ -255,6 +265,8 @@ describe("Meta-assisted FTS expansion: retrieval", () => {
     resetContexts();
     const withExp = await askV2Question({ repo, store, claims, question, llm: llmWith as any });
     expect(withExp.kind).toBe("answer");
+    expect(searched).toContain("stuck");
+    expect(searched).not.toContain("Payments Integration stuck");
     const claim = (withExp as any).claims[0];
     expect(claim.evidence[0].sourceType).toBe("meeting");
     expect(claim.evidence[0].sourceId).toBe(meetingId);
