@@ -1,0 +1,113 @@
+{
+  "generatedAt": "2026-12-07T13:58:12.761Z",
+  "note": "offline paired replay, identical records/actors/intents/operations, toggle only expansion; actual revision/offset binding, statement authority; Postgres FTS not live (cert expired)",
+  "workspace": "northwind-demo",
+  "projectId": "ac0e0003-0003-4003-8003-000000000003",
+  "meetingId": "b0eeb27a-0001-4001-8001-0000000000f1",
+  "doc": {
+    "id": "b0eeb27a-0001-4001-8001-0000000000f1:0",
+    "sourceId": "b0eeb27a-0001-4001-8001-0000000000f1",
+    "revision": 2,
+    "text": "Checkout is stuck waiting on the payment provider's API response — provider API still pending.",
+    "startOffset": 0,
+    "endOffset": 94
+  },
+  "question": "What is preventing Acme Payments Integration from progressing?",
+  "planWithout": {
+    "intents": [
+      "why_delayed"
+    ],
+    "operations": [
+      "structured_current",
+      "structured_history",
+      "fts_transcript"
+    ],
+    "entities": [],
+    "limit": 10
+  },
+  "planWith": {
+    "intents": [
+      "why_delayed"
+    ],
+    "operations": [
+      "structured_current",
+      "structured_history",
+      "fts_transcript"
+    ],
+    "entities": [],
+    "limit": 10,
+    "searchQueries": [
+      "Acme Payments blocked",
+      "Payments Integration stuck",
+      "integration held up"
+    ]
+  },
+  "diagnostic": {
+    "blockedQuery": "blocked",
+    "blockedHit": false,
+    "blockedCount": 0,
+    "fullQuestion": "What is preventing Acme Payments Integration from progressing?",
+    "questionHit": false,
+    "questionCount": 0,
+    "expandedQueries": [
+      "Acme Payments blocked",
+      "Payments Integration stuck",
+      "integration held up"
+    ],
+    "expandedHit": true,
+    "expandedCount": 1,
+    "leaked": false
+  },
+  "without_expansion": {
+    "kind": "abstained",
+    "answer": "I don't have a record of that.",
+    "claims": [],
+    "citesNewMeeting": false
+  },
+  "with_expansion": {
+    "kind": "answer",
+    "answer": "Meeting statement: Checkout is stuck waiting on the payment provider's API response — provider API still pending.",
+    "claims": [
+      {
+        "text": "Meeting statement: Checkout is stuck waiting on the payment provider's API response — provider API still pending.",
+        "evidence": [
+          {
+            "sourceType": "meeting",
+            "sourceId": "b0eeb27a-0001-4001-8001-0000000000f1",
+            "revision": 2,
+            "authority": "statement",
+            "label": "Checkout is stuck waiting on the payment provider's API response — provider API",
+            "excerpt": "Checkout is stuck waiting on the payment provider's API response — provider API still pending.",
+            "startOffset": 0,
+            "endOffset": 94
+          }
+        ]
+      }
+    ],
+    "evidenceRef": {
+      "sourceType": "meeting",
+      "sourceId": "b0eeb27a-0001-4001-8001-0000000000f1",
+      "revision": 2,
+      "authority": "statement",
+      "label": "Checkout is stuck waiting on the payment provider's API response — provider API",
+      "excerpt": "Checkout is stuck waiting on the payment provider's API response — provider API still pending.",
+      "startOffset": 0,
+      "endOffset": 94
+    },
+    "citesNewMeeting": true,
+    "sourceText": "Checkout is stuck waiting on the payment provider's API response — provider API still pending."
+  },
+  "budgets": {
+    "resultLimit": 30,
+    "tokenBudget": "bounded",
+    "requestTimeout": 30000
+  },
+  "postgresFts": {
+    "certValidFrom": "2026-12-06T17:04:47",
+    "certValidTo": "2026-12-07T17:09:47",
+    "certExpired": true,
+    "note": "SSH certificate expired at 2026-12-07T17:09:47 — cloud Postgres not reachable via ssh-ed25519 cert, using InMemory FTS stand-in; not claiming production parity",
+    "sshProbeError": "Command failed: ssh -F NUL -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 -i C:/Users/hp/.ssh/docker_sandbox -o CertificateFile=C:/Users/hp/.ssh/commonplace_cloud/cert.pub 73565c59-cc1c-4d0d-98d2-2778b80a0957@db.meta-virtual.supabase.co true\nssh: Could not resolve hostname db.meta-virtual.supabase.co: No such host is known. \r\n | ssh: Could not resolve hostname db.meta-virtual.supabase.co: No such host is known. \r\n",
+    "ftsBehaviour": "InMemory uses OR token matching; Postgres plainto_tsquery requires all terms (AND) and ranking differs — avoid claiming parity without live verification"
+  }
+}

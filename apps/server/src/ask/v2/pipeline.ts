@@ -441,11 +441,12 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
       statementDocs = [];
     }
     for (const d of statementDocs) {
+      const excerpt = d.text;
       collect(collected,
         ref({
-          sourceType: "meeting", sourceId: d.sourceId, revision: 1, authority: "statement",
-          label: d.text.slice(0, 80), excerpt: d.text.slice(0, 200),
-          startOffset: d.startOffset, endOffset: d.endOffset,
+          sourceType: "meeting", sourceId: d.sourceId, revision: d.revision, authority: "statement",
+          label: excerpt.slice(0, 80), excerpt,
+          startOffset: d.startOffset, endOffset: d.startOffset + excerpt.length,
         }),
         d.text);
     }
@@ -569,6 +570,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     people,
     historicalByMilestone,
     snapshotsAvailable,
+    statementDocs,
   });
   // Executed operations gate claim sections; the plan limit caps budget.
   const claimsBudgeted = built.claims.slice(0, planLimit);
@@ -686,6 +688,8 @@ interface BuildInput {
   historicalByMilestone?: Map<string, { date: string; evidence: EvidenceRef; provenance: "audit" | "snapshot" } | null>;
   /** Whether snapshots were available for the asOf projection (for honest coverage labeling) */
   snapshotsAvailable?: boolean;
+  /** Authorised linked meeting excerpts for why_delayed (statement authority, revision-bound, exact offsets). */
+  statementDocs?: MemoryDocument[];
 }
 
 function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: string[]; abstainText?: string } {
@@ -925,9 +929,27 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
           [ref({ sourceType: "task", sourceId: task.id, revision: 1, authority: "current", label: task.title })],
         ));
       }
-      // Statements only when fts_transcript ran (corroboration, never the fact).
-      if (hasOp("fts_transcript")) void 0;
-      if (blocked.length === 0 && !intents.has("project_status")) {
+      // Authorised linked meeting excerpts as statement-authority claims (exact verbatim, revision/offsets bound).
+      // Collected separately, never mixed into task facts, only emitted when fts_transcript was executed.
+      // Use typed statement rendering ("Meeting statement: <excerpt>") to match assertionText and allow dedup.
+      if (hasOp("fts_transcript") && b.statementDocs && b.statementDocs.length > 0) {
+        for (const doc of b.statementDocs.slice(0, 3)) {
+          const excerpt = doc.text;
+          claims.push(claim(`Meeting statement: ${excerpt}`, [
+            ref({
+              sourceType: "meeting",
+              sourceId: doc.sourceId,
+              revision: doc.revision,
+              authority: "statement",
+              label: excerpt.slice(0, 80),
+              excerpt,
+              startOffset: doc.startOffset,
+              endOffset: doc.startOffset + excerpt.length,
+            }),
+          ]));
+        }
+      }
+      if (blocked.length === 0 && (!b.statementDocs || b.statementDocs.length === 0) && !intents.has("project_status")) {
         return { claims: [], partialMissing: [], abstainText: ABSTAIN_TEXT };
       }
     } else if (b.blockedScan.length > 0) {

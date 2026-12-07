@@ -208,4 +208,60 @@ describe("Meta-assisted FTS expansion: retrieval", () => {
     // Should not throw; fallback to deterministic path (abstain or answer depending on data)
     expect(["answer", "partial", "abstained", "clarification"]).toContain(result.kind);
   });
+
+  it("meeting-only why_delayed with expansion returns statement citation with exact revision/offsets", async () => {
+    resetContexts();
+    const { WORKSPACE_ID } = await import("@office/shared");
+    const claims: AuthClaims = { userId: "maya", name: "Maya Chen", workspaceId: WORKSPACE_ID };
+    const repo = new InMemoryRepo();
+    const tasksMap = (repo as any).tasksById as Map<string, any>;
+    for (const t of tasksMap.values()) {
+      if (t.projectId === "ac0e0003-0003-4003-8003-000000000003") t.blockedReason = null;
+    }
+    const store = createInMemoryMemoryStore();
+    const meetingId = "b0eeb27a-0001-4001-8001-0000000000f1";
+    const text = "Checkout is stuck waiting on the payment provider's API response — provider API still pending.";
+    await store.registerSource!(claims, "meeting", meetingId);
+    await store.registerSource!(claims, "project", "ac0e0003-0003-4003-8003-000000000003");
+    await store.upsertDocuments(claims, [{
+      id: `${meetingId}:0`,
+      workspaceId: claims.workspaceId,
+      sourceType: "meeting",
+      sourceId: meetingId,
+      revision: 2,
+      authority: "statement",
+      text,
+      speaker: null,
+      startOffset: 0,
+      endOffset: text.length,
+      occurredAt: Date.now(),
+      contentHash: "x",
+    }]);
+    await store.addLink!(claims, {
+      workspaceId: claims.workspaceId,
+      meetingId,
+      entityKind: "project",
+      entityId: "ac0e0003-0003-4003-8003-000000000003",
+      confidence: "explicit",
+      source: "validated-context",
+    });
+    const question = "What is preventing Acme Payments Integration from progressing?";
+    const llmWithout = { extractMeeting: async () => ({}), answer: async () => ({}), plan: async () => ({ intents: ["why_delayed"], operations: ["fts_transcript"], entities: [], limit: 10 }), answerV2: async () => ({ assertions: [] }) };
+    const llmWith = { extractMeeting: async () => ({}), answer: async () => ({}), plan: async () => ({ intents: ["why_delayed"], operations: ["fts_transcript"], entities: [], limit: 10, searchQueries: ["Payments Integration stuck"] }), answerV2: async () => ({ assertions: [] }) };
+
+    const without = await askV2Question({ repo, store, claims, question, llm: llmWithout as any });
+    expect(without.kind).toBe("abstained");
+
+    resetContexts();
+    const withExp = await askV2Question({ repo, store, claims, question, llm: llmWith as any });
+    expect(withExp.kind).toBe("answer");
+    const claim = (withExp as any).claims[0];
+    expect(claim.evidence[0].sourceType).toBe("meeting");
+    expect(claim.evidence[0].sourceId).toBe(meetingId);
+    expect(claim.evidence[0].revision).toBe(2);
+    expect(claim.evidence[0].authority).toBe("statement");
+    expect(claim.evidence[0].startOffset).toBe(0);
+    expect(claim.evidence[0].endOffset).toBe(text.length);
+    expect(claim.text).toBe(`Meeting statement: ${text}`);
+  });
 });
