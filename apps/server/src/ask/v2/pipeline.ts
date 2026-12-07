@@ -150,6 +150,11 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   const claims = input.claims;
   const repo = input.repo;
   const llm = input.llm;
+  if (repo.captureInitialMilestones) {
+    try {
+      await repo.captureInitialMilestones(claims);
+    } catch {}
+  }
 
   // --- Deterministic resolution over visible names only. ---
   const [projects, accounts, people] = await Promise.all([

@@ -25,7 +25,8 @@ loading every historical document. Locked decisions remain authoritative.
 - 33/40 answers identical; one changed answer adds requested history, other changes mostly add detail. No broad live quality lift or G2 closure demonstrated. See reviewer correction in PHASE_2-FINAL-MEASUREMENT.md.
 - Spend ledger 145 attempts / USD14.50 reserved of USD20; remaining USD5.50 conservative headroom, not actual billed cost. No further paid evaluations currently assigned.
 - Browser connection at 0d0f5da: diagnosed waitOnline 240s reuseExistingServer hang (stale tsx watch, curl refused 2601/5201, Supabase healthy), fixed via `reuseExistingServer:false` for persistent + evaluate Approve click, strict persistent-history 1 passed 4.5m (REMOTE_EXIT:0, HistA/B, Alice Persist, 10 screenshots). See `docs/reports/v2/PHASE_2-BROWSER-CONNECTION.md`.
-- Next: owner review at V2-G2; original semantic retrieval/history/quality gates remain open. No Phase3 or deployment.
+- History coverage at 9887bc4: idempotent initial milestone snapshots (`captureInitialMilestones`, InMemory + Postgres `INSERT ... SELECT WHERE NOT EXISTS`), wired to `askV2Question`, before-boundary unknown, after-capture 2026-11-01, after-approval 2026-11-22, second capture 0, other workspace isolated. See `docs/reports/v2/PHASE_2-HISTORY-COVERAGE.md`.
+- Next: owner review at V2-G2; remaining vector/live gates per `PHASE_2-FINAL-MEASUREMENT.md`. No Phase3 or deployment.
 
 ## Previous checkpoints (historical — retained, not current)
 
