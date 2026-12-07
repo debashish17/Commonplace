@@ -59,6 +59,7 @@ export const AskPlan = z
     interval: DateInterval.optional(),
     asOf: IsoDate.optional(),
     limit: z.number().int().min(1).max(V2_MAX_EVIDENCE),
+    searchQueries: z.array(z.string().trim().min(1).max(160)).max(3).optional(),
   })
   .strict();
 export type AskPlan = z.infer<typeof AskPlan>;

@@ -43,6 +43,8 @@ export interface ResolvedPlan {
   limit: number;
   /** Model-supplied entities (advisory only; never trusted). */
   entityHints: number;
+  /** Bounded alternate FTS phrases (max 3, each 1..160 chars). */
+  searchQueries: string[];
 }
 
 /** Validate + bound a parsed AskPlan (schema already checked by caller). */
@@ -60,5 +62,10 @@ export function resolvePlan(plan: AskPlan): ResolvedPlan {
     ? { start: plan.interval.start, end: plan.interval.end }
     : null;
   const limit = Math.max(1, Math.min(V2_MAX_EVIDENCE, plan.limit));
-  return { intents, operations, interval, limit, entityHints: plan.entities.length };
+  const rawQueries = plan.searchQueries ?? [];
+  const searchQueries = rawQueries
+    .map((q) => q.trim().replace(/\s+/g, " ").slice(0, 160))
+    .filter((q) => q.length >= 1 && q.length <= 160)
+    .slice(0, 3);
+  return { intents, operations, interval, limit, entityHints: plan.entities.length, searchQueries };
 }
