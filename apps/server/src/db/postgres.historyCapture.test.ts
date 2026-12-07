@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { randomUUID } from "node:crypto";
 import type { AuthClaims } from "@office/shared";
 import postgres, { type Sql } from "postgres";
