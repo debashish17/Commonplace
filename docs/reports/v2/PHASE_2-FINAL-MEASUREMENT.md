@@ -1,5 +1,16 @@
 # PHASE_2-FINAL-MEASUREMENT — frozen held-out live quality measurement
 
+## Reviewer correction — overall results versus provider-exercised subset
+
+Independent inspection of all 40 stored rows: live-enabled product and deterministic baseline both have 28/40 literal factualSupport and 40/40 citationIntegrity. Of 40 live-enabled cases, 35 invoke the provider and 5 correctly use deterministic fast paths. The 25/35 figure describes only the provider-exercised subset; comparing 25/40 against the baseline's 28/40 drops three correct abstentions and is misleading. All four expected unanswerable questions abstain correctly, and both expected clarification questions clarify correctly. No three-case over-answer regression is present.
+
+33/40 answer strings are identical. Seven differ: eval-q-025 adds requested history missing from the deterministic answer; three why-delayed answers add meeting statements; three pending/current answers add dates/history. These observations show one useful addition but do not establish broad quality lift. Frozen literal scorer is unchanged and cannot certify independent semantic support or revision correctness. Overall citationIntegrity is the scorer's authorised-ID metric, not proof of every grounding property.
+
+Ledger: 73 additional attempts, USD7.30 conservative reservation; cumulative USD14.50 of USD20, USD5.50 reservation headroom. These are not billed dollar amounts. No new paid calls are needed for next task. Browser remains failed at waitOnline before approval/Ask; root cause has not been independently established. Do not label it an infrastructure-only failure or invent PERSISTENT_ENV as the proven cause.
+
+The provider-exercised counts below are retained as subset measurements; conclusions describing a live abstention gap are superseded by this correction.
+
+
 **Work package / gate:** V2-2C.3 frozen evaluation (measurement, not tuning) — candidate 23649a8 + f87d26a navigation
 **Status:** partial — deterministic + live held-out both measured (40/40 each), one cloud browser attempt failed (infra)
 **Date:** 2026-12-07T23:15+05:30 (live collected)
@@ -142,7 +153,7 @@ cat docs/benchmarks/v2/final-measurement-results.json  # frozen, ledger 72→145
 
 ### Remaining work (real impact)
 
-1. **Live literal 25/35 exercised** (71%) shows planner extras controlled vs det `28/40` (70%) — no lift, but abstain gap (`1/4` live). Live semantic quality still needs human/LLM judge beyond literal scorer — `claimSupport null` remains.
+1. **Live-enabled overall literal 28/40** matches deterministic 28/40; provider-exercised 25/35 is a separate subset. There is no observed abstention regression. Live semantic quality still needs human/LLM judge beyond literal scorer — `claimSupport null` remains.
 2. **Vector retrieval** still undeployed (FTS+structured only).
 3. **History** beyond seeded `HistA` still bounded (`HistA` `6/8` both modes).
 4. **Browser** `f87d26a` still needs one `1 passed` after infra fix.
