@@ -1,14 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createInMemoryRepo } from "./repo.js";
 import { WORKSPACE_ID } from "@office/shared";
 import { askV2Question } from "../ask/v2/pipeline.js";
 import { resetContexts } from "../ask/v2/context.js";
 
 const CLAIMS = { userId: "alice", name: "Alice", workspaceId: WORKSPACE_ID };
+afterEach(() => vi.useRealTimers());
 
 describe("initial milestone capture (V2-1B)", () => {
   it("captures current state and answers as-of after capture, before and after approval", async () => {
-    const { vi } = await import("vitest");
     vi.useFakeTimers();
     vi.setSystemTime(Date.parse("2026-10-01T10:00:00Z"));
     const repo = createInMemoryRepo() as any;
@@ -21,8 +21,8 @@ describe("initial milestone capture (V2-1B)", () => {
     anyRepo.revisions.set(mile.id, 1);
     // Initially no snapshot, as-of before capture should be unknown (capture not yet done)
     // Capture initial state at 2026-10-01
-    const captured = await (repo as any).captureInitialMilestones(CLAIMS);
-    expect(captured).toBeGreaterThanOrEqual(1);
+    await askV2Question({ repo, claims: CLAIMS, question: `What is the go-live for ${proj.name}?` });
+    expect((await repo.snapshots(CLAIMS)).length).toBeGreaterThanOrEqual(1);
     // Idempotent second capture
     const captured2 = await (repo as any).captureInitialMilestones(CLAIMS);
     expect(captured2).toBe(0);
@@ -34,6 +34,7 @@ describe("initial milestone capture (V2-1B)", () => {
 
     resetContexts();
     const res1 = await askV2Question({ repo, claims: CLAIMS, question: `What is the go-live for ${proj.name} as of 2026-10-02?`, asOf: "2026-10-02" });
+    expect(res1.kind).toBe("answer");
     if (res1.kind === "answer") expect(res1.answer).toContain("2026-11-01");
 
     // Approve an update at 2026-10-05
@@ -44,9 +45,11 @@ describe("initial milestone capture (V2-1B)", () => {
 
     resetContexts();
     const res2 = await askV2Question({ repo, claims: CLAIMS, question: `What is the go-live for ${proj.name} as of 2026-10-02?`, asOf: "2026-10-02" });
+    expect(res2.kind).toBe("answer");
     if (res2.kind === "answer") expect(res2.answer).toContain("2026-11-01");
     resetContexts();
     const res3 = await askV2Question({ repo, claims: CLAIMS, question: `What is the go-live for ${proj.name} as of 2026-10-06?`, asOf: "2026-10-06" });
+    expect(res3.kind).toBe("answer");
     if (res3.kind === "answer") expect(res3.answer).toContain("2026-11-22");
     vi.useRealTimers();
   });
