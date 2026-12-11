@@ -1,0 +1,10 @@
+{"phase":"dispatch","dispatchedAt":"2026-12-11T16:14:00.571Z","model":"muse-ember-1.1","n":1,"maxOutputTokens":4000}
+{"phase":"result","n":1,"ok":true,"status":200,"payloadStatus":"completed","usage":{"inputTokens":598,"outputTokens":608,"reasoningTokens":545},"ms":4927}
+{"phase":"dispatch","dispatchedAt":"2026-12-11T16:14:05.543Z","model":"muse-ember-1.1","n":2,"maxOutputTokens":4000}
+{"phase":"result","n":2,"ok":true,"status":200,"payloadStatus":"completed","usage":{"inputTokens":2121,"outputTokens":1590,"reasoningTokens":1131},"ms":8648}
+{"phase":"dispatch","dispatchedAt":"2026-12-11T16:14:16.184Z","model":"muse-ember-1.1","n":3,"maxOutputTokens":4000}
+{"phase":"result","n":3,"ok":true,"status":200,"payloadStatus":"completed","usage":{"inputTokens":607,"outputTokens":617,"reasoningTokens":547},"ms":4245}
+{"phase":"dispatch","dispatchedAt":"2026-12-11T16:14:20.437Z","model":"muse-ember-1.1","n":4,"maxOutputTokens":4000}
+{"phase":"result","n":4,"ok":true,"status":200,"payloadStatus":"completed","usage":{"inputTokens":2034,"outputTokens":197,"reasoningTokens":116},"ms":2197}
+{"phase":"dispatch","dispatchedAt":"2026-12-11T16:14:24.806Z","model":"muse-ember-1.1","n":5,"maxOutputTokens":4000}
+{"phase":"result","n":5,"ok":true,"status":200,"payloadStatus":"completed","usage":{"inputTokens":620,"outputTokens":244,"reasoningTokens":195},"ms":2316}
