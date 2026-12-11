@@ -18,7 +18,7 @@
  * Spark ledgers are never read or rewritten here.
  * Result artifact: docs/benchmarks/v2/ember-server-smoke-result.json.
  */
-import { writeFile } from "node:fs/promises";
+import { writeFile, appendFile } from "node:fs/promises";
 import { WORKSPACE_ID, type AuthClaims, type Milestone, type Project, type Task } from "../../../packages/shared/src/index.js";
 import { DEMO_PROJECT } from "../../../packages/shared/src/demo/index.js";
 import { ExtractionResult } from "../../../packages/shared/src/api/index.js";
@@ -34,7 +34,7 @@ const MODEL = "muse-ember-1.1";
 const MAX_ATTEMPTS = 8;
 const TIMEOUT_MS = 30_000;
 const MAX_OUTPUT_TOKENS = 4000;
-const OUT_PATH = new URL("./ember-server-smoke-result.json", import.meta.url);
+const OUT_PATH = new URL("./ember-server-review-result.json", import.meta.url);
 const live = process.argv.includes("--live");
 const askOnly = process.argv.includes("--ask-only");
 
@@ -93,6 +93,7 @@ const countingFetch: typeof fetch = async (url, init) => {
     throw new Error(`ember smoke: max_output_tokens ${maxOut} exceeds cap ${MAX_OUTPUT_TOKENS}`);
   }
   const started = Date.now();
+  await appendFile(new URL("./ember-review-attempts.jsonl", import.meta.url), JSON.stringify({ dispatchedAt: new Date().toISOString(), model: MODEL, n, maxOutputTokens: maxOut }) + "\n");
   let response: Response;
   try {
     response = await nativeFetch(url, init);
@@ -364,7 +365,7 @@ console.log(
     totals: artifact.totals,
     assertions,
     stageErrors,
-    artifact: "docs/benchmarks/v2/ember-server-smoke-result.json",
+    artifact: "docs/benchmarks/v2/ember-server-review-result.json",
   }),
 );
 process.exitCode = overallPass ? 0 : 1;
