@@ -420,34 +420,75 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
           !entityTerms.has(term.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")),
         ).join(" ").trim(),
       ).filter(Boolean))].slice(0, 3);
-      const queries = [...baseQueries, ...expanded].slice(0, 4);
-      const merged = new Map<string, MemoryDocument>();
+      // Generated phrases are unreliable under all-term FTS (Postgres
+      // plainto_tsquery ANDs every term): a phrase bundling synonyms
+      // ("held up stuck") matches no single statement even when each word
+      // alone would. Decompose phrases into bounded single-term queries so
+      // each term can match on its own; explicit links below still scope
+      // every hit to a requested project.
+      const expandedTerms = [...new Set(expanded.flatMap((q) =>
+        q.toLowerCase().split(/[^\p{L}\p{N}-]+/gu),
+      ).filter((t) => t.length >= 3))].slice(0, 12);
+      // Per-project name terms as single-term queries: a linked statement
+      // commonly names its project even when "blocked" and every generated
+      // term miss it (including when the plan omits searchQueries). The
+      // explicit-link filter below remains the scope gate for these hits;
+      // a name term alone never attributes evidence.
+      const projectTerms = [...new Set(projectsToRead.flatMap((id) =>
+        (targets.get(id)?.project?.name ?? "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [],
+      ).filter((t) => t.length >= 3))].slice(0, 12);
+      const queries = [...new Set([...baseQueries, ...expanded, ...expandedTerms, ...projectTerms])].slice(0, 24);
+      // Collect per requested project (bounded per project) so one
+      // project's hits cannot starve another project's evidence.
+      const buckets = new Map<string, MemoryDocument[]>(projectsToRead.map((id) => [id, [] as MemoryDocument[]]));
+      const bucketSeen = new Map<string, Set<string>>(projectsToRead.map((id) => [id, new Set<string>()]));
+      const matchedByMeeting = new Map<string, string[]>();
       for (const q of queries) {
+        if (buckets.size === 0) break;
         try {
           const docs = await input.store.searchFts!(claims, q, 30);
-          for (const d of docs) {
-            if (!merged.has(d.id)) merged.set(d.id, d);
-            if (merged.size >= 30) break;
+          for (const doc of docs) {
+            if (doc.sourceType !== "meeting") continue;
+            let matched = matchedByMeeting.get(doc.sourceId);
+            if (!matched) {
+              const links = await input.store.linksForMeeting(claims, doc.sourceId);
+              matched = [...new Set(links.map((l) => l.entityId).filter((id) => buckets.has(id)))];
+              matchedByMeeting.set(doc.sourceId, matched);
+            }
+            if (matched.length === 0) continue;
+            for (const pid of matched) {
+              const bucket = buckets.get(pid)!;
+              const seen = bucketSeen.get(pid)!;
+              if (seen.has(doc.id) || bucket.length >= 10) continue;
+              seen.add(doc.id);
+              bucket.push(doc);
+              const owners = meetingToProjects.get(doc.sourceId) ?? new Set<string>();
+              owners.add(pid);
+              meetingToProjects.set(doc.sourceId, owners);
+            }
           }
-          if (merged.size >= 30) break;
         } catch {
           // per-query FTS failure falls back to remaining queries
           continue;
         }
       }
-      const docs = [...merged.values()];
       if (projectsToRead.length > 0) {
-        const requested = new Set(projectsToRead);
+        // Round-robin across per-project buckets (bounded 30 total).
         const kept: MemoryDocument[] = [];
-        for (const doc of docs) {
-          if (doc.sourceType !== "meeting") continue;
-          const links = await input.store.linksForMeeting(claims, doc.sourceId);
-          const matched = links.filter((l) => requested.has(l.entityId)).map((l) => l.entityId);
-          if (matched.length === 0) continue;
-          kept.push(doc);
-          meetingToProjects.set(doc.sourceId, new Set(matched));
+        const keptIds = new Set<string>();
+        let progressed = true;
+        while (kept.length < 30 && progressed) {
+          progressed = false;
+          for (const pid of projectsToRead) {
+            const next = (buckets.get(pid) ?? []).find((d) => !keptIds.has(d.id));
+            if (!next) continue;
+            keptIds.add(next.id);
+            kept.push(next);
+            progressed = true;
+            if (kept.length >= 30) break;
+          }
         }
-        statementDocs = kept.slice(0, 30);
+        statementDocs = kept;
       }
     } catch {
       statementDocs = [];
