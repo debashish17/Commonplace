@@ -10,13 +10,19 @@
  *   node --env-file=.env.local ./apps/server/node_modules/tsx/dist/cli.mjs docs/benchmarks/v2/ember-smoke.ts --live
  *   ... --live --ask-only   (skip the extraction stage)
  *
- * Caps per run: at most 8 transport attempts (retries included), 30s per
- * attempt (adapter timeout), max 4000 output tokens per attempt. The
- * counting fetch refuses dispatch beyond the cap and stops after the first
- * provider HTTP failure. The artifact is written even when a stage fails.
+ * Caps per run: at most 6 transport attempts (retries included; this
+ * repair task's total budget), 30s per attempt (adapter timeout), max 4000
+ * output tokens per attempt. The counting fetch refuses dispatch beyond
+ * the cap and stops after the first provider HTTP failure; every dispatch
+ * is appended to the run's journal BEFORE transport (awaited), so attempts
+ * survive a process crash. The artifact is written even when a stage
+ * fails. Generated plans and executed FTS queries are captured in the
+ * artifact's diagnostics for review.
  * No Spark/Bedrock fallback; a non-Ember LLM_MODEL is refused. Historical
  * Spark ledgers are never read or rewritten here.
- * Result artifact: docs/benchmarks/v2/ember-server-smoke-result.json.
+ * Result artifact: docs/benchmarks/v2/ember-retrieval-repair-<stamp>.json
+ * (new timestamped file per run; prior artifacts are never overwritten).
+ * Dispatch journal: docs/benchmarks/v2/ember-retrieval-repair-attempts-<stamp>.jsonl.
  */
 import { writeFile, appendFile } from "node:fs/promises";
 import { WORKSPACE_ID, type AuthClaims, type Milestone, type Project, type Task } from "../../../packages/shared/src/index.js";
@@ -31,10 +37,13 @@ import { createInMemoryMemoryStore, type MemoryStore } from "../../../apps/serve
 import type { MemoryDocument } from "../../../apps/server/src/memory/documents.js";
 
 const MODEL = "muse-ember-1.1";
-const MAX_ATTEMPTS = 8;
+const MAX_ATTEMPTS = 6;
 const TIMEOUT_MS = 30_000;
 const MAX_OUTPUT_TOKENS = 4000;
-const OUT_PATH = new URL("./ember-server-review-result.json", import.meta.url);
+const RUN_STAMP = new Date().toISOString().replace(/[:.]/g, "-");
+const OUT_FILENAME = `ember-retrieval-repair-${RUN_STAMP}.json`;
+const OUT_PATH = new URL(`./${OUT_FILENAME}`, import.meta.url);
+const JOURNAL_PATH = new URL(`./ember-retrieval-repair-attempts-${RUN_STAMP}.jsonl`, import.meta.url);
 const live = process.argv.includes("--live");
 const askOnly = process.argv.includes("--ask-only");
 
@@ -93,7 +102,9 @@ const countingFetch: typeof fetch = async (url, init) => {
     throw new Error(`ember smoke: max_output_tokens ${maxOut} exceeds cap ${MAX_OUTPUT_TOKENS}`);
   }
   const started = Date.now();
-  await appendFile(new URL("./ember-review-attempts.jsonl", import.meta.url), JSON.stringify({ dispatchedAt: new Date().toISOString(), model: MODEL, n, maxOutputTokens: maxOut }) + "\n");
+  // Append-only dispatch journal, written BEFORE transport (awaited) so a
+  // crash mid-flight cannot lose the attempt record. New file per run.
+  await appendFile(JOURNAL_PATH, JSON.stringify({ dispatchedAt: new Date().toISOString(), model: MODEL, n, maxOutputTokens: maxOut }) + "\n");
   let response: Response;
   try {
     response = await nativeFetch(url, init);
@@ -110,17 +121,18 @@ const countingFetch: typeof fetch = async (url, init) => {
   let errorMessage: string | null = null;
   let payloadStatus: string | null = null;
   try {
-    const payload = JSON.parse(await response.clone().text()) as Record<string, any>;
+    const payload = JSON.parse(await response.clone().text()) as Record<string, unknown>;
     payloadStatus = typeof payload["status"] === "string" ? payload["status"] : null;
-    const u = payload["usage"];
+    const u = payload["usage"] as Record<string, unknown> | undefined;
     if (u) {
+      const details = u["output_tokens_details"] as Record<string, unknown> | undefined;
       usage = {
         inputTokens: Number(u["input_tokens"] ?? 0),
         outputTokens: Number(u["output_tokens"] ?? 0),
-        reasoningTokens: Number(u["output_tokens_details"]?.["reasoning_tokens"] ?? 0),
+        reasoningTokens: Number(details?.["reasoning_tokens"] ?? 0),
       };
     }
-    const err = payload["error"];
+    const err = payload["error"] as Record<string, unknown> | undefined;
     if (err) {
       errorCode = typeof err["code"] === "string" ? err["code"] : null;
       errorMessage = typeof err["message"] === "string" ? err["message"].slice(0, 300) : null;
@@ -153,6 +165,21 @@ function makeClient(effort: MetaReasoningEffort): MetaLlm {
 }
 const llm = makeClient(reasoningEffort);
 
+// --- Diagnostics: capture every generated plan verbatim (the pipeline
+// calls llm.plan internally; wrap it here without changing behaviour).
+const planCaptures: { question: string; plan: unknown }[] = [];
+const originalPlan = llm.plan.bind(llm);
+llm.plan = async (input) => {
+  const raw = await originalPlan(input);
+  planCaptures.push({ question: input.question, plan: raw });
+  return raw;
+};
+
+// --- Diagnostics: record executed FTS queries and their hits per stage.
+interface FtsDiagnostic { stage: string; query: string; hits: { sourceId: string; docId: string }[] }
+const ftsDiagnostics: FtsDiagnostic[] = [];
+let currentStage = "setup";
+
 // --- Synthetic in-memory harness (same story as multi-project.test.ts; NOT Postgres).
 const CLAIMS: AuthClaims = { userId: "maya", name: "Maya", workspaceId: WORKSPACE_ID };
 const GLOBEX_ID = "ac0e0103-0103-4003-8003-000000000103";
@@ -182,10 +209,13 @@ async function setup(): Promise<{ repo: InMemoryRepo; store: MemoryStore }> {
   maps.tasksById.set("ac0e0211-0211-4011-8011-000000000211", { id: "ac0e0211-0211-4011-8011-000000000211", projectId: INITECH_ID, accountId: null, title: "Setup infra", ownerId: "maya", dueDate: null, status: "todo", blockedReason: null, sourceMeetingId: null });
   const store = createInMemoryMemoryStore();
   const search = store.searchFts!.bind(store);
-  store.searchFts = async (actor: AuthClaims, query: string, limit: number): Promise<MemoryDocument[]> =>
-    (await search(actor, query, limit)).filter((doc) =>
+  store.searchFts = async (actor: AuthClaims, query: string, limit: number): Promise<MemoryDocument[]> => {
+    const docs = (await search(actor, query, limit)).filter((doc) =>
       query.toLowerCase().split(/\s+/).filter(Boolean).every((term) => doc.text.toLowerCase().includes(term)),
     );
+    ftsDiagnostics.push({ stage: currentStage, query, hits: docs.map((d) => ({ sourceId: d.sourceId, docId: d.id })) });
+    return docs;
+  };
   for (const [meetingId, projectId, text] of [
     [M_ACME, DEMO_PROJECT.id, ACME_TEXT],
     [M_GLOBEX, GLOBEX_ID, GLOBEX_TEXT],
@@ -225,6 +255,7 @@ let extraction: Record<string, unknown> = { attempted: false };
 try {
   const q1 = "What is holding up Acme Payments Integration and Globex CRM?";
   const s1 = await setup();
+  currentStage = "twoProject";
   const t1 = Date.now();
   const r1 = await askV2Question({ repo: s1.repo, store: s1.store, claims: CLAIMS, question: q1, llm });
   const r1Claims = (r1 as { claims?: unknown }).claims ?? [];
@@ -253,6 +284,7 @@ try {
 try {
   const q2 = "What is holding up Acme Payments Integration and Initech Portal?";
   const s2 = await setup();
+  currentStage = "partialMissing";
   const t2 = Date.now();
   const r2 = await askV2Question({ repo: s2.repo, store: s2.store, claims: CLAIMS, question: q2, llm });
   const r2Missing = (r2 as { missing?: string[] }).missing ?? [];
@@ -312,7 +344,7 @@ if (!askOnly) {
 
 const transportOk = attempts.length > 0 && attempts.every((a) => a.ok);
 const allCompleted = attempts.length > 0 && attempts.every((a) => a.payloadStatus === "completed");
-check("attempts within cap (<=8)", attempts.length <= MAX_ATTEMPTS);
+check(`attempts within cap (<)=${MAX_ATTEMPTS})`, attempts.length <= MAX_ATTEMPTS);
 check("every transport attempt succeeded (HTTP ok)", transportOk);
 check("every transport attempt completed (payload status=completed)", allCompleted);
 const overallPass = assertions.every((a) => a.pass);
@@ -351,6 +383,8 @@ const artifact = {
   adapterTransportAttempts: llm.transportAttempts,
   results: { twoProject: q1Result, partialMissing: q2Result },
   extraction,
+  diagnostics: { plans: planCaptures, ftsQueries: ftsDiagnostics },
+  dispatchJournal: JOURNAL_PATH.pathname.split("/").pop(),
   stageErrors,
   assertions,
   overallPass,
@@ -365,7 +399,7 @@ console.log(
     totals: artifact.totals,
     assertions,
     stageErrors,
-    artifact: "docs/benchmarks/v2/ember-server-review-result.json",
+    artifact: `docs/benchmarks/v2/${OUT_FILENAME}`,
   }),
 );
 process.exitCode = overallPass ? 0 : 1;

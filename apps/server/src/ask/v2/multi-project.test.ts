@@ -79,7 +79,7 @@ async function setup(opts: { clearAcmeBlocked?: boolean } = {}): Promise<{ repo:
   return { repo, store };
 }
 
-function stubLlm(answerV2: () => Promise<unknown>) {
+function stubLlm(answerV2: () => Promise<unknown>, searchQueries: string[] = ["held up reindex", "stuck waiting"]) {
   return {
     extractMeeting: async () => ({}),
     answer: async () => ({}),
@@ -88,7 +88,7 @@ function stubLlm(answerV2: () => Promise<unknown>) {
       operations: ["structured_current", "fts_transcript"],
       entities: [],
       limit: 10,
-      searchQueries: ["held up reindex", "stuck waiting"],
+      searchQueries,
     }),
     answerV2,
   };
@@ -140,6 +140,50 @@ describe("multi-project blockers", () => {
     ]);
     expect(result.answer).not.toContain("Initech Portal —");
     expect(result.claims.every((c) => c.evidence.every((e) => e.sourceId !== INITECH_ID))).toBe(true);
+  });
+
+  it("retrieves each project when generated phrases bundle synonyms or project names (all-term FTS)", async () => {
+    // Live-style plans: "held up stuck" can never all-term match one statement
+    // ("held up" in Globex, "stuck" in Acme), and "Globex CRM blocked" matches
+    // nothing once entity terms are stripped. Single-term decomposition plus
+    // per-project name terms must still find the linked Globex statement.
+    const { repo, store } = await setup();
+    const result = await askV2Question({
+      repo, store, claims: CLAIMS,
+      question: "What is holding up Acme Payments Integration and Globex CRM?",
+      llm: stubLlm(async () => ({ assertions: [] }), ["held up stuck", "Acme Payments blocked", "Globex CRM blocked"]) as never,
+    });
+    expect(result.kind).toBe("answer");
+    if (result.kind !== "answer") return;
+    expect(result.answer).toContain("Acme Payments Integration — Blocked: Waiting on the vendor fix");
+    expect(result.answer).toContain(`Globex CRM — Meeting statement: ${GLOBEX_TEXT}`);
+    expect(result.answer).not.toContain(MISLEADING_TEXT);
+  });
+
+  it("retrieves a linked statement via its project name when generated phrases carry no matching term", async () => {
+    const { repo, store } = await setup();
+    const result = await askV2Question({
+      repo, store, claims: CLAIMS,
+      question: "What is holding up Acme Payments Integration and Globex CRM?",
+      llm: stubLlm(async () => ({ assertions: [] }), ["Globex CRM blocked", "CRM progress stuck", "Globex CRM delay"]) as never,
+    });
+    expect(result.kind).toBe("answer");
+    if (result.kind !== "answer") return;
+    expect(result.answer).toContain(`Globex CRM — Meeting statement: ${GLOBEX_TEXT}`);
+    expect(result.answer).not.toContain(MISLEADING_TEXT);
+  });
+
+  it("retrieves per-project linked evidence deterministically when the plan omits searchQueries", async () => {
+    const { repo, store } = await setup();
+    const result = await askV2Question({
+      repo, store, claims: CLAIMS,
+      question: "What is holding up Acme Payments Integration and Globex CRM?",
+      llm: stubLlm(async () => ({ assertions: [] }), []) as never,
+    });
+    expect(result.kind).toBe("answer");
+    if (result.kind !== "answer") return;
+    expect(result.answer).toContain(`Globex CRM — Meeting statement: ${GLOBEX_TEXT}`);
+    expect(result.answer).not.toContain(MISLEADING_TEXT);
   });
 
   it("keeps the partial answer when a well-formed model statement assertion is offered", async () => {
