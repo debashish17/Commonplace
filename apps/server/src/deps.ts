@@ -16,6 +16,7 @@ import { createPostgresRepo, PostgresRepo } from "./db/postgres.js";
 import type { Env } from "./env.js";
 import { DatabaseChatStore } from "./http/chatStore.js";
 import { createLlm } from "./llm/factory.js";
+import type { MetaReasoningEffort, MetaTransport } from "./llm/meta.js";
 import type { LlmClient } from "./llm/types.js";
 import { createPostgresNoteStore } from "./notes/postgres.js";
 import { createInMemoryNoteStore, type NoteStore } from "./notes/store.js";
@@ -106,11 +107,19 @@ export function buildDeps(env: Env): Deps {
     version: env.GIT_COMMIT || packageVersion(),
     repo,
     // The Meta adapter when a key is set, otherwise the deterministic fixture
-    // answering through P2-E's `fixtureAnswer`.
+    // answering through P2-E's `fixtureAnswer`. Transport/effort come from env
+    // (validated in loadEnv); unset values derive from the configured model.
     llm: createLlm({
       apiKey: env.LLM_API_KEY || undefined,
       baseURL: env.LLM_BASE_URL,
       model: env.LLM_MODEL,
+      transport:
+        env.LLM_TRANSPORT === "responses" || env.LLM_TRANSPORT === "chat_completions"
+          ? (env.LLM_TRANSPORT as MetaTransport)
+          : undefined,
+      reasoningEffort: env.LLM_REASONING_EFFORT
+        ? (env.LLM_REASONING_EFFORT as MetaReasoningEffort)
+        : undefined,
       answer: fixtureAnswer,
     }),
     auth: buildAuth(env, lookup, repo),

@@ -33,6 +33,10 @@ export interface Env {
   LLM_BASE_URL: string;
   LLM_API_KEY: string;
   LLM_MODEL: string;
+  /** `""` derives the transport from the model (Ember → responses); see factory.ts. */
+  LLM_TRANSPORT: string;
+  /** `""` uses the adapter default (`low` Chat, `max` Responses). */
+  LLM_REASONING_EFFORT: string;
   /** Phase 1 (V2-1A): V2 Ask/retrieval gating. Everything starts off. */
   V2_ENABLED: boolean;
   V2_EMBEDDING_PROVIDER: string;
@@ -136,6 +140,13 @@ export function loadEnv(from: NodeJS.ProcessEnv = process.env): Env {
     LLM_BASE_URL: url(raw, "LLM_BASE_URL", "https://api.meta.ai/v1"),
     LLM_API_KEY: text(raw, "LLM_API_KEY", ""),
     LLM_MODEL: nonEmpty(raw, "LLM_MODEL", "muse-spark-1.3"),
+    LLM_TRANSPORT: oneOf(raw, "LLM_TRANSPORT", ["", "responses", "chat_completions"], ""),
+    LLM_REASONING_EFFORT: oneOf(
+      raw,
+      "LLM_REASONING_EFFORT",
+      ["", "none", "minimal", "low", "medium", "high", "xhigh", "max"],
+      "",
+    ),
     V2_ENABLED: flag(raw, "V2_ENABLED"),
     V2_EMBEDDING_PROVIDER: text(raw, "V2_EMBEDDING_PROVIDER", ""),
     V2_EMBEDDING_MODEL: text(raw, "V2_EMBEDDING_MODEL", ""),
