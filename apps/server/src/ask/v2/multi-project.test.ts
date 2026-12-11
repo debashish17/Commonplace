@@ -102,6 +102,23 @@ const acmeStatementAssertion = {
 };
 
 describe("multi-project blockers", () => {
+  it("does not treat an ordinary linked project update as blocker evidence", async () => {
+    const { repo, store } = await setup();
+    const text = "Globex CRM kickoff completed successfully. The team celebrated the launch.";
+    await store.upsertDocuments(CLAIMS, [{
+      id: `${M_GLOBEX}:0`, workspaceId: WORKSPACE_ID, sourceType: "meeting", sourceId: M_GLOBEX,
+      revision: 3, authority: "statement", text, speaker: null, startOffset: 0,
+      endOffset: text.length, occurredAt: Date.now(), contentHash: "ordinary-update",
+    }]);
+    const result = await askV2Question({ repo, store, claims: CLAIMS,
+      question: "What is holding up Acme Payments Integration and Globex CRM?",
+      llm: stubLlm(async () => ({ assertions: [] }), []) as never,
+    });
+    expect(result.kind).toBe("partial");
+    expect(result.answer).not.toContain("celebrated");
+    if (result.kind === "partial") expect(result.missing.join(" ")).toContain("Globex CRM");
+  });
+
   it("answers two projects separately: current blocked task vs linked meeting statement", async () => {
     const { repo, store } = await setup();
     const result = await askV2Question({
