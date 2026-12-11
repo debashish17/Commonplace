@@ -1214,6 +1214,13 @@ async function finishAskV2(args: {
                 revision: r.revision,
                 authority: found.ref.authority,
                 label: found.ref.label,
+                // Preserve exact citation fields from the collected evidence
+                // (meeting excerpt/offsets, change approver) instead of
+                // rendering a bare id/revision reference.
+                ...(found.ref.excerpt !== undefined ? { excerpt: found.ref.excerpt } : {}),
+                ...(found.ref.startOffset !== undefined ? { startOffset: found.ref.startOffset } : {}),
+                ...(found.ref.endOffset !== undefined ? { endOffset: found.ref.endOffset } : {}),
+                ...(found.ref.approverName !== undefined ? { approverName: found.ref.approverName } : {}),
               };
             });
             // Augment with authoritative linked evidence so rendered names are covered.
