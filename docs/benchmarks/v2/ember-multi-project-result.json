@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-11",
+  "model": "muse-ember-1.1",
+  "providerEndpoint": "https://api.meta.ai/v1/responses",
+  "mode": "live Ember plan+answerV2 through existing askV2 pipeline validation (temporary LlmClient adapter over Responses fetch, 30s timeout, cap 6 calls for the evaluation); no Spark/Bedrock fallback",
+  "database": "InMemory all-term local harness (NOT Postgres)",
+  "records": "synthetic only (Acme Payments Integration, Globex CRM, Initech Portal; Acme blocked task, Globex meeting-only, Initech no blocker evidence)",
+  "probe": {
+    "calls": 1,
+    "status": 200,
+    "ms": 2902,
+    "usage": { "inputTokens": 18, "outputTokens": 46, "reasoningTokens": 32 }
+  },
+  "evaluationCalls": [
+    { "kind": "plan", "status": 200, "ms": 8846, "inputTokens": 470, "outputTokens": 1469, "reasoningTokens": 1385 },
+    { "kind": "answerV2", "status": 200, "ms": 7871, "inputTokens": 1806, "outputTokens": 1480, "reasoningTokens": 1251 },
+    { "kind": "plan", "status": 200, "ms": 5639, "inputTokens": 470, "outputTokens": 1084, "reasoningTokens": 1013 },
+    { "kind": "answerV2", "status": 200, "ms": 7707, "inputTokens": 1704, "outputTokens": 1500, "reasoningTokens": 1498 },
+    { "kind": "answerV2", "status": 200, "ms": 6611, "inputTokens": 1704, "outputTokens": 1320, "reasoningTokens": 1198, "note": "pipeline validation retry (callValidated, max 2 attempts)" }
+  ],
+  "evaluationTotals": { "calls": 5, "inputTokens": 6154, "outputTokens": 6853, "reasoningTokens": 6345 },
+  "allEmberTransportAttemptsIncludingProbe": 6,
+  "results": [
+    {
+      "question": "What is holding up Acme Payments Integration and Globex CRM?",
+      "ms": 16818,
+      "kind": "answer",
+      "answer": "Acme Payments Integration — Blocked: Waiting on the vendor fix Acme Payments Integration — Meeting statement: Acme Payments integration is stuck waiting on payment provider API — provider API still pending. Globex CRM — Meeting statement: Globex CRM held up by search reindex — index rebuild hasn't finished.",
+      "missing": null,
+      "citationNotes": "Acme task claim authority=current; Acme and Globex meeting claims authority=statement revision=2 with excerpt and offsets 0..96 / 0..69 retained"
+    },
+    {
+      "question": "What is holding up Acme Payments Integration and Initech Portal?",
+      "ms": 19981,
+      "kind": "partial",
+      "answer": "Acme Payments Integration Go-live is 2026-11-15 Acme Payments Integration — Blocked: Waiting on the vendor fix Acme Payments Integration — Meeting statement: Acme Payments integration is stuck waiting on payment provider API — provider API still pending.",
+      "missing": [
+        "No blocked reason is recorded for Initech Portal in current records; absence of evidence is not evidence of being unblocked."
+      ],
+      "citationNotes": "Acme preserved; Initech explicitly missing. Observed extra: Ember plan also surfaced the supported current Acme go-live date claim (2026-11-15, milestone authority=current), which is not a blocker reason."
+    }
+  ],
+  "budgetNote": "Ember usage labelled in tokens only under the owner's free-week instruction in PHASE_2_EMBER_FINISH.md. Historical Spark reservation ledgers untouched (reviewer-restored total at least USD18.50/20, actual billing unknown); paid Spark runner remains disabled. No USD reservation invented for Ember calls."
+}
