@@ -1,5 +1,7 @@
 # Phase 2 Multi-Project Blockers — deliverable
 
+Reviewer correction (2026-12-11): status is PARTIAL, and the USD17.50 reservation total below is understated. See PHASE_2-5b6533f-review.md: tool logs prove the ledger was truncated from 28 attempts to 18. Conservative cumulative reservations are at least USD18.50; actual billing is unknown. The missing-evidence case has not yet passed a corrected database replay. Historical delegate statements below are preserved, not accepted as current findings.
+
 Work package / gate: docs/v2/PHASE_2_MULTI_PROJECT_BLOCKERS.md
 Status: passed for this bounded slice; overall G2 remains open
 Done:

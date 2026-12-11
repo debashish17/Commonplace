@@ -6,6 +6,7 @@
  * fresh live Meta plan/answer calls. Uses actual cloud Postgres plainto_tsquery, not
  * in-memory OR semantics. Budget respects existing ledgers (15.70/20) and task cap 2.00 at 0.10/attempt.
  */
+import assert from "node:assert/strict";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { MetaLlm } from "../../../apps/server/src/llm/meta.js";
@@ -21,13 +22,15 @@ import { AskPlan } from "../../../packages/shared/src/api/v2/retrieval.js";
 const LLM_MODEL = process.env.LLM_MODEL ?? "muse-spark-1.3-contributor";
 const LLM_BASE_URL = process.env.LLM_BASE_URL ?? "https://api.meta.ai/v1";
 const LLM_API_KEY = process.env.LLM_API_KEY ?? "";
-if (!LLM_API_KEY) throw new Error("LLM_API_KEY missing — no live calls made");
+const replay = !process.argv.includes("--live");
+if (!replay) throw new Error("Paid execution disabled: task exceeded its 20-attempt cap; reconcile truncated ledger first.");
+const savedReplay = JSON.parse(await readFile(new URL("./multi-project-blockers-result.json", import.meta.url), "utf8"));
 
 // --- ledger verification ---
 const metaLivePath = new URL("./meta-live-ledger.json", import.meta.url);
 const metaRetrPath = new URL("./meta-retrieval-ledger.json", import.meta.url);
 const outLedgerPath = new URL("./multi-project-blockers-ledger.json", import.meta.url);
-const outResultPath = new URL("./multi-project-blockers-result.json", import.meta.url);
+const outResultPath = new URL("./multi-project-blockers-review-result.json", import.meta.url);
 
 async function loadJson(path: URL): Promise<any> {
   try { return JSON.parse(await readFile(path, "utf8")); } catch { return null; }
@@ -51,9 +54,9 @@ const taskMaxUSD = 2.0;
 const perAttempt = 0.1;
 const maxNewAttempts = Math.floor(taskMaxUSD / perAttempt); // 20
 const maxCumulativeAttempts = Math.floor((20 - cumulative) / perAttempt);
-const allowedNew = Math.min(maxNewAttempts, maxCumulativeAttempts);
+const allowedNew = Math.max(0, Math.min(maxNewAttempts - startAttempts, maxCumulativeAttempts - startAttempts));
 console.log(JSON.stringify({ startAttempts, allowedNew, taskMaxUSD, cumulative, maxCumulativeAttempts }));
-if (allowedNew <= 0) throw new Error("No headroom for new attempts");
+if (!replay && allowedNew <= 0) throw new Error("No headroom for new attempts");
 
 async function saveOutLedger() {
   outLedger.attempts = attempts;
@@ -62,17 +65,18 @@ async function saveOutLedger() {
   outLedger.updatedAt = new Date().toISOString();
   await writeFile(outLedgerPath, JSON.stringify(outLedger, null, 2));
 }
-await saveOutLedger();
+if (!replay) await saveOutLedger();
 
 // Bounded transport with reservation before every attempt
 const nativeFetch = globalThis.fetch;
 const transport: typeof fetch = async (url, options) => {
+  if (replay) throw new Error("Replay must not call provider");
   const origin = new URL(String(url)).origin;
   if (origin !== "https://api.meta.ai") throw new Error(`Unexpected provider origin ${origin}`);
   const body = JSON.parse(String(options?.body));
   if (body.model !== LLM_MODEL) throw new Error(`Unexpected model ${body.model}`);
   // Reserve before dispatch
-  if (attempts.length - startAttempts >= allowedNew) throw new Error("Task budget exhausted: 2.00 cap");
+  if (!replay && attempts.length - startAttempts >= allowedNew) throw new Error("Task budget exhausted: 2.00 cap");
   if (cumulative + attempts.length * perAttempt >= 20) throw new Error("Cumulative budget exhausted: 20 cap");
   const attempt: any = { bytes: Buffer.byteLength(String(options?.body), "utf8"), ts: new Date().toISOString() };
   attempts.push(attempt);
@@ -98,7 +102,7 @@ const transport: typeof fetch = async (url, options) => {
 };
 
 const adapter = new MetaLlm({
-  apiKey: LLM_API_KEY,
+  apiKey: LLM_API_KEY || "replay-no-network",
   baseURL: LLM_BASE_URL,
   model: LLM_MODEL,
   maxRetries: 0,
@@ -123,7 +127,7 @@ if (databaseUrl) {
     repo = pgRepo;
     store = pgStore;
     usingPostgres = true;
-    console.log(JSON.stringify({ database: "real Postgres FTS", url: databaseUrl.slice(0, 30) + "..." }));
+    console.log(JSON.stringify({ database: "real Postgres FTS" }));
   } catch (e) {
     console.warn("Postgres probe failed, falling back to InMemory", String(e).slice(0, 300));
     repo = new InMemoryRepo();
@@ -199,9 +203,7 @@ try {
     await store.addLink(claims, { workspaceId, meetingId: mAcmeId, entityKind: "project", entityId: pAcmeId, confidence: "explicit", source: "record-link" });
     await store.addLink(claims, { workspaceId, meetingId: mGlobexId, entityKind: "project", entityId: pGlobexId, confidence: "explicit", source: "record-link" });
     // Misleading linked to Globex, not Acme
-    await store.addLink(claims, { workspaceId, meetingId: mMisId, entityKind: "project", entityId: pGlobexId, confidence: "explicit", source: "record-link" });
     // Unlinked meeting linked to Initech (so not Acme) to test filtering
-    await store.addLink(claims, { workspaceId, meetingId: mUnlinkedId, entityKind: "project", entityId: pInitechId, confidence: "explicit", source: "record-link" });
   } else {
     // InMemory path — need to allow our workspace: monkey-patch allowed check
     const repoAny: any = repo;
@@ -272,7 +274,7 @@ try {
     let planUsage: any = null;
     try {
       const s = Date.now();
-      const raw = await adapter.plan({ question: q.question, priorTurns: (q as any).priorTurns, timezone: "UTC" });
+      const raw = replay ? savedReplay.results.find((row: any) => row.id === q.id).plan.raw : await adapter.plan({ question: q.question, priorTurns: (q as any).priorTurns, timezone: "UTC" });
       planMs = Date.now() - s;
       const parsed = AskPlan.safeParse(raw);
       if (parsed.success) {
@@ -335,12 +337,17 @@ try {
     let liveMs = 0;
     try {
       const s = Date.now();
-      liveAnswer = await askV2Question({ repo, store, claims, question: q.question, now: Date.now(), llm: llmForLive, ...baseCtx });
+      liveAnswer = await askV2Question({ repo, store, claims, question: q.question, now: Date.now(), llm: replay ? { extractMeeting: async () => ({}), answer: async () => ({}), plan: async () => planWith, answerV2: async () => ({ assertions: [] }) } : llmForLive, ...baseCtx });
       liveMs = Date.now() - s;
     } catch (e: any) {
       liveError = e.message?.slice(0,500) ?? String(e).slice(0,500);
     }
 
+    if (q.id === "mp-04-lacking") {
+      assert.equal(withExp.kind, "partial");
+      assert.ok(JSON.stringify(withExp).includes("No blocked reason is recorded for Initech Portal"));
+      assert.ok(JSON.stringify(withExp).includes("Waiting on vendor API fix"));
+    }
     results.push({
       id: q.id,
       question: q.question,
@@ -354,16 +361,17 @@ try {
         with: { kind: withExp.kind, answer: (withExp as any).answer?.slice(0, 800), claims: (withExp as any).claims, missing: (withExp as any).missing },
         toggle: "searchQueries only",
       },
-      live: liveAnswer ? { kind: liveAnswer.kind, answer: liveAnswer.answer?.slice(0, 1200), claims: liveAnswer.claims, missing: (liveAnswer as any).missing, ms: liveMs } : { error: liveError },
+      replayed: liveAnswer ? { kind: liveAnswer.kind, answer: liveAnswer.answer?.slice(0, 1200), claims: liveAnswer.claims, missing: (liveAnswer as any).missing, ms: liveMs } : { error: liveError },
     });
     console.log(JSON.stringify({ id: q.id, without: without.kind, with: withExp.kind, live: liveAnswer?.kind ?? liveError?.slice(0,80), ms: liveMs, planMs }));
-    if (attempts.length - startAttempts >= allowedNew) {
+    if (!replay && attempts.length - startAttempts >= allowedNew) {
       console.log(JSON.stringify({ stopped: "task budget 2.00 reached", attempts: attempts.length - startAttempts }));
       break;
     }
   }
 
   const artifact = {
+    mode: replay ? "saved-plan replay; corrected source links; zero provider calls" : "live",
     generatedAt: new Date().toISOString(),
     model: LLM_MODEL,
     baseURL: LLM_BASE_URL,
@@ -373,7 +381,7 @@ try {
     texts: { mAcmeText, mGlobexText, mMisText, mUnlinkedText },
     results,
     ledger: { startAttempts, endAttempts: attempts.length, newAttempts: attempts.length - startAttempts, reservedUSD: attempts.length * perAttempt, cumulativeUSD: cumulative + attempts.length * perAttempt, allowedNew, taskMaxUSD },
-    note: "Paired comparison toggles only searchQueries; live answers use real Meta plan+answer. Small diagnostic set, not a frozen benchmark.",
+    note: "Reviewer replay of saved Meta plans on corrected fixtures; no fresh live calls. Previous live artifact preserved.",
   };
   await writeFile(outResultPath, JSON.stringify(artifact, null, 2));
   console.log(JSON.stringify({ artifact: outResultPath.toString(), results: results.length, ledger: artifact.ledger }, null, 2));

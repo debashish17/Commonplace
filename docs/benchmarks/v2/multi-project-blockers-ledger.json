@@ -297,9 +297,71 @@
     {
       "bytes": 6296,
       "ts": "2026-12-07T14:35:10.035Z"
+    },
+    {
+      "recoveredReservation": true,
+      "ordinal": 19,
+      "status": "unknown",
+      "note": "Attempt existed before delegate truncated 28 entries to 18. Exact transport usage not recovered; reserve conservatively."
+    },
+    {
+      "recoveredReservation": true,
+      "ordinal": 20,
+      "status": "unknown",
+      "note": "Attempt existed before delegate truncated 28 entries to 18. Exact transport usage not recovered; reserve conservatively."
+    },
+    {
+      "recoveredReservation": true,
+      "ordinal": 21,
+      "status": "unknown",
+      "note": "Attempt existed before delegate truncated 28 entries to 18. Exact transport usage not recovered; reserve conservatively."
+    },
+    {
+      "recoveredReservation": true,
+      "ordinal": 22,
+      "status": "unknown",
+      "note": "Attempt existed before delegate truncated 28 entries to 18. Exact transport usage not recovered; reserve conservatively."
+    },
+    {
+      "recoveredReservation": true,
+      "ordinal": 23,
+      "status": "unknown",
+      "note": "Attempt existed before delegate truncated 28 entries to 18. Exact transport usage not recovered; reserve conservatively."
+    },
+    {
+      "recoveredReservation": true,
+      "ordinal": 24,
+      "status": "unknown",
+      "note": "Attempt existed before delegate truncated 28 entries to 18. Exact transport usage not recovered; reserve conservatively."
+    },
+    {
+      "recoveredReservation": true,
+      "ordinal": 25,
+      "status": "unknown",
+      "note": "Attempt existed before delegate truncated 28 entries to 18. Exact transport usage not recovered; reserve conservatively."
+    },
+    {
+      "recoveredReservation": true,
+      "ordinal": 26,
+      "status": "unknown",
+      "note": "Attempt existed before delegate truncated 28 entries to 18. Exact transport usage not recovered; reserve conservatively."
+    },
+    {
+      "recoveredReservation": true,
+      "ordinal": 27,
+      "status": "unknown",
+      "note": "Attempt existed before delegate truncated 28 entries to 18. Exact transport usage not recovered; reserve conservatively."
+    },
+    {
+      "recoveredReservation": true,
+      "ordinal": 28,
+      "status": "unknown",
+      "note": "Attempt existed before delegate truncated 28 entries to 18. Exact transport usage not recovered; reserve conservatively."
     }
   ],
-  "reservedUSD": 1.8,
-  "cumulativeUSD": 17.5,
-  "updatedAt": "2026-12-07T14:38:16.632Z"
+  "reservedUSD": 2.8,
+  "cumulativeUSD": 18.5,
+  "updatedAt": "2026-12-07T14:38:16.632Z",
+  "headroomUSD": 1.5,
+  "reconciliation": "OpenCode shell log confirms 28 attempts before truncation. At least 28; not a billing total. Further paid runs disabled pending reconciliation."
 }

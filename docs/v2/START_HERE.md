@@ -21,6 +21,9 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+- December 11 review of 5b6533f: multi-project blockers implemented, but missing-evidence demonstration remains unverified because its fixture was incorrectly linked. Reviewer corrected fixture and prepared a zero-call replay; cloud SSH now returns Permission denied (publickey). See PHASE_2-5b6533f-review.md.
+- Spending correction supersedes older totals below: delegate truncated 28 attempts to 18. Restored ten unknown reservation entries conservatively; cumulative at least USD18.50/20, actual billing unknown. This task exceeded its USD2 reservation allocation. Paid runner disabled pending reconciliation. User requested Muse Ember 1.1; OpenCode currently lists only Ember 1.0, awaiting model clarification.
+
 - Meta-only expanded retrieval now yields a meeting-only final cited answer where no-expansion abstains (saved live plan paired replay). See PHASE_2-7e61773-review.md. Statement authority, actual revision and excerpt offsets retained; no vector-search claim.
 - Reviewer removed resolved entity-name terms from expansion queries for Postgres all-term FTS compatibility; 26 focused tests passed. Refreshed SSH on 2026-12-07 enabled actual Postgres acceptance: original queries find no evidence; saved Meta expansion changes abstention to an exact cited meeting statement. See PHASE_2-META-RETRIEVAL-POSTGRES.md and meta-retrieval-postgres-result.json. Zero new provider calls.
 - Browser integration and initial milestone history were accepted with real cloud evidence. Overall prior live/baseline literal scores each28/40, authorised-ID citations40/40; broad quality/vector gates remain open.
