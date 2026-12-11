@@ -179,7 +179,7 @@ function parseResponsesEvents(text: string): { deltas: string; completed: unknow
     const type = record["type"];
     if (type === "response.output_text.delta" && typeof record["delta"] === "string") {
       parts.push(record["delta"]);
-    } else if (type === "response.completed") {
+    } else if (type === "response.completed" || type === "response.incomplete") {
       completed = record["response"] ?? null;
     } else if (type === "response.failed" || type === "error") {
       failedCode = responseErrorCode(record["response"] ?? record) ?? "stream_error";
@@ -255,7 +255,7 @@ export class MetaLlm implements FeedbackLlm {
     this.reasoningEffort =
       options.reasoningEffort ?? (this.transport === "responses" ? "max" : "low");
     this.onDebug = options.onDebug;
-    this.defaultMaxOutputTokens = options.maxOutputTokens;
+    this.defaultMaxOutputTokens = options.maxOutputTokens ?? (this.transport === "responses" ? 4000 : undefined);
     this.temperature = options.temperature;
     this.topP = options.topP;
   }
@@ -495,55 +495,58 @@ export class MetaLlm implements FeedbackLlm {
         }
         throw error;
       }
-      clearTimeout(timer);
-      const contentType = response.headers.get("content-type") ?? "";
-      if (!response.ok) {
-        const code = responseErrorCode(await safeJson(response));
-        const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
-        if (retryable && attempt < this.maxRetries) {
-          await backoff(attempt);
-          continue;
+      try {
+        const contentType = response.headers.get("content-type") ?? "";
+        if (!response.ok) {
+          const code = responseErrorCode(await safeJson(response));
+          const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
+          if (retryable && attempt < this.maxRetries) {
+            await backoff(attempt);
+            continue;
+          }
+          throw new Error(
+            `LLM provider request failed (HTTP ${response.status}${code ? ` code=${code}` : ""})`,
+          );
         }
-        throw new Error(
-          `LLM provider request failed (HTTP ${response.status}${code ? ` code=${code}` : ""})`,
-        );
-      }
-      let payload: unknown;
-      let streamedText: string | null = null;
-      if (contentType.includes("text/event-stream")) {
-        const parsed = parseResponsesEvents(await response.text());
-        streamedText = parsed.deltas;
-        payload = parsed.completed;
-        if (payload === null || payload === undefined) {
-          return streamedText;
+        let payload: unknown;
+        let streamedText: string | null = null;
+        if (contentType.includes("text/event-stream")) {
+          const parsed = parseResponsesEvents(await response.text());
+          streamedText = parsed.deltas;
+          payload = parsed.completed;
+          if (payload === null || payload === undefined) {
+            throw new Error("LLM response stream ended without a terminal response");
+          }
+        } else {
+          payload = await safeJson(response);
+          if (payload === null) {
+            throw new Error("LLM provider returned a non-JSON response");
+          }
         }
-      } else {
-        payload = await safeJson(response);
-        if (payload === null) {
-          throw new Error("LLM provider returned a non-JSON response");
+        const usage = responsesUsage(payload);
+        if (usage) this.recordUsage(usage);
+        const status = asRecord(payload)?.["status"];
+        if (status === "completed" || (status === undefined && asRecord(payload)?.["output"] !== undefined)) {
+          const text = responsesOutputText(payload);
+          return streamedText !== null && text === "" ? streamedText : text;
         }
+        if (status === "incomplete") {
+          const reason = asRecord(asRecord(payload)?.["incomplete_details"])?.["reason"];
+          throw new Error(
+            `LLM response incomplete (${typeof reason === "string" && reason ? reason : "unknown"})`,
+          );
+        }
+        const code = responseErrorCode(payload);
+        if (code || typeof status === "string") {
+          throw new Error(
+            `LLM response failed (status=${String(status ?? "error")}${code ? ` code=${code}` : ""})`,
+          );
+        }
+        // Unknown-but-usable shape: output_text extraction only, never reasoning.
+        return responsesOutputText(payload);
+      } finally {
+        clearTimeout(timer);
       }
-      const usage = responsesUsage(payload);
-      if (usage) this.recordUsage(usage);
-      const status = asRecord(payload)?.["status"];
-      if (status === "completed" || (status === undefined && asRecord(payload)?.["output"] !== undefined)) {
-        const text = responsesOutputText(payload);
-        return streamedText !== null && text === "" ? streamedText : text;
-      }
-      if (status === "incomplete") {
-        const reason = asRecord(asRecord(payload)?.["incomplete_details"])?.["reason"];
-        throw new Error(
-          `LLM response incomplete (${typeof reason === "string" && reason ? reason : "unknown"})`,
-        );
-      }
-      const code = responseErrorCode(payload);
-      if (code || typeof status === "string") {
-        throw new Error(
-          `LLM response failed (status=${String(status ?? "error")}${code ? ` code=${code}` : ""})`,
-        );
-      }
-      // Unknown-but-usable shape: output_text extraction only, never reasoning.
-      return responsesOutputText(payload);
     }
     // Unreachable: the loop returns or throws on its last attempt.
     throw new Error("LLM responses request failed");

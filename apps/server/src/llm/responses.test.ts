@@ -259,6 +259,31 @@ describe("MetaLlm Responses transport (Ember)", () => {
     expect(out).toEqual({ summary: "s" });
   });
 
+  it("times out while reading the body after headers arrive", async () => {
+    let aborted = false;
+    const llm = new MetaLlm({
+      ...OPTIONS, timeoutMs: 20, maxRetries: 0,
+      fetch: async (_url, init) => new Response(new ReadableStream({
+        start(controller) {
+          init?.signal?.addEventListener("abort", () => {
+            aborted = true;
+            controller.error(new Error("body aborted"));
+          });
+        },
+      }), { headers: { "content-type": "application/json" } }),
+    });
+    await expect(llm.answer("status?", [])).rejects.toThrow();
+    expect(aborted).toBe(true);
+  });
+
+  it("rejects streamed JSON without a completed terminal response", async () => {
+    const llm = new MetaLlm({ ...OPTIONS, fetch: async () => new Response(
+      'data: {"type":"response.output_text.delta","delta":"{}"}\n',
+      { headers: { "content-type": "text/event-stream" } },
+    ) });
+    await expect(llm.answer("status?", [])).rejects.toThrow(/terminal response/);
+  });
+
   it("sends extraction feedback and legacy answer context through the same transport", async () => {
     const captured: CapturedRequest[] = [];
     const llm = new MetaLlm({
