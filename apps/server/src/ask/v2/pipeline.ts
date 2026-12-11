@@ -438,6 +438,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
         (targets.get(id)?.project?.name ?? "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [],
       ).filter((t) => t.length >= 3))].slice(0, 12);
       const queries = [...new Set([...baseQueries, ...expanded, ...expandedTerms, ...projectTerms])].slice(0, 24);
+      const contentQueries = new Set([...baseQueries, ...expanded, ...expandedTerms]);
       // Collect per requested project (bounded per project) so one
       // project's hits cannot starve another project's evidence.
       const buckets = new Map<string, MemoryDocument[]>(projectsToRead.map((id) => [id, [] as MemoryDocument[]]));
@@ -449,6 +450,10 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
           const docs = await input.store.searchFts!(claims, q, 30);
           for (const doc of docs) {
             if (doc.sourceType !== "meeting") continue;
+            // A project-name hit establishes identity, not relevance to a
+            // blocker question. Keep this fallback lexical and explicit;
+            // ordinary linked updates must not erase missing-evidence notes.
+            if (!contentQueries.has(q) && !/\b(blocked|blocking|blocker|blockers|delay|delayed|delays|stuck|waiting|awaiting|pending|bottleneck|held up|holding up)\b/i.test(doc.text)) continue;
             let matched = matchedByMeeting.get(doc.sourceId);
             if (!matched) {
               const links = await input.store.linksForMeeting(claims, doc.sourceId);
