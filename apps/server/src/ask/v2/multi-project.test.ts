@@ -115,8 +115,9 @@ describe("multi-project blockers", () => {
       llm: stubLlm(async () => ({ assertions: [] }), []) as never,
     });
     expect(result.kind).toBe("partial");
+    if (result.kind !== "partial") return;
     expect(result.answer).not.toContain("celebrated");
-    if (result.kind === "partial") expect(result.missing.join(" ")).toContain("Globex CRM");
+    expect(result.missing.join(" ")).toContain("Globex CRM");
   });
 
   it("answers two projects separately: current blocked task vs linked meeting statement", async () => {
