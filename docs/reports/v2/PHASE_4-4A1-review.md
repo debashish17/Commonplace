@@ -1,5 +1,13 @@
 # V2-4A.1 interim review, 13 December 2026
 
+## Final review of 81abd39
+
+Accepted as a development baseline for 4A.2. G4 remains open. Rechecked all 16 committed summaries against shard join counts, peak player counts, errors, departures and outstanding inputs, and recomputed moving acknowledgement p95. The figures below stand. Both original AI artifacts contain only abstentions for Ask V2.
+
+The single 1440×810 browser reached ready in 86.9 seconds with only six idle frame samples on SwiftShader. Three 640×360 pages reached ready in 97–105 seconds, with four samples each and no recorded join identity. The three-page full-resolution attempt timed out. These prove limited software-renderer behaviour only. They cannot establish distinct active users, laptop FPS or 100-avatar performance.
+
+Correction to the proposed cause in the delivery report. The installed Colyseus SchemaSerializer checks for changes and encodes deltas. A call to broadcastPatch does not prove that every field of every player was resent. The measured growth warrants attribution of socket bytes before product changes. Avoid reducing update cadence by distance without a contract decision.
+
 **Partial.** Reviewed OpenCode's working tree and Docker Cloud artifacts for product revision 6e8e5f1 while measurement was still running. No product optimisation has been accepted.
 
 ## Connected clients
