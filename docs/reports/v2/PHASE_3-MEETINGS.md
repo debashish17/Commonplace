@@ -60,3 +60,33 @@ pnpm --filter @office/server exec tsx src/meetings/live-eval.ts --split=unseen
 - No Phase 4, deployment, audio/STT, or new dependencies started.
 
 **Next:** stop at V2-G3 for owner review.
+
+## Follow-up addendum — lead review at `3e120e2` (action support, cross-type duplicates, real Postgres)
+
+The lead review (`docs/reports/v2/PHASE_3-3e120e2-review.md`, lead-owned, not edited here) found one material gap plus two open items. Fixed in `2f56535`; still stopped at G3.
+
+### Action support (the refund probe)
+
+The probe — transcript “Maya: Review the invoice totals.”, task “Refund the customer in full” with that exact quote — produced an approvable proposal because extraction validated the *quote* but never the *action*. Now:
+
+- Shared, general support check (`actionIsSupported` / `actionSupportCoverage` in `packages/shared/src/api/index.ts`): stemmed content-token coverage of the proposed action text against its evidence quotes must reach 0.5. No keyword blocklists; paraphrases that reuse the quote's content words pass (verified: “Notify Acme of the new date” from “I'll notify Acme Corp of the new date today.”), unrelated actions fail however exact the quote.
+- Extraction (`pipeline.ts`): tasks, commitments, milestone names and **decisions** failing support are reported, retried once, then dropped — false decisions included. The probe now yields zero proposals; a false decision beside a supported task drops only the decision.
+- Approval (`approvalBlockers`, shared by UI/mock/both repos): evidence-carrying proposals whose action (title/text/milestone) falls below support, or whose applied date is not stated in the quotes, are blocked with named reasons. Legacy no-evidence proposals (the Acme fixture) are exempt by design and unchanged.
+
+### Cross-type duplicate task + commitment
+
+One action emitted as both a task and a commitment (seen in live results and the browser run) now collapses in `mapExtractionToChanges`: on high content-token overlap the survivor is the commitment only when its evidence states a commitment to the named account (commitment language, or the account named in the quote); otherwise the task survives. The loser's evidence merges into the survivor. Distinct actions are untouched (tested all three shapes).
+
+### Real Postgres verification (cloud sandbox, isolated)
+
+Docker Cloud sandbox `sbx_001m8gx71gkcpwdnhzr24mn3ezg` via `sbx --cloud exec`, separate directory `phase3-verify-2f56535` (removed after), code at `2f56535` transferred from a source archive (no `.env` copied; DB credentials assembled in-process only, never printed):
+
+- Isolated database `phase3_verify_db` created in the existing sandbox-local Supabase instance (template clone was refused because the demo `postgres` DB has live sessions — left untouched; plain DB + minimal `auth.users` stub instead, dropped afterwards along with the directory; demo containers verified healthy after cleanup).
+- All 13 migrations applied in order, including `20261212000000_phase3_meeting_evidence.sql` (the `auth.uid` stub line errored harmlessly in the setup log — the app's RLS uses `public.request_user_id()`, not `auth.uid()`).
+- Verification script (12 assertions, **ALL_PASS**): concurrent `saveMeetingWithChanges` with the same key → exactly one `created`, same meeting returned to both, DB holds exactly the winner's proposal ids; sequential replay returns the originals unchanged; evidence/kind/unresolved round-trip through jsonb; meeting indexing job queued in the same transaction; conflicting approval blocked with `ApprovalBlockedError` and no mutation; after rejecting one side, approval applies and audit rows show exactly one reject + one approve.
+
+### Checks this round (focused, sequential)
+
+Shared evidence/api 36 passed; server meetings + HTTP phase3/routes 54 passed; web approvals/mock batch 15 passed (earlier in this follow-up); `turbo typecheck --force` 3/3; eslint clean on touched files. No provider calls, no new services, no Bedrock, no Phase 4. The earlier live-eval numbers above stand as the Phase-3 evaluation evidence (benchmark not expanded or rerun).
+
+**Next:** stop at V2-G3 for review (lead owns the separate review file).
