@@ -6,6 +6,11 @@ ARCHITECTURE.md 12.1–12.2, DESIGN_SPEC.md sections 2/5/7/9 and master Phase 4.
 Parent V2-4A initially owns benchmark tools/reports only. Profiling must identify
 the exact product files for each separately assigned optimisation.
 
+**Owner scope, 13 December 2026.** Optimise one office for up to 100 people
+total, including everyone in concurrent meetings. Follow the [combined
+workload and save criteria](ONE_OFFICE_100.md) for 4A.2 and 4A.3. Keep the
+current process and database architecture. Defer multi-office scaling.
+
 ### 4A.1 — repeatable measurement harness
 
 Build on baseline tooling under `scripts/v2-baseline/` or another explicitly
