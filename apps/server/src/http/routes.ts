@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Router, type Application, type NextFunction, type Request, type Response } from "express";
 import {
   AccountStatus,
@@ -36,7 +37,7 @@ import { mountBoardRoutes } from "../board/routes.js";
 import { mountBookingRoutes } from "../bookings/routes.js";
 import { mountNoteRoutes } from "../notes/routes.js";
 import { mountReceiptRoutes } from "../receipts/routes.js";
-import { NotFoundError, NotPendingError, StaleConflictError, type Repo } from "../db/repo.js";
+import { ApprovalBlockedError, NotFoundError, NotPendingError, StaleConflictError, type Repo } from "../db/repo.js";
 import type { MeetingContext } from "../llm/types.js";
 import { FixtureLlm } from "../llm/fixture.js";
 import { processMeeting } from "../meetings/pipeline.js";
@@ -114,6 +115,14 @@ function sendError(res: Response, error: unknown): void {
     });
     return;
   }
+  if (error instanceof ApprovalBlockedError) {
+    res.status(409).json({
+      error: "approval_blocked",
+      message: error.message,
+      blockers: error.blockers,
+    });
+    return;
+  }
   if (error instanceof CallsOffError) {
     res.status(503).json({ error: "calls_off", message: error.message });
     return;
@@ -131,7 +140,7 @@ async function handle(req: Request, res: Response, run: () => Promise<unknown>):
   } catch (error) {
     if (!(error instanceof UnauthorizedError) && !(error instanceof BadRequestError) &&
       !(error instanceof NotFoundError) && !(error instanceof NotPendingError) &&
-      !(error instanceof StaleConflictError) &&
+      !(error instanceof StaleConflictError) && !(error instanceof ApprovalBlockedError) &&
       !(error instanceof CallsOffError) && !(error instanceof CallForbiddenError)) {
       console.error(
         `[http] ${req.method} ${req.path} failed: ${error instanceof Error ? error.message : "unknown error"}`,
@@ -305,7 +314,27 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
           agenda = booking.agenda;
           bookingId = booking.id;
         }
+        // Phase 3 replay: the same client attempt (idempotencyKey) returns
+        // the original meeting and its proposals instead of extracting a
+        // second, duplicate set. Independent submissions use new keys.
+        if (body.idempotencyKey !== undefined) {
+          const replay = (await deps.repo.meetings(claims)).find(
+            (meeting) => meeting.clientRequestId === body.idempotencyKey,
+          );
+          if (replay !== undefined) {
+            const existing = await deps.repo.changes(claims, { meetingId: replay.id });
+            res.status(200).json(
+              MeetingProcessResult.parse({ meetingId: replay.id, proposedChanges: existing }),
+            );
+            return;
+          }
+        }
         const snapshot = await readSnapshot(deps.repo, claims);
+        const existingPending = await deps.repo.changes(claims, { status: "pending" });
+        // Chosen up front so the atomic save can single-winner keyed
+        // submissions: a concurrent loser keeps its own (discarded)
+        // meeting/changes ids and returns the winner's instead.
+        const meetingId = randomUUID();
         const { extraction, changes } = await processMeeting({
           // Owner decision 4 (2026-11-04): a scripted demo transcript (`fixture`) always
           // extracts through the deterministic FixtureLlm, so the demo's changes and its
@@ -316,19 +345,51 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
           context: meetingContext(body.zoneId, snapshot),
           snapshot,
           agenda,
+          existingPending,
+          meetingId,
+          legacyFixture: "fixture" in body,
         });
-        const meeting = await deps.repo.createMeeting(claims, {
+        const meetingInput = {
+          id: meetingId,
           zoneId: body.zoneId,
           transcript,
           summary: extraction.summary,
           decisions: extraction.decisions,
           agenda,
           bookingId,
-        });
+          clientRequestId: body.idempotencyKey,
+        };
         const tagged: ProposedChange[] = changes.map((change) => ({
           ...change,
-          sourceMeetingId: meeting.id,
+          sourceMeetingId: meetingId,
         }));
+        if (deps.repo.saveMeetingWithChanges !== undefined) {
+          const saved = await deps.repo.saveMeetingWithChanges(claims, meetingInput, tagged);
+          if (!saved.created) {
+            const existing = await deps.repo.changes(claims, { meetingId: saved.meeting.id });
+            res.status(200).json(
+              MeetingProcessResult.parse({ meetingId: saved.meeting.id, proposedChanges: existing }),
+            );
+            return;
+          }
+          const result = MeetingProcessResult.parse({
+            meetingId: saved.meeting.id,
+            proposedChanges: tagged,
+          });
+          deps.bus.recordsChanged(claims.workspaceId, ["meetings", "proposed_changes"]);
+          res.status(201).json(result);
+          return;
+        }
+        const meeting = await deps.repo.createMeeting(claims, meetingInput);
+        if (meeting.id !== meetingId) {
+          // Fallback repos without the atomic save: a different id means
+          // another concurrent submission won; return its proposals.
+          const existing = await deps.repo.changes(claims, { meetingId: meeting.id });
+          res.status(200).json(
+            MeetingProcessResult.parse({ meetingId: meeting.id, proposedChanges: existing }),
+          );
+          return;
+        }
         const result = MeetingProcessResult.parse({
           meetingId: meeting.id,
           proposedChanges: tagged,

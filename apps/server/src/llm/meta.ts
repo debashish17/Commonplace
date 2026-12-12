@@ -574,6 +574,24 @@ function extractionSystem(context: MeetingContext): string {
     "Rules: summary is one or two sentences; decisions are what was decided; tasks use " +
     'action "create" for new work and "update" with matchHint for existing work; commitments ' +
     "name their account; milestoneChanges carry ISO dates (YYYY-MM-DD). " +
-    "Never invent names, dates or records: use only what the transcript says."
+    "Never invent names, dates or records: use only what the transcript says.\n" +
+    "Phase 3 evidence rules: every task, commitment, milestoneChange and decision MUST carry " +
+    'evidence: an array of {quote, speaker?} where quote is copied character-for-character ' +
+    "from the transcript (including punctuation) and speaker is the name before the colon on " +
+    "that line when the line has one. Do not give start/end offsets or timestamps; the server " +
+    "anchors quotes to exact offsets and rejects quotes that do not occur verbatim. " +
+    'Set kind on every item: "suggestion" when it was proposed, considered or hedged ("could", ' +
+    '"maybe", "park it") rather than agreed; "decision" when the meeting agreed it; ' +
+    '"commitment" for promises made to an account. Kind by item type: tasks use only ' +
+    '"decision" or "suggestion" (never "commitment", even when they have an owner and date); ' +
+    'commitments[] items use "commitment" (or "suggestion" when hedged); milestoneChanges ' +
+    'use "decision" or "suggestion". A suggestion must never be marked decision ' +
+    "or listed under decisions. When a task has no stated owner or a commitment/task/milestone " +
+    'has no stated or only vague date ("soon", "next week", "someone should"), omit ownerName/' +
+    'dueDate instead of guessing and list "owner" and/or "date" in unresolvedFields. List ' +
+    '"target" when the record an update refers to is unclear. If speakers state conflicting ' +
+    "values (for example two different milestone dates with no agreement), extract both as " +
+    "separate items and do not pick a winner. If the same action is stated more than once, " +
+    "extract it once."
   );
 }

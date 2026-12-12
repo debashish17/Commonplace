@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  approvalBlockers,
   DEMO_ACCOUNT,
   DEMO_COMMITMENT,
   DEMO_CONTACT,
@@ -50,6 +51,23 @@ export class NotPendingError extends Error {
  * `stale_conflict`; the caller must review afresh. Distinct from
  * `NotPendingError` (change no longer pending).
  */
+/**
+ * Phase 3: approving a proposal that still needs clarification (a
+ * conflicting proposal exists, or its target record was never resolved).
+ * HTTP 409 `approval_blocked`; reject it or resolve the conflict first.
+ */
+export class ApprovalBlockedError extends Error {
+  readonly changeId: string;
+  readonly blockers: string[];
+
+  constructor(changeId: string, blockers: string[]) {
+    super(`change ${changeId} needs clarification before approval (${blockers.join("; ")})`);
+    this.name = "ApprovalBlockedError";
+    this.changeId = changeId;
+    this.blockers = blockers;
+  }
+}
+
 export class StaleConflictError extends Error {
   readonly changeId: string;
   readonly currentRevision: number;
@@ -94,6 +112,8 @@ export interface TaskFilter {
 }
 
 export interface MeetingInput {
+  /** Caller-chosen meeting id (Phase 3 keyed submissions); random when omitted. */
+  id?: string;
   zoneId: string;
   transcript: string;
   summary: string;
@@ -102,6 +122,8 @@ export interface MeetingInput {
   agenda?: string;
   /** Phase 6 (P6-B): the booking this meeting was processed from, if any. */
   bookingId?: string;
+  /** Phase 3: client idempotency key; a replay returns the original meeting. */
+  clientRequestId?: string;
 }
 
 /**
@@ -124,6 +146,18 @@ export interface Repo {
   commitment(claims: AuthClaims, id: string): Promise<Commitment | null>;
   commitments(claims: AuthClaims, accountId: string): Promise<Commitment[]>;
   createMeeting(claims: AuthClaims, input: MeetingInput): Promise<Meeting>;
+  /**
+   * Phase 3: persist a meeting and its proposals atomically, single-winner
+   * per clientRequestId. Concurrent or replayed submissions with the same
+   * key return the original meeting with `created: false` and save nothing
+   * new, even if the winner's caller died after choosing fresh proposal
+   * ids — the meeting only exists together with its original proposals.
+   */
+  saveMeetingWithChanges?(
+    claims: AuthClaims,
+    input: MeetingInput,
+    changes: ProposedChange[],
+  ): Promise<{ meeting: Meeting; created: boolean }>;
   meeting(claims: AuthClaims, id: string): Promise<Meeting | null>;
   meetings(claims: AuthClaims): Promise<Meeting[]>;
   saveChanges(claims: AuthClaims, changes: ProposedChange[]): Promise<void>;
@@ -307,14 +341,23 @@ export class InMemoryRepo implements Repo {
 
   async createMeeting(claims: AuthClaims, input: MeetingInput): Promise<Meeting> {
     this.checkMember(claims);
+    if (input.clientRequestId !== undefined) {
+      const replay = [...this.meetingsById.values()].find(
+        (m) => m.clientRequestId === input.clientRequestId,
+      );
+      if (replay !== undefined) {
+        return structuredClone(replay);
+      }
+    }
     const meeting: Meeting = {
-      id: randomUUID(),
+      id: input.id ?? randomUUID(),
       zoneId: input.zoneId,
       startedAt: Date.now(),
       transcript: input.transcript,
       summary: input.summary,
       decisions: structuredClone(input.decisions),
       ...(input.agenda !== undefined ? { agenda: input.agenda } : {}),
+      ...(input.clientRequestId !== undefined ? { clientRequestId: input.clientRequestId } : {}),
     };
     this.meetingsById.set(meeting.id, meeting);
     void this.jobs.enqueue(claims.workspaceId, {
@@ -326,6 +369,46 @@ export class InMemoryRepo implements Repo {
       modelKey: this.jobModelKey,
     });
     return structuredClone(meeting);
+  }
+
+  async saveMeetingWithChanges(
+    claims: AuthClaims,
+    input: MeetingInput,
+    changes: ProposedChange[],
+  ): Promise<{ meeting: Meeting; created: boolean }> {
+    this.checkMember(claims);
+    // Single-winner check and insert happen with no await between them, so
+    // concurrent callers cannot both win: the loser sees the original
+    // meeting and its freshly generated proposals are never saved.
+    if (input.clientRequestId !== undefined) {
+      const replay = [...this.meetingsById.values()].find(
+        (m) => m.clientRequestId === input.clientRequestId,
+      );
+      if (replay !== undefined) {
+        return { meeting: structuredClone(replay), created: false };
+      }
+    }
+    const meeting: Meeting = {
+      id: input.id ?? randomUUID(),
+      zoneId: input.zoneId,
+      startedAt: Date.now(),
+      transcript: input.transcript,
+      summary: input.summary,
+      decisions: structuredClone(input.decisions),
+      ...(input.agenda !== undefined ? { agenda: input.agenda } : {}),
+      ...(input.clientRequestId !== undefined ? { clientRequestId: input.clientRequestId } : {}),
+    };
+    this.meetingsById.set(meeting.id, meeting);
+    void this.jobs.enqueue(claims.workspaceId, {
+      id: meeting.id,
+      sourceType: "meeting",
+      sourceId: meeting.id,
+      revision: 1,
+      contentHash: memoryContentHash(meeting.transcript),
+      modelKey: this.jobModelKey,
+    });
+    await this.saveChanges(claims, changes);
+    return { meeting: structuredClone(meeting), created: true };
   }
 
   async meeting(claims: AuthClaims, id: string): Promise<Meeting | null> {
@@ -389,6 +472,15 @@ export class InMemoryRepo implements Repo {
     }
     if (change.status !== "pending") {
       throw new NotPendingError(id);
+    }
+    // Phase 3: conflicting or unresolved-target proposals cannot be
+    // approved until one side is rejected (no mutation, no audit row).
+    const pendingIds = new Set(
+      [...this.changesById.values()].filter((c) => c.status === "pending").map((c) => c.id),
+    );
+    const blockers = approvalBlockers(change, pendingIds);
+    if (blockers.length > 0) {
+      throw new ApprovalBlockedError(id, blockers);
     }
     // V2-1B stale guard: expected revision must match the stored revision
     // before ANY mutation (rollback = no mutation, no audit).

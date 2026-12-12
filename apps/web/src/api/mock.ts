@@ -1,4 +1,5 @@
 import {
+  approvalBlockers,
   zoneDisplayName,
   DEMO_ACCOUNT,
   DEMO_COMMITMENT,
@@ -34,6 +35,27 @@ function personName(id: string | null): string {
   return DEMO_PEOPLE.find((p) => p.key === id)?.name ?? id ?? "Unassigned";
 }
 
+const ISO_DATE = /\d{4}-\d{2}-\d{2}/;
+const HEDGE = /\b(could|maybe|might|consider|suggest|idea|park it)\b/i;
+const VAGUE_DATE = /\b(soon|next week|later|no rush|when possible)\b/i;
+
+function cleanTitle(text: string): string {
+  const stripped = text
+    .trim()
+    .replace(/\.+$/, "")
+    .replace(/\s+by\s+\d{4}-\d{2}-\d{2}\s*\.?$/i, "")
+    .replace(/\s+on\s+\d{4}-\d{2}-\d{2}\s*\.?$/i, "")
+    .trim()
+    .replace(/\.+$/, "");
+  return stripped.charAt(0).toUpperCase() + stripped.slice(1);
+}
+
+function personKeyByName(name: string | null): string | null {
+  if (!name) return null;
+  const wanted = name.trim().toLowerCase();
+  return DEMO_PEOPLE.find((p) => p.name.toLowerCase() === wanted || p.key === wanted)?.key ?? null;
+}
+
 /**
  * The in-memory `OfficeApi` over the shared demo data: the default in development and in
  * tests (`index.ts`). Approve and reject change the mock records; ask answers the demo
@@ -45,6 +67,8 @@ export class MockOfficeApi implements OfficeApi {
   private commitments: Commitment[] = [structuredClone(DEMO_COMMITMENT)];
   private readonly meetings: Meeting[] = [];
   private readonly changes: ProposedChange[] = [];
+  /** Phase 3: submitted idempotency keys -> original meeting id (replay-safe). */
+  private readonly requestKeys = new Map<string, string>();
 
   private get commitment(): Commitment {
     const found = this.commitments.find((c) => c.id === DEMO_COMMITMENT.id);
@@ -137,6 +161,15 @@ export class MockOfficeApi implements OfficeApi {
 
   async processMeeting(input: MeetingCreate): Promise<MeetingProcessResult> {
     const created = MeetingCreate.parse(input);
+    if (created.idempotencyKey !== undefined) {
+      const originalId = this.requestKeys.get(created.idempotencyKey);
+      if (originalId !== undefined) {
+        return {
+          meetingId: originalId,
+          proposedChanges: structuredClone(this.changes.filter((c) => c.sourceMeetingId === originalId)),
+        };
+      }
+    }
     const meeting: Meeting = {
       id: crypto.randomUUID(),
       zoneId: created.zoneId,
@@ -164,13 +197,153 @@ export class MockOfficeApi implements OfficeApi {
       this.changes.push(...structuredClone(proposedChanges));
     } else {
       meeting.summary = created.transcript.split("\n")[0].slice(0, 200);
+      proposedChanges = this.extractFromTranscript(meeting.id, created.transcript);
+      this.changes.push(...structuredClone(proposedChanges));
+    }
+    if (created.idempotencyKey !== undefined) {
+      this.requestKeys.set(created.idempotencyKey, meeting.id);
     }
     this.meetings.push(structuredClone(meeting));
     return { meetingId: meeting.id, proposedChanges: structuredClone(proposedChanges) };
   }
 
+  /**
+   * Phase 3 offline extraction: a small deterministic reader for plain
+   * speaker lines (`Name: I'll …`, `Name: <other> will …`, `move go-live
+   * to <ISO date>`, `commit/promise … Acme …`). It exists so the paste →
+   * proposals → approval workflow works with no server and no model; the
+   * server + LLM path is the primary extraction. Every proposal carries
+   * the exact line it came from as evidence; hedged lines become
+   * suggestions, never decisions.
+   */
+  private extractFromTranscript(meetingId: string, transcript: string): ProposedChange[] {
+    const changes: ProposedChange[] = [];
+    const seenTitles = new Set<string>();
+    let offset = 0;
+    for (const rawLine of transcript.split("\n")) {
+      const lineStart = offset;
+      offset += rawLine.length + 1;
+      const match = /^([A-Za-z][A-Za-z0-9 .'_’-]{0,39}):\s(.*)$/.exec(rawLine);
+      if (!match) continue;
+      const speaker = match[1].trim();
+      const text = match[2];
+      const textStart = lineStart + rawLine.indexOf(text);
+      const quote = text.trim();
+      if (!quote) continue;
+      const evidence = [{
+        quote,
+        start: textStart + (text.length - text.trimStart().length),
+        end: textStart + (text.length - text.trimStart().length) + quote.length,
+        speaker,
+      }];
+      const dateMatch = ISO_DATE.exec(text);
+      const dueDate = dateMatch ? dateMatch[0] : undefined;
+      const kind = HEDGE.test(text) ? "suggestion" as const : "decision" as const;
+
+      const milestoneMove = /\bmove\b/i.test(text) && /\bgo-live\b/i.test(text) && dueDate !== undefined;
+      if (milestoneMove) {
+        changes.push({
+          id: crypto.randomUUID(),
+          type: "milestone_date",
+          status: "pending",
+          targetId: this.milestone.id,
+          before: { targetDate: this.milestone.targetDate },
+          after: { targetDate: dueDate },
+          needsReview: kind === "suggestion",
+          sourceMeetingId: meetingId,
+          kind,
+          evidence,
+        });
+        continue;
+      }
+
+      if (/\bacme\b/i.test(text) && /\b(commit|promise|assure|guarantee)\b/i.test(text)) {
+        changes.push({
+          id: crypto.randomUUID(),
+          type: "commitment_create",
+          status: "pending",
+          targetId: null,
+          before: null,
+          after: {
+            accountId: DEMO_ACCOUNT.id,
+            text: cleanTitle(text.replace(/^(i\s+)?(commit|promise|assure|guarantee)\s+(to\s+)?(acme corp\s+)?(to\s+)?/i, "")),
+            dueDate: dueDate ?? null,
+          },
+          needsReview: false,
+          sourceMeetingId: meetingId,
+          kind: "commitment",
+          evidence,
+          ...(dueDate === undefined && VAGUE_DATE.test(text) ? { unresolvedFields: ["date" as const] } : {}),
+        });
+        continue;
+      }
+
+      let title: string | null = null;
+      let ownerName: string | null = null;
+      const ill = /^I'll\s+(.+)$/i.exec(text);
+      const willMatch = /^([A-Z][a-z]+)\s+will\s+(.+)$/.exec(text);
+      const someone = /^Someone should\s+(.+)$/i.exec(text);
+      if (ill) {
+        title = cleanTitle(ill[1]);
+        ownerName = speaker;
+      } else if (willMatch) {
+        title = cleanTitle(willMatch[2]);
+        ownerName = willMatch[1];
+      } else if (someone) {
+        title = cleanTitle(someone[1]);
+        ownerName = null;
+      }
+      if (title === null) continue;
+      const dedupeKey = title.toLowerCase();
+      if (seenTitles.has(dedupeKey)) continue;
+      seenTitles.add(dedupeKey);
+
+      const ownerId = personKeyByName(ownerName);
+      const unresolved: Array<"owner" | "date"> = [];
+      if (ownerId === null) unresolved.push("owner");
+      if (dueDate === undefined && VAGUE_DATE.test(text)) unresolved.push("date");
+      changes.push({
+        id: crypto.randomUUID(),
+        type: "task_create",
+        status: "pending",
+        targetId: null,
+        before: null,
+        after: {
+          title,
+          ownerId,
+          projectId: DEMO_PROJECT.id,
+          status: "todo",
+          ...(dueDate !== undefined ? { dueDate } : {}),
+        },
+        needsReview: unresolved.length > 0 || kind === "suggestion",
+        sourceMeetingId: meetingId,
+        kind,
+        evidence,
+        ...(unresolved.length > 0 ? { unresolvedFields: unresolved } : {}),
+      });
+    }
+    // Conflicting milestone moves in one paste: flag both, like the server.
+    const milestoneChanges = changes.filter((c) => c.type === "milestone_date");
+    for (const change of milestoneChanges) {
+      const others = milestoneChanges.filter(
+        (o) => o.id !== change.id && o.after["targetDate"] !== change.after["targetDate"],
+      );
+      if (others.length > 0) {
+        change.conflictsWith = others.map((o) => o.id);
+        change.unresolvedFields = [...new Set([...(change.unresolvedFields ?? []), "conflict" as const])];
+        change.needsReview = true;
+      }
+    }
+    return changes;
+  }
+
   async approve(id: string): Promise<void> {
     const change = this.pendingChange(id);
+    const pendingIds = new Set(this.changes.filter((c) => c.status === "pending").map((c) => c.id));
+    const blockers = approvalBlockers(change, pendingIds);
+    if (blockers.length > 0) {
+      throw new Error(`change ${id} needs clarification before approval (${blockers.join("; ")})`);
+    }
     this.applyChange(change);
     change.status = "approved";
   }
