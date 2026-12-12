@@ -21,6 +21,8 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+**Cloud-first development, 13 December 2026.** The owner's laptop is resource constrained. Run Commonplace servers, builds, databases, model integrations, browser automation and performance workloads in Docker Agentic Cloud by default. Use the existing authenticated CLI directly. Before a demo run `node scripts/cloud-demo.mjs` from the repo root. This wakes the existing machine and checks or starts its demo. No manual restart or local server is needed. See [cloud workflow](CLOUD_WORKFLOW.md) for the difference between the demo and tests of current code.
+
 **13 December 2026 — Phase 4 started with owner approval.** V2-4A.1 owns measurement tools and reports. See [Phase 4](PHASE_4_PERFORMANCE.md). G2 and formal G3 acceptance remain open. The [Phase 3 report](../reports/v2/PHASE_3-MEETINGS.md) includes the isolated Postgres check and follow-up review. [Live meetings](PHASE_3B_LIVE_MEETINGS.md) are planned separately. Older checkpoints below are historical.
 
 - **December 12 — Phase 3 is active.** The owner explicitly approved proceeding after the G2 review with outstanding checks deferred. G2 remains partial. The current retrieval measurement may finish separately and does not block meeting work. See PHASE_3_MEETINGS.md and PHASE_3_DELIVERY.md. Earlier stops at Phase 2 are historical. No release or production deployment approved.
