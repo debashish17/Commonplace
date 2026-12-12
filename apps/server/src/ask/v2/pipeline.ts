@@ -547,8 +547,10 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
             for (const pid of matched) {
               const bucket = buckets.get(pid)!;
               const seen = bucketSeen.get(pid)!;
-              if (seen.has(doc.id) || bucket.length >= 10) continue;
-              seen.add(doc.id);
+              // Retain the first ranked source and its exact citation per project.
+              const statement = doc.text.trim().replace(/\s+/g, " ");
+              if (seen.has(statement) || bucket.length >= 10) continue;
+              seen.add(statement);
               bucket.push(doc);
               const owners = meetingToProjects.get(doc.sourceId) ?? new Set<string>();
               owners.add(pid);
