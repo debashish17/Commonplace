@@ -592,6 +592,9 @@ function extractionSystem(context: MeetingContext): string {
     '"target" when the record an update refers to is unclear. If speakers state conflicting ' +
     "values (for example two different milestone dates with no agreement), extract both as " +
     "separate items and do not pick a winner. If the same action is stated more than once, " +
-    "extract it once."
+    "extract it once. The proposed action itself must come from its evidence: a task title, " +
+    "commitment text, milestone name or decision must reuse the transcript's own content words " +
+    "for that action. Never attach a quote to an action the quote does not describe, and " +
+    "never emit the same action as both a task and a commitment."
   );
 }

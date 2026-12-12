@@ -378,3 +378,91 @@ describe("lead review reproduction: invented owners/dates need grounded evidence
     expect(result.changes).toEqual([]);
   });
 });
+
+describe("lead review probe: the proposed action itself must be supported", () => {
+  const TRANSCRIPT = "Maya: Review the invoice totals.";
+
+  it("withholds an unrelated refund action attached to an exact quote", async () => {
+    const extraction = {
+      summary: "Review noted.",
+      decisions: [],
+      tasks: [{
+        title: "Refund the customer in full",
+        action: "create",
+        kind: "decision",
+        evidence: [{ quote: "Review the invoice totals." }],
+      }],
+      commitments: [],
+      milestoneChanges: [],
+    };
+    const llm = new ScriptedLlm([{ value: extraction }, { value: extraction }]);
+    const result = await processMeeting({
+      llm,
+      transcript: TRANSCRIPT,
+      context: CONTEXT,
+      snapshot: demoSnapshot(),
+      meetingId: MEETING_ID,
+    });
+    expect(llm.calls).toBe(2);
+    expect(result.changes).toEqual([]);
+    expect(result.fallback).toBe(false);
+  });
+
+  it("drops a false decision the quote does not state, keeping the supported task", async () => {
+    const extraction = {
+      summary: "Review noted.",
+      decisions: [{
+        text: "Refund the customer in full",
+        evidence: [{ quote: "Review the invoice totals." }],
+      }],
+      tasks: [{
+        title: "Review the invoice totals",
+        action: "create",
+        kind: "decision",
+        evidence: [{ quote: "Review the invoice totals." }],
+      }],
+      commitments: [],
+      milestoneChanges: [],
+    };
+    const result = await processMeeting({
+      llm: new ScriptedLlm([{ value: extraction }, { value: extraction }]),
+      transcript: TRANSCRIPT,
+      context: CONTEXT,
+      snapshot: demoSnapshot(),
+      meetingId: MEETING_ID,
+    });
+    expect(result.extraction.decisions).toEqual([]);
+    expect(result.changes).toHaveLength(1);
+    expect(result.changes[0].after["title"]).toBe("Review the invoice totals");
+  });
+
+  it("preserves a paraphrased action the quote does state", async () => {
+    const transcript = "Maya: I'll notify Acme Corp of the new date today.";
+    const extraction = {
+      summary: "Notification agreed.",
+      decisions: [],
+      tasks: [{
+        title: "Notify Acme of the new date",
+        ownerName: "Maya",
+        action: "create",
+        kind: "decision",
+        evidence: [{ quote: "I'll notify Acme Corp of the new date today." }],
+      }],
+      commitments: [],
+      milestoneChanges: [],
+    };
+    const result = await processMeeting({
+      llm: new ScriptedLlm([{ value: extraction }]),
+      transcript,
+      context: CONTEXT,
+      snapshot: demoSnapshot(),
+      meetingId: MEETING_ID,
+    });
+    expect(result.changes).toHaveLength(1);
+    expect(result.changes[0].after).toMatchObject({
+      title: "Notify Acme of the new date",
+      ownerId: "maya",
+    });
+    expect(approvalBlockers(result.changes[0])).toEqual([]);
+  });
+});

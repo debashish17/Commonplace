@@ -217,6 +217,177 @@ export const ProposedChange = z.object({
 }).strict();
 export type ProposedChange = z.infer<typeof ProposedChange>;
 
+// ---------------------------------------------------------------------------
+// Action support (Phase 3 follow-up to the 3e120e2 review): an exact quote
+// proves the words were said, not that the proposed action came from them.
+// The checks below are deliberately general — stemmed content-token
+// coverage of the proposed action text against the evidence quotes — with
+// no keyword lists for particular actions. Model paraphrases that reuse
+// the transcript's content words pass; unrelated actions do not, however
+// exact their quote is.
+// ---------------------------------------------------------------------------
+
+const STOPWORDS = new Set([
+  "a", "an", "the", "to", "of", "for", "by", "on", "in", "at", "with", "and", "or",
+  "i", "we", "you", "he", "she", "they", "it", "me", "my", "our", "your", "his", "her",
+  "will", "would", "shall", "should", "could", "can", "may", "might", "must",
+  "be", "been", "being", "is", "are", "was", "were", "do", "does", "did",
+  "have", "has", "had", "this", "that", "these", "those", "there", "here",
+  "as", "into", "from", "about", "after", "before", "when", "then", "than",
+  "so", "very", "just", "also", "ll", "re", "ve",
+]);
+
+const MONTH_TOKENS = new Set([
+  "january", "february", "march", "april", "may", "june", "july", "august",
+  "september", "october", "november", "december",
+  "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+]);
+
+/** Light suffix stemming, applied identically to actions and quotes. */
+function stemToken(token: string): string {
+  let t = token;
+  if (t.length > 4 && t.endsWith("ies")) {
+    t = `${t.slice(0, -3)}y`;
+  } else if (t.length > 5 && t.endsWith("ing")) {
+    t = t.slice(0, -3);
+  } else if (t.length > 4 && t.endsWith("ed")) {
+    t = t.slice(0, -2);
+  } else if (t.length > 4 && t.endsWith("es")) {
+    t = t.slice(0, -2);
+  } else if (t.length > 3 && t.endsWith("s") && !t.endsWith("ss")) {
+    t = t.slice(0, -1);
+  }
+  if (t.length > 3 && t.endsWith("e")) {
+    t = t.slice(0, -1);
+  }
+  return t;
+}
+
+/**
+ * The stemmed content tokens of a piece of text: lowercased word fragments
+ * with function words, numbers and month names removed (dates are grounded
+ * separately). Used to compare a proposed action with its evidence quotes
+ * and to detect duplicate actions across item types.
+ */
+export function contentTokens(value: string): string[] {
+  const tokens: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of value.toLowerCase().split(/[^a-z0-9]+/g)) {
+    if (raw.length < 2 || /^\d+$/.test(raw) || STOPWORDS.has(raw) || MONTH_TOKENS.has(raw)) {
+      continue;
+    }
+    const stemmed = stemToken(raw);
+    if (!seen.has(stemmed)) {
+      seen.add(stemmed);
+      tokens.push(stemmed);
+    }
+  }
+  return tokens;
+}
+
+/** Jaccard similarity of the content tokens of two texts (0 when either is empty). */
+export function tokenJaccard(a: string, b: string): number {
+  const left = new Set(contentTokens(a));
+  const right = new Set(contentTokens(b));
+  if (left.size === 0 || right.size === 0) return 0;
+  let shared = 0;
+  for (const token of left) {
+    if (right.has(token)) shared += 1;
+  }
+  return shared / (left.size + right.size - shared);
+}
+
+/** Minimum share of an action's content tokens that its evidence must state. */
+export const ACTION_SUPPORT_THRESHOLD = 0.5;
+
+/**
+ * Share of the proposed action's content tokens that occur (stemmed) in the
+ * evidence quotes. 0 when the action has no content tokens.
+ */
+export function actionSupportCoverage(actionText: string, quotes: readonly string[]): number {
+  const actionTokens = contentTokens(actionText);
+  if (actionTokens.length === 0) return 0;
+  const quoteTokens = new Set<string>();
+  for (const quote of quotes) {
+    for (const token of contentTokens(quote)) {
+      quoteTokens.add(token);
+    }
+  }
+  const matched = actionTokens.filter((token) => quoteTokens.has(token)).length;
+  return matched / actionTokens.length;
+}
+
+/** True when the evidence quotes state at least the threshold share of the action. */
+export function actionIsSupported(actionText: string, quotes: readonly string[]): boolean {
+  return actionSupportCoverage(actionText, quotes) >= ACTION_SUPPORT_THRESHOLD;
+}
+
+const MONTH_NUMBERS: Record<string, number> = {
+  january: 1, jan: 1, february: 2, feb: 2, march: 3, mar: 3, april: 4, apr: 4,
+  may: 5, june: 6, jun: 6, july: 7, jul: 7, august: 8, aug: 8, september: 9,
+  sep: 9, sept: 9, october: 10, oct: 10, november: 11, nov: 11, december: 12, dec: 12,
+};
+
+function isRealIsoDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+/** Full ISO dates and month-day pairs stated in the given texts. */
+export function statedDatesInQuotes(quotes: readonly string[]): { full: Set<string>; monthDay: Set<string> } {
+  const full = new Set<string>();
+  const monthDay = new Set<string>();
+  const pad2 = (value: number) => String(value).padStart(2, "0");
+  for (const text of quotes) {
+    for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) {
+      full.add(`${m[1]}-${m[2]}-${m[3]}`);
+      monthDay.add(`${m[2]}-${m[3]}`);
+    }
+    for (const m of text.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\s*,?\s+(\d{4})\b/g)) {
+      const month = MONTH_NUMBERS[m[2].toLowerCase()];
+      if (!month) continue;
+      const iso = `${m[3]}-${pad2(month)}-${pad2(Number(m[1]))}`;
+      if (isRealIsoDate(iso)) {
+        full.add(iso);
+        monthDay.add(iso.slice(5));
+      }
+    }
+    for (const m of text.matchAll(/\b([A-Za-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?\s*,?\s+(\d{4})\b/g)) {
+      const month = MONTH_NUMBERS[m[1].toLowerCase()];
+      if (!month) continue;
+      const iso = `${m[3]}-${pad2(month)}-${pad2(Number(m[2]))}`;
+      if (isRealIsoDate(iso)) {
+        full.add(iso);
+        monthDay.add(iso.slice(5));
+      }
+    }
+    // "22 November" without a year states month/day only.
+    for (const m of text.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\b(?!\s*,?\s*\d{4})/g)) {
+      const month = MONTH_NUMBERS[m[2].toLowerCase()];
+      if (!month) continue;
+      monthDay.add(`${pad2(month)}-${pad2(Number(m[1]))}`);
+    }
+    for (const m of text.matchAll(/\b([A-Za-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*,?\s*\d{4})/g)) {
+      const month = MONTH_NUMBERS[m[1].toLowerCase()];
+      if (!month) continue;
+      monthDay.add(`${pad2(month)}-${pad2(Number(m[2]))}`);
+    }
+  }
+  return { full, monthDay };
+}
+
+/** True when the ISO date is stated (exactly, or as a yearless month/day) in the quotes. */
+export function dateIsStatedInQuotes(quotes: readonly string[], isoDate: string): boolean {
+  if (!isRealIsoDate(isoDate)) return false;
+  const { full, monthDay } = statedDatesInQuotes(quotes);
+  return full.has(isoDate) || monthDay.has(isoDate.slice(5));
+}
+
 /**
  * Phase 3: why a proposal must not be approved yet. Empty means approval is
  * safe to offer. Conflicting proposals and proposals whose target entity
@@ -246,6 +417,27 @@ export function approvalBlockers(change: ProposedChange, pendingIds?: ReadonlySe
   const updateTypes: ChangeType[] = ["milestone_date", "commitment_update", "task_update", "task_reassign"];
   if (change.targetId === null && updateTypes.includes(change.type)) {
     blockers.push("no matching record to apply to");
+  }
+  // Defence in depth at approval time (Phase 3 follow-up): a proposal that
+  // carries evidence must actually be supported by it — the proposed
+  // action's content words and any date it applies must be stated in the
+  // quotes. Legacy proposals without evidence keep their old behaviour.
+  const evidence = change.evidence ?? [];
+  if (evidence.length > 0) {
+    const quotes = evidence.map((span) => span.quote);
+    const after = change.after as Record<string, unknown>;
+    const actionText = [after["title"], after["text"], after["milestoneName"]].find(
+      (value): value is string => typeof value === "string",
+    );
+    if (actionText !== undefined && !actionIsSupported(actionText, quotes)) {
+      blockers.push("proposed action is not supported by its evidence");
+    }
+    const dateValue = [after["targetDate"], after["newTargetDate"], after["dueDate"]].find(
+      (value): value is string => typeof value === "string",
+    );
+    if (dateValue !== undefined && !dateIsStatedInQuotes(quotes, dateValue)) {
+      blockers.push("date is not stated in its evidence");
+    }
   }
   return [...new Set(blockers)];
 }
