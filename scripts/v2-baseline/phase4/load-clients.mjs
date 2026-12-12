@@ -11,6 +11,13 @@
 // the player's lastSeq (i.e. the server applied it and broadcast it back) —
 // the end-to-end tick/update delay a user feels, measured on loopback.
 //
+// Received bytes are attributed at the WebSocket layer (transport-count.mjs):
+// every frame a client's socket receives is classified by Colyseus protocol
+// category (join handshake, initial state, patches, zone events, other room
+// messages) and by phase (join/warm-up, steady window, post), with protocol
+// overhead split from payload. Zone events are counted by a registered
+// handler so the SDK does not warn per event; payloads are never retained.
+//
 // Run after `pnpm install` (the SDK is resolved through apps/web, which owns
 // the dependency; no new dependency is added):
 //   node scripts/v2-baseline/phase4/load-clients.mjs --url http://127.0.0.1:3467 \
@@ -21,6 +28,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { summarise, countBy, round } from "./stats.mjs";
+import { installCountingWebSocket, mergeTransportSnapshots } from "./transport-count.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../../..");
@@ -87,6 +95,14 @@ const windowStart = Number(args["start-at"] ?? Date.now() + 5_000);
 const windowEnd = windowStart + durationMs;
 const outFile = args.out ?? "shard.json";
 
+// Received-byte attribution (V2-4A.2): the SDK captures globalThis.WebSocket
+// at import time, so the counting subclass must be installed before loadSdk()
+// requires it. Each socket gets its own counter; after a join we map the
+// room's socket back to that client's record (see runClient), which also
+// attributes the JOIN_ROOM / initial-state frames received before the join
+// promise resolved.
+const counting = installCountingWebSocket(windowStart, windowEnd);
+
 const { Client } = loadSdk();
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -108,6 +124,9 @@ async function runClient(globalIdx) {
     npcsSeenMax: 0,
     errorCodes: [],
     leaves: 0,
+    zoneEvents: 0,
+    transportCounter: null,
+    transportMapped: false,
   };
   const client = new Client(url);
   client.auth.token = `dev:${name}`;
@@ -125,6 +144,16 @@ async function runClient(globalIdx) {
     return { rec, room: null, cleanup: async () => {} };
   }
   rec.joinMs = Date.now() - joinT0;
+
+  // Attribute every frame this client's socket received (including the join
+  // handshake frames that arrived before joinOrCreate resolved) to this
+  // record. The counter object keeps accumulating for the socket's lifetime.
+  const socket = room.connection?.transport?.ws;
+  const counter = socket ? counting.counters.get(socket) : undefined;
+  if (counter) {
+    rec.transportCounter = counter;
+    rec.transportMapped = true;
+  }
 
   const pending = new Map(); // seq -> sent epoch ms (measurement window only)
   let seq = 0;
@@ -165,6 +194,12 @@ async function runClient(globalIdx) {
   });
   room.onMessage("error", (msg) => {
     rec.errorCodes.push(msg && typeof msg === "object" && "code" in msg ? String(msg.code) : "unknown");
+  });
+  // Count zone events without the SDK's unhandled-message console warning per
+  // event. The payload is deliberately not retained or printed; the transport
+  // counter attributes their bytes by category.
+  room.onMessage("zone_event", () => {
+    rec.zoneEvents += 1;
   });
   if (typeof room.onLeave === "function") {
     room.onLeave(() => {
@@ -224,6 +259,9 @@ function finalise(session) {
     npcsSeenMax: rec.npcsSeenMax,
     errorCodes: countBy(rec.errorCodes),
     leaves: rec.leaves,
+    zoneEvents: rec.zoneEvents,
+    transportMapped: rec.transportMapped,
+    transport: rec.transportCounter ? rec.transportCounter.snapshot() : null,
   };
   return { summary, ackLatencyRaw: rec.ackLatencyRaw, patchGapRaw: rec.patchGapRaw };
 }
@@ -243,6 +281,12 @@ for (const s of sessions) {
 }
 
 const joined = results.filter((r) => r.summary.joinMs !== null).length;
+// Sockets whose counters were never mapped to a joined client (failed joins):
+// reported separately so mapped totals stay per-connected-user clean.
+const mappedCounters = new Set(sessions.map((s) => s.rec.transportCounter).filter(Boolean));
+const unmappedSnapshots = [...counting.counters.values()]
+  .filter((c) => !mappedCounters.has(c))
+  .map((c) => c.snapshot());
 const shard = {
   kind: "phase4-load-shard",
   url,
@@ -259,6 +303,13 @@ const shard = {
   patchGapRawMs: results.flatMap((r) => r.patchGapRaw),
   patchesInWindowTotal: results.reduce((a, r) => a + r.summary.patchesInWindow, 0),
   errorCodes: countBy(results.flatMap((r) => Object.entries(r.summary.errorCodes).flatMap(([k, n]) => Array(n).fill(k)))),
+  transport: {
+    available: counting.available,
+    mappedClients: mappedCounters.size,
+    totals: mergeTransportSnapshots(results.map((r) => r.summary.transport)),
+    unmappedSockets: unmappedSnapshots.length,
+    unmapped: mergeTransportSnapshots(unmappedSnapshots),
+  },
 };
 fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
 fs.writeFileSync(outFile, JSON.stringify(shard, null, 2));

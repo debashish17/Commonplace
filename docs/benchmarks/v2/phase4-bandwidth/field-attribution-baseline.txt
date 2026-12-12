@@ -1,0 +1,23 @@
+{"variant":"full","ticks":400,"players":100,"totalPatchBytes":735131,"perPatchBytes":1837.8275,"fieldCostBytes":622930,"residualBytes":112201,"changes":{"x":25239,"z":24835,"facing":12390,"pose":1613,"speed":13159,"lastSeq":40000,"zoneId":367},"subF32":{"x":122,"z":111,"facing":91,"pose":0,"speed":492,"lastSeq":0,"zoneId":0},"floatPaths":{"f32":74937,"f64":0,"int":40686},"npcPlayerTicksChanged":184}
+{"variant":"freezeLastSeq","ticks":400,"players":100,"totalPatchBytes":550908,"perPatchBytes":1377.27,"fieldCostBytes":464430,"residualBytes":86478,"changes":{"x":25239,"z":24835,"facing":12390,"pose":1613,"speed":13159,"lastSeq":0,"zoneId":367},"subF32":{"x":122,"z":111,"facing":91,"pose":0,"speed":492,"lastSeq":0,"zoneId":0},"floatPaths":{"f32":74937,"f64":0,"int":686},"npcPlayerTicksChanged":184}
+{"variant":"freezeSpeed","ticks":400,"players":100,"totalPatchBytes":658101,"perPatchBytes":1645.2525,"fieldCostBytes":545900,"residualBytes":112201,"changes":{"x":25239,"z":24835,"facing":12390,"pose":1613,"speed":0,"lastSeq":40000,"zoneId":367},"subF32":{"x":122,"z":111,"facing":91,"pose":0,"speed":0,"lastSeq":0,"zoneId":0},"floatPaths":{"f32":62259,"f64":0,"int":40205},"npcPlayerTicksChanged":184}
+{"variant":"freezeFacing","ticks":400,"players":100,"totalPatchBytes":661611,"perPatchBytes":1654.0275,"fieldCostBytes":549410,"residualBytes":112201,"changes":{"x":25239,"z":24835,"facing":0,"pose":1613,"speed":13159,"lastSeq":40000,"zoneId":367},"subF32":{"x":122,"z":111,"facing":0,"pose":0,"speed":492,"lastSeq":0,"zoneId":0},"floatPaths":{"f32":62752,"f64":0,"int":40481},"npcPlayerTicksChanged":184}
+{"variant":"freezeSpeedFacing","ticks":400,"players":100,"totalPatchBytes":584581,"perPatchBytes":1461.4525,"fieldCostBytes":472380,"residualBytes":112201,"changes":{"x":25239,"z":24835,"facing":0,"pose":1613,"speed":0,"lastSeq":40000,"zoneId":367},"subF32":{"x":122,"z":111,"facing":0,"pose":0,"speed":0,"lastSeq":0,"zoneId":0},"floatPaths":{"f32":50074,"f64":0,"int":40000},"npcPlayerTicksChanged":184}
+{"variant":"froundSpeedFacing","ticks":400,"players":100,"totalPatchBytes":731633,"perPatchBytes":1829.0825,"fieldCostBytes":619432,"residualBytes":112201,"changes":{"x":25239,"z":24835,"facing":12299,"pose":1613,"speed":12667,"lastSeq":40000,"zoneId":367},"subF32":{"x":122,"z":111,"facing":0,"pose":0,"speed":0,"lastSeq":0,"zoneId":0},"floatPaths":{"f32":74354,"f64":0,"int":40686},"npcPlayerTicksChanged":184}
+SUMMARY full perPatchPayloadBytes= 1837.8 changesPerPatch= {
+  x: 63.1,
+  z: 62.1,
+  facing: 31,
+  pose: 4,
+  speed: 32.9,
+  lastSeq: 100,
+  zoneId: 0.9
+} subF32PerPatch= {
+  x: 0.3,
+  z: 0.3,
+  facing: 0.2,
+  pose: 0,
+  speed: 1.2,
+  lastSeq: 0,
+  zoneId: 0
+}

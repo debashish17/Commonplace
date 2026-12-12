@@ -19,6 +19,20 @@ function fieldNames(klass: typeof Schema): string[] {
     .sort();
 }
 
+/** Field name -> declared wire type, from the same metadata. */
+function fieldTypes(klass: typeof Schema): Record<string, unknown> {
+  const metadata = (
+    klass as unknown as Record<symbol, Record<string, { name?: unknown; type?: unknown }>>
+  )[Symbol.metadata];
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(metadata)) {
+    if (!/^\d+$/.test(key)) continue;
+    const { name, type } = metadata[key];
+    if (typeof name === "string") out[name] = type;
+  }
+  return out;
+}
+
 describe("room schema mirrors the shared state types", () => {
   it("matches PlayerView field for field", () => {
     expect(fieldNames(PlayerState)).toEqual(PlayerView.keyof().options.sort());
@@ -31,6 +45,25 @@ describe("room schema mirrors the shared state types", () => {
   it("matches the nested AvatarLook and PlayerActivity shapes", () => {
     expect(fieldNames(LookState)).toEqual(AvatarLook.keyof().options.sort());
     expect(fieldNames(ActivityState)).toEqual(PlayerActivity.keyof().options.sort());
+  });
+
+  // V2-4A.2: coordinate fields use the float32 wire type (the encoder's
+  // `number` codec already sent them as float32 plus a marker byte; decoded
+  // values are unchanged). `lastSeq` stays the adaptive-integer `number`.
+  it("declares float32 wire types for coordinate fields only", () => {
+    const player = fieldTypes(PlayerState);
+    expect(player.x).toBe("float32");
+    expect(player.z).toBe("float32");
+    expect(player.facing).toBe("float32");
+    expect(player.speed).toBe("float32");
+    expect(player.lastSeq).toBe("number");
+    expect(player.pose).toBe("string");
+    const npc = fieldTypes(NpcState);
+    expect(npc.x).toBe("float32");
+    expect(npc.z).toBe("float32");
+    expect(npc.facing).toBe("float32");
+    expect(npc.speed).toBe("float32");
+    expect(fieldTypes(LookState).height).toBe("float32");
   });
 
   it("holds a spawned player, mapping back to PlayerView", () => {

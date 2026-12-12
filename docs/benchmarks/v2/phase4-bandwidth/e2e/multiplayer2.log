@@ -1,0 +1,29 @@
+[WebServer] $ tsx watch src/index.ts
+[WebServer] $ vite
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/multiplayer.spec.ts:16:1 › two browsers see each other move (17.0m)
+
+
+  1) [chromium] › e2e/multiplayer.spec.ts:16:1 › two browsers see each other move ──────────────────
+
+    Test timeout of 900000ms exceeded.
+
+    TimeoutError: page.waitForFunction: Timeout 300000ms exceeded.
+
+      22 |     // 300 s bound: the second page needs minutes under software rendering
+      23 |     // (measured 222 s on 4 vCPUs); assertions below are unchanged.
+    > 24 |     await user.page.waitForFunction(
+         |                     ^
+      25 |       () => (window as unknown as { __officeReady?: boolean }).__officeReady === true,
+      26 |       null,
+      27 |       { timeout: 300_000 },
+        at /home/agent/workspace/phase4bw/e2e/multiplayer.spec.ts:24:21
+
+    Error Context: test-results/multiplayer-two-browsers-see-each-other-move-chromium/error-context.md
+
+  Slow test file: [chromium] › e2e/multiplayer.spec.ts (17.0m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    [chromium] › e2e/multiplayer.spec.ts:16:1 › two browsers see each other move ───────────────────
