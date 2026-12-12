@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import {
   ACME_SYNC_TRANSCRIPT,
   ExtractionResult,
+  actionIsSupported,
+  dateIsStatedInQuotes,
   groundEvidenceSpans,
   type EvidenceSpan,
   type ProposedChange,
@@ -88,8 +90,12 @@ function fallbackExtraction(transcript: string): ExtractionResult {
  * carry quotes that occur verbatim in the original transcript (re-anchored
  * to exact offsets here), even when the model omits every optional field.
  * Field values must also be grounded in that evidence: an owner is
- * supported only by the quote's speaker or name in the quote, and a date
- * only by a date stated in the quote. Unsupported owners/dates are
+ * supported only by the quote's speaker or name in the quote, a date
+ * only by a date stated in the quote, and the proposed action itself
+ * (task title, commitment text, milestone name, decision text) must be
+ * stated by the quotes (stemmed content-token coverage, shared
+ * `actionIsSupported`) — an exact quote attached to an unrelated action
+ * is withheld, however well-formed. Unsupported owners/dates are
  * stripped and marked unresolved (milestone dates, being the proposal
  * itself, drop the item). The single exemption is the explicit original
  * Acme fixture (flagged by the route, or the exact fixture transcript),
@@ -100,64 +106,6 @@ function fallbackExtraction(transcript: string): ExtractionResult {
 interface GroundingOutcome {
   extraction: ExtractionResult;
   failures: string[];
-}
-
-const MONTHS: Record<string, number> = {
-  january: 1, jan: 1, february: 2, feb: 2, march: 3, mar: 3, april: 4, apr: 4,
-  may: 5, june: 6, jun: 6, july: 7, jul: 7, august: 8, aug: 8, september: 9,
-  sep: 9, sept: 9, october: 10, oct: 10, november: 11, nov: 11, december: 12, dec: 12,
-};
-
-function pad2(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
-/** Full ISO dates and month-day pairs stated in the evidence quotes. */
-function statedDates(spans: EvidenceSpan[]): { full: Set<string>; monthDay: Set<string> } {
-  const full = new Set<string>();
-  const monthDay = new Set<string>();
-  for (const span of spans) {
-    const text = span.quote;
-    for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) {
-      full.add(`${m[1]}-${m[2]}-${m[3]}`);
-      monthDay.add(`${m[2]}-${m[3]}`);
-    }
-    for (const m of text.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\s*,?\s+(\d{4})\b/g)) {
-      const month = MONTHS[m[2].toLowerCase()];
-      if (!month) continue;
-      const iso = `${m[3]}-${pad2(month)}-${pad2(Number(m[1]))}`;
-      if (isIsoDate(iso)) {
-        full.add(iso);
-        monthDay.add(iso.slice(5));
-      }
-    }
-    for (const m of text.matchAll(/\b([A-Za-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?\s*,?\s+(\d{4})\b/g)) {
-      const month = MONTHS[m[1].toLowerCase()];
-      if (!month) continue;
-      const iso = `${m[3]}-${pad2(month)}-${pad2(Number(m[2]))}`;
-      if (isIsoDate(iso)) {
-        full.add(iso);
-        monthDay.add(iso.slice(5));
-      }
-    }
-    // "22 November" without a year states month/day only.
-    for (const m of text.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\b(?!\s*,?\s*\d{4})/g)) {
-      const month = MONTHS[m[2].toLowerCase()];
-      if (!month) continue;
-      monthDay.add(`${pad2(month)}-${pad2(Number(m[1]))}`);
-    }
-    for (const m of text.matchAll(/\b([A-Za-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*,?\s*\d{4})/g)) {
-      const month = MONTHS[m[1].toLowerCase()];
-      if (!month) continue;
-      monthDay.add(`${pad2(month)}-${pad2(Number(m[2]))}`);
-    }
-  }
-  return { full, monthDay };
-}
-
-function dateIsStated(spans: EvidenceSpan[], isoDate: string): boolean {
-  const { full, monthDay } = statedDates(spans);
-  return full.has(isoDate) || monthDay.has(isoDate.slice(5));
 }
 
 function nameTokens(value: string): string[] {
@@ -223,10 +171,19 @@ function groundExtraction(
     return { ...item, evidence: grounded };
   };
 
+  const quotesOf = (spans: EvidenceSpan[] | undefined): string[] =>
+    (spans ?? []).map((span) => span.quote);
+
   const tasks: ExtractionResult["tasks"] = [];
   extraction.tasks.forEach((item, index) => {
     const grounded = groundItem(item, `tasks[${index}] "${item.title}"`);
     if (grounded === null) return;
+    if (!actionIsSupported(grounded.title, quotesOf(grounded.evidence))) {
+      failures.push(
+        `tasks[${index}] "${item.title}": proposed action is not supported by its evidence`,
+      );
+      return;
+    }
     let next = grounded;
     if (next.ownerName !== undefined && !ownerIsStated(next.evidence ?? [], next.ownerName)) {
       const { ownerName: _stripped, ...rest } = next;
@@ -236,7 +193,10 @@ function groundExtraction(
         `tasks[${index}] "${item.title}": owner "${item.ownerName}" is not stated in its evidence (stripped, marked unresolved)`,
       );
     }
-    if (next.dueDate !== undefined && !dateIsStated(next.evidence ?? [], next.dueDate)) {
+    if (
+      next.dueDate !== undefined &&
+      !dateIsStatedInQuotes(quotesOf(next.evidence), next.dueDate)
+    ) {
       const { dueDate: _stripped, ...rest } = next;
       void _stripped;
       next = withUnresolved(rest, "date");
@@ -251,8 +211,17 @@ function groundExtraction(
   extraction.commitments.forEach((item, index) => {
     const grounded = groundItem(item, `commitments[${index}] "${item.text}"`);
     if (grounded === null) return;
+    if (!actionIsSupported(grounded.text, quotesOf(grounded.evidence))) {
+      failures.push(
+        `commitments[${index}] "${item.text}": proposed action is not supported by its evidence`,
+      );
+      return;
+    }
     let next = grounded;
-    if (next.dueDate !== undefined && !dateIsStated(next.evidence ?? [], next.dueDate)) {
+    if (
+      next.dueDate !== undefined &&
+      !dateIsStatedInQuotes(quotesOf(next.evidence), next.dueDate)
+    ) {
       const { dueDate: _stripped, ...rest } = next;
       void _stripped;
       next = withUnresolved(rest, "date");
@@ -272,7 +241,11 @@ function groundExtraction(
     }
     const grounded = groundItem(item, label);
     if (grounded === null) return;
-    if (!dateIsStated(grounded.evidence ?? [], grounded.newTargetDate)) {
+    if (!actionIsSupported(grounded.milestoneName, quotesOf(grounded.evidence))) {
+      failures.push(`${label}: proposed milestone is not supported by its evidence`);
+      return;
+    }
+    if (!dateIsStatedInQuotes(quotesOf(grounded.evidence), grounded.newTargetDate)) {
       failures.push(
         `${label}: newTargetDate "${grounded.newTargetDate}" is not stated in its evidence`,
       );
@@ -284,7 +257,14 @@ function groundExtraction(
   const decisions: ExtractionResult["decisions"] = [];
   extraction.decisions.forEach((decision, index) => {
     const grounded = groundItem(decision, `decisions[${index}] "${decision.text}"`);
-    if (grounded !== null) decisions.push(grounded);
+    if (grounded === null) return;
+    if (!actionIsSupported(grounded.text, quotesOf(grounded.evidence))) {
+      failures.push(
+        `decisions[${index}] "${decision.text}": proposed decision is not supported by its evidence`,
+      );
+      return;
+    }
+    decisions.push(grounded);
   });
 
   return { extraction: { ...extraction, tasks, commitments, milestoneChanges, decisions }, failures };

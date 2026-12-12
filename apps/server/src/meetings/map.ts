@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import {
   ROOM_RECORDS,
+  contentTokens,
+  tokenJaccard,
   type Account,
   type Commitment,
   type EvidenceSpan,
@@ -119,14 +121,57 @@ function dedupeExtraction(extraction: ExtractionResult): ExtractionResult {
     }
     return order;
   };
+  const tasks = dedupe(extraction.tasks, (t) =>
+    ["task", t.action, norm(t.title), norm(t.ownerName ?? ""), t.dueDate ?? ""].join("|"));
+  const commitments = dedupe(extraction.commitments, (c) =>
+    ["commitment", norm(c.text), norm(c.accountName), c.dueDate ?? ""].join("|"));
+  const milestoneChanges = dedupe(extraction.milestoneChanges, (m) =>
+    ["milestone", norm(m.projectName), norm(m.milestoneName), m.newTargetDate].join("|"));
+
+  // Cross-type duplicates (Phase 3 follow-up): the same action emitted as
+  // both a task and a commitment (seen in live results) becomes one
+  // proposal. The commitment survives only when its own evidence states a
+  // commitment to the account — commitment language, or the account named
+  // in the quote; otherwise the action was an internal task and the task
+  // survives. The loser's evidence merges into the survivor either way.
+  const keptTasks = [...tasks];
+  const keptCommitments: typeof commitments = [];
+  for (const commitment of commitments) {
+    const quoteText = (commitment.evidence ?? []).map((s) => s.quote).join(" ");
+    const accountTokens = contentTokens(commitment.accountName);
+    const quoteTokens = new Set(contentTokens(quoteText));
+    const statesCommitment =
+      /\b(commit|promise|assure|guarantee)\b/i.test(quoteText) ||
+      (accountTokens.length > 0 && accountTokens.every((t) => quoteTokens.has(t)));
+    let matchedTask: (typeof keptTasks)[number] | undefined;
+    for (const task of keptTasks) {
+      if (tokenJaccard(task.title, commitment.text) >= 0.6) {
+        matchedTask = task;
+        break;
+      }
+    }
+    if (matchedTask === undefined) {
+      keptCommitments.push(commitment);
+      continue;
+    }
+    if (statesCommitment) {
+      // Commitment survives; the duplicate task is dropped.
+      const mergedEvidence = mergeEvidence(commitment.evidence, matchedTask.evidence);
+      if (mergedEvidence !== undefined) commitment.evidence = mergedEvidence;
+      keptCommitments.push(commitment);
+      keptTasks.splice(keptTasks.indexOf(matchedTask), 1);
+    } else {
+      // Task survives; the duplicate commitment is dropped.
+      const mergedEvidence = mergeEvidence(matchedTask.evidence, commitment.evidence);
+      if (mergedEvidence !== undefined) matchedTask.evidence = mergedEvidence;
+    }
+  }
+
   return {
     ...extraction,
-    tasks: dedupe(extraction.tasks, (t) =>
-      ["task", t.action, norm(t.title), norm(t.ownerName ?? ""), t.dueDate ?? ""].join("|")),
-    commitments: dedupe(extraction.commitments, (c) =>
-      ["commitment", norm(c.text), norm(c.accountName), c.dueDate ?? ""].join("|")),
-    milestoneChanges: dedupe(extraction.milestoneChanges, (m) =>
-      ["milestone", norm(m.projectName), norm(m.milestoneName), m.newTargetDate].join("|")),
+    tasks: keptTasks,
+    commitments: keptCommitments,
+    milestoneChanges,
   };
 }
 

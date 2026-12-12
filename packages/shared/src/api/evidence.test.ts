@@ -3,7 +3,10 @@ import {
   EvidenceSpan,
   ExtractionResult,
   ProposedChange,
+  actionIsSupported,
+  actionSupportCoverage,
   approvalBlockers,
+  dateIsStatedInQuotes,
   groundEvidenceSpans,
   spanMatchesTranscript,
   speakerAtOffset,
@@ -109,6 +112,38 @@ describe("Phase 3 extraction and proposal contract", () => {
       summary: "s", decisions: [], tasks: [{ title: "t", action: "create", confidence: 0.9 }],
       commitments: [], milestoneChanges: [],
     }).success).toBe(false);
+  });
+
+  it("measures action support by content-token coverage, not keywords", () => {
+    // The lead review probe: an exact quote about reviewing totals does
+    // not support an unrelated refund action.
+    expect(actionSupportCoverage("Refund the customer in full", ["Review the invoice totals."])).toBe(0);
+    expect(actionIsSupported("Refund the customer in full", ["Review the invoice totals."])).toBe(false);
+    // A paraphrase reusing the quote's content words is supported.
+    expect(actionIsSupported("Notify Acme of the new date", ["tell Acme Corp about the changed date"])).toBe(true);
+    // Stemming bridges send/sending across action and quote.
+    expect(actionIsSupported("Sending the contract", ["I'll send the updated contract tomorrow"])).toBe(true);
+    // Dates stated in words or ISO both count as stated.
+    expect(dateIsStatedInQuotes(["moves to 22 November 2026"], "2026-11-22")).toBe(true);
+    expect(dateIsStatedInQuotes(["by 2026-11-22"], "2026-11-22")).toBe(true);
+    expect(dateIsStatedInQuotes(["Review the invoice totals."], "2027-09-15")).toBe(false);
+  });
+
+  it("blocks approval at decision time when the action or date is unsupported by the evidence", () => {
+    const unsupported = change({
+      after: { title: "Refund the customer in full" },
+      evidence: [{ quote: "Review the invoice totals.", start: 6, end: 32, speaker: "Maya" }],
+    });
+    expect(approvalBlockers(unsupported).join(" ")).toContain("not supported by its evidence");
+    // Legacy proposals without evidence keep their old behaviour.
+    expect(approvalBlockers(change({ after: { title: "Refund the customer in full" } }))).toEqual([]);
+    const badDate = change({
+      type: "milestone_date",
+      targetId: "ac0e0004-0004-4004-8004-000000000004",
+      after: { targetDate: "2027-09-15" },
+      evidence: [{ quote: "Review the invoice totals.", start: 6, end: 32, speaker: "Maya" }],
+    });
+    expect(approvalBlockers(badDate).join(" ")).toContain("date is not stated in its evidence");
   });
 
   it("keeps legacy proposals valid and blocker-free only when they can apply", () => {
