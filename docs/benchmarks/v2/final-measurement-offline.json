@@ -1,7 +1,7 @@
 {
   "frozen": {
     "candidate": "23649a8e3d10dfa01798615ff8f7b8b438de3a58",
-    "headCommit": "3a25f8e96583a681b90d02e4f3a1fd4a4753a57e",
+    "headCommit": "7b148b83bcc86d8c70b3d0bf84239ff905602c5f",
     "corpusHash": "e2ea3fea2637548d3338649ae5a8d47fd895864d4bfa1bf2c10f726b58ab061b",
     "questionsHash": "2fad1a5d8a0b3107d97a44139a128751f38efee96601ca5a02b147643043fd68",
     "labelsHash": "ce801a52daafd632518d0da0fe768011b6bb3a303a938b49c523c3b8b891faf4",
@@ -51,7 +51,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 42,
+      "totalMs": 200,
       "priorTurns": []
     },
     {
@@ -96,7 +96,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 6,
+      "totalMs": 5,
       "priorTurns": []
     },
     {
@@ -141,7 +141,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 3,
+      "totalMs": 4,
       "priorTurns": []
     },
     {
@@ -270,7 +270,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 3,
+      "totalMs": 4,
       "priorTurns": []
     },
     {
@@ -360,7 +360,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 2,
+      "totalMs": 3,
       "priorTurns": []
     },
     {
@@ -405,7 +405,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 2,
+      "totalMs": 5,
       "priorTurns": []
     },
     {
@@ -450,7 +450,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 3,
+      "totalMs": 5,
       "priorTurns": []
     },
     {
@@ -556,7 +556,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 4,
+      "totalMs": 5,
       "priorTurns": []
     },
     {
@@ -619,7 +619,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 2,
+      "totalMs": 3,
       "priorTurns": []
     },
     {
@@ -682,7 +682,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 2,
+      "totalMs": 3,
       "priorTurns": []
     },
     {
@@ -745,7 +745,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 2,
+      "totalMs": 4,
       "priorTurns": []
     },
     {
@@ -808,7 +808,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 1,
+      "totalMs": 2,
       "priorTurns": []
     },
     {
@@ -871,7 +871,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 2,
+      "totalMs": 6,
       "priorTurns": []
     },
     {
@@ -934,7 +934,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 2,
+      "totalMs": 3,
       "priorTurns": []
     },
     {
@@ -980,7 +980,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 2,
+      "totalMs": 9,
       "priorTurns": []
     },
     {
@@ -1026,7 +1026,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 1,
+      "totalMs": 3,
       "priorTurns": []
     },
     {
@@ -1110,7 +1110,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 2,
+      "totalMs": 3,
       "priorTurns": [
         "What changed for Initech Analytics since last month?"
       ]
@@ -1158,7 +1158,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 1,
+      "totalMs": 2,
       "priorTurns": []
     },
     {
@@ -1204,7 +1204,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 2,
+      "totalMs": 1,
       "priorTurns": []
     },
     {
@@ -1250,7 +1250,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 2,
+      "totalMs": 3,
       "priorTurns": []
     },
     {
@@ -1298,10 +1298,13 @@
       "category": "why_delayed",
       "expectedKind": "answer",
       "detKind": "answer",
-      "detAnswer": "Blocked: search index rebuild pending",
-      "detClaims": 1,
+      "detAnswer": "Blocked: search index rebuild pending Meeting statement: Blocked because search index rebuild pending. Meeting statement: Blocked because search index rebuild pending. Meeting statement: Blocked because search index rebuild pending.",
+      "detClaims": 4,
       "detSourceIds": [
-        "eval-task-26"
+        "eval-task-26",
+        "eval-meeting-177",
+        "eval-meeting-009",
+        "eval-meeting-141"
       ],
       "detEvidence": [
         {
@@ -1313,6 +1316,51 @@
               "revision": 1,
               "authority": "current",
               "label": "Initech Core task 2"
+            }
+          ]
+        },
+        {
+          "text": "Meeting statement: Blocked because search index rebuild pending.",
+          "evidence": [
+            {
+              "sourceType": "meeting",
+              "sourceId": "06e9f8ce-542c-4c15-b92f-03aafd8da118",
+              "revision": 1,
+              "authority": "statement",
+              "label": "Blocked because search index rebuild pending.",
+              "excerpt": "Blocked because search index rebuild pending.",
+              "startOffset": 58,
+              "endOffset": 103
+            }
+          ]
+        },
+        {
+          "text": "Meeting statement: Blocked because search index rebuild pending.",
+          "evidence": [
+            {
+              "sourceType": "meeting",
+              "sourceId": "0f0c01cd-a175-4941-9d34-91664e3cf3a1",
+              "revision": 1,
+              "authority": "statement",
+              "label": "Blocked because search index rebuild pending.",
+              "excerpt": "Blocked because search index rebuild pending.",
+              "startOffset": 58,
+              "endOffset": 103
+            }
+          ]
+        },
+        {
+          "text": "Meeting statement: Blocked because search index rebuild pending.",
+          "evidence": [
+            {
+              "sourceType": "meeting",
+              "sourceId": "37ec7f8f-7996-4df8-b30f-e227c59f2d00",
+              "revision": 1,
+              "authority": "statement",
+              "label": "Blocked because search index rebuild pending.",
+              "excerpt": "Blocked because search index rebuild pending.",
+              "startOffset": 58,
+              "endOffset": 103
             }
           ]
         }
@@ -1327,7 +1375,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 4,
+      "totalMs": 11,
       "priorTurns": []
     },
     {
@@ -1335,10 +1383,13 @@
       "category": "why_delayed",
       "expectedKind": "answer",
       "detKind": "answer",
-      "detAnswer": "Blocked: search index rebuild pending",
-      "detClaims": 1,
+      "detAnswer": "Blocked: search index rebuild pending Meeting statement: Blocked because search index rebuild pending. Meeting statement: Blocked because search index rebuild pending. Meeting statement: Blocked because search index rebuild pending.",
+      "detClaims": 4,
       "detSourceIds": [
-        "eval-task-26"
+        "eval-task-26",
+        "eval-meeting-177",
+        "eval-meeting-009",
+        "eval-meeting-141"
       ],
       "detEvidence": [
         {
@@ -1350,6 +1401,51 @@
               "revision": 1,
               "authority": "current",
               "label": "Initech Core task 2"
+            }
+          ]
+        },
+        {
+          "text": "Meeting statement: Blocked because search index rebuild pending.",
+          "evidence": [
+            {
+              "sourceType": "meeting",
+              "sourceId": "06e9f8ce-542c-4c15-b92f-03aafd8da118",
+              "revision": 1,
+              "authority": "statement",
+              "label": "Blocked because search index rebuild pending.",
+              "excerpt": "Blocked because search index rebuild pending.",
+              "startOffset": 58,
+              "endOffset": 103
+            }
+          ]
+        },
+        {
+          "text": "Meeting statement: Blocked because search index rebuild pending.",
+          "evidence": [
+            {
+              "sourceType": "meeting",
+              "sourceId": "0f0c01cd-a175-4941-9d34-91664e3cf3a1",
+              "revision": 1,
+              "authority": "statement",
+              "label": "Blocked because search index rebuild pending.",
+              "excerpt": "Blocked because search index rebuild pending.",
+              "startOffset": 58,
+              "endOffset": 103
+            }
+          ]
+        },
+        {
+          "text": "Meeting statement: Blocked because search index rebuild pending.",
+          "evidence": [
+            {
+              "sourceType": "meeting",
+              "sourceId": "37ec7f8f-7996-4df8-b30f-e227c59f2d00",
+              "revision": 1,
+              "authority": "statement",
+              "label": "Blocked because search index rebuild pending.",
+              "excerpt": "Blocked because search index rebuild pending.",
+              "startOffset": 58,
+              "endOffset": 103
             }
           ]
         }
@@ -1364,7 +1460,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 3,
+      "totalMs": 9,
       "priorTurns": []
     },
     {
@@ -1372,10 +1468,13 @@
       "category": "why_delayed",
       "expectedKind": "answer",
       "detKind": "answer",
-      "detAnswer": "Blocked: search index rebuild pending",
-      "detClaims": 1,
+      "detAnswer": "Blocked: search index rebuild pending Meeting statement: Blocked because search index rebuild pending. Meeting statement: Blocked because search index rebuild pending. Meeting statement: Blocked because search index rebuild pending.",
+      "detClaims": 4,
       "detSourceIds": [
-        "eval-task-26"
+        "eval-task-26",
+        "eval-meeting-177",
+        "eval-meeting-009",
+        "eval-meeting-141"
       ],
       "detEvidence": [
         {
@@ -1387,6 +1486,51 @@
               "revision": 1,
               "authority": "current",
               "label": "Initech Core task 2"
+            }
+          ]
+        },
+        {
+          "text": "Meeting statement: Blocked because search index rebuild pending.",
+          "evidence": [
+            {
+              "sourceType": "meeting",
+              "sourceId": "06e9f8ce-542c-4c15-b92f-03aafd8da118",
+              "revision": 1,
+              "authority": "statement",
+              "label": "Blocked because search index rebuild pending.",
+              "excerpt": "Blocked because search index rebuild pending.",
+              "startOffset": 58,
+              "endOffset": 103
+            }
+          ]
+        },
+        {
+          "text": "Meeting statement: Blocked because search index rebuild pending.",
+          "evidence": [
+            {
+              "sourceType": "meeting",
+              "sourceId": "0f0c01cd-a175-4941-9d34-91664e3cf3a1",
+              "revision": 1,
+              "authority": "statement",
+              "label": "Blocked because search index rebuild pending.",
+              "excerpt": "Blocked because search index rebuild pending.",
+              "startOffset": 58,
+              "endOffset": 103
+            }
+          ]
+        },
+        {
+          "text": "Meeting statement: Blocked because search index rebuild pending.",
+          "evidence": [
+            {
+              "sourceType": "meeting",
+              "sourceId": "37ec7f8f-7996-4df8-b30f-e227c59f2d00",
+              "revision": 1,
+              "authority": "statement",
+              "label": "Blocked because search index rebuild pending.",
+              "excerpt": "Blocked because search index rebuild pending.",
+              "startOffset": 58,
+              "endOffset": 103
             }
           ]
         }
@@ -1401,7 +1545,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 2,
+      "totalMs": 10,
       "priorTurns": []
     },
     {
@@ -1423,7 +1567,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 4,
+      "totalMs": 8,
       "priorTurns": []
     },
     {
@@ -1476,7 +1620,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 1,
+      "totalMs": 2,
       "priorTurns": []
     },
     {
@@ -1635,7 +1779,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 2,
+      "totalMs": 1,
       "priorTurns": []
     },
     {
@@ -1672,7 +1816,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 2,
+      "totalMs": 4,
       "priorTurns": []
     },
     {
@@ -1709,7 +1853,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 1,
+      "totalMs": 3,
       "priorTurns": []
     },
     {
@@ -1731,7 +1875,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 3,
+      "totalMs": 19,
       "priorTurns": []
     },
     {
@@ -1841,7 +1985,7 @@
         "forbiddenHit": false,
         "negatedFactCount": 0
       },
-      "totalMs": 1,
+      "totalMs": 0,
       "priorTurns": []
     }
   ],
@@ -1856,5 +2000,5 @@
     "factualSupport": 28,
     "citationIntegrity": 40
   },
-  "elapsedMs": 569
+  "elapsedMs": 1122
 }
