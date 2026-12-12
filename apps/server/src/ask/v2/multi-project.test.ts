@@ -217,6 +217,86 @@ describe("multi-project blockers", () => {
     expect(result.answer).toContain("Acme Payments Integration — Blocked: Waiting on the vendor fix");
   });
 
+  it("preserves linked blocker retrieval and exact citations when planning hangs past the request deadline", async () => {
+    const { repo, store } = await setup();
+    let answerCalls = 0;
+    let planAborted = false;
+    const hangingPlan = {
+      extractMeeting: async () => ({}),
+      answer: async () => ({}),
+      plan: (input?: { signal?: AbortSignal }) =>
+        new Promise<never>((_resolve, reject) => {
+          input?.signal?.addEventListener("abort", () => {
+            planAborted = true;
+            reject(new Error("AbortError"));
+          }, { once: true });
+        }),
+      answerV2: async () => {
+        answerCalls += 1;
+        return { assertions: [] };
+      },
+    };
+    const started = Date.now();
+    const result = await askV2Question({
+      repo, store, claims: CLAIMS,
+      question: "What is holding up Acme Payments Integration and Globex CRM?",
+      llm: hangingPlan as never,
+      requestTimeoutMs: 300,
+    });
+    expect(Date.now() - started).toBeLessThan(1_500);
+    expect(planAborted).toBe(true);
+    expect(answerCalls).toBe(0);
+    expect(result.kind).toBe("answer");
+    if (result.kind !== "answer") return;
+    expect(result.answer).toContain("Acme Payments Integration — Blocked: Waiting on the vendor fix");
+    expect(result.answer).toContain(`Globex CRM — Meeting statement: ${GLOBEX_TEXT}`);
+    expect(result.answer).not.toContain(MISLEADING_TEXT);
+    const meetingRef = result.claims
+      .find((c) => c.text.startsWith("Globex CRM — Meeting statement:"))!
+      .evidence.find((e) => e.sourceType === "meeting");
+    expect(meetingRef).toMatchObject({
+      sourceId: M_GLOBEX, revision: 2, authority: "statement",
+      excerpt: GLOBEX_TEXT, startOffset: 0, endOffset: GLOBEX_TEXT.length,
+    });
+  });
+
+  it("preserves linked blocker retrieval and exact citations when the answer stage hangs", async () => {
+    const { repo, store } = await setup();
+    const hangingAnswer = {
+      extractMeeting: async () => ({}),
+      answer: async () => ({}),
+      plan: async () => ({
+        intents: ["why_delayed"],
+        operations: ["structured_current", "fts_transcript"],
+        entities: [],
+        limit: 10,
+        searchQueries: ["held up reindex", "stuck waiting"],
+      }),
+      // Ignores abort: bounded by the shared request deadline race.
+      answerV2: () => new Promise<never>(() => {}),
+    };
+    const started = Date.now();
+    const result = await askV2Question({
+      repo, store, claims: CLAIMS,
+      question: "What is holding up Acme Payments Integration and Globex CRM?",
+      llm: hangingAnswer as never,
+      requestTimeoutMs: 600,
+    });
+    expect(Date.now() - started).toBeLessThan(1_500);
+    expect(result.kind).toBe("answer");
+    if (result.kind !== "answer") return;
+    expect(result.answer).toContain("Acme Payments Integration — Blocked: Waiting on the vendor fix");
+    expect(result.answer).toContain(`Globex CRM — Meeting statement: ${GLOBEX_TEXT}`);
+    expect(result.answer).not.toContain(MISLEADING_TEXT);
+    const meetingRef = result.claims
+      .find((c) => c.text.startsWith("Globex CRM — Meeting statement:"))!
+      .evidence.find((e) => e.sourceType === "meeting");
+    expect(meetingRef).toMatchObject({
+      sourceId: M_GLOBEX, revision: 2, authority: "statement",
+      excerpt: GLOBEX_TEXT, startOffset: 0, endOffset: GLOBEX_TEXT.length,
+    });
+  });
+
   it("preserves exact meeting citation fields when a model statement assertion is rendered", async () => {
     const { repo, store } = await setup({ clearAcmeBlocked: true });
     const result = await askV2Question({

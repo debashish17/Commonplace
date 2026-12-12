@@ -45,12 +45,16 @@ export class BudgetedLlm implements LlmClient {
     }
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.budget.limits.timeoutMs);
+    // Compose the caller's request-deadline signal with the budget
+    // timeout so a pipeline deadline aborts the provider call instead
+    // of merely abandoning it at this wrapper.
+    const signal = input.signal ? AbortSignal.any([input.signal, controller.signal]) : controller.signal;
     let actualInput: number | undefined;
     let actualOutput: number | undefined;
     let failed = false;
     let result: unknown;
     try {
-      const withSignal = { ...input, signal: controller.signal, maxOutputTokens: maxOutput };
+      const withSignal = { ...input, signal, maxOutputTokens: maxOutput };
       result = await this.inner.plan(withSignal as never);
       const maybeUsage = (result as { __usage?: { inputTokens?: number; outputTokens?: number } })?.__usage;
       const metaUsage = (this.inner as unknown as { lastUsage?: { inputTokens: number; outputTokens: number } }).lastUsage;
@@ -90,12 +94,13 @@ export class BudgetedLlm implements LlmClient {
     }
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.budget.limits.timeoutMs);
+    const signal = input.signal ? AbortSignal.any([input.signal, controller.signal]) : controller.signal;
     let actualInput: number | undefined;
     let actualOutput: number | undefined;
     let failed = false;
     let result: unknown;
     try {
-      const withSignal = { ...input, signal: controller.signal, maxOutputTokens: maxOutput };
+      const withSignal = { ...input, signal, maxOutputTokens: maxOutput };
       result = await this.inner.answerV2(withSignal as never);
       const maybeUsage = (result as { __usage?: { inputTokens?: number; outputTokens?: number } })?.__usage;
       const metaUsage = (this.inner as unknown as { lastUsage?: { inputTokens: number; outputTokens: number } }).lastUsage;
