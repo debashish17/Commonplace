@@ -60,6 +60,26 @@ function assertionText(a: V2Assertion, facts: StructuredFacts): string {
   }
 }
 
+/**
+ * One authorised evidence item as retrieved, before any claim building
+ * or answer rendering. Content-free by construction: identifiers and
+ * provenance only, never labels, record values or excerpts, so an
+ * observer can log/measure it without leaking workspace content.
+ */
+export interface RetrievedEvidenceItem {
+  /** 1-based position in retrieval (collection) order. */
+  rank: number;
+  sourceType: EvidenceRef["sourceType"];
+  sourceId: string;
+  revision: number;
+  authority: EvidenceRef["authority"];
+}
+
+export interface RetrievedEvidenceEvent {
+  /** Deduped by sourceType+sourceId, first occurrence wins, rank order. */
+  evidence: RetrievedEvidenceItem[];
+}
+
 export interface AskV2Input {
   repo: Repo;
   /** Evidence store for transcript statements; optional (structured-only mode). */
@@ -78,6 +98,96 @@ export interface AskV2Input {
    * values. Production callers leave this unset — no env plumbing.
    */
   requestTimeoutMs?: number;
+  /**
+   * Optional retrieval observer (evaluation/measurement only). Called
+   * once with the authorised evidence retrieved for this request,
+   * before claim building and answer rendering — never with final
+   * citations, which a later stage may drop or add. Not called when
+   * the request abstains/clarifies before retrieval runs. Observer
+   * errors are swallowed: instrumentation must never change an answer.
+   */
+  onRetrievedEvidence?: (event: RetrievedEvidenceEvent) => void;
+}
+
+/**
+ * Intent-aware ranking of retrieved evidence (stable within a tier).
+ *
+ * Identity evidence (project, then milestone; account only for
+ * account-status questions) always leads — it is few and grounds
+ * every claim. Next comes the content the
+ * requested intents actually ask about: authority-matched changes
+ * (approved for history/provenance, rejected for rejected proposals,
+ * pending for pending-vs-approved), statement meetings for
+ * history/why questions, and blocked tasks for why questions. Open
+ * tasks for owner/count questions follow, so in multi-intent
+ * questions the scarce change/statement evidence is not crowded out
+ * of the top ranks by enumerable tasks. Everything else keeps its
+ * retrieval order. Ranking reorders only the evidence list handed to
+ * grounding/rendering — claim building reads the loaded targets, so
+ * no fact becomes citable or uncitable because of its rank.
+ */
+export function rankCollectedEvidence(
+  collected: CollectedEvidence[],
+  intents: readonly V2Intent[],
+  taskFlags: ReadonlyMap<string, { open: boolean; blocked: boolean }>,
+): CollectedEvidence[] {
+  const has = (...wanted: V2Intent[]): boolean => intents.some((i) => wanted.includes(i));
+  const tier = (item: CollectedEvidence): number => {
+    const { sourceType, sourceId, authority } = item.ref;
+    if (sourceType === "project") return 0;
+    // An account leads only when the question is about the account;
+    // an incidental account match must not crowd out project evidence.
+    if (sourceType === "account") return has("account_status") ? 0 : 4;
+    if (sourceType === "milestone") return 1;
+    if (sourceType === "change") {
+      if (has("rejected_proposal") && authority === "rejected") return 2;
+      if (has("history_change", "approve_provenance") && authority === "approved") return 2;
+      if (has("pending_vs_approved") && authority === "pending") return 2;
+      return 5;
+    }
+    if (sourceType === "meeting") {
+      return has("why_delayed", "history_change", "approve_provenance") ? 2 : 7;
+    }
+    if (sourceType === "task") {
+      const flags = taskFlags.get(sourceId);
+      if (has("why_delayed") && flags?.blocked) return 2;
+      if (has("owner_lookup", "count") && flags?.open) return 3;
+      return 6;
+    }
+    return 7;
+  };
+  return collected
+    .map((item, index) => ({ item, index, tier: tier(item) }))
+    .sort((a, b) => a.tier - b.tier || a.index - b.index)
+    .map((d) => d.item);
+}
+
+/** Emit the content-free ranked retrieval snapshot to the optional observer. */
+function emitRetrievedEvidence(
+  input: AskV2Input,
+  collected: CollectedEvidence[],
+): void {
+  const observer = input.onRetrievedEvidence;
+  if (!observer) return;
+  const seen = new Set<string>();
+  const evidence: RetrievedEvidenceItem[] = [];
+  for (const c of collected) {
+    const key = `${c.ref.sourceType}:${c.ref.sourceId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    evidence.push({
+      rank: evidence.length + 1,
+      sourceType: c.ref.sourceType,
+      sourceId: c.ref.sourceId,
+      revision: c.ref.revision,
+      authority: c.ref.authority,
+    });
+  }
+  try {
+    observer({ evidence });
+  } catch {
+    // Measurement must never alter product behaviour.
+  }
 }
 
 const ABSTAIN_TEXT = "I don't have a record of that.";
@@ -390,6 +500,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
       claimsForFollowUp.push(claim(text, evidence));
     }
     const claimsOut = validateClaims(claimsForFollowUp, collected);
+    emitRetrievedEvidence(input, collected);
     // Deterministic provenance from stored change refs: no answer-stage
     // model call (its assertions could only be ignored without facts).
     return finishAskV2({ claimsOut, collected, kind: "answer", input, question, llm, deadline, modelState, skipModelAnswer: true });
@@ -694,6 +805,20 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     }
   }
 
+  // Rank the actual authorised retrieval for this request's intents
+  // before any claim is built or rendered from it; the observer (if
+  // any) then sees exactly the ranked evidence grounding received.
+  const taskFlags = new Map<string, { open: boolean; blocked: boolean }>();
+  for (const t of targets.values()) {
+    for (const task of t.tasks) {
+      taskFlags.set(task.id, {
+        open: task.status !== "done",
+        blocked: (task.blockedReason ?? "").length > 0,
+      });
+    }
+  }
+  collected.splice(0, collected.length, ...rankCollectedEvidence(collected, intents, taskFlags));
+  emitRetrievedEvidence(input, collected);
   const built = buildClaims({
     intents,
     question,

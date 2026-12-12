@@ -226,6 +226,7 @@ async function runOne(
   const store = await ingestCorpus(corpus, claims as never);
   const effectiveLlm = llm && budget ? new BudgetedLlm(llm, budget) : llm;
   const t0 = Date.now();
+  let retrievedAll: string[] = [];
   const result = await askV2Question({
     repo,
     store,
@@ -234,9 +235,12 @@ async function runOne(
     priorTurns: q.priorTurns,
     now: Date.parse("2026-12-01T12:00:00Z"),
     llm: effectiveLlm ?? undefined,
+    onRetrievedEvidence: (event) => {
+      retrievedAll = event.evidence.map((e) => e.sourceId);
+    },
   });
   const latencyMs = Date.now() - t0;
-  return { result, latencyMs };
+  return { result, latencyMs, retrievedAll };
 }
 
 async function main() {
@@ -268,20 +272,20 @@ async function main() {
 
   // Deterministic pass with isolated conversations
   resetContexts();
-  const detResults: Array<{ id: string; result: Awaited<ReturnType<typeof askV2Question>>; latencyMs: number }> = [];
+  const detResults: Array<{ id: string; result: Awaited<ReturnType<typeof askV2Question>>; latencyMs: number; retrievedAll: string[] }> = [];
   for (const q of realistic) {
     if (q.priorTurns.length === 0) {
       // Start unrelated case with fresh context
       clearContext(q.actorId, q.workspaceId);
     }
-    const { result, latencyMs } = await runOne(q, null, null);
-    detResults.push({ id: q.id, result, latencyMs });
+    const { result, latencyMs, retrievedAll } = await runOne(q, null, null);
+    detResults.push({ id: q.id, result, latencyMs, retrievedAll });
   }
 
   // Live pass with isolated conversations (fresh contexts, not inheriting deterministic)
   resetContexts();
   if (budget) budget.resetTimer();
-  const liveResults: Array<{ id: string; result: Awaited<ReturnType<typeof askV2Question>> | null; latencyMs: number | null }> = [];
+  const liveResults: Array<{ id: string; result: Awaited<ReturnType<typeof askV2Question>> | null; latencyMs: number | null; retrievedAll: string[] }> = [];
   if (liveEnabled && liveLlm && budget) {
     for (const q of realistic) {
       if (q.priorTurns.length === 0) {
@@ -289,15 +293,15 @@ async function main() {
       }
       // Check budget before each question (including token and time)
       if (budget.calls >= budget.limits.maxCalls || budget.elapsedMs() >= budget.limits.maxMs || budget.remainingOutputTokens() <= 0) {
-        liveResults.push({ id: q.id, result: null, latencyMs: null });
+        liveResults.push({ id: q.id, result: null, latencyMs: null, retrievedAll: [] });
         continue;
       }
-      const { result, latencyMs } = await runOne(q, liveLlm, budget);
-      liveResults.push({ id: q.id, result, latencyMs });
+      const { result, latencyMs, retrievedAll } = await runOne(q, liveLlm, budget);
+      liveResults.push({ id: q.id, result, latencyMs, retrievedAll });
     }
   } else {
     for (const q of realistic) {
-      liveResults.push({ id: q.id, result: null, latencyMs: null });
+      liveResults.push({ id: q.id, result: null, latencyMs: null, retrievedAll: [] });
     }
   }
 
@@ -312,8 +316,8 @@ async function main() {
     const det = detResults[i]!;
     const live = liveResults[i]!;
 
-    const detScored = scoreOne(det.result, gold, q);
-    const liveScored = live.result ? scoreOne(live.result, gold, q) : null;
+    const detScored = scoreOne(det.result, gold, q, det.retrievedAll);
+    const liveScored = live.result ? scoreOne(live.result, gold, q, live.retrievedAll) : null;
 
     const detOk = isPass(detScored);
     const liveOk = liveScored ? isPass(liveScored) : null;
@@ -364,6 +368,13 @@ export function scoreOne(
   result: Awaited<ReturnType<typeof askV2Question>>,
   gold: Omit<import("./types.js").EvalLabel, "id">,
   q: { workspaceId: string; question?: string },
+  /**
+   * Observer-captured ranked retrieval (UUIDs). Default []: recall is
+   * measured only from actual retrieval, never from final citations.
+   * Direct unit callers without a captured list get recall 0/null —
+   * that field is diagnostic here and unused by `isPass`.
+   */
+  retrievedAll: string[] = [],
 ): ReturnType<typeof scoreCase> & { coverage: number | null; unnecessaryRefusal: boolean; perClaim: boolean } {
   const isAbstained = result.kind === "abstained";
   const isClarification = result.kind === "clarification";
@@ -389,7 +400,7 @@ export function scoreOne(
       .concat(corpus.meetings.filter((m) => m.workspaceId === q.workspaceId).map((m) => toUuid(m.id)))
       .concat(corpus.accounts.filter((a) => a.workspaceId === q.workspaceId).map((a) => toUuid(a.id))),
   );
-  const base = scoreCase(output, label, claims.flatMap((c) => c.evidence.map((e) => e.sourceId)).slice(0,5), authorised);
+  const base = scoreCase(output, label, retrievedAll.slice(0, 5), authorised);
   const normalize = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const literals = (s: string): string[] => s.match(/eval-[a-z]+-\d+|\d{4}-\d{2}-\d{2}/g) ?? [];
   // Map UUID -> expected type/revision from corpus
