@@ -250,11 +250,15 @@ All packages follow the existing definition of done. Tests for logic precede imp
 
 **Gate V2-G3:** real transcript intelligence is supported by extraction and approval evidence, with no autonomous operational writes.
 
+### V2-3B — Live meeting capture
+
+On 13 December the owner clarified that the intended source of meeting intelligence is a live in-app call. [V2-3B](v2/PHASE_3B_LIVE_MEETINGS.md) extends V2-3A with automatic transcript capture. It is independent of Phase 4 profiling. Require a real two-participant call before claiming live meeting readiness. Paste remains available for imports and recovery. Hosting, transcription service and implementation approval are separate decisions.
+
 ### Phase 4 — Measured performance engineering
 
 **V2-4A — Profile, select and verify optimisations**
 
-- Depends on: V2-G3 and Phase 4 approval; critical measured regressions can receive a separately approved earlier fix.
+- The owner approved Phase 4 on 13 December 2026 following the G3 review. Begin measurement while formal G3 acceptance remains open. Preserve the outstanding G2 and G3 checks for release review.
 - Owns initially: benchmark tooling and reports. Each product optimisation needs a small assigned package naming its exact room/net/scene/asset/query files before edits.
 - Work: load-test 10/25/50/100 clients; record CPU, memory, bandwidth, tick/update latency, reconnect and degraded-network behaviour. Profile rendering on named ordinary hardware: frame-time percentiles, FPS, draw calls, loading time, transferred assets and memory where available. Measure AI/database latency, indexing contention and cost. Use these results to choose batching, caching, query/index changes, instancing, asset compression or other justified work.
 - Acceptance: before/after runs use the same hardware/scenario; failures and maximum sustainable load are reported; correctness/visual gates still pass. A reconnect within the existing window is distinguished from a server restart requiring reauthentication/rejoin. Restart persistence beyond the current design requires its own contract decision. Headless software-rendered FPS is never presented as a laptop GPU benchmark.

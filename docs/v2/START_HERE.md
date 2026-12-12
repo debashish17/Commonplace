@@ -21,6 +21,8 @@ loading every historical document. Locked decisions remain authoritative.
 
 ## Current checkpoint
 
+**13 December 2026 — Phase 4 started with owner approval.** V2-4A.1 owns measurement tools and reports. See [Phase 4](PHASE_4_PERFORMANCE.md). G2 and formal G3 acceptance remain open. The [Phase 3 report](../reports/v2/PHASE_3-MEETINGS.md) includes the isolated Postgres check and follow-up review. [Live meetings](PHASE_3B_LIVE_MEETINGS.md) are planned separately. Older checkpoints below are historical.
+
 - **December 12 — Phase 3 is active.** The owner explicitly approved proceeding after the G2 review with outstanding checks deferred. G2 remains partial. The current retrieval measurement may finish separately and does not block meeting work. See PHASE_3_MEETINGS.md and PHASE_3_DELIVERY.md. Earlier stops at Phase 2 are historical. No release or production deployment approved.
 
 - December 12 — **Phase 3 (V2-3A) implemented, stopped at V2-G3 for review** (Ember only): transcript → grounded evidence-backed proposals → human approval/rejection → records, in the real drawer UI. Evidence required for arbitrary transcripts (explicit Acme fixture exempt and byte-identical), owners/dates grounded in their own quotes (unsupported stripped + unresolved), conflicts/suggestions flagged with unsafe approvals blocked, atomic single-winner idempotency in both repos. Live Ember unseen evaluation: F1 0.889 (≥85% target), kind 1.0, zero invented owners/dates, span validity 11/11; dev diagnostic weaker (F1 0.762, known kind/duplication variance). Browser + e2e evidence captured; Postgres execution of the new migration unverified (no local DB this session). See docs/reports/v2/PHASE_3-MEETINGS.md. No Phase 4 started.

@@ -191,7 +191,7 @@ This allows the AI to explain not just what changed, but why it changed and who 
 
 **Priority: P1 — High**
 
-The current scripted meeting demonstrates a useful workflow, but the next version needs to handle real conversations reliably.
+The primary workflow is a live meeting inside Commonplace. Participants speak in the room and end the meeting to receive evidence-backed proposals without typing or pasting a transcript. Keep paste for imports and recovery, and the scripted fixture for demos. See [V2-3B live meetings](docs/v2/PHASE_3B_LIVE_MEETINGS.md).
 
 ```mermaid
 flowchart TD
@@ -355,6 +355,12 @@ Break the project into independent milestones so it can progress alongside TT-Sc
 - [ ] Implement conflict detection.
 - [ ] Integrate the existing human approval workflow.
 - [ ] Index approved organisational changes.
+
+### V2-3B — Live meeting capture
+
+- [ ] Connect real participants in a Commonplace meeting room with visible transcription controls.
+- [ ] Finalize speaker-labelled speech once per meeting and send it directly into Phase 3 extraction.
+- [ ] Demonstrate a spoken decision through review, approval and a cited Ask answer in two browsers.
 
 ### Phase 4 — Performance engineering
 
