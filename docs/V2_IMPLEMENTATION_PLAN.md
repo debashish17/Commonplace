@@ -258,6 +258,8 @@ On 13 December the owner clarified that the intended source of meeting intellige
 
 **V2-4A — Profile, select and verify optimisations**
 
+The owner set a 100-person total ceiling for one office on 13 December 2026. [The combined workload](v2/ONE_OFFICE_100.md) includes concurrent meetings, saving, approvals and project retrieval during movement. Multi-office deployment and horizontal scaling are deferred.
+
 - The owner approved Phase 4 on 13 December 2026 following the G3 review. Begin measurement while formal G3 acceptance remains open. Preserve the outstanding G2 and G3 checks for release review.
 - Owns initially: benchmark tooling and reports. Each product optimisation needs a small assigned package naming its exact room/net/scene/asset/query files before edits.
 - Work: load-test 10/25/50/100 clients; record CPU, memory, bandwidth, tick/update latency, reconnect and degraded-network behaviour. Profile rendering on named ordinary hardware: frame-time percentiles, FPS, draw calls, loading time, transferred assets and memory where available. Measure AI/database latency, indexing contention and cost. Use these results to choose batching, caching, query/index changes, instancing, asset compression or other justified work.

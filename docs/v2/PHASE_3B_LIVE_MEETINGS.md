@@ -23,6 +23,8 @@ Hosting and speech provider remain proposals. Before enabling services, agree on
 
 ## Delivery and acceptance
 
+Use the [one-office concurrency plan](ONE_OFFICE_100.md) for simultaneous meetings, session identity, project links and approval races. One project's meetings retain separate source records.
+
 - **3B.1 · Call pilot.** Rehearse existing room-scoped join, audio, mute, screen sharing and leave in two browsers. Check microphone denial, missing credentials, room isolation and participant consent. Retain fixture and paste paths. Do not enable capture silently.
 - **3B.2 · Shared transcript.** Assign a server-issued meeting session ID scoped to workspace and room. Authenticate speakers by participant identity and track. Store ordered final segments once per session and segment ID. Keep interim captions separate. Use real offsets when available. Clearly mark gaps or unknown speakers. Prevent cross-room and previous-session carryover. Enforce transcript visibility and deletion across evidence and search. Obtain approval for any contract, migration or service changes first.
 - **3B.3 · Automatic handoff.** Drain pending final segments with a bounded wait. Use the same server-issued session key on retries and concurrent end requests. Reuse the Phase 3 meeting service, approval, audit and indexing paths. Never submit an empty meeting. Recover from partial capture with an explicit review warning. Rejoining or retrying must not create duplicate proposals.
