@@ -881,7 +881,8 @@ function buildClaims(b: BuildInput): { claims: EvidenceClaim[]; partialMissing: 
   }
 
   if (intents.has("owner_lookup") && hasOp("structured_current") && isSingle(t) && t) {
-    for (const task of t.tasks.filter((x) => x.status !== "done")) {
+    const blockedOnly = /\bblocked\s+(?:tasks?|work|items?)\b/i.test(b.question);
+    for (const task of t.tasks.filter((x) => x.status !== "done" && (!blockedOnly || x.blockedReason?.trim()))) {
       const ownerName = personName(b.people, task.ownerId) ?? task.ownerId ?? "unassigned";
       claims.push(claim(
         `"${task.title}" is owned by ${ownerName}`,
