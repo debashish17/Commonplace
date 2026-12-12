@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { jobIdempotencyKey } from "../indexing/jobs.js";
 import { contentHash as memoryContentHash } from "../memory/documents.js";
 import {
+  approvalBlockers,
   Account,
   ChatMessage,
   Commitment,
@@ -20,6 +21,7 @@ import postgres, { type Row, type Sql, type TransactionSql } from "postgres";
 import { UnauthorizedError } from "../auth/verify.js";
 import type { Snapshot } from "../memory/history.js";
 import {
+  ApprovalBlockedError,
   NotFoundError,
   NotPendingError,
   StaleConflictError,
@@ -165,6 +167,9 @@ function mapMeeting(row: Row): MeetingType {
     // The shared Meeting has no bookingId (P6-0's contract): the link lives in
     // the database only, for traceability; the client ends bookings directly.
     ...(row["agenda"] === null || row["agenda"] === undefined ? {} : { agenda: row["agenda"] }),
+    ...(row["client_request_id"] === null || row["client_request_id"] === undefined
+      ? {}
+      : { clientRequestId: row["client_request_id"] }),
   });
 }
 
@@ -178,6 +183,16 @@ function mapChange(row: Row): ProposedChange {
     after: row["after"],
     needsReview: row["needs_review"],
     sourceMeetingId: row["meeting_id"],
+    // Phase 3 columns are null for legacy rows: omit them so pre-Phase-3
+    // proposals keep their exact legacy shape on the way out.
+    ...(row["evidence"] === null || row["evidence"] === undefined ? {} : { evidence: row["evidence"] }),
+    ...(row["kind"] === null || row["kind"] === undefined ? {} : { kind: row["kind"] }),
+    ...(row["unresolved_fields"] === null || row["unresolved_fields"] === undefined
+      ? {}
+      : { unresolvedFields: row["unresolved_fields"] }),
+    ...(row["conflicts_with"] === null || row["conflicts_with"] === undefined
+      ? {}
+      : { conflictsWith: row["conflicts_with"] }),
   });
 }
 
@@ -392,12 +407,24 @@ export class PostgresRepo implements Repo {
       await this.requireMember(tx, claims);
       const rows = await tx`
         INSERT INTO meetings (id, workspace_id, zone_id, started_at, transcript, summary, decisions,
-          agenda, booking_id)
-        VALUES (${randomUUID()}, ${claims.workspaceId}, ${input.zoneId}, ${Date.now()},
+          agenda, booking_id, client_request_id)
+        VALUES (${input.id ?? randomUUID()}, ${claims.workspaceId}, ${input.zoneId}, ${Date.now()},
           ${input.transcript}, ${input.summary}, ${asJson(tx, input.decisions)},
-          ${input.agenda ?? null}, ${input.bookingId ?? null})
+          ${input.agenda ?? null}, ${input.bookingId ?? null}, ${input.clientRequestId ?? null})
+        ON CONFLICT (workspace_id, client_request_id) WHERE client_request_id IS NOT NULL DO NOTHING
         RETURNING *
       `;
+      if (!rows[0] && input.clientRequestId !== undefined) {
+        // Phase 3 replay: this (workspace, key) was already submitted; the
+        // original meeting wins and no second row (or index job) is created.
+        const existing = await tx`
+          SELECT * FROM meetings
+          WHERE workspace_id = ${claims.workspaceId} AND client_request_id = ${input.clientRequestId}
+        `;
+        if (existing[0]) {
+          return mapMeeting(existing[0]);
+        }
+      }
       await this.enqueueJob(tx, claims.workspaceId, "meetings", String(rows[0]!["id"]), 1, memoryContentHash(input.transcript));
       return mapMeeting(rows[0]);
     });
@@ -421,6 +448,49 @@ export class PostgresRepo implements Repo {
     });
   }
 
+  /** Inserts (or upserts) one proposal inside an existing transaction. */
+  private async insertChange(tx: Tx, claims: AuthClaims, change: ProposedChange): Promise<void> {
+    let expectedRevision: number | null = null;
+    if (change.targetId !== null) {
+      const table = tableFor(change.type);
+      const rows = await tx`SELECT revision FROM ${tx(table)} WHERE workspace_id = ${claims.workspaceId} AND id = ${change.targetId}`;
+      expectedRevision = rows[0] ? Number(rows[0]["revision"] ?? 1) : 1;
+    }
+    await tx`
+      INSERT INTO proposed_changes
+        (id, workspace_id, meeting_id, type, target_table, target_id,
+         before, after, status, needs_review, expected_revision,
+         evidence, kind, unresolved_fields, conflicts_with)
+      VALUES (${change.id}, ${claims.workspaceId}, ${change.sourceMeetingId}, ${change.type},
+        ${tableFor(change.type)}, ${change.targetId},
+        ${change.before === null ? null : asJson(tx, change.before)},
+        ${asJson(tx, change.after)}, ${change.status}, ${change.needsReview}, ${expectedRevision},
+        ${change.evidence === undefined ? null : asJson(tx, change.evidence)},
+        ${change.kind ?? null},
+        ${change.unresolvedFields === undefined ? null : asJson(tx, change.unresolvedFields)},
+        ${change.conflictsWith === undefined ? null : asJson(tx, change.conflictsWith)})
+      ON CONFLICT (id) DO UPDATE SET
+        workspace_id = EXCLUDED.workspace_id,
+        meeting_id = EXCLUDED.meeting_id,
+        type = EXCLUDED.type,
+        target_table = EXCLUDED.target_table,
+        target_id = EXCLUDED.target_id,
+        before = EXCLUDED.before,
+        after = EXCLUDED.after,
+        status = EXCLUDED.status,
+        needs_review = EXCLUDED.needs_review,
+        expected_revision = EXCLUDED.expected_revision,
+        evidence = EXCLUDED.evidence,
+        kind = EXCLUDED.kind,
+        unresolved_fields = EXCLUDED.unresolved_fields,
+        conflicts_with = EXCLUDED.conflicts_with
+    `;
+    // Transactional outbox (same tx): queued with the proposal.
+    if (change.targetId !== null) {
+      await this.enqueueJob(tx, claims.workspaceId, tableFor(change.type), change.targetId, 1, memoryContentHash(JSON.stringify(change.after)));
+    }
+  }
+
   async saveChanges(claims: AuthClaims, changes: ProposedChange[]): Promise<void> {
     if (changes.length === 0) {
       return;
@@ -428,37 +498,54 @@ export class PostgresRepo implements Repo {
     await this.withService(async (tx) => {
       await this.requireMember(tx, claims);
       for (const change of changes) {
-        let expectedRevision: number | null = null;
-        if (change.targetId !== null) {
-          const table = tableFor(change.type);
-          const rows = await tx`SELECT revision FROM ${tx(table)} WHERE workspace_id = ${claims.workspaceId} AND id = ${change.targetId}`;
-          expectedRevision = rows[0] ? Number(rows[0]["revision"] ?? 1) : 1;
-        }
-        await tx`
-          INSERT INTO proposed_changes
-            (id, workspace_id, meeting_id, type, target_table, target_id,
-             before, after, status, needs_review, expected_revision)
-          VALUES (${change.id}, ${claims.workspaceId}, ${change.sourceMeetingId}, ${change.type},
-            ${tableFor(change.type)}, ${change.targetId},
-            ${change.before === null ? null : asJson(tx, change.before)},
-            ${asJson(tx, change.after)}, ${change.status}, ${change.needsReview}, ${expectedRevision})
-          ON CONFLICT (id) DO UPDATE SET
-            workspace_id = EXCLUDED.workspace_id,
-            meeting_id = EXCLUDED.meeting_id,
-            type = EXCLUDED.type,
-            target_table = EXCLUDED.target_table,
-            target_id = EXCLUDED.target_id,
-            before = EXCLUDED.before,
-            after = EXCLUDED.after,
-            status = EXCLUDED.status,
-            needs_review = EXCLUDED.needs_review,
-            expected_revision = EXCLUDED.expected_revision
-        `;
-        // Transactional outbox (same tx): queued with the proposal.
-        if (change.targetId !== null) {
-          await this.enqueueJob(tx, claims.workspaceId, tableFor(change.type), change.targetId, 1, memoryContentHash(JSON.stringify(change.after)));
-        }
+        await this.insertChange(tx, claims, change);
       }
+    });
+  }
+
+  /**
+   * Phase 3 atomic keyed persistence: the meeting row, its index job and
+   * every proposal commit in one transaction, or not at all. A concurrent
+   * loser (same clientRequestId) inserts nothing — ON CONFLICT DO NOTHING
+   * waits for the winner's commit, then this returns the original meeting
+   * with `created: false` and the caller's proposals are discarded, so a
+   * retry always reads back the winner's original proposal ids.
+   */
+  async saveMeetingWithChanges(
+    claims: AuthClaims,
+    input: MeetingInput,
+    changes: ProposedChange[],
+  ): Promise<{ meeting: MeetingType; created: boolean }> {
+    return this.withService(async (tx) => {
+      await this.requireMember(tx, claims);
+      const rows = await tx`
+        INSERT INTO meetings (id, workspace_id, zone_id, started_at, transcript, summary, decisions,
+          agenda, booking_id, client_request_id)
+        VALUES (${input.id ?? randomUUID()}, ${claims.workspaceId}, ${input.zoneId}, ${Date.now()},
+          ${input.transcript}, ${input.summary}, ${asJson(tx, input.decisions)},
+          ${input.agenda ?? null}, ${input.bookingId ?? null}, ${input.clientRequestId ?? null})
+        ON CONFLICT (workspace_id, client_request_id) WHERE client_request_id IS NOT NULL DO NOTHING
+        RETURNING *
+      `;
+      if (!rows[0]) {
+        if (input.clientRequestId === undefined) {
+          throw new Error("meeting insert produced no row and no idempotency key was given");
+        }
+        const existing = await tx`
+          SELECT * FROM meetings
+          WHERE workspace_id = ${claims.workspaceId} AND client_request_id = ${input.clientRequestId}
+        `;
+        if (!existing[0]) {
+          throw new Error("conflicting meeting insert produced no existing meeting");
+        }
+        return { meeting: mapMeeting(existing[0]), created: false };
+      }
+      const meeting = mapMeeting(rows[0]);
+      await this.enqueueJob(tx, claims.workspaceId, "meetings", meeting.id, 1, memoryContentHash(input.transcript));
+      for (const change of changes) {
+        await this.insertChange(tx, claims, { ...change, sourceMeetingId: meeting.id });
+      }
+      return { meeting, created: true };
     });
   }
 
@@ -499,6 +586,23 @@ export class PostgresRepo implements Repo {
       const change = mapChange(row);
       if (change.status !== "pending") {
         throw new NotPendingError(id);
+      }
+      // Phase 3: conflicting or unresolved-target proposals cannot be
+      // approved until one side is rejected (transaction rolls back).
+      // Only conflicts against still-pending proposals block.
+      let pendingIds: Set<string> | undefined;
+      if (change.conflictsWith !== undefined && change.conflictsWith.length > 0) {
+        const conflictIds = change.conflictsWith;
+        const pendingRows = await tx`
+          SELECT id FROM proposed_changes
+          WHERE workspace_id = ${claims.workspaceId} AND status = 'pending'
+            AND id::text = ANY(${conflictIds})
+        `;
+        pendingIds = new Set(pendingRows.map((r) => String(r["id"])));
+      }
+      const blockers = approvalBlockers(change, pendingIds);
+      if (blockers.length > 0) {
+        throw new ApprovalBlockedError(id, blockers);
       }
       // Persisted expected revision: a move away and back still conflicts
       // (revision numbers only move forward).

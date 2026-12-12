@@ -191,6 +191,26 @@
 .pan-before { color: #6b6e73; text-decoration: line-through; }
 .pan-after { font-weight: 600; }
 .pan-new { color: #3d9a50; font-weight: 700; }
+.pan-kind-badge {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #eef2fb;
+  color: #33548a;
+  font-size: 11px;
+  font-weight: 600;
+}
+.pan-evidence { margin: 0 0 8px; padding: 6px 8px; background: #faf9f7; border: 1px solid #ececed; border-radius: 8px; }
+.pan-evidence-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #8a5a2b; }
+.pan-evidence ul { margin: 4px 0 0; padding-left: 18px; }
+.pan-evidence li { font-size: 12px; color: #3d4046; }
+.pan-evidence-speaker { color: #6b6e73; font-weight: 600; }
+.pan-clarify { font-size: 12px; color: #8a5a2b; margin: 0 0 6px; }
+.pan-blocked { font-size: 12px; color: #a33b2e; margin: 0 0 6px; }
+.pan-paste { margin-bottom: 10px; padding: 8px 10px; border: 1px solid #ececed; border-radius: 8px; background: #fff; }
+.pan-paste-title { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #8a5a2b; }
+.pan-paste label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.pan-paste-text { width: 100%; box-sizing: border-box; margin-bottom: 6px; font: inherit; font-size: 12px; }
 .pan-change-actions { display: flex; gap: 8px; }
 .pan-meeting-summary { margin-bottom: 8px; padding: 8px 10px; border: 1px solid #ececed; border-radius: 8px; background: #faf9f7; }
 .pan-meeting-summary h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #8a5a2b; }

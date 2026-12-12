@@ -96,8 +96,55 @@ export const Commitment = z.object({
 }).strict();
 export type Commitment = z.infer<typeof Commitment>;
 
+/**
+ * Phase 3 (V2-3A): a verbatim supporting quote from the meeting transcript.
+ * `quote` is copied character-for-character; `start`/`end` are JS string
+ * offsets into the original transcript (`transcript.slice(start, end) ===
+ * quote`). LLM output may omit the offsets (the server grounds the quote
+ * and fills exact offsets before saving); persisted proposals always carry
+ * grounded offsets. No timestamps: spans never invent when something was
+ * said. `speaker` is the `Name:` line prefix when the transcript has one.
+ */
+export const EvidenceSpan = z.object({
+  quote: z.string().trim().min(1).max(500),
+  start: z.number().int().nonnegative().optional(),
+  end: z.number().int().positive().optional(),
+  speaker: z.string().trim().min(1).max(120).optional(),
+}).strict().refine(
+  (span) => (span.start === undefined) === (span.end === undefined),
+  { message: "start and end must be given together" },
+).refine(
+  (span) => span.start === undefined || span.end === undefined || span.end > span.start,
+  { message: "end must be greater than start" },
+);
+export type EvidenceSpan = z.infer<typeof EvidenceSpan>;
+
+/** What the transcript left unresolved on an extracted item or proposal. */
+export const UnresolvedField = z.enum([
+  "owner",
+  "date",
+  "target",
+  "account",
+  "project",
+  "milestone",
+  "evidence",
+  "conflict",
+]);
+export type UnresolvedField = z.infer<typeof UnresolvedField>;
+
+/**
+ * How an extracted item was presented in the meeting: a `suggestion` was
+ * proposed or considered (not agreed), a `decision` was agreed, and a
+ * `commitment` is a promise made to an account. Suggestions must never be
+ * silently presented as decisions.
+ */
+export const ProposalKind = z.enum(["suggestion", "decision", "commitment"]);
+export type ProposalKind = z.infer<typeof ProposalKind>;
+
 export const Decision = z.object({
   text: z.string().trim().min(1),
+  /** Phase 3: the exact transcript words the decision came from, when extracted new-style. */
+  evidence: z.array(EvidenceSpan).optional(),
 }).strict();
 export type Decision = z.infer<typeof Decision>;
 
@@ -111,6 +158,12 @@ export const Meeting = z.object({
   decisions: z.array(Decision),
   /** Phase 6 (P6-B): the booking's agenda, stored with the meeting when booked. */
   agenda: z.string().max(BOOKING_AGENDA_MAX).optional(),
+  /**
+   * Phase 3: the client's idempotency key for this submission, when one was
+   * sent. Replaying the same key returns this meeting instead of creating a
+   * second one; independent meetings carry different keys (or none).
+   */
+  clientRequestId: z.string().trim().min(1).max(120).optional(),
 }).strict();
 export type Meeting = z.infer<typeof Meeting>;
 
@@ -150,10 +203,152 @@ export const ProposedChange = z.object({
   after: ChangeFields,
   needsReview: z.boolean(),
   sourceMeetingId: RecordId,
+  /**
+   * Phase 3 (V2-3A), additive and optional for backwards compatibility:
+   * legacy fixture changes carry none of these. New-style proposals carry
+   * the grounded transcript evidence they came from, how the item was
+   * presented (`kind`), what is still unresolved, and any proposals this
+   * one conflicts with (same target and field, different value).
+   */
+  evidence: z.array(EvidenceSpan).optional(),
+  kind: ProposalKind.optional(),
+  unresolvedFields: z.array(UnresolvedField).optional(),
+  conflictsWith: z.array(RecordId).optional(),
 }).strict();
 export type ProposedChange = z.infer<typeof ProposedChange>;
 
+/**
+ * Phase 3: why a proposal must not be approved yet. Empty means approval is
+ * safe to offer. Conflicting proposals and proposals whose target entity
+ * could not be resolved block approval (the reviewer rejects one, or asks
+ * for clarification in a later meeting); a missing owner or date is shown
+ * for clarification but does not block creating an unassigned task.
+ * Legacy rows without `unresolvedFields` are judged by shape: an update
+ * with no target can never apply.
+ */
+export function approvalBlockers(change: ProposedChange, pendingIds?: ReadonlySet<string>): string[] {
+  const blockers: string[] = [];
+  if (
+    change.conflictsWith !== undefined &&
+    change.conflictsWith.length > 0 &&
+    // With a pending set supplied, only conflicts against still-pending
+    // proposals block: rejecting one side resolves the conflict.
+    (pendingIds === undefined || change.conflictsWith.some((id) => pendingIds.has(id)))
+  ) {
+    blockers.push("conflicts with another proposal");
+  }
+  const unresolved = change.unresolvedFields ?? [];
+  for (const field of ["target", "account", "project", "milestone"] as const) {
+    if (unresolved.includes(field)) {
+      blockers.push(`unresolved ${field} needs clarification`);
+    }
+  }
+  const updateTypes: ChangeType[] = ["milestone_date", "commitment_update", "task_update", "task_reassign"];
+  if (change.targetId === null && updateTypes.includes(change.type)) {
+    blockers.push("no matching record to apply to");
+  }
+  return [...new Set(blockers)];
+}
+
+/** True exactly when the span's offsets slice the quote out of the transcript. */
+export function spanMatchesTranscript(transcript: string, span: EvidenceSpan): boolean {
+  return (
+    span.start !== undefined &&
+    span.end !== undefined &&
+    span.end > span.start &&
+    span.end <= transcript.length &&
+    transcript.slice(span.start, span.end) === span.quote
+  );
+}
+
+const SPEAKER_PREFIX = /^([A-Za-z][A-Za-z0-9 .'_’-]{0,39}):\s/;
+
+/** The `Name:` speaker prefix of the transcript line containing `offset`, if any. */
+export function speakerAtOffset(transcript: string, offset: number): string | undefined {
+  const lineStart = transcript.lastIndexOf("\n", Math.max(0, offset - 1)) + 1;
+  const lineEndIndex = transcript.indexOf("\n", lineStart);
+  const line = transcript.slice(lineStart, lineEndIndex === -1 ? transcript.length : lineEndIndex);
+  const match = SPEAKER_PREFIX.exec(line);
+  return match ? match[1].trim() : undefined;
+}
+
+export interface GroundingResult {
+  /** Spans re-anchored to their exact transcript offsets (deduped by offset). */
+  grounded: EvidenceSpan[];
+  /** Why each ungroundable quote was rejected (invented or altered text). */
+  failures: string[];
+}
+
+/**
+ * Grounds model-supplied evidence quotes against the original transcript
+ * text: each quote must occur verbatim, and the returned spans carry the
+ * exact offsets of the occurrence found (the occurrence on the declared
+ * speaker's line when several match). Quotes that do not occur are
+ * failures, never saved. The speaker is taken from the transcript line
+ * itself when it has a `Name:` prefix; a model-supplied speaker is only
+ * kept when the line has none.
+ */
+export function groundEvidenceSpans(transcript: string, spans: EvidenceSpan[]): GroundingResult {
+  const grounded: EvidenceSpan[] = [];
+  const failures: string[] = [];
+  const seen = new Set<string>();
+  for (const span of spans) {
+    const quote = span.quote;
+    let start = -1;
+    if (
+      span.start !== undefined &&
+      span.end !== undefined &&
+      transcript.slice(span.start, span.end) === quote
+    ) {
+      start = span.start;
+    } else {
+      const occurrences: number[] = [];
+      for (let at = transcript.indexOf(quote); at !== -1; at = transcript.indexOf(quote, at + 1)) {
+        occurrences.push(at);
+      }
+      if (occurrences.length === 0) {
+        failures.push(`evidence quote not found in transcript: ${JSON.stringify(quote.slice(0, 120))}`);
+        continue;
+      }
+      start = occurrences[0];
+      if (span.speaker !== undefined && occurrences.length > 1) {
+        const wanted = occurrences.find((at) => speakerAtOffset(transcript, at) === span.speaker);
+        if (wanted !== undefined) {
+          start = wanted;
+        }
+      }
+    }
+    const key = `${start}:${start + quote.length}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    const speaker = speakerAtOffset(transcript, start) ?? span.speaker;
+    grounded.push({
+      quote,
+      start,
+      end: start + quote.length,
+      ...(speaker !== undefined ? { speaker } : {}),
+    });
+  }
+  return { grounded, failures };
+}
+
 // Extraction (ARCHITECTURE.md section 7).
+
+/**
+ * Phase 3 fields shared by every extracted item (additive and optional so
+ * the deterministic fixture extraction stays byte-identical): how the item
+ * was presented, the verbatim transcript evidence for it, and what the
+ * transcript left unresolved. New-style extractors (the live prompt) fill
+ * all three on every item; the pipeline grounds `evidence` against the
+ * original transcript before anything is saved.
+ */
+const extractionItemFields = {
+  kind: ProposalKind.optional(),
+  evidence: z.array(EvidenceSpan).optional(),
+  unresolvedFields: z.array(UnresolvedField).optional(),
+};
 
 export const ExtractionResult = z.object({
   summary: z.string().trim().min(1),
@@ -164,16 +359,19 @@ export const ExtractionResult = z.object({
     dueDate: z.string().min(1).optional(),
     action: z.enum(["create", "update"]),
     matchHint: z.string().trim().min(1).optional(),
+    ...extractionItemFields,
   }).strict()),
   commitments: z.array(z.object({
     text: z.string().trim().min(1),
     accountName: z.string().trim().min(1),
     dueDate: z.string().min(1).optional(),
+    ...extractionItemFields,
   }).strict()),
   milestoneChanges: z.array(z.object({
     projectName: z.string().trim().min(1),
     milestoneName: z.string().trim().min(1),
     newTargetDate: z.string().min(1),
+    ...extractionItemFields,
   }).strict()),
 }).strict();
 export type ExtractionResult = z.infer<typeof ExtractionResult>;
@@ -267,11 +465,22 @@ export type AskResult = z.infer<typeof AskResult>;
 export const MeetingFixture = z.enum(["acme-sync"]);
 export type MeetingFixture = z.infer<typeof MeetingFixture>;
 
+/**
+ * Phase 3: a client-generated key that makes one submission replay-safe.
+ * The client keeps the same key across retries of the same attempt; the
+ * server returns the original meeting for a repeated key instead of
+ * extracting and proposing a second time. A new attempt (new key, or no
+ * key) is an independent meeting and is never suppressed.
+ */
+export const MeetingIdempotencyKey = z.string().trim().min(1).max(120);
+export type MeetingIdempotencyKey = z.infer<typeof MeetingIdempotencyKey>;
+
 export const MeetingCreateTranscript = z.object({
   zoneId: z.string().min(1),
   transcript: z.string().trim().min(1),
   /** Phase 6 (P6-B): the booking this meeting was processed from, if any. */
   bookingId: RecordId.optional(),
+  idempotencyKey: MeetingIdempotencyKey.optional(),
 }).strict();
 export type MeetingCreateTranscript = z.infer<typeof MeetingCreateTranscript>;
 
@@ -280,6 +489,7 @@ export const MeetingCreateFixture = z.object({
   fixture: MeetingFixture,
   /** Phase 6 (P6-B): the booking this meeting was processed from, if any. */
   bookingId: RecordId.optional(),
+  idempotencyKey: MeetingIdempotencyKey.optional(),
 }).strict();
 export type MeetingCreateFixture = z.infer<typeof MeetingCreateFixture>;
 
