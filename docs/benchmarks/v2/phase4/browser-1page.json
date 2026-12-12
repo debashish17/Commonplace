@@ -1,0 +1,130 @@
+{
+  "kind": "phase4-browser-sample",
+  "commit": "6e8e5f1b048b4dc266cec8ffe5bedbeeb30e0554",
+  "measuredAtEpochMs": 1797104335461,
+  "wallMs": 139374,
+  "url": "http://127.0.0.1:5473/",
+  "viewport": {
+    "width": 1440,
+    "height": 810
+  },
+  "pages": [
+    {
+      "page": 0,
+      "debugPort": 9541,
+      "joinedAs": "Join as Maya",
+      "officeReady": true,
+      "readyWaitMs": 86917,
+      "renderer": {
+        "webgl": true,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "r3fRenderInfo": null,
+      "navigation": {
+        "durationMs": 649,
+        "responseEndMs": 9,
+        "transferSize": 1361
+      },
+      "resources": {
+        "count": 119,
+        "transferSizeTotal": 11262147,
+        "decodedBodySizeTotal": 12783163,
+        "largest": [
+          {
+            "name": "/assets/people/moves.glb",
+            "transferSize": 1506836,
+            "encodedBodySize": 1506536,
+            "decodedBodySize": 1506536
+          },
+          {
+            "name": "/assets/people/suit_tie.glb",
+            "transferSize": 1074672,
+            "encodedBodySize": 1074372,
+            "decodedBodySize": 1074372
+          },
+          {
+            "name": "/assets/people/suit.glb",
+            "transferSize": 982736,
+            "encodedBodySize": 982436,
+            "decodedBodySize": 982436
+          },
+          {
+            "name": "/assets/people/casual.glb",
+            "transferSize": 947416,
+            "encodedBodySize": 947116,
+            "decodedBodySize": 947116
+          },
+          {
+            "name": "/assets/index-L52f2LiV.js",
+            "transferSize": 661398,
+            "encodedBodySize": 661098,
+            "decodedBodySize": 2196038
+          },
+          {
+            "name": "/assets/models/catalogue/storage.bookcase-tall.glb",
+            "transferSize": 220708,
+            "encodedBodySize": 220408,
+            "decodedBodySize": 220408
+          },
+          {
+            "name": "/assets/models/catalogue/storage.utility-shelf-metal.glb",
+            "transferSize": 215488,
+            "encodedBodySize": 215188,
+            "decodedBodySize": 215188
+          },
+          {
+            "name": "/assets/models/catalogue/storage.bookshelf.glb",
+            "transferSize": 212824,
+            "encodedBodySize": 212524,
+            "decodedBodySize": 212524
+          },
+          {
+            "name": "/assets/models/catalogue/greenery.planter-box-low.glb",
+            "transferSize": 197236,
+            "encodedBodySize": 196936,
+            "decodedBodySize": 196936
+          },
+          {
+            "name": "/assets/models/catalogue/storage.open-shelf-tall.glb",
+            "transferSize": 196660,
+            "encodedBodySize": 196360,
+            "decodedBodySize": 196360
+          }
+        ]
+      },
+      "heapMb": 61.75,
+      "idleFrameMs": {
+        "n": 6,
+        "min": -12.299999976152321,
+        "p50": 3083.0999999999913,
+        "p95": 3316.5,
+        "p99": 3316.5,
+        "max": 3316.5,
+        "mean": 2620.0500000039733
+      },
+      "idleFpsMean": 0.38,
+      "walkFrameMs": {
+        "n": 3,
+        "min": -8.80000000000291,
+        "p50": 3216.5,
+        "p95": 3216.5000000000146,
+        "p99": 3216.5000000000146,
+        "max": 3216.5000000000146,
+        "mean": 2141.4000000000037
+      },
+      "walkFpsMean": 0.47
+    }
+  ],
+  "host": {
+    "hostname": "sbx-001m8gx71gkcpwdnhzr24mn3ezg",
+    "platform": "linux",
+    "arch": "x64",
+    "cpus": 4,
+    "totalMemMb": 7964,
+    "nodeVersion": "v22.22.1",
+    "chromeBinary": "chrome"
+  },
+  "note": "Headless Chromium with SwiftShader software rendering — NOT a GPU benchmark. Frame samples are RAF deltas in-page; assets are PerformanceResourceTiming of the production preview build. r3fRenderInfo is null when the R3F root is not reachable from the canvas (no product instrumentation added)."
+}
