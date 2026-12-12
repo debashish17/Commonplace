@@ -1,0 +1,153 @@
+{
+  "kind": "phase4-scenario",
+  "label": "clients50-moving-r2",
+  "commit": "6e8e5f1b048b4dc266cec8ffe5bedbeeb30e0554",
+  "measuredAtEpochMs": 1797102365414,
+  "mode": "moving",
+  "clientsRequested": 50,
+  "joined": 50,
+  "joinFailures": 0,
+  "shards": 2,
+  "shardExitCodes": [
+    0,
+    0
+  ],
+  "durationS": 20,
+  "windowStartEpochMs": 1797102344665,
+  "v2Enabled": false,
+  "host": {
+    "hostname": "sbx-001m8gx71gkcpwdnhzr24mn3ezg",
+    "platform": "linux",
+    "arch": "x64",
+    "cpus": 4,
+    "totalMemMb": 7964,
+    "nodeVersion": "v22.22.1",
+    "clkTicksPerSecond": 100
+  },
+  "server": {
+    "pid": 18249,
+    "port": 3467,
+    "health": {
+      "ok": true,
+      "version": "6e8e5f1b048b4dc266cec8ffe5bedbeeb30e0554",
+      "authMode": "dev",
+      "llm": "fixture",
+      "calls": "off"
+    },
+    "envNote": "constructed env: AUTH_MODE=dev, no DATABASE_URL, no LLM_API_KEY (fixture), isolated port",
+    "cpuWindow": {
+      "serverPctOfOneCore": 5.16,
+      "serverPctOfAllCores": 1.29,
+      "clientPctOfOneCore": 10.22
+    },
+    "rss": {
+      "peakMb": 150.71,
+      "meanMb": 150.07
+    },
+    "loopback": {
+      "bytesPerSecond": 2139350.774,
+      "rxBytesPerSecond": 1069675.387,
+      "txBytesPerSecond": 1069675.387,
+      "note": "sandbox netns lo total during window (bench traffic dominant; pre-existing demo idle on other ports)"
+    },
+    "samplesInWindow": 80
+  },
+  "results": {
+    "joinMs": {
+      "n": 50,
+      "min": 142,
+      "p50": 169,
+      "p95": 234,
+      "p99": 237,
+      "max": 237,
+      "mean": 174.5
+    },
+    "ackLatencyMs": {
+      "n": 19956,
+      "min": 0,
+      "p50": 28,
+      "p95": 51,
+      "p99": 54,
+      "max": 79,
+      "mean": 27.897875325716576
+    },
+    "patchGapMs": {
+      "n": 19950,
+      "min": 23.979129999999714,
+      "p50": 50.23601000000053,
+      "p95": 53.3942930000012,
+      "p99": 55.32870399999956,
+      "max": 76.29456100000061,
+      "mean": 50.0188685337845
+    },
+    "patchesPerClientPerSecond": 20,
+    "sentTotal": 28172,
+    "ackedTotal": 19956,
+    "unackedAtEndTotal": 0,
+    "playersSeenMax": 50,
+    "npcsSeenMax": 4,
+    "leavesTotal": 0,
+    "errorCodes": {},
+    "perClientAckP50Ms": [
+      19,
+      26,
+      28,
+      25,
+      25,
+      22,
+      22,
+      22,
+      29,
+      27,
+      28,
+      32,
+      33,
+      28,
+      27,
+      26,
+      26,
+      23,
+      17,
+      17,
+      23,
+      31,
+      31,
+      31,
+      31,
+      37,
+      23,
+      22,
+      24,
+      21,
+      20,
+      22,
+      22,
+      31,
+      34,
+      35,
+      34,
+      37,
+      38,
+      37,
+      37,
+      37,
+      26,
+      26,
+      26,
+      26,
+      23,
+      22,
+      22,
+      24
+    ]
+  },
+  "serverLogTail": [
+    "___      _                                   ___   _  ___  \n  / __\\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \\ / |( _ ) \n / /  / _ \\| | | | / __|/ _ \\ | | / __| \\ \\ / / | | || |/ _ \\ \n/ /__| (_) | | |_| \\__ \\  __/ |_| \\__ \\  \\ V /| |_| || | (_) |\n\\____/\\___/|_|\\__, |___/\\___|\\__,_|___/   \\_/  \\___(_)_|\\___/ \n              |___/                                           \n\n             · Multiplayer Framework for Node.js ·\n\n💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel\n🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus\n☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io",
+    "[server] office listening on :3467 (auth=dev)"
+  ],
+  "limits": [
+    "loopback inside one sandbox: network latency ~0 by construction; this measures server/tick/patch cost, not WAN behaviour",
+    "server and client shards share the sandbox CPUs; per-process CPU is reported so contention is visible",
+    "20 s steady window after joins; join storms are reported via joinMs, not averaged into the window"
+  ]
+}
