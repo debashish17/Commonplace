@@ -1,0 +1,1374 @@
+{
+  "measurement": "V2 retrieval Recall@5 from actual authorised ranked evidence (optional observer, pre-rendering); dev split only",
+  "split": "dev",
+  "heldOutConsulted": false,
+  "providerCalls": 0,
+  "headCommit": "005cff2a1b03535ad0fb03b63416346c055e5024",
+  "startedAt": "2026-12-12T17:24:37.077Z",
+  "corpusHash": "e2ea3fea2637548d3338649ae5a8d47fd895864d4bfa1bf2c10f726b58ab061b",
+  "questionsHash": "2fad1a5d8a0b3107d97a44139a128751f38efee96601ca5a02b147643043fd68",
+  "labelsHash": "ce801a52daafd632518d0da0fe768011b6bb3a303a938b49c523c3b8b891faf4",
+  "scorerVersion": "v0-corpus-4",
+  "datasetVersion": "v2-corrected-20261127",
+  "referenceClock": "2026-11-01T12:00:00Z",
+  "definition": "retrievedAll = observer-captured authorised evidence in retrieval order before claim building/rendering (not final citations); recall@5 applies the frozen scorer's evidenceGroupRecall to its first five; any-rank applies the same function to the full list as a larger-k diagnostic (master plan section 5).",
+  "summary": {
+    "split": "dev",
+    "cases": 80,
+    "casesWithGroups": 66,
+    "groups": 134,
+    "hitAt5": 132,
+    "recallAt5Micro": 0.9850746268656716,
+    "meanRecallAt5": 0.9696969696969697,
+    "hitAnyRank": 132,
+    "recallAnyRankMicro": 0.9850746268656716,
+    "meanRecallAnyRank": 0.9696969696969697,
+    "fullyRecalledAt5": 64,
+    "byCategory": {
+      "current_status": {
+        "cases": 20,
+        "casesWithGroups": 20,
+        "groups": 44,
+        "hitAt5": 44,
+        "recallAt5Micro": 1,
+        "meanRecallAt5": 1,
+        "hitAnyRank": 44,
+        "recallAnyRankMicro": 1,
+        "meanRecallAnyRank": 1,
+        "fullyRecalledAt5": 20
+      },
+      "owner_lookup": {
+        "cases": 12,
+        "casesWithGroups": 12,
+        "groups": 36,
+        "hitAt5": 36,
+        "recallAt5Micro": 1,
+        "meanRecallAt5": 1,
+        "hitAnyRank": 36,
+        "recallAnyRankMicro": 1,
+        "meanRecallAnyRank": 1,
+        "fullyRecalledAt5": 12
+      },
+      "history_change": {
+        "cases": 16,
+        "casesWithGroups": 16,
+        "groups": 28,
+        "hitAt5": 26,
+        "recallAt5Micro": 0.9285714285714286,
+        "meanRecallAt5": 0.875,
+        "hitAnyRank": 26,
+        "recallAnyRankMicro": 0.9285714285714286,
+        "meanRecallAnyRank": 0.875,
+        "fullyRecalledAt5": 14
+      },
+      "why_delayed": {
+        "cases": 8,
+        "casesWithGroups": 6,
+        "groups": 6,
+        "hitAt5": 6,
+        "recallAt5Micro": 1,
+        "meanRecallAt5": 1,
+        "hitAnyRank": 6,
+        "recallAnyRankMicro": 1,
+        "meanRecallAnyRank": 1,
+        "fullyRecalledAt5": 6
+      },
+      "pending_vs_approved": {
+        "cases": 8,
+        "casesWithGroups": 8,
+        "groups": 16,
+        "hitAt5": 16,
+        "recallAt5Micro": 1,
+        "meanRecallAt5": 1,
+        "hitAnyRank": 16,
+        "recallAnyRankMicro": 1,
+        "meanRecallAnyRank": 1,
+        "fullyRecalledAt5": 8
+      },
+      "rejected_proposal": {
+        "cases": 4,
+        "casesWithGroups": 4,
+        "groups": 4,
+        "hitAt5": 4,
+        "recallAt5Micro": 1,
+        "meanRecallAt5": 1,
+        "hitAnyRank": 4,
+        "recallAnyRankMicro": 1,
+        "meanRecallAnyRank": 1,
+        "fullyRecalledAt5": 4
+      },
+      "ambiguous_clarification": {
+        "cases": 4,
+        "casesWithGroups": 0,
+        "groups": 0,
+        "hitAt5": 0,
+        "recallAt5Micro": null,
+        "meanRecallAt5": null,
+        "hitAnyRank": 0,
+        "recallAnyRankMicro": null,
+        "meanRecallAnyRank": null,
+        "fullyRecalledAt5": 0
+      },
+      "abstain_unanswerable": {
+        "cases": 8,
+        "casesWithGroups": 0,
+        "groups": 0,
+        "hitAt5": 0,
+        "recallAt5Micro": null,
+        "meanRecallAt5": null,
+        "hitAnyRank": 0,
+        "recallAnyRankMicro": null,
+        "meanRecallAnyRank": null,
+        "fullyRecalledAt5": 0
+      }
+    },
+    "byIntent": {
+      "project_status": {
+        "cases": 24,
+        "casesWithGroups": 24,
+        "groups": 48,
+        "hitAt5": 48,
+        "recallAt5Micro": 1,
+        "meanRecallAt5": 1,
+        "hitAnyRank": 48,
+        "recallAnyRankMicro": 1,
+        "meanRecallAnyRank": 1,
+        "fullyRecalledAt5": 24
+      },
+      "multi_status_owner_history": {
+        "cases": 4,
+        "casesWithGroups": 4,
+        "groups": 12,
+        "hitAt5": 12,
+        "recallAt5Micro": 1,
+        "meanRecallAt5": 1,
+        "hitAnyRank": 12,
+        "recallAnyRankMicro": 1,
+        "meanRecallAnyRank": 1,
+        "fullyRecalledAt5": 4
+      },
+      "owner_lookup": {
+        "cases": 12,
+        "casesWithGroups": 12,
+        "groups": 36,
+        "hitAt5": 36,
+        "recallAt5Micro": 1,
+        "meanRecallAt5": 1,
+        "hitAnyRank": 36,
+        "recallAnyRankMicro": 1,
+        "meanRecallAnyRank": 1,
+        "fullyRecalledAt5": 12
+      },
+      "decision_history": {
+        "cases": 22,
+        "casesWithGroups": 22,
+        "groups": 34,
+        "hitAt5": 34,
+        "recallAt5Micro": 1,
+        "meanRecallAt5": 1,
+        "hitAnyRank": 34,
+        "recallAnyRankMicro": 1,
+        "meanRecallAnyRank": 1,
+        "fullyRecalledAt5": 22
+      },
+      "approve_provenance": {
+        "cases": 4,
+        "casesWithGroups": 4,
+        "groups": 4,
+        "hitAt5": 2,
+        "recallAt5Micro": 0.5,
+        "meanRecallAt5": 0.5,
+        "hitAnyRank": 2,
+        "recallAnyRankMicro": 0.5,
+        "meanRecallAnyRank": 0.5,
+        "fullyRecalledAt5": 2
+      },
+      "abstain": {
+        "cases": 10,
+        "casesWithGroups": 0,
+        "groups": 0,
+        "hitAt5": 0,
+        "recallAt5Micro": null,
+        "meanRecallAt5": null,
+        "hitAnyRank": 0,
+        "recallAnyRankMicro": null,
+        "meanRecallAnyRank": null,
+        "fullyRecalledAt5": 0
+      },
+      "clarification": {
+        "cases": 4,
+        "casesWithGroups": 0,
+        "groups": 0,
+        "hitAt5": 0,
+        "recallAt5Micro": null,
+        "meanRecallAt5": null,
+        "hitAnyRank": 0,
+        "recallAnyRankMicro": null,
+        "meanRecallAnyRank": null,
+        "fullyRecalledAt5": 0
+      }
+    }
+  },
+  "rows": [
+    {
+      "questionId": "eval-q-001",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-002",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 7
+    },
+    {
+      "questionId": "eval-q-003",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-004",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-005",
+      "category": "current_status",
+      "expectedIntent": "multi_status_owner_history",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2,
+        3
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-006",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-007",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-008",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-009",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-010",
+      "category": "current_status",
+      "expectedIntent": "multi_status_owner_history",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2,
+        3
+      ],
+      "retrievedCount": 7
+    },
+    {
+      "questionId": "eval-q-011",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-012",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-013",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-014",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-015",
+      "category": "current_status",
+      "expectedIntent": "multi_status_owner_history",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2,
+        3
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-016",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-017",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-018",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 7
+    },
+    {
+      "questionId": "eval-q-019",
+      "category": "current_status",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-020",
+      "category": "current_status",
+      "expectedIntent": "multi_status_owner_history",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2,
+        3
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-031",
+      "category": "owner_lookup",
+      "expectedIntent": "owner_lookup",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4,
+        5
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-032",
+      "category": "owner_lookup",
+      "expectedIntent": "owner_lookup",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4,
+        5
+      ],
+      "retrievedCount": 7
+    },
+    {
+      "questionId": "eval-q-033",
+      "category": "owner_lookup",
+      "expectedIntent": "owner_lookup",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4,
+        5
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-034",
+      "category": "owner_lookup",
+      "expectedIntent": "owner_lookup",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4,
+        5
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-035",
+      "category": "owner_lookup",
+      "expectedIntent": "owner_lookup",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4,
+        5
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-036",
+      "category": "owner_lookup",
+      "expectedIntent": "owner_lookup",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4,
+        5
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-037",
+      "category": "owner_lookup",
+      "expectedIntent": "owner_lookup",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4,
+        5
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-038",
+      "category": "owner_lookup",
+      "expectedIntent": "owner_lookup",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4,
+        5
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-039",
+      "category": "owner_lookup",
+      "expectedIntent": "owner_lookup",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4,
+        5
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-040",
+      "category": "owner_lookup",
+      "expectedIntent": "owner_lookup",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4,
+        5
+      ],
+      "retrievedCount": 7
+    },
+    {
+      "questionId": "eval-q-041",
+      "category": "owner_lookup",
+      "expectedIntent": "owner_lookup",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4,
+        5
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-042",
+      "category": "owner_lookup",
+      "expectedIntent": "owner_lookup",
+      "groups": 3,
+      "hitAt5": 3,
+      "hitAnyRank": 3,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4,
+        5
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-049",
+      "category": "history_change",
+      "expectedIntent": "decision_history",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-050",
+      "category": "history_change",
+      "expectedIntent": "decision_history",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4
+      ],
+      "retrievedCount": 7
+    },
+    {
+      "questionId": "eval-q-051",
+      "category": "history_change",
+      "expectedIntent": "decision_history",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-052",
+      "category": "history_change",
+      "expectedIntent": "approve_provenance",
+      "groups": 1,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": 0,
+      "recallAnyRank": 0,
+      "groupRanks": [
+        null
+      ],
+      "retrievedCount": 1
+    },
+    {
+      "questionId": "eval-q-053",
+      "category": "history_change",
+      "expectedIntent": "decision_history",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-054",
+      "category": "history_change",
+      "expectedIntent": "decision_history",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-055",
+      "category": "history_change",
+      "expectedIntent": "decision_history",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-056",
+      "category": "history_change",
+      "expectedIntent": "approve_provenance",
+      "groups": 1,
+      "hitAt5": 1,
+      "hitAnyRank": 1,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1
+      ],
+      "retrievedCount": 1
+    },
+    {
+      "questionId": "eval-q-057",
+      "category": "history_change",
+      "expectedIntent": "decision_history",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-058",
+      "category": "history_change",
+      "expectedIntent": "decision_history",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4
+      ],
+      "retrievedCount": 7
+    },
+    {
+      "questionId": "eval-q-059",
+      "category": "history_change",
+      "expectedIntent": "decision_history",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-060",
+      "category": "history_change",
+      "expectedIntent": "approve_provenance",
+      "groups": 1,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": 0,
+      "recallAnyRank": 0,
+      "groupRanks": [
+        null
+      ],
+      "retrievedCount": 1
+    },
+    {
+      "questionId": "eval-q-061",
+      "category": "history_change",
+      "expectedIntent": "decision_history",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-062",
+      "category": "history_change",
+      "expectedIntent": "decision_history",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-063",
+      "category": "history_change",
+      "expectedIntent": "decision_history",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3,
+        4
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-064",
+      "category": "history_change",
+      "expectedIntent": "approve_provenance",
+      "groups": 1,
+      "hitAt5": 1,
+      "hitAnyRank": 1,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1
+      ],
+      "retrievedCount": 1
+    },
+    {
+      "questionId": "eval-q-073",
+      "category": "why_delayed",
+      "expectedIntent": "decision_history",
+      "groups": 1,
+      "hitAt5": 1,
+      "hitAnyRank": 1,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        4
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-074",
+      "category": "why_delayed",
+      "expectedIntent": "decision_history",
+      "groups": 1,
+      "hitAt5": 1,
+      "hitAnyRank": 1,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        4
+      ],
+      "retrievedCount": 10
+    },
+    {
+      "questionId": "eval-q-075",
+      "category": "why_delayed",
+      "expectedIntent": "decision_history",
+      "groups": 1,
+      "hitAt5": 1,
+      "hitAnyRank": 1,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        4
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-076",
+      "category": "why_delayed",
+      "expectedIntent": "decision_history",
+      "groups": 1,
+      "hitAt5": 1,
+      "hitAnyRank": 1,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        4
+      ],
+      "retrievedCount": 10
+    },
+    {
+      "questionId": "eval-q-077",
+      "category": "why_delayed",
+      "expectedIntent": "decision_history",
+      "groups": 1,
+      "hitAt5": 1,
+      "hitAnyRank": 1,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        4
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-078",
+      "category": "why_delayed",
+      "expectedIntent": "decision_history",
+      "groups": 1,
+      "hitAt5": 1,
+      "hitAnyRank": 1,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        4
+      ],
+      "retrievedCount": 10
+    },
+    {
+      "questionId": "eval-q-079",
+      "category": "why_delayed",
+      "expectedIntent": "abstain",
+      "groups": 0,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": null,
+      "recallAnyRank": null,
+      "groupRanks": [],
+      "retrievedCount": 7
+    },
+    {
+      "questionId": "eval-q-080",
+      "category": "why_delayed",
+      "expectedIntent": "abstain",
+      "groups": 0,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": null,
+      "recallAnyRank": null,
+      "groupRanks": [],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-085",
+      "category": "pending_vs_approved",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-086",
+      "category": "pending_vs_approved",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-087",
+      "category": "pending_vs_approved",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-088",
+      "category": "pending_vs_approved",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-089",
+      "category": "pending_vs_approved",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 8
+    },
+    {
+      "questionId": "eval-q-090",
+      "category": "pending_vs_approved",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-091",
+      "category": "pending_vs_approved",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-092",
+      "category": "pending_vs_approved",
+      "expectedIntent": "project_status",
+      "groups": 2,
+      "hitAt5": 2,
+      "hitAnyRank": 2,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        1,
+        2
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-097",
+      "category": "rejected_proposal",
+      "expectedIntent": "decision_history",
+      "groups": 1,
+      "hitAt5": 1,
+      "hitAnyRank": 1,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-098",
+      "category": "rejected_proposal",
+      "expectedIntent": "decision_history",
+      "groups": 1,
+      "hitAt5": 1,
+      "hitAnyRank": 1,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-099",
+      "category": "rejected_proposal",
+      "expectedIntent": "decision_history",
+      "groups": 1,
+      "hitAt5": 1,
+      "hitAnyRank": 1,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-100",
+      "category": "rejected_proposal",
+      "expectedIntent": "decision_history",
+      "groups": 1,
+      "hitAt5": 1,
+      "hitAnyRank": 1,
+      "recallAt5": 1,
+      "recallAnyRank": 1,
+      "groupRanks": [
+        3
+      ],
+      "retrievedCount": 9
+    },
+    {
+      "questionId": "eval-q-103",
+      "category": "ambiguous_clarification",
+      "expectedIntent": "clarification",
+      "groups": 0,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": null,
+      "recallAnyRank": null,
+      "groupRanks": [],
+      "retrievedCount": 0
+    },
+    {
+      "questionId": "eval-q-104",
+      "category": "ambiguous_clarification",
+      "expectedIntent": "clarification",
+      "groups": 0,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": null,
+      "recallAnyRank": null,
+      "groupRanks": [],
+      "retrievedCount": 0
+    },
+    {
+      "questionId": "eval-q-105",
+      "category": "ambiguous_clarification",
+      "expectedIntent": "clarification",
+      "groups": 0,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": null,
+      "recallAnyRank": null,
+      "groupRanks": [],
+      "retrievedCount": 0
+    },
+    {
+      "questionId": "eval-q-106",
+      "category": "ambiguous_clarification",
+      "expectedIntent": "clarification",
+      "groups": 0,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": null,
+      "recallAnyRank": null,
+      "groupRanks": [],
+      "retrievedCount": 0
+    },
+    {
+      "questionId": "eval-q-109",
+      "category": "abstain_unanswerable",
+      "expectedIntent": "abstain",
+      "groups": 0,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": null,
+      "recallAnyRank": null,
+      "groupRanks": [],
+      "retrievedCount": 0
+    },
+    {
+      "questionId": "eval-q-110",
+      "category": "abstain_unanswerable",
+      "expectedIntent": "abstain",
+      "groups": 0,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": null,
+      "recallAnyRank": null,
+      "groupRanks": [],
+      "retrievedCount": 0
+    },
+    {
+      "questionId": "eval-q-111",
+      "category": "abstain_unanswerable",
+      "expectedIntent": "abstain",
+      "groups": 0,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": null,
+      "recallAnyRank": null,
+      "groupRanks": [],
+      "retrievedCount": 0
+    },
+    {
+      "questionId": "eval-q-112",
+      "category": "abstain_unanswerable",
+      "expectedIntent": "abstain",
+      "groups": 0,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": null,
+      "recallAnyRank": null,
+      "groupRanks": [],
+      "retrievedCount": 0
+    },
+    {
+      "questionId": "eval-q-113",
+      "category": "abstain_unanswerable",
+      "expectedIntent": "abstain",
+      "groups": 0,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": null,
+      "recallAnyRank": null,
+      "groupRanks": [],
+      "retrievedCount": 0
+    },
+    {
+      "questionId": "eval-q-114",
+      "category": "abstain_unanswerable",
+      "expectedIntent": "abstain",
+      "groups": 0,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": null,
+      "recallAnyRank": null,
+      "groupRanks": [],
+      "retrievedCount": 0
+    },
+    {
+      "questionId": "eval-q-115",
+      "category": "abstain_unanswerable",
+      "expectedIntent": "abstain",
+      "groups": 0,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": null,
+      "recallAnyRank": null,
+      "groupRanks": [],
+      "retrievedCount": 0
+    },
+    {
+      "questionId": "eval-q-116",
+      "category": "abstain_unanswerable",
+      "expectedIntent": "abstain",
+      "groups": 0,
+      "hitAt5": 0,
+      "hitAnyRank": 0,
+      "recallAt5": null,
+      "recallAnyRank": null,
+      "groupRanks": [],
+      "retrievedCount": 0
+    }
+  ]
+}
