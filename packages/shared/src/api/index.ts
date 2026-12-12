@@ -322,6 +322,16 @@ export function actionIsSupported(actionText: string, quotes: readonly string[])
   return actionSupportCoverage(actionText, quotes) >= ACTION_SUPPORT_THRESHOLD;
 }
 
+/** Token overlap alone cannot distinguish an instruction from a prohibition or proposal. */
+export function evidenceContradictsKind(text: string, kind?: ProposalKind): boolean {
+  if (/\b(?:do not|don['’]t|must not|mustn['’]t|should not|shouldn['’]t|never|decided against|agreed not to)\b/i.test(text)) {
+    return true;
+  }
+  if (kind === "suggestion") return false;
+  return /\b(?:(?:should|could|shall|can|would) (?:we|i|you)|what if|how about|we could|maybe we)\b/i.test(text)
+    || (/\?\s*$/.test(text) && !/\bagreed\?\s*$/i.test(text));
+}
+
 const MONTH_NUMBERS: Record<string, number> = {
   january: 1, jan: 1, february: 2, feb: 2, march: 3, mar: 3, april: 4, apr: 4,
   may: 5, june: 6, jun: 6, july: 7, jul: 7, august: 8, aug: 8, september: 9,
@@ -425,6 +435,9 @@ export function approvalBlockers(change: ProposedChange, pendingIds?: ReadonlySe
   const evidence = change.evidence ?? [];
   if (evidence.length > 0) {
     const quotes = evidence.map((span) => span.quote);
+    if (quotes.some((quote) => evidenceContradictsKind(quote, change.kind))) {
+      blockers.push("the evidence does not confirm this action");
+    }
     const after = change.after as Record<string, unknown>;
     const actionText = [after["title"], after["text"], after["milestoneName"]].find(
       (value): value is string => typeof value === "string",

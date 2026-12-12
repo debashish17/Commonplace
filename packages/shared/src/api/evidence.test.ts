@@ -146,6 +146,15 @@ describe("Phase 3 extraction and proposal contract", () => {
     expect(approvalBlockers(badDate).join(" ")).toContain("date is not stated in its evidence");
   });
 
+  it("blocks prohibitions and questions passed off as decisions", () => {
+    const proposal = (quote: string, kind: "decision" | "suggestion") =>
+      change({ kind, after: { title: "Refund the customer in full" }, evidence: [{ quote }] });
+    for (const quote of ["Do not refund the customer in full.", "Should we refund the customer in full?"]) {
+      expect(approvalBlockers(proposal(quote, "decision")).length).toBeGreaterThan(0);
+    }
+    expect(approvalBlockers(proposal("Should we refund the customer in full?", "suggestion"))).toEqual([]);
+  });
+
   it("keeps legacy proposals valid and blocker-free only when they can apply", () => {
     expect(approvalBlockers(change())).toEqual([]);
     expect(approvalBlockers(change({ type: "milestone_date", targetId: null })).length).toBeGreaterThan(0);
