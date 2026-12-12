@@ -21,6 +21,7 @@ import { claim, composeAnswer, validateClaims, type CollectedEvidence, type Stru
 import { readContext, writeContext } from "./context.js";
 import { resolvePlan } from "./plan.js";
 import { parseAssertions, verifyAssertion } from "./assertions.js";
+import { createAskDeadline, type AskDeadline } from "./deadline.js";
 
 /** Deterministic rendering for an accepted assertion. */
 function assertionText(a: V2Assertion, facts: StructuredFacts): string {
@@ -71,6 +72,12 @@ export interface AskV2Input {
   /** Injected for tests (freeze clock); defaults to now. */
   now?: number;
   llm?: LlmClient;
+  /**
+   * Total deadline (ms) shared across the planning and answer model
+   * stages. Defaults to V2_REQUEST_TIMEOUT_MS (30s); tests inject small
+   * values. Production callers leave this unset — no env plumbing.
+   */
+  requestTimeoutMs?: number;
 }
 
 const ABSTAIN_TEXT = "I don't have a record of that.";
@@ -115,20 +122,68 @@ function collect(
   list.push({ ref: r, values });
 }
 
+/** Shared per-request model state: a stage that times out marks the model unavailable for the rest of the request. */
+interface ModelCallState {
+  timedOut: boolean;
+}
+
+/**
+ * Race a model call against its stage signal so a client that ignores
+ * the AbortSignal still cannot stall the request past the deadline.
+ * The stage timer is the single clock: when it fires, signal-aware
+ * clients abort AND this race rejects at the same moment.
+ */
+async function raceStageDeadline(
+  call: Promise<unknown>,
+  signal: AbortSignal,
+): Promise<unknown> {
+  const aborted = new Promise<never>((_resolve, reject) => {
+    if (signal.aborted) {
+      reject(new Error("ask model stage deadline exceeded"));
+      return;
+    }
+    signal.addEventListener(
+      "abort",
+      () => reject(new Error("ask model stage deadline exceeded")),
+      { once: true },
+    );
+  });
+  return Promise.race([call, aborted]);
+}
+
 async function callValidated<T>(
-  call: () => Promise<unknown>,
+  call: (signal: AbortSignal) => Promise<unknown>,
   schema: { safeParse: (v: unknown) => { success: boolean; data?: T } },
+  deadline: AskDeadline,
+  state: ModelCallState,
 ): Promise<T | null> {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const raw = await call();
+  const stage = deadline.beginStage();
+  if (!stage) {
+    state.timedOut = true;
+    return null;
+  }
+  try {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (stage.signal.aborted || stage.remainingMs() <= 0) {
+        state.timedOut = true;
+        return null;
+      }
+      let raw: unknown;
+      try {
+        raw = await raceStageDeadline(call(stage.signal), stage.signal);
+      } catch {
+        if (stage.signal.aborted) state.timedOut = true;
+        return null;
+      }
       const parsed = schema.safeParse(raw);
       if (parsed.success && parsed.data !== undefined) return parsed.data;
-    } catch {
-      return null;
+      // Invalid output: retry once, but only within this same stage
+      // deadline — the loop head re-checks before any second dispatch.
     }
+    return null;
+  } finally {
+    stage.dispose();
   }
-  return null;
 }
 
 export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseData> {
@@ -144,6 +199,11 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     return abstain(ABSTAIN_TEXT);
   }
   const question = parsed.data.question;
+  // One deadline across planning + answer stages (default 30s). A stage
+  // that times out marks the model unavailable so no redundant second
+  // stage burns another timeout; deterministic claims answer instead.
+  const deadline = createAskDeadline(input.requestTimeoutMs);
+  const modelState: ModelCallState = { timedOut: false };
   if (hasExcludedTopic(question)) {
     return abstain();
   }
@@ -182,10 +242,12 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   const priorTurns = parsed.data.priorTurns ?? [];
   const ctx = readContext(claims.userId, claims.workspaceId, now);
   const anaphoric = isAnaphoricFollowUp(question);
+  let usedFollowUpContext = false;
   if (
     entities.projectIds.length === 0 && entities.accountId === null &&
     priorTurns.length > 0 && ctx && (anaphoric || /\bwho\b.*\bowns\b/i.test(question))
   ) {
+    usedFollowUpContext = true;
     entities = {
       projectIds: ctx.projectId ? [ctx.projectId] : [],
       accountId: ctx.accountId,
@@ -221,10 +283,29 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
   const activeOps = new Set<string>(intents.map((it) => INTENT_OPS[it] ?? "structured_current"));
   let planLimit = 50;
   let planSearchQueries: string[] = [];
-  if (llm?.plan) {
+  // Unambiguous structured follow-up: the stored context resolved the
+  // referent to exactly one project/account and deterministic intent
+  // detection covers the question. Planning and the answer stage would
+  // only re-derive what the grounded claims below already render, so
+  // skip both model calls (555c009 follow-ups answered in zero calls).
+  // Anything else ("other", unresolved referent, explicit entities)
+  // keeps the model path.
+  const STRUCTURED_FOLLOWUP_INTENTS = new Set<V2Intent>([
+    "project_status", "account_status", "owner_lookup", "count", "comparison",
+    "history_change", "pending_vs_approved", "rejected_proposal", "why_delayed",
+    "approve_provenance",
+  ]);
+  const skipModelFollowUp =
+    usedFollowUpContext &&
+    (entities.projectIds.length > 0 || entities.accountId !== null) &&
+    intents.length > 0 &&
+    intents.every((intent) => STRUCTURED_FOLLOWUP_INTENTS.has(intent));
+  if (llm?.plan && !skipModelFollowUp && !modelState.timedOut) {
     const plan = await callValidated(
-      () => llm.plan!({ question, priorTurns: parsed.data.priorTurns, timezone: parsed.data.timezone, asOf: parsed.data.asOf }),
+      (signal) => llm.plan!({ question, priorTurns: parsed.data.priorTurns, timezone: parsed.data.timezone, asOf: parsed.data.asOf, signal }),
       AskPlan,
+      deadline,
+      modelState,
     );
     if (plan) {
       const resolved = resolvePlan(plan);
@@ -309,7 +390,9 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
       claimsForFollowUp.push(claim(text, evidence));
     }
     const claimsOut = validateClaims(claimsForFollowUp, collected);
-    return finishAskV2({ claimsOut, collected, kind: "answer", input, question, llm });
+    // Deterministic provenance from stored change refs: no answer-stage
+    // model call (its assertions could only be ignored without facts).
+    return finishAskV2({ claimsOut, collected, kind: "answer", input, question, llm, deadline, modelState, skipModelAnswer: true });
   }
 
   // --- Retrieval (bounded, claims-scoped). ---
@@ -710,6 +793,9 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     question,
     llm,
     facts,
+    deadline,
+    modelState,
+    skipModelAnswer: skipModelFollowUp,
   });
 }
 
@@ -1176,20 +1262,35 @@ async function finishAskV2(args: {
   question: string;
   llm?: LlmClient;
   facts?: StructuredFacts;
+  deadline?: AskDeadline;
+  modelState?: ModelCallState;
+  /** Deterministic follow-up/provenance answers need no answer-stage model call. */
+  skipModelAnswer?: boolean;
 }): Promise<AskV2ResponseData> {
   const { input } = args;
+  const deadline = args.deadline ?? createAskDeadline(input.requestTimeoutMs);
+  const modelState = args.modelState ?? { timedOut: false };
   let outputClaims = args.claimsOut;
   let answer = composeAnswer(outputClaims);
   // Optional model assertions: adopted only when EVERY assertion is
   // lexically+relationally verified against this request's evidence
   // and facts. The displayed text always comes from verified
   // assertions (the model selects/composes, it never writes prose).
-  if (args.llm?.answerV2) {
+  // Skipped when the caller marked the answer deterministic, when an
+  // earlier stage already timed out, or when the shared request
+  // deadline is spent — the grounded claims above are the fallback.
+  if (
+    args.llm?.answerV2 &&
+    !args.skipModelAnswer &&
+    !modelState.timedOut &&
+    deadline.remainingMs() > 0
+  ) {
     const raw = await callValidated(
-      () => args.llm!.answerV2!({
+      (signal) => args.llm!.answerV2!({
         question: args.question,
         priorTurns: input.priorTurns,
         evidence: args.collected.map((c) => ({ ref: c.ref, values: c.values })),
+        signal,
       }),
       { safeParse: (v: unknown) => {
         const parsed = parseAssertions(v);
@@ -1197,6 +1298,8 @@ async function finishAskV2(args: {
           ? { success: false as const }
           : { success: true as const, data: { assertions: parsed } };
       } },
+      deadline,
+      modelState,
     );
     const modelOut = raw === null ? null : raw;
     if (modelOut && args.facts && modelOut.assertions.length > 0) {
