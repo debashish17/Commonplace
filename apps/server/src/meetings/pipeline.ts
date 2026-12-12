@@ -4,6 +4,7 @@ import {
   ExtractionResult,
   actionIsSupported,
   dateIsStatedInQuotes,
+  evidenceContradictsKind,
   groundEvidenceSpans,
   type EvidenceSpan,
   type ProposedChange,
@@ -153,7 +154,7 @@ function groundExtraction(
 
   const failures: string[] = [];
 
-  const groundItem = <T extends { evidence?: ExtractionResult["tasks"][number]["evidence"] }>(
+  const groundItem = <T extends Pick<ExtractionResult["tasks"][number], "evidence" | "kind">>(
     item: T,
     label: string,
   ): T | null => {
@@ -167,6 +168,16 @@ function groundExtraction(
     }
     if (grounded.length === 0) {
       return null;
+    }
+    // A verbatim excerpt can still omit "don't" or a trailing question mark.
+    for (const span of grounded) {
+      const prefix = transcript.slice(Math.max(0, (span.start ?? 0) - 100), span.start)
+        .split(/[.!?;\n]/).pop() ?? "";
+      const suffix = transcript.slice(span.end).match(/^[ \t]*\?/)?.[0] ?? "";
+      if (evidenceContradictsKind(prefix + span.quote + suffix, item.kind)) {
+        failures.push(label + ": a prohibition or tentative proposal cannot confirm the action");
+        return null;
+      }
     }
     return { ...item, evidence: grounded };
   };

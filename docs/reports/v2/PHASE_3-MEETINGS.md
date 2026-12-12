@@ -90,3 +90,11 @@ Docker Cloud sandbox `sbx_001m8gx71gkcpwdnhzr24mn3ezg` via `sbx --cloud exec`, s
 Shared evidence/api 36 passed; server meetings + HTTP phase3/routes 54 passed; web approvals/mock batch 15 passed (earlier in this follow-up); `turbo typecheck --force` 3/3; eslint clean on touched files. No provider calls, no new services, no Bedrock, no Phase 4. The earlier live-eval numbers above stand as the Phase-3 evaluation evidence (benchmark not expanded or rerun).
 
 **Next:** stop at V2-G3 for review (lead owns the separate review file).
+
+### Lead review, 13 December 2026
+
+Reviewed 2f56535 and c141b4c. The unrelated invoice-to-refund proposal was withheld. The implementation report records 12 isolated PostgreSQL checks, including concurrent keyed replay. This review did not repeat the database run.
+
+A separate injected extractor could turn "Do not refund the customer in full" and "Should we refund the customer in full?" into decisions. Added a shared check for explicit English prohibitions and tentative language, including nearby transcript text at extraction when the quote is clipped. Replayed five scenarios. Unrelated, prohibited and questioning sources yielded no decisions, the direct instruction survived and the tentative suggestion retained its label. These rules can still miss indirect language or withhold legitimate actions in complex sentences.
+
+54 server meeting and route checks and 12 shared evidence checks passed. Server and shared type checks and changed-file lint were clean. No new live, browser or full-workspace run. The earlier F1 is pre-fix evidence only. The reviewed workflow is ready for owner evaluation. Formal G3 remains open. Phase 4 has not started.
