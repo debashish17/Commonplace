@@ -1,6 +1,7 @@
 # Phase 4 — measured performance
 
-Needs V2-G3 and phase approval. Read START_HERE.md, V2-0A measurements,
+Owner approved starting Phase 4 on 13 December 2026 after the G3 review,
+with formal acceptance still open. Read START_HERE.md, V2-0A measurements,
 ARCHITECTURE.md 12.1–12.2, DESIGN_SPEC.md sections 2/5/7/9 and master Phase 4.
 Parent V2-4A initially owns benchmark tools/reports only. Profiling must identify
 the exact product files for each separately assigned optimisation.
