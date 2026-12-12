@@ -17,6 +17,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { summarise, poolSummaries, countBy, sumField, round } from "./stats.mjs";
+import { mergeTransportSnapshots } from "./transport-count.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../../..");
@@ -245,6 +246,76 @@ try {
   }
   const rssValues = insideWindow.map((s) => s.rssKb).filter((v) => v !== null);
   const allClients = shardData.flatMap((s) => s.clients ?? []);
+
+  // --- Transport attribution (V2-4A.2): per-client received bytes by Colyseus
+  // protocol category and phase, counted at the WebSocket layer in the shards
+  // (transport-count.mjs). Steady-window rates are per connected user. The
+  // loopback cross-check uses TX only: on the shared loopback interface TX
+  // counts every byte transmitted in the netns (both directions, plus
+  // TCP/IP and WebSocket framing and any non-bench processes), while the
+  // client totals are WebSocket payload bytes actually received/sent by the
+  // bench clients — so the client total should sit below loopback TX, with
+  // the residual being framing and other local traffic.
+  const transportTotals = mergeTransportSnapshots(allClients.map((c) => c.transport));
+  const transportAvailable =
+    shardData.length > 0 && shardData.every((s) => s.transport?.available === true);
+  const mappedClients = allClients.filter((c) => c.transportMapped).length;
+  const steadyCatRates = {};
+  for (const [name, cat] of Object.entries(transportTotals.steady.received.categories)) {
+    steadyCatRates[name] = {
+      frames: cat.frames,
+      bytes: cat.bytes,
+      overheadBytes: cat.overheadBytes,
+      payloadBytes: cat.payloadBytes,
+      emptyFrames: cat.emptyFrames,
+      bytesPerConnectedUserPerSecond:
+        joinedTotal > 0 ? round(cat.bytes / joinedTotal / durationS, 1) : null,
+      framesPerConnectedUserPerSecond:
+        joinedTotal > 0 ? round(cat.frames / joinedTotal / durationS, 2) : null,
+    };
+  }
+  const steadyReceivedBps = durationS > 0 ? transportTotals.steady.received.bytes / durationS : null;
+  const steadySentBps = durationS > 0 ? transportTotals.steady.sent.bytes / durationS : null;
+  const clientWsSteadyBps =
+    steadyReceivedBps !== null && steadySentBps !== null ? steadyReceivedBps + steadySentBps : null;
+  const joinWarmupJoinBytes =
+    joinedTotal > 0
+      ? (transportTotals.joinWarmup.received.categories.join_room?.bytes ?? 0) +
+        (transportTotals.joinWarmup.received.categories.initial_state?.bytes ?? 0)
+      : 0;
+  const transportBlock = {
+    available: transportAvailable,
+    mappedClients,
+    unmappedSockets: shardData.reduce((a, s) => a + (s.transport?.unmappedSockets ?? 0), 0),
+    note:
+      "WebSocket payload bytes received per bench client, classified by Colyseus protocol category (transport-count.mjs). " +
+      "Protocol overhead = the code byte (+TIMED/UNRELIABLE prefix), ROOM_DATA message-type encoding, and JOIN_ROOM " +
+      "token/serializer/reflection-length framing; payload = schema / msgpack / reflection bytes. " +
+      "joinWarmup = before the steady window (joins + initial state + warm-up movement); steady = the measured window.",
+    phases: transportTotals,
+    steadyPerConnectedUser: {
+      receivedBytesPerSecond: joinedTotal > 0 ? round(steadyReceivedBps / joinedTotal, 1) : null,
+      sentBytesPerSecond: joinedTotal > 0 ? round(steadySentBps / joinedTotal, 1) : null,
+      receivedOverheadBytesPerSecond: joinedTotal > 0 ? round(transportTotals.steady.received.overheadBytes / joinedTotal / durationS, 1) : null,
+      receivedPayloadBytesPerSecond: joinedTotal > 0 ? round(transportTotals.steady.received.payloadBytes / joinedTotal / durationS, 1) : null,
+      categories: steadyCatRates,
+    },
+    joinControl: {
+      bytesPerJoinedClientJoinRoomPlusInitialState: joinedTotal > 0 ? round(joinWarmupJoinBytes / joinedTotal, 0) : null,
+      zoneEventsReceivedTotal: sumField(allClients, "zoneEvents"),
+    },
+    crossCheckLoopbackTx: {
+      steadyClientReceivedBytesPerSecond: steadyReceivedBps !== null ? round(steadyReceivedBps, 0) : null,
+      steadyClientSentBytesPerSecond: steadySentBps !== null ? round(steadySentBps, 0) : null,
+      steadyClientWebSocketBytesPerSecond: clientWsSteadyBps !== null ? round(clientWsSteadyBps, 0) : null,
+      loopbackTxBytesPerSecond: loopbackWindow.txBytesPerSecond,
+      clientWebSocketToLoopbackTxRatio:
+        clientWsSteadyBps !== null && loopbackWindow.txBytesPerSecond
+          ? round(clientWsSteadyBps / loopbackWindow.txBytesPerSecond, 3)
+          : null,
+      note: "Loopback TX only (never RX+TX, which double-counts on lo). Client WS payload excludes TCP/IP and WebSocket framing, so ratio < 1 is expected; a ratio far from the framing overhead share indicates a counting gap.",
+    },
+  };
   const merged = {
     kind: "phase4-scenario",
     label,
@@ -301,6 +372,7 @@ try {
       ),
       perClientAckP50Ms: allClients.map((c) => c.ackLatencyMs?.p50 ?? null),
     },
+    transport: transportBlock,
     serverLogTail: serverLog.slice(-30),
     limits: [
       "loopback inside one sandbox: network latency ~0 by construction; this measures server/tick/patch cost, not WAN behaviour",

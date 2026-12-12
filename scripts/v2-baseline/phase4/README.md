@@ -25,6 +25,32 @@ Metrics per scenario: joined/failed joins + join latency, input→ack latency
 client, patches/s/client, server CPU % (one-core and all-cores), RSS
 peak/mean, loopback bytes/s, server `error` codes, disconnects.
 
+## Bandwidth attribution (V2-4A.2)
+
+`transport-count.mjs` (unit-checked by `transport-count.test.mjs`) classifies
+every WebSocket frame a bench client receives, before the SDK decodes it:
+JOIN_ROOM handshake, initial state (`ROOM_STATE`), patches
+(`ROOM_STATE_PATCH`, empty ones counted), `zone_event` room messages, other
+room messages by type name, errors/pings. Payloads are never decoded,
+retained or printed — only sizes and type names. Frames are bucketed as
+`joinWarmup` (before the steady window: joins + initial state + warm-up),
+`steady` (the measured window) and `post`. Per category, *protocol overhead*
+(the code byte plus any TIMED/UNRELIABLE prefix, the ROOM_DATA message-type
+encoding, and JOIN_ROOM token/serializer/reflection-length framing) is split
+from *payload* (schema/msgpack/reflection bytes). Client-sent bytes are
+counted the same way (by protocol code). The SDK dispatches exactly one
+protocol message per WebSocket frame and the server sends one frame per
+message, so each frame has exactly one category.
+
+Each scenario artifact gains a `transport` block: phase totals, steady-window
+bytes per connected user per second (total and per category), join control
+(JOIN_ROOM + initial-state bytes per joined client), and a cross-check of
+client WebSocket bytes against **loopback TX only** during the window
+(TX counts both directions plus TCP/IP/WebSocket framing in the netns, so the
+client WebSocket total should sit below TX by roughly the framing share).
+Zone events are counted by a registered handler in `load-clients.mjs`, so the
+SDK does not log an unhandled-message warning per event.
+
 ## Run it (isolated sandbox recommended)
 
 ```bash

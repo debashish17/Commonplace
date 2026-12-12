@@ -12,6 +12,15 @@ import type { Pose, Status } from "@office/shared";
  * - `zoneId` is a plain string because @colyseus/schema has no nullable primitive: `""`
  *   means no zone (`PlayerView.zoneId` null). The client maps both back.
  *
+ * Bandwidth (V2-4A.2): the coordinate fields (`x`, `z`, `facing`, `speed`, `height`) declare
+ * the `float32` wire type, not `number`. The installed encoder's `number` codec already sends
+ * every value these fields take as a float32 (its 1e-4 precision gate always passes at office
+ * magnitudes — measured 0 float64 cases in 400 ticks × 100 movers), but adds a marker byte per
+ * changed field. `float32` writes the same 4 value bytes without the marker, so decoded values
+ * are bit-identical to what clients receive today and only the per-change overhead shrinks
+ * (~190 B per 100-mover patch). `lastSeq` stays `number`: it is an integer counter and the
+ * adaptive integer encoding (1–3 B) is already narrower than any fixed-width float.
+ *
  * Why this file looks unusual: `@type` installs its getter/setter on the prototype, and
  * the value only lands in the tracked store when an assignment reaches that setter. The
  * repo compiles with `useDefineForClassFields` (and tsx defines declared fields no matter
@@ -47,7 +56,7 @@ type("string")(LookState.prototype, "top");
 type("string")(LookState.prototype, "accent");
 type("string")(LookState.prototype, "bottom");
 type("string")(LookState.prototype, "shoes");
-type("number")(LookState.prototype, "height");
+type("float32")(LookState.prototype, "height");
 
 export interface ActivityState {
   kind: string;
@@ -100,11 +109,11 @@ type("string")(PlayerState.prototype, "id");
 type("string")(PlayerState.prototype, "userId");
 type("string")(PlayerState.prototype, "name");
 type(LookState)(PlayerState.prototype, "look");
-type("number")(PlayerState.prototype, "x");
-type("number")(PlayerState.prototype, "z");
-type("number")(PlayerState.prototype, "facing");
+type("float32")(PlayerState.prototype, "x");
+type("float32")(PlayerState.prototype, "z");
+type("float32")(PlayerState.prototype, "facing");
 type("string")(PlayerState.prototype, "pose");
-type("number")(PlayerState.prototype, "speed");
+type("float32")(PlayerState.prototype, "speed");
 type(ActivityState)(PlayerState.prototype, "activity");
 type("string")(PlayerState.prototype, "status");
 type("string")(PlayerState.prototype, "zoneId");
@@ -136,11 +145,11 @@ export class NpcState extends Schema {
 type("string")(NpcState.prototype, "id");
 type("string")(NpcState.prototype, "name");
 type(LookState)(NpcState.prototype, "look");
-type("number")(NpcState.prototype, "x");
-type("number")(NpcState.prototype, "z");
-type("number")(NpcState.prototype, "facing");
+type("float32")(NpcState.prototype, "x");
+type("float32")(NpcState.prototype, "z");
+type("float32")(NpcState.prototype, "facing");
 type("string")(NpcState.prototype, "pose");
-type("number")(NpcState.prototype, "speed");
+type("float32")(NpcState.prototype, "speed");
 
 export interface OfficeState {
   players: MapSchema<PlayerState>;
