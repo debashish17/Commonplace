@@ -933,6 +933,15 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     return base;
   })();
   // Typed facts for relational claim validation (this request only).
+  // Meeting passages stay per-passage (one entry per collected chunk, in
+  // retrieval order) so an earlier passage of a long meeting remains
+  // citable at its own revision instead of being shadowed by the last.
+  const statementPassages = new Map<string, Array<{ text: string; revision: number }>>();
+  for (const d of statementDocs) {
+    const list = statementPassages.get(d.sourceId) ?? [];
+    list.push({ text: d.text, revision: d.revision });
+    statementPassages.set(d.sourceId, list);
+  }
   const facts: StructuredFacts = {
     milestones: new Map(),
     openCountByProject: new Map(),
@@ -941,7 +950,7 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
     taskProject: new Map(),
     changeActual: new Map(),
     linkedMeetings: new Set(statementDocs.map((d) => d.sourceId)),
-    statementText: new Map(statementDocs.map((d) => [d.sourceId, d.text])),
+    statementPassages,
     projectName: new Map(),
     personName: new Map(people.map((p) => [p.id, p.name])),
   };
@@ -1418,7 +1427,8 @@ function intentCoveredByClaim(intent: V2Intent, claim: EvidenceClaim): boolean {
 
 /** Conservative consolidation: only merge when semantic identity is proven.
  * Two claims are equivalent only when they have identical text and identical
- * evidence set (sourceType, sourceId, revision, authority). Different
+ * evidence set (sourceType, sourceId, revision, authority, and the exact
+ * passage excerpt/offsets where present). Different
  * authorities (statement vs current), different subjects (different taskIds),
  * different dates, negations, or pending/rejected remain distinct. Meeting
  * statements retain their statement authority even when a task shares words.
@@ -1430,7 +1440,7 @@ function consolidateEquivalentClaims(claims: EvidenceClaim[]): EvidenceClaim[] {
   const result: EvidenceClaim[] = [];
   for (const c of claims) {
     const evidenceKey = [...c.evidence]
-      .map((e) => `${e.sourceType}:${e.sourceId}:${e.revision}:${e.authority}`)
+      .map((e) => `${e.sourceType}:${e.sourceId}:${e.revision}:${e.authority}:${e.excerpt ?? ""}:${e.startOffset ?? ""}:${e.endOffset ?? ""}`)
       .sort()
       .join('|');
     const key = `${c.text}::${evidenceKey}`;
@@ -1496,13 +1506,34 @@ async function finishAskV2(args: {
     );
     const modelOut = raw === null ? null : raw;
     if (modelOut && args.facts && modelOut.assertions.length > 0) {
-      const byKey = new Map(args.collected.map((c) => [`${c.ref.sourceType}:${c.ref.sourceId}`, c]));
+      // Collected evidence grouped by source; a meeting may contribute
+      // several passages under one sourceId, so lookup must stay
+      // passage-aware instead of collapsing to a single entry.
+      const byKey = new Map<string, CollectedEvidence[]>();
+      for (const c of args.collected) {
+        const key = `${c.ref.sourceType}:${c.ref.sourceId}`;
+        const list = byKey.get(key) ?? [];
+        list.push(c);
+        byKey.set(key, list);
+      }
+      // The collected passage a bare model citation names: same source
+      // and revision; for a statement assertion, the passage that
+      // actually contains the excerpt (never a neighbouring passage).
+      const passageFor = (
+        a: V2Assertion,
+        r: V2Assertion["evidence"][number],
+      ): CollectedEvidence | undefined => {
+        const candidates = (byKey.get(`${r.sourceType}:${r.sourceId}`) ?? [])
+          .filter((c) => c.ref.revision === r.revision);
+        if (a.kind === "statement" && r.sourceType === "meeting" && r.sourceId === a.subjectId) {
+          const needle = a.excerpt.trim().toLowerCase();
+          return candidates.find((c) => (c.ref.excerpt ?? c.values).toLowerCase().includes(needle));
+        }
+        return candidates[0];
+      };
       // Per-assertion filtering: keep only independently verified claims.
       const validAssertions = modelOut.assertions.filter((a) => {
-        const idsOk = a.evidence.every((r) => {
-          const found = byKey.get(`${r.sourceType}:${r.sourceId}`);
-          return found !== undefined && found.ref.revision === r.revision;
-        });
+        const idsOk = a.evidence.every((r) => passageFor(a, r) !== undefined);
         if (!idsOk) return false;
         return verifyAssertion(a, args.facts!);
       });
@@ -1550,7 +1581,7 @@ async function finishAskV2(args: {
         if (missingProjects.length === 0 && !missingIntent) {
           const rendered = effectiveValid.map((a) => {
             const baseRefs = a.evidence.map((r) => {
-              const found = byKey.get(`${r.sourceType}:${r.sourceId}`)!;
+              const found = passageFor(a, r)!;
               return {
                 sourceType: r.sourceType,
                 sourceId: r.sourceId,
@@ -1573,14 +1604,14 @@ async function finishAskV2(args: {
               if (milestone) {
                 const hasProject = evidenceRefs.some((e) => e.sourceType === "project" && e.sourceId === milestone.projectId);
                 if (!hasProject) {
-                  const proj = byKey.get(`project:${milestone.projectId}`);
+                  const proj = byKey.get(`project:${milestone.projectId}`)?.[0];
                   if (proj) evidenceRefs = [...evidenceRefs, { sourceType: "project" as const, sourceId: milestone.projectId, revision: proj.ref.revision, authority: proj.ref.authority, label: proj.ref.label }];
                 }
               }
             } else if (a.kind === "count") {
               const hasProject = evidenceRefs.some((e) => e.sourceType === "project" && e.sourceId === a.subjectId);
               if (!hasProject) {
-                const proj = byKey.get(`project:${a.subjectId}`);
+                const proj = byKey.get(`project:${a.subjectId}`)?.[0];
                 if (proj) evidenceRefs = [...evidenceRefs, { sourceType: "project" as const, sourceId: a.subjectId, revision: proj.ref.revision, authority: proj.ref.authority, label: proj.ref.label }];
               }
             } else if (a.kind === "approvedChange") {
@@ -1588,7 +1619,7 @@ async function finishAskV2(args: {
               if (milestone) {
                 const hasMilestone = evidenceRefs.some((e) => e.sourceType === "milestone" && e.sourceId === a.subjectId);
                 if (!hasMilestone) {
-                  const m = byKey.get(`milestone:${a.subjectId}`);
+                  const m = byKey.get(`milestone:${a.subjectId}`)?.[0];
                   if (m) evidenceRefs = [...evidenceRefs, { sourceType: "milestone" as const, sourceId: a.subjectId, revision: m.ref.revision, authority: m.ref.authority, label: m.ref.label }];
                 }
               }
