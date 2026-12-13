@@ -37,8 +37,13 @@ export interface StructuredFacts {
   changeActual: Map<string, { before: string; after: string; authority: string; targetMilestoneId: string }>;
   /** Workspace meetingIds linked to a project read in this request. */
   linkedMeetings: Set<string>;
-  /** Workspace meeting text (for statement verbatim checks). */
-  statementText: Map<string, string>;
+  /**
+   * Authorised meeting passages by meeting id, in retrieval order. A
+   * meeting collected as several chunks has one entry per passage; a
+   * statement excerpt must be a verbatim slice of ONE passage at the
+   * cited revision (passages are never pooled).
+   */
+  statementPassages: Map<string, ReadonlyArray<{ text: string; revision: number }>>;
   projectName: Map<string, string>;
   /** Person id -> name for rendering. */
   personName: Map<string, string>;
@@ -216,24 +221,42 @@ export function claim(text: string, refs: EvidenceRef[]): EvidenceClaim {
 }
 
 /**
+ * Resolve one citation to the actual collected passage it names.
+ * Identity is sourceType+sourceId+revision; where the citation carries
+ * an exact excerpt and/or offsets, those must match the collected
+ * passage exactly (a long meeting may be collected as several passages
+ * under one sourceId — the last one must not stand in for the others,
+ * and a fabricated excerpt must not pass on the meeting id alone).
+ */
+export function findCollectedEvidence(
+  collected: CollectedEvidence[],
+  ref: EvidenceRef,
+): CollectedEvidence | undefined {
+  return collected.find((c) =>
+    c.ref.sourceType === ref.sourceType &&
+    c.ref.sourceId === ref.sourceId &&
+    c.ref.revision === ref.revision &&
+    (ref.excerpt === undefined || c.ref.excerpt === ref.excerpt) &&
+    (ref.startOffset === undefined || c.ref.startOffset === ref.startOffset) &&
+    (ref.endOffset === undefined || c.ref.endOffset === ref.endOffset)
+  );
+}
+
+/**
  * Keep only claims whose every reference resolves to collected evidence
- * in this request, with matching revisions, and whose text is supported
- * by the cited values.
+ * in this request, with matching revisions (and exact passage
+ * excerpt/offsets where supplied), and whose text is supported by the
+ * cited passages' values only.
  */
 export function validateClaims(
   claims: EvidenceClaim[],
   collected: CollectedEvidence[],
 ): EvidenceClaim[] {
-  const byKey = new Map(collected.map((c) => [`${c.ref.sourceType}:${c.ref.sourceId}`, c]));
   return claims.filter((c) => {
     if (c.evidence.length === 0) return false;
-    // Citation revisions must match the retrieved/authorized revisions
-    // in this request (revision binding, not ID membership alone).
-    if (!c.evidence.every((r) => {
-      const found = byKey.get(`${r.sourceType}:${r.sourceId}`);
-      return found !== undefined && found.ref.revision === r.revision;
-    })) return false;
-    const values = c.evidence.map((r) => byKey.get(`${r.sourceType}:${r.sourceId}`)!.values).join(" ");
+    const resolved = c.evidence.map((r) => findCollectedEvidence(collected, r));
+    if (resolved.some((r) => r === undefined)) return false;
+    const values = resolved.map((r) => r!.values).join(" ");
     return claimSupported(c.text, values);
   });
 }

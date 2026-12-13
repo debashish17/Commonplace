@@ -69,12 +69,20 @@ export function verifyAssertion(a: V2Assertion, facts: StructuredFacts): boolean
     }
     case "statement": {
       if (!facts.linkedMeetings.has(a.subjectId)) return false;
-      // The excerpt must be a verbatim slice of the actual text.
-      const text = facts.statementText.get(a.subjectId);
-      if (text === undefined || text.trim().length === 0) return false;
-      if (!text.toLowerCase().includes(a.excerpt.trim().toLowerCase())) return false;
-      // The evidence must cite the meeting itself.
-      return a.evidence.some((e) => e.sourceType === "meeting" && e.sourceId === a.subjectId);
+      // The excerpt must be a verbatim slice of ONE authorised passage of
+      // this meeting, cited at that passage's revision. Passages are
+      // never pooled: an excerpt spanning two passages, assembled from
+      // words in different passages, or copied from another meeting
+      // does not verify, and neither does the meeting id alone.
+      const passages = facts.statementPassages.get(a.subjectId);
+      if (!passages || passages.length === 0) return false;
+      const needle = a.excerpt.trim().toLowerCase();
+      if (needle.length === 0) return false;
+      return passages.some((p) =>
+        p.text.trim().length > 0 &&
+        p.text.toLowerCase().includes(needle) &&
+        a.evidence.some((e) => e.sourceType === "meeting" && e.sourceId === a.subjectId && e.revision === p.revision)
+      );
     }
     default:
       return false;
