@@ -3,10 +3,9 @@ import {
   CAPTIONS_MAX,
   bindCaptionRoom,
   finalSegments,
-  preserveRecoveredTranscript,
-  takeRecoveredTranscript,
   useCaptions,
 } from "./store.js";
+import { preserveRecovery, useRecoveries } from "../recovery.js";
 
 function feed(room: { handlers: Map<string, (message: unknown) => void> }, message: unknown): void {
   room.handlers.get("caption")?.(message);
@@ -59,25 +58,22 @@ describe("caption store", () => {
     expect(captions[captions.length - 1].text).toBe(`line ${CAPTIONS_MAX + 9}`);
   });
 
-  it("parks recoverable transcript text until taken, and clearing drops it", () => {
-    expect(useCaptions.getState().recoveredTranscript).toBeNull();
-    expect(takeRecoveredTranscript()).toBeNull();
-
-    // Blank text parks nothing (a sentinel end carries no words).
-    preserveRecoveredTranscript("   ");
-    expect(useCaptions.getState().recoveredTranscript).toBeNull();
-
-    preserveRecoveredTranscript("Maya: go-live moves\nArjun: confirmed");
-    expect(useCaptions.getState().recoveredTranscript).toBe(
+  it("clearing captions never touches parked recoveries", () => {
+    // Recoveries live in their own store now (Phase 4A.3 room recovery):
+    // ordinary caption cleanup for a later call must not drop them.
+    useRecoveries.getState().resetRecoveries();
+    preserveRecovery(
+      { workspaceId: "northwind-demo", userId: null, zoneId: "acme_room", sessionId: "live:s-1" },
       "Maya: go-live moves\nArjun: confirmed",
     );
-    expect(takeRecoveredTranscript()).toBe("Maya: go-live moves\nArjun: confirmed");
-    expect(useCaptions.getState().recoveredTranscript).toBeNull();
-    expect(takeRecoveredTranscript()).toBeNull();
+    expect(useRecoveries.getState().recoveries).toHaveLength(1);
 
-    preserveRecoveredTranscript("Maya: dropped when the call clears");
+    useCaptions.getState().pushCaption({ name: "Maya", text: "later words", final: true, ts: 5 });
     useCaptions.getState().clearCaptions();
-    expect(useCaptions.getState().recoveredTranscript).toBeNull();
+    expect(useCaptions.getState().captions).toEqual([]);
+    expect(useRecoveries.getState().recoveries).toHaveLength(1);
+    expect(useRecoveries.getState().recoveries[0].text).toBe("Maya: go-live moves\nArjun: confirmed");
+    useRecoveries.getState().resetRecoveries();
   });
 
   it("clears everything on demand", () => {

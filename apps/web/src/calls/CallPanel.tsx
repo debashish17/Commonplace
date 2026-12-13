@@ -4,12 +4,14 @@ import { api } from "../api/index.js";
 import { useRecords } from "../api/records.js";
 import type { CallVideo } from "./room.js";
 import TranscriptPanel from "./captions/TranscriptPanel.js";
+import RecoveredMeetings from "./RecoveredMeetings.js";
+import { clearCaptions, endMeeting, finalSegments } from "./captions/index.js";
 import {
-  clearCaptions,
-  endMeeting,
-  finalSegments,
-  preserveRecoveredTranscript,
-} from "./captions/index.js";
+  captureRecoveryBinding,
+  isStaleBinding,
+  preserveRecovery,
+  useRecoveries,
+} from "./recovery.js";
 import {
   debugAddPeer,
   debugPeerScreen,
@@ -35,11 +37,14 @@ export interface CallsDebugHook {
     peers: string[];
     screen: string | null;
     collapsed: boolean;
+    recoveries: number;
   };
   useMockRoom(): void;
   addPeer(identity: string, name: string, options?: { camera?: boolean }): void;
   removePeer(identity: string): void;
   peerScreen(identity: string | null): void;
+  /** Park a synthetic recovery under the current identity (browser checks). */
+  seedRecovery(input: { zoneId: string; sessionId?: string | null; text: string }): void;
 }
 
 declare global {
@@ -79,8 +84,10 @@ function Tile({ testid, label, video, muted }: { testid: string; label: string; 
 /**
  * The call UI (P5-B task 2): a call bar (mute, camera, screen share, leave)
  * with camera tiles, docked bottom-right in the drawer column, collapsible,
- * never over the centre of the floor. Idle renders nothing, so the office and
- * the fixture demo are unchanged until the avatar enters a meeting-room zone.
+ * never over the centre of the floor. Idle renders nothing — unless a
+ * recovered transcript awaits review (Phase 4A.3 room recovery) — so the
+ * office and the fixture demo are unchanged until the avatar enters a
+ * meeting-room zone.
  *
  * The panel portals to `document.body`: inside the panels root its z-index is
  * trapped by a fixed-position ancestor and the dev name chip (same corner)
@@ -112,6 +119,9 @@ export default function CallPanel() {
   const toggleCamera = useCalls((s) => s.toggleCamera);
   const toggleShare = useCalls((s) => s.toggleShare);
   const leaveCall = useCalls((s) => s.leaveCall);
+  const recoveries = useRecoveries((s) => s.recoveries);
+  const recoveryNotice = useRecoveries((s) => s.notice);
+  const visibleRecoveries = recoveries.filter((entry) => !isStaleBinding(entry)).length;
 
   useEffect(() => {
     startCallWatcher();
@@ -133,12 +143,19 @@ export default function CallPanel() {
           peers: s.peers.map((p) => p.name),
           screen: s.screen?.fromName ?? null,
           collapsed: s.collapsed,
+          recoveries: useRecoveries.getState().recoveries.length,
         };
       },
       useMockRoom,
       addPeer: (identity, name, options) => debugAddPeer(identity, name, options),
       removePeer: (identity) => debugRemovePeer(identity),
       peerScreen: (identity) => debugPeerScreen(identity),
+      seedRecovery: (input) => {
+        preserveRecovery(
+          captureRecoveryBinding(input.zoneId, input.sessionId ?? null),
+          input.text,
+        );
+      },
     };
     return () => {
       delete window.__callsDebug;
@@ -149,6 +166,9 @@ export default function CallPanel() {
     if (!zoneId) return;
     // Explicit "End meeting" (P5-C R3): post, then leave. Empty stays with the
     // notice visible so it can be seen; failures do the same.
+    // Bind any recovery to this room/call/user at request time, before the
+    // post goes out: the rejection may land after a walk to another room.
+    const binding = captureRecoveryBinding(zoneId, sessionId);
     const result = await endMeeting(
       { api, refetch: (kinds) => useRecords.getState().refetch(kinds) },
       { zoneId, segments: [...finalSegments()], sessionId },
@@ -159,11 +179,11 @@ export default function CallPanel() {
     }
     if ("recoveryNotice" in result) {
       // The server saved nothing (its live session/finals are gone).
-      // Stay in the call with captions intact and park the attempted
-      // text in the transcript panel's paste box for explicit review;
-      // leaving would discard the only copy.
+      // Stay in the call with captions intact and park the attempted text
+      // in the recovery store: the recovered-meetings card below (with its
+      // origin room) is where it is reviewed — never the paste box.
       if (result.recoveredTranscript) {
-        preserveRecoveredTranscript(result.recoveredTranscript);
+        preserveRecovery(binding, result.recoveredTranscript);
       }
       useCalls.setState({ notice: result.recoveryNotice });
       return;
@@ -176,9 +196,15 @@ export default function CallPanel() {
     leaveCall();
   }
 
-  if (phase === "idle") return null;
+  // Idle renders nothing — except recovered transcripts awaiting review,
+  // which stay reachable after leaving the room (Phase 4A.3 room recovery).
+  if (phase === "idle" && visibleRecoveries === 0 && !recoveryNotice) return null;
 
   if (collapsed) {
+    const tabText =
+      phase === "idle"
+        ? `Recovered transcript${visibleRecoveries > 1 ? ` (${visibleRecoveries})` : ""}`
+        : `Call${phase === "live" ? ` (${peers.length + 1})` : ""}${visibleRecoveries > 0 ? " · recovered transcript" : ""}`;
     return createPortal(
       <button
         type="button"
@@ -187,13 +213,13 @@ export default function CallPanel() {
         aria-label="Open call panel"
         onClick={() => setCollapsed(false)}
       >
-        Call{phase === "live" ? ` (${peers.length + 1})` : ""}
+        {tabText}
       </button>,
       portalTarget(),
     );
   }
 
-  const title = zoneName(zoneId);
+  const title = phase === "idle" ? "Recovered meeting" : zoneName(zoneId);
   return createPortal(
     <section className="call-panel" aria-label="Call" data-testid="call-panel">
       <header className="call-head">
@@ -301,6 +327,10 @@ export default function CallPanel() {
           ) : null}
         </>
       )}
+
+      {/* Recovered transcripts sit below any live call, labelled by their
+          origin room; while idle they are the panel's only content. */}
+      <RecoveredMeetings />
     </section>,
     portalTarget(),
   );

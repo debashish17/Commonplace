@@ -6,11 +6,13 @@ import TranscriptPanel from "./TranscriptPanel.js";
 import { NO_SPEECH_NOTICE } from "./assembly.js";
 import { LIVE_SESSION_EXPIRED_CODE, LIVE_SESSION_RECOVERY_NOTICE } from "./endMeeting.js";
 import { useCaptions } from "./store.js";
+import { preserveRecovery, useRecoveries } from "../recovery.js";
 
 afterEach(cleanup);
 
 beforeEach(() => {
   useCaptions.getState().clearCaptions();
+  useRecoveries.getState().resetRecoveries();
 });
 
 const CHANGE: ProposedChange = {
@@ -111,24 +113,25 @@ describe("TranscriptPanel", () => {
     });
   });
 
-  it("on live recovery, preserves the text in the paste box without auto-submitting it", async () => {
+  it("on live recovery, parks the text for explicit review outside the paste box", async () => {
     const error = Object.assign(new Error(LIVE_SESSION_RECOVERY_NOTICE), {
       status: 409,
       code: LIVE_SESSION_EXPIRED_CODE,
     });
-    const processMeeting = vi
-      .fn()
-      .mockRejectedValueOnce(error)
-      .mockResolvedValue({ meetingId: CHANGE.sourceMeetingId, proposedChanges: [CHANGE] });
+    const processMeeting = vi.fn().mockRejectedValueOnce(error);
     useCaptions.getState().pushCaption({ name: "Maya", text: "go-live moves", final: true, ts: 1 });
     const onMeeting = vi.fn();
     render(
       <TranscriptPanel zoneId="acme_room" sessionId="live:session-panel-recovery" deps={deps(processMeeting)} onMeeting={onMeeting} />,
     );
+    // A paste draft already in progress belongs to this room and must survive.
+    fireEvent.change(screen.getByLabelText("Paste a transcript"), {
+      target: { value: "Maya: my own draft" },
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "End meeting" }));
     await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toBe(LIVE_SESSION_RECOVERY_NOTICE),
+      expect(screen.getByRole("status").textContent).toContain(LIVE_SESSION_RECOVERY_NOTICE),
     );
     // Nothing saved or auto-submitted: exactly the one live attempt.
     expect(processMeeting).toHaveBeenCalledTimes(1);
@@ -138,30 +141,41 @@ describe("TranscriptPanel", () => {
       idempotencyKey: "live:session-panel-recovery",
     });
     expect(onMeeting).not.toHaveBeenCalled();
-    // The recoverable text sits in the paste box for explicit review.
+    // The recoverable text is NOT in the paste box; the draft is untouched.
     const paste = screen.getByLabelText("Paste a transcript") as HTMLTextAreaElement;
-    expect(paste.value).toBe("Maya: go-live moves");
-
-    // Explicit review then submit: keyless ordinary pasted post.
-    fireEvent.click(screen.getByRole("button", { name: "Create meeting from transcript" }));
-    await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toContain("1 proposed change"),
-    );
-    expect(processMeeting).toHaveBeenLastCalledWith({
+    expect(paste.value).toBe("Maya: my own draft");
+    // It is parked under its origin binding for the recovered-meetings card
+    // (covered in RecoveredMeetings.test.tsx); captions stay intact.
+    const recoveries = useRecoveries.getState().recoveries;
+    expect(recoveries).toHaveLength(1);
+    expect(recoveries[0]).toMatchObject({
       zoneId: "acme_room",
-      transcript: "Maya: go-live moves",
+      sessionId: "live:session-panel-recovery",
+      text: "Maya: go-live moves",
     });
-    expect(onMeeting).toHaveBeenCalledWith(CHANGE.sourceMeetingId);
+    expect(useCaptions.getState().finals).toHaveLength(1);
   });
 
-  it("surfaces text parked by the last-person-out path in the paste box", async () => {
-    useCaptions.getState().preserveRecoveredTranscript("Maya: parked words");
-    render(<TranscriptPanel zoneId="acme_room" deps={deps()} />);
+  it("never consumes another room's recovery into its paste box", async () => {
+    // Regression (Phase 4A.3 room recovery): a recovery parked for the Acme
+    // room must stay there when the Project room panel mounts, even with an
+    // empty paste box, and must not overwrite Project-room draft text.
+    preserveRecovery(
+      { workspaceId: "northwind-demo", userId: null, zoneId: "acme_room", sessionId: "live:session-a" },
+      "Maya: acme words",
+    );
+    render(<TranscriptPanel zoneId="project_room" zoneName="Project room" deps={deps()} />);
 
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(LIVE_SESSION_RECOVERY_NOTICE));
     const paste = screen.getByLabelText("Paste a transcript") as HTMLTextAreaElement;
-    expect(paste.value).toBe("Maya: parked words");
-    expect(useCaptions.getState().recoveredTranscript).toBeNull();
+    expect(paste.value).toBe("");
+    fireEvent.change(paste, { target: { value: "Arjun: project draft" } });
+    expect(paste.value).toBe("Arjun: project draft");
+    expect(screen.queryByText(LIVE_SESSION_RECOVERY_NOTICE)).toBeNull();
+
+    const recoveries = useRecoveries.getState().recoveries;
+    expect(recoveries).toHaveLength(1);
+    expect(recoveries[0].zoneId).toBe("acme_room");
+    expect(recoveries[0].text).toBe("Maya: acme words");
   });
 
   it("shows the server's error instead of failing silently", async () => {

@@ -10,9 +10,9 @@ import {
   createCaptionRecognizer,
   endMeeting,
   finalSegments,
-  preserveRecoveredTranscript,
   type CaptionRecognizer,
 } from "./captions/index.js";
+import { captureRecoveryBinding, preserveRecovery, useRecoveries } from "./recovery.js";
 import { createLiveRoom } from "./liveRoom.js";
 import { MockRoom, type MockPeerOptions } from "./mockRoom.js";
 import type {
@@ -184,6 +184,10 @@ function cancelCall(restore = true): void {
   // sentinel path is for explicit End buttons only.
   if (leaving.phase === "live" && leaving.zoneId && leaving.peers.length === 0 && segments.length > 0) {
     const zoneId = leaving.zoneId;
+    // Bind the recovery to this room/call/user at request time: walking on
+    // to another room (or out entirely) must not re-file it under wherever
+    // the user ends up when the delayed rejection lands.
+    const binding = captureRecoveryBinding(zoneId, leaving.sessionId);
     // Last-person-out is an end of the shared session, not a plain leave:
     // it presents the same session key as any participant's explicit end.
     void endMeeting(
@@ -191,13 +195,13 @@ function cancelCall(restore = true): void {
       { zoneId, segments, sessionId: leaving.sessionId },
     )
       .then((result) => {
-        // Live recovery: the server saved nothing (its session/finals
-        // are gone) and this path has already left the call, so park
-        // the attempted text in the captions store. The next transcript
-        // panel surfaces it in the paste box with the recovery notice
-        // for explicit review — never auto-submitted.
+        // Live recovery: the server saved nothing (its session/finals are
+        // gone) and this path has already left the call, so park the
+        // attempted text in the recovery store under its origin binding.
+        // The call panel shows it for explicit review while idle — never
+        // in another room's paste box and never auto-submitted.
         if ("recoveryNotice" in result && result.recoveredTranscript) {
-          preserveRecoveredTranscript(result.recoveredTranscript);
+          preserveRecovery(binding, result.recoveredTranscript);
         }
       })
       .catch(() => undefined);
@@ -368,6 +372,7 @@ function silence(room: CallRoom | null): void {
 
 export function resetCallsForTests(): void {
   generation += 1;
+  useRecoveries.getState().resetRecoveries();
   silence(activeRoom);
   activeRoom = null;
   restoreStatus = null;

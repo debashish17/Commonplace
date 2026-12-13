@@ -1,20 +1,14 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/index.js";
 import { useRecords } from "../../api/records.js";
 import {
-  LIVE_SESSION_RECOVERY_NOTICE,
   endMeeting,
   postPastedTranscript,
   type EndMeetingDeps,
 } from "./endMeeting.js";
 import { isSpeechRecognitionSupported } from "./recognizer.js";
-import {
-  clearCaptions,
-  finalSegments,
-  preserveRecoveredTranscript,
-  takeRecoveredTranscript,
-  useCaptions,
-} from "./store.js";
+import { captureRecoveryBinding, preserveRecovery } from "../recovery.js";
+import { clearCaptions, finalSegments, useCaptions } from "./store.js";
 import "./captions.css";
 
 /**
@@ -42,22 +36,14 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
     api,
     refetch: (kinds) => useRecords.getState().refetch(kinds),
   };
-  const recoveredTranscript = useCaptions((state) => state.recoveredTranscript);
-
-  // Live recovery parked by a path that already left the call (the
-  // last-person-out post): surface it in the paste box for explicit
-  // review. Consuming clears the slot; nothing submits automatically.
-  useEffect(() => {
-    if (!recoveredTranscript) return;
-    setPaste((current) => (current.trim().length > 0 ? current : recoveredTranscript));
-    setOutcome(LIVE_SESSION_RECOVERY_NOTICE);
-    takeRecoveredTranscript();
-  }, [recoveredTranscript]);
 
   async function run(kind: "end" | "paste"): Promise<void> {
     if (pending) return;
     setPending(true);
     setOutcome(null);
+    // Bind any recovery to this room/call/user now, at request time: the
+    // rejection may land after the user has walked into another room.
+    const binding = kind === "end" ? captureRecoveryBinding(zoneId, sessionId ?? null) : null;
     try {
       const result =
         kind === "end"
@@ -65,12 +51,12 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
           : await postPastedTranscript(live, { zoneId, text: paste });
       if ("recoveryNotice" in result) {
         // The server saved nothing (its live session/finals are gone).
-        // Preserve the attempted text in the paste box for explicit
-        // review and submission; captions stay as they are. The paste
-        // button is the only way this text becomes a meeting.
-        if (result.recoveredTranscript) {
-          preserveRecoveredTranscript(result.recoveredTranscript);
-          setPaste(result.recoveredTranscript);
+        // Park the attempted text in the recovery store under its origin
+        // binding for explicit review in the recovered-meetings card;
+        // captions and any paste draft here stay exactly as they are, and
+        // nothing is submitted. (Room recovery, Phase 4A.3 follow-up.)
+        if (binding && result.recoveredTranscript) {
+          preserveRecovery(binding, result.recoveredTranscript);
         }
         setOutcome(result.recoveryNotice);
         return;

@@ -12,24 +12,16 @@ export type ReceivedCaption = Caption;
 interface CaptionState {
   captions: ReceivedCaption[];
   finals: CaptionSegment[];
-  /**
-   * Transcript text preserved after a live-session recovery rejection
-   * (see `endMeeting.ts`): parked here because the last-person-out path
-   * has already left the call (and its panel) by the time the rejection
-   * arrives. The transcript panel consumes it into the paste box for
-   * explicit review; it is never auto-submitted.
-   */
-  recoveredTranscript: string | null;
   pushCaption(caption: ReceivedCaption): void;
   clearCaptions(): void;
-  preserveRecoveredTranscript(text: string): void;
-  takeRecoveredTranscript(): string | null;
 }
 
-export const useCaptions = create<CaptionState>()((set, get) => ({
+// Recovered transcripts from failed live saves do not live here: they are
+// bound to their origin room/call in `../recovery.ts`, so ordinary caption
+// cleanup (and the next call's captions) can never drop or inherit them.
+export const useCaptions = create<CaptionState>()((set) => ({
   captions: [],
   finals: [],
-  recoveredTranscript: null,
 
   pushCaption: (caption) =>
     set((state) => {
@@ -39,16 +31,7 @@ export const useCaptions = create<CaptionState>()((set, get) => ({
       return { captions, finals: finals.slice(-FINALS_MAX) };
     }),
 
-  clearCaptions: () => set({ captions: [], finals: [], recoveredTranscript: null }),
-
-  preserveRecoveredTranscript: (text) =>
-    set({ recoveredTranscript: text.trim().length > 0 ? text : null }),
-
-  takeRecoveredTranscript: () => {
-    const text = get().recoveredTranscript;
-    if (text !== null) set({ recoveredTranscript: null });
-    return text;
-  },
+  clearCaptions: () => set({ captions: [], finals: [] }),
 }));
 
 /** The room surface the binding needs; the office room satisfies it structurally. */
@@ -76,14 +59,4 @@ export function finalSegments(): CaptionSegment[] {
 /** Clear the live list and the finals (a meeting was posted, or the call ended). */
 export function clearCaptions(): void {
   useCaptions.getState().clearCaptions();
-}
-
-/** Park recoverable transcript text for the next transcript panel (never auto-submitted). */
-export function preserveRecoveredTranscript(text: string): void {
-  useCaptions.getState().preserveRecoveredTranscript(text);
-}
-
-/** Take (and clear) any parked recoverable transcript text, or null. */
-export function takeRecoveredTranscript(): string | null {
-  return useCaptions.getState().takeRecoveredTranscript();
 }
