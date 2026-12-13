@@ -106,7 +106,20 @@ export class InMemoryMemoryStore implements MemoryStore {
         return { document, score };
       })
       .filter((h) => h.score > 0)
-      .sort((a, b) => b.score - a.score || (a.document.id < b.document.id ? -1 : 1))
+      // Stronger lexical score first; equal scores newest first (the
+      // Postgres store applies the same occurred_at tie-break), then id
+      // for a deterministic order.
+      .sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        const ao = a.document.occurredAt;
+        const bo = b.document.occurredAt;
+        if (ao !== bo) {
+          if (ao === null) return 1;
+          if (bo === null) return -1;
+          return bo - ao;
+        }
+        return a.document.id < b.document.id ? -1 : 1;
+      })
       .slice(0, Math.max(1, Math.min(50, limit)));
     return hits.map((h) => h.document);
   }

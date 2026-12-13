@@ -193,8 +193,12 @@ export function createPostgresMemoryStore(repo: PostgresRepo): MemoryStore {
 
     async searchFts(claims: AuthClaims, query: string, limit: number): Promise<MemoryDocument[]> {
       // Real PostgreSQL full-text retrieval: tsv index rank, workspace +
-      // tombstone filtered before ranking. Requires the migration tables
-      // (verified only with live Postgres — see test skip note).
+      // tombstone filtered before ranking. Equal ranks order newest first
+      // (occurred_at descending) so recent equally-relevant evidence is
+      // not crowded out of the limit by arbitrary chunk ids; rank itself
+      // stays the primary order and id the final deterministic tie-break.
+      // Requires the migration tables (verified only with live Postgres —
+      // see test skip note).
       return repo.withUser(claims, async (tx) => {
         const rows = await tx`
           SELECT ed.*, ts_rank(ed.tsv, plainto_tsquery('english', ${query})) AS rank
@@ -202,7 +206,7 @@ export function createPostgresMemoryStore(repo: PostgresRepo): MemoryStore {
           WHERE ed.workspace_id = ${claims.workspaceId}
             AND ed.deleted = FALSE
             AND ed.tsv @@ plainto_tsquery('english', ${query})
-          ORDER BY ts_rank(ed.tsv, plainto_tsquery('english', ${query})) DESC, ed.id
+          ORDER BY ts_rank(ed.tsv, plainto_tsquery('english', ${query})) DESC, ed.occurred_at DESC NULLS LAST, ed.id
           LIMIT ${Math.max(1, Math.min(50, limit))}
         `;
         return rows.map((r) => mapDoc(r));
