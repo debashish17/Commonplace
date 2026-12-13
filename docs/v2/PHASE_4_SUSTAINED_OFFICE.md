@@ -1,0 +1,7 @@
+# Phase 4A.3 sustained office run
+
+Continue the current package. Read AGENTS.md, START_HERE.md, PHASE_4_PERFORMANCE.md and its prerequisites, ONE_OFFICE_100.md, CLOUD_WORKFLOW.md and the 4A3, meeting links, live end and room recovery reviews. Own only scripts/v2-baseline/phase4/sustained/**, docs/benchmarks/v2/phase4-sustained/** and docs/reports/v2/PHASE_4-SUSTAINED.md. Reuse prior tooling. Do not change production code, shared contracts or old results.
+
+Run the actual server, isolated migrated Postgres and 100 SDK users for 15 sustained minutes after warmup on Docker Agentic Cloud. Use 60 outside and four groups of ten with concurrent synthetic captions, movement and overlapping saves for the same project. Exercise duplicate end attempts, distinct meeting records and correct transcript separation, evidence links and retrieval under load. Use the current live keys and server final captions. Report what the harness actually exercised, including limitations. No live media, paid evaluations or new services.
+
+Capture machine limits, achieved concurrency over time, CPU, memory, bandwidth, tick or update delays, errors, save latency and correctness. Use aggregate metrics without transcript text, credentials or tokens. Preserve first failures. Identify the largest measured constraint and recommend a concrete next action. No additional unrelated tests or broad reruns. Leave demo ports and databases untouched, clean up only your own processes, commit scoped results and stop at lead review within Phase 4.

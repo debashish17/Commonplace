@@ -46,9 +46,13 @@ export function currentRecoveryUserId(): string | null {
   return net.players[net.selfId]?.userId ?? null;
 }
 
+// The zone watcher ends the call after the socket has cleared the self player.
+// Retain the departing identity for that save, without treating it as online.
+let lastKnownUserId = currentRecoveryUserId();
+
 /** Snapshot the binding for a save about to be attempted, at request time. */
 export function captureRecoveryBinding(zoneId: string, sessionId: string | null): RecoveryBinding {
-  return { workspaceId: WORKSPACE_ID, userId: currentRecoveryUserId(), zoneId, sessionId };
+  return { workspaceId: WORKSPACE_ID, userId: currentRecoveryUserId() ?? lastKnownUserId, zoneId, sessionId };
 }
 
 /**
@@ -59,7 +63,7 @@ export function captureRecoveryBinding(zoneId: string, sessionId: string | null)
 export function isStaleBinding(binding: RecoveryBinding): boolean {
   if (binding.workspaceId !== WORKSPACE_ID) return true;
   const current = currentRecoveryUserId();
-  return current !== null && binding.userId !== null && binding.userId !== current;
+  return current !== null && binding.userId !== current;
 }
 
 /** The dedupe identity of one session's failures (one entry per binding). */
@@ -163,5 +167,6 @@ export function pruneStaleRecoveries(): void {
 // the previous one, even with no panel mounted. Room walks only change the
 // avatar's zone, so they prune nothing.
 useNet.subscribe(() => {
+  lastKnownUserId = currentRecoveryUserId() ?? lastKnownUserId;
   useRecoveries.getState().pruneStaleRecoveries();
 });

@@ -59,6 +59,19 @@ beforeEach(() => {
 });
 
 describe("recovery binding", () => {
+  it("binds a disconnect save to the departing user and rejects it for the next user", () => {
+    setSelf(null);
+    const origin = captureRecoveryBinding("acme_room", "live:session-a");
+    expect(origin.userId).toBe("user-maya");
+    preserveRecovery(origin, "offline draft");
+    setSelf("user-maya");
+    expect(useRecoveries.getState().recoveries).toHaveLength(1);
+    setSelf("user-arjun");
+    preserveRecovery(origin, "late callback");
+    preserveRecovery(binding({ userId: null }), "unattributed callback");
+    expect(useRecoveries.getState().recoveries).toEqual([]);
+  });
+
   it("captures workspace, user, room and call at request time", () => {
     expect(captureRecoveryBinding("acme_room", "live:session-a")).toEqual({
       workspaceId: "northwind-demo",
