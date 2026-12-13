@@ -238,7 +238,8 @@ function meetingContext(zoneId: string, snapshot: RecordsSnapshot): MeetingConte
  * room record (`ROOM_RECORDS` naming a project that exists in the
  * caller's authorised snapshot), or the project of an existing record
  * a proposal already targets (milestone/task directly; commitment via
- * its linked milestone/task; task_create via its proposed project).
+ * its linked milestone/task). A new task's proposed home can be a
+ * review-only fallback when there is just one project in the workspace.
  * Transcript text is never fuzzy-matched, an account room never expands
  * to every project on the account, and a booking carries no project id
  * in the shared schema (its zone is already validated against the
@@ -305,10 +306,6 @@ function resolveMeetingProjectLinks(
           ? snapshot.tasks.find((item) => item.id === change.targetId)
           : undefined;
         add(task?.projectId, "record-link");
-        break;
-      }
-      case "task_create": {
-        add(typeof after["projectId"] === "string" ? (after["projectId"] as string) : null, "record-link");
         break;
       }
       case "commitment_update": {

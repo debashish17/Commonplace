@@ -263,6 +263,25 @@ describe("http meetings Phase 3", () => {
     ]);
   });
 
+  it("does not treat a new task's proposed home as evidence for a general meeting", async () => {
+    const quote = "Review the invoice totals.";
+    const { deps, base } = await boot((d) => {
+      d.llm = {
+        extractMeeting: async () => ({
+          summary: quote, decisions: [], commitments: [], milestoneChanges: [],
+          tasks: [{ action: "create", title: "Review the invoice totals", evidence: [{ quote }] }],
+        }),
+        answer: async () => ({ answer: "", sourceIds: [] }),
+      };
+    }, { V2_ENABLED: "1" });
+    const result = await postMeeting(base, { zoneId: "meeting_a", transcript: "Maya: " + quote });
+    expect(result.status).toBe(201);
+    expect(result.body.proposedChanges[0]).toMatchObject({
+      type: "task_create", after: { projectId: DEMO_PROJECT.id }, needsReview: true,
+    });
+    expect(await linksFor(deps, result.body.meetingId)).toEqual([]);
+  });
+
   it("keeps unresolved contexts unlinked: no fuzzy transcript match, no account-room expansion", async () => {
     const { deps, base } = await boot(undefined, { V2_ENABLED: "1" });
     const unzoned = await postMeeting(base, {

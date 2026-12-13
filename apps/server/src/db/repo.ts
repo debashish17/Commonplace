@@ -479,6 +479,9 @@ export class InMemoryRepo implements Repo {
       ...(input.clientRequestId !== undefined ? { clientRequestId: input.clientRequestId } : {}),
     };
     this.meetingsById.set(meeting.id, meeting);
+    // Publish the proposals synchronously before yielding to the link sink.
+    // A concurrent keyed replay can already see the meeting at that point.
+    await this.saveChanges(claims, changes);
     await this.persistMeetingLinks(claims, meeting, input.entityLinks);
     void this.jobs.enqueue(claims.workspaceId, {
       id: meeting.id,
@@ -488,7 +491,6 @@ export class InMemoryRepo implements Repo {
       contentHash: memoryContentHash(meeting.transcript),
       modelKey: this.jobModelKey,
     });
-    await this.saveChanges(claims, changes);
     return { meeting: structuredClone(meeting), created: true };
   }
 
