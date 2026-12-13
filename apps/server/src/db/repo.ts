@@ -25,7 +25,7 @@ import {
 } from "@office/shared";
 import { UnauthorizedError } from "../auth/verify.js";
 import { InMemoryJobBackend, type JobBackend } from "../indexing/jobs.js";
-import { contentHash as memoryContentHash } from "../memory/documents.js";
+import { contentHash as memoryContentHash, type EntityLink } from "../memory/documents.js";
 
 export class NotFoundError extends Error {
   constructor(message: string) {
@@ -124,6 +124,24 @@ export interface MeetingInput {
   bookingId?: string;
   /** Phase 3: client idempotency key; a replay returns the original meeting. */
   clientRequestId?: string;
+  /**
+   * Phase 4 meeting-links repair: validated meeting→entity links resolved
+   * by the HTTP route from authorised, unambiguous context (room record
+   * or an existing proposal target's project). Persisted atomically with
+   * the meeting — never as a post-commit repair. Unresolved contexts
+   * pass no links and stay unlinked.
+   */
+  entityLinks?: EntityLink[];
+}
+
+/** Mirror for meeting links when the in-memory memory store is wired (deps). */
+export interface MeetingLinkSink {
+  registerSource?(
+    claims: AuthClaims,
+    kind: "meeting" | "project" | "account" | "task" | "milestone" | "commitment",
+    id: string,
+  ): Promise<void>;
+  addLink(claims: AuthClaims, link: EntityLink): Promise<void>;
 }
 
 /**
@@ -160,6 +178,8 @@ export interface Repo {
   ): Promise<{ meeting: Meeting; created: boolean }>;
   meeting(claims: AuthClaims, id: string): Promise<Meeting | null>;
   meetings(claims: AuthClaims): Promise<Meeting[]>;
+  /** Links persisted atomically with a meeting (Phase 4 meeting-links repair). */
+  linksForMeeting?(claims: AuthClaims, meetingId: string): Promise<EntityLink[]>;
   saveChanges(claims: AuthClaims, changes: ProposedChange[]): Promise<void>;
   change(claims: AuthClaims, id: string): Promise<ProposedChange | null>;
   changes(claims: AuthClaims, query?: ProposedChangeQuery): Promise<ProposedChange[]>;
@@ -212,10 +232,14 @@ export class InMemoryRepo implements Repo {
   /** Indexing outbox (transactional enqueue, task 1D.1 mirror). */
   private readonly jobs: JobBackend;
   private readonly jobModelKey: string;
+  /** Meeting→entity links saved with their meeting (Phase 4 repair). */
+  private readonly meetingLinks = new Map<string, EntityLink>();
+  private readonly linkSink?: MeetingLinkSink;
 
-  constructor(opts?: { jobs?: JobBackend; modelKey?: string }) {
+  constructor(opts?: { jobs?: JobBackend; modelKey?: string; linkSink?: MeetingLinkSink }) {
     this.jobs = opts?.jobs ?? new InMemoryJobBackend();
     this.jobModelKey = opts?.modelKey ?? "fake-1";
+    this.linkSink = opts?.linkSink;
     this.accountsById.set(DEMO_ACCOUNT.id, structuredClone(DEMO_ACCOUNT));
     this.contactsList.push(structuredClone(DEMO_CONTACT));
     this.projectsById.set(DEMO_PROJECT.id, structuredClone(DEMO_PROJECT));
@@ -339,6 +363,61 @@ export class InMemoryRepo implements Repo {
     );
   }
 
+  /**
+   * Validates and records a meeting's links before any indexing job for
+   * the meeting is enqueued. Workspace/meeting are normalised from the
+   * claims and the saved meeting; unknown or unresolved entities are
+   * skipped (unresolved contexts stay unlinked), duplicates collapse.
+   */
+  private async persistMeetingLinks(
+    claims: AuthClaims,
+    meeting: Meeting,
+    links: EntityLink[] | undefined,
+  ): Promise<void> {
+    if (!links || links.length === 0) {
+      return;
+    }
+    const seen = new Set<string>();
+    for (const link of links) {
+      if (link.confidence === "unresolved") continue;
+      const key = `${link.entityKind}|${link.entityId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const known =
+        link.entityKind === "project"
+          ? this.projectsById.has(link.entityId)
+          : link.entityKind === "account"
+            ? this.accountsById.has(link.entityId)
+            : this.tasksById.has(link.entityId);
+      if (!known) continue;
+      const normalized: EntityLink = {
+        workspaceId: claims.workspaceId,
+        meetingId: meeting.id,
+        entityKind: link.entityKind,
+        entityId: link.entityId,
+        confidence: link.confidence,
+        source: link.source,
+      };
+      this.meetingLinks.set(`${claims.workspaceId}|${meeting.id}|${key}`, structuredClone(normalized));
+      if (this.linkSink) {
+        await this.linkSink.registerSource?.(claims, "meeting", meeting.id);
+        await this.linkSink.registerSource?.(claims, link.entityKind, link.entityId);
+        await this.linkSink.addLink(claims, normalized);
+      }
+    }
+  }
+
+  async linksForMeeting(claims: AuthClaims, meetingId: string): Promise<EntityLink[]> {
+    if (!this.allowed(claims)) {
+      return [];
+    }
+    return structuredClone(
+      [...this.meetingLinks.values()].filter(
+        (l) => l.workspaceId === claims.workspaceId && l.meetingId === meetingId,
+      ),
+    );
+  }
+
   async createMeeting(claims: AuthClaims, input: MeetingInput): Promise<Meeting> {
     this.checkMember(claims);
     if (input.clientRequestId !== undefined) {
@@ -360,6 +439,7 @@ export class InMemoryRepo implements Repo {
       ...(input.clientRequestId !== undefined ? { clientRequestId: input.clientRequestId } : {}),
     };
     this.meetingsById.set(meeting.id, meeting);
+    await this.persistMeetingLinks(claims, meeting, input.entityLinks);
     void this.jobs.enqueue(claims.workspaceId, {
       id: meeting.id,
       sourceType: "meeting",
@@ -399,6 +479,7 @@ export class InMemoryRepo implements Repo {
       ...(input.clientRequestId !== undefined ? { clientRequestId: input.clientRequestId } : {}),
     };
     this.meetingsById.set(meeting.id, meeting);
+    await this.persistMeetingLinks(claims, meeting, input.entityLinks);
     void this.jobs.enqueue(claims.workspaceId, {
       id: meeting.id,
       sourceType: "meeting",
@@ -791,6 +872,6 @@ export class InMemoryRepo implements Repo {
   }
 }
 
-export function createInMemoryRepo(opts?: { jobs?: JobBackend; modelKey?: string }): Repo {
+export function createInMemoryRepo(opts?: { jobs?: JobBackend; modelKey?: string; linkSink?: MeetingLinkSink }): Repo {
   return new InMemoryRepo(opts);
 }

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   DEMO_MILESTONE,
+  DEMO_PROJECT,
   WORKSPACE_ID,
   acmeSyncExpected,
   type AuthClaims,
@@ -9,6 +10,7 @@ import {
 } from "@office/shared";
 import { ApprovalBlockedError, createInMemoryRepo } from "../db/repo.js";
 import { InMemoryJobBackend } from "../indexing/jobs.js";
+import { createInMemoryMemoryStore } from "../memory/store.js";
 
 const CLAIMS: AuthClaims = { userId: "maya", name: "Maya", workspaceId: WORKSPACE_ID };
 
@@ -160,5 +162,98 @@ describe("Phase 3 indexing and approval guards (3A.3)", () => {
     expect(saved.some((c) => loserChanges.some((l) => l.id === c.id))).toBe(false);
     expect(saved.every((c) => c.sourceMeetingId === winnerId)).toBe(true);
     expect(await repo.meetings(CLAIMS)).toHaveLength(1);
+  });
+
+  it("persists validated meeting links with the atomic save: duplicates/unknown/unresolved collapse, replay adds none, the sink mirrors them", async () => {
+    const sink = createInMemoryMemoryStore();
+    const repo = createInMemoryRepo({ linkSink: sink });
+    if (repo.saveMeetingWithChanges === undefined || repo.linksForMeeting === undefined) {
+      throw new Error("repo must implement atomic save with links");
+    }
+    const meetingId = randomUUID();
+    const valid = {
+      workspaceId: WORKSPACE_ID,
+      meetingId,
+      entityKind: "project" as const,
+      entityId: DEMO_PROJECT.id,
+      confidence: "explicit" as const,
+      source: "validated-context" as const,
+    };
+    const input = {
+      id: meetingId,
+      zoneId: "project_room",
+      transcript: "Maya: blocked",
+      summary: "Blocked.",
+      decisions: [],
+      clientRequestId: "links-repo-1",
+      entityLinks: [
+        valid,
+        valid,
+        { ...valid, entityId: randomUUID() },
+        { ...valid, entityId: DEMO_PROJECT.id, confidence: "unresolved" as const },
+      ],
+    };
+    const first = await repo.saveMeetingWithChanges(CLAIMS, input, []);
+    expect(first.created).toBe(true);
+    expect(await repo.linksForMeeting(CLAIMS, meetingId)).toEqual([valid]);
+    expect(await sink.linksForMeeting(CLAIMS, meetingId)).toEqual([valid]);
+
+    const replay = await repo.saveMeetingWithChanges(CLAIMS, input, []);
+    expect(replay.created).toBe(false);
+    expect(await repo.linksForMeeting(CLAIMS, meetingId)).toHaveLength(1);
+    expect(await sink.linksForMeeting(CLAIMS, meetingId)).toHaveLength(1);
+  });
+
+  it("concurrent same-key saves link only the winner's meeting", async () => {
+    const repo = createInMemoryRepo();
+    if (repo.saveMeetingWithChanges === undefined || repo.linksForMeeting === undefined) {
+      throw new Error("repo must implement atomic save with links");
+    }
+    const winnerId = randomUUID();
+    const loserId = randomUUID();
+    const linkFor = (meetingId: string) => [
+      {
+        workspaceId: WORKSPACE_ID,
+        meetingId,
+        entityKind: "project" as const,
+        entityId: DEMO_PROJECT.id,
+        confidence: "explicit" as const,
+        source: "validated-context" as const,
+      },
+    ];
+    const [a, b] = await Promise.all([
+      repo.saveMeetingWithChanges(
+        CLAIMS,
+        {
+          id: winnerId,
+          zoneId: "project_room",
+          transcript: "Maya: blocked",
+          summary: "Blocked.",
+          decisions: [],
+          clientRequestId: "links-concurrent-1",
+          entityLinks: linkFor(winnerId),
+        },
+        [],
+      ),
+      repo.saveMeetingWithChanges(
+        CLAIMS,
+        {
+          id: loserId,
+          zoneId: "project_room",
+          transcript: "Maya: blocked",
+          summary: "Blocked.",
+          decisions: [],
+          clientRequestId: "links-concurrent-1",
+          entityLinks: linkFor(loserId),
+        },
+        [],
+      ),
+    ]);
+    const created = [a, b].filter((r) => r.created);
+    expect(created).toHaveLength(1);
+    const winner = created[0].meeting.id;
+    const loser = winner === winnerId ? loserId : winnerId;
+    expect(await repo.linksForMeeting(CLAIMS, winner)).toHaveLength(1);
+    expect(await repo.linksForMeeting(CLAIMS, loser)).toEqual([]);
   });
 });

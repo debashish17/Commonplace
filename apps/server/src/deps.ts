@@ -100,7 +100,10 @@ export function buildDeps(env: Env): Deps {
   const memoryJobs = new InMemoryJobBackend(memoryStore);
   const repo = env.DATABASE_URL
     ? createPostgresRepo(env.DATABASE_URL)
-    : createInMemoryRepo({ jobs: memoryJobs });
+    : // In-memory parity with the Postgres transaction: validated meeting
+      // links are mirrored into the memory store inside the atomic save,
+      // before the indexing job is enqueued (Phase 4 meeting-links repair).
+      createInMemoryRepo({ jobs: memoryJobs, linkSink: memoryStore });
   const lookup: MembershipLookup = (userId) => lookupMembership(repo, userId);
   return {
     env,

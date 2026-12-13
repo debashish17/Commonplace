@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import {
   DEMO_MILESTONE,
   DEMO_PROJECT,
+  WORKSPACE_ID,
   spanMatchesTranscript,
   type MeetingProcessResult,
   type ProposedChange,
@@ -28,8 +29,11 @@ afterEach(async () => {
   }
 });
 
-async function boot(mutate?: (deps: Deps) => void): Promise<{ deps: Deps; base: string }> {
-  const deps = buildDeps(loadEnv({}));
+async function boot(
+  mutate?: (deps: Deps) => void,
+  env: NodeJS.ProcessEnv = {},
+): Promise<{ deps: Deps; base: string }> {
+  const deps = buildDeps(loadEnv(env));
   mutate?.(deps);
   const app = express();
   app.use(express.json());
@@ -191,5 +195,106 @@ describe("http meetings Phase 3", () => {
       await fetch(`${base}/projects/${DEMO_PROJECT.id}/status`, { headers: MAYA })
     ).json()) as { milestones: Array<{ id: string; targetDate: string }> };
     expect(project.milestones.find((m) => m.id === DEMO_MILESTONE.id)?.targetDate).toBe("2026-11-15");
+  });
+
+  // Phase 4 meeting-links repair: ordinary submissions persist exactly the
+  // validated project link (room context or existing-target project); the
+  // memory store Ask reads links through carries them, with no fuzz.
+  async function linksFor(deps: Deps, meetingId: string) {
+    if (!deps.memory) throw new Error("memory store must be wired");
+    const claims = await deps.auth.verify("dev:Maya");
+    return deps.memory.linksForMeeting(claims, meetingId);
+  }
+
+  it("links a fixture meeting in the account room via its targets' project, once, across replay and for an independent meeting", async () => {
+    const { deps, base } = await boot(undefined, { V2_ENABLED: "1" });
+    const first = await postMeeting(base, {
+      zoneId: "acme_room",
+      fixture: "acme-sync",
+      idempotencyKey: "links-target-1",
+    });
+    expect(first.status).toBe(201);
+    expect(await linksFor(deps, first.body.meetingId)).toEqual([
+      {
+        workspaceId: WORKSPACE_ID,
+        meetingId: first.body.meetingId,
+        entityKind: "project",
+        entityId: DEMO_PROJECT.id,
+        confidence: "explicit",
+        source: "record-link",
+      },
+    ]);
+
+    const replay = await postMeeting(base, {
+      zoneId: "acme_room",
+      fixture: "acme-sync",
+      idempotencyKey: "links-target-1",
+    });
+    expect(replay.body.meetingId).toBe(first.body.meetingId);
+    expect(await linksFor(deps, first.body.meetingId)).toHaveLength(1);
+
+    const independent = await postMeeting(base, {
+      zoneId: "acme_room",
+      fixture: "acme-sync",
+      idempotencyKey: "links-target-2",
+    });
+    expect(independent.status).toBe(201);
+    expect(independent.body.meetingId).not.toBe(first.body.meetingId);
+    expect(await linksFor(deps, independent.body.meetingId)).toHaveLength(1);
+  });
+
+  it("links an arbitrary transcript submitted in the project room via validated room context", async () => {
+    const { deps, base } = await boot(undefined, { V2_ENABLED: "1" });
+    const created = await postMeeting(base, {
+      zoneId: "project_room",
+      transcript: "Maya: The Acme Payments Integration work is blocked on the vendor slot.",
+      idempotencyKey: "links-room-1",
+    });
+    expect(created.status).toBe(201);
+    expect(await linksFor(deps, created.body.meetingId)).toEqual([
+      {
+        workspaceId: WORKSPACE_ID,
+        meetingId: created.body.meetingId,
+        entityKind: "project",
+        entityId: DEMO_PROJECT.id,
+        confidence: "explicit",
+        source: "validated-context",
+      },
+    ]);
+  });
+
+  it("keeps unresolved contexts unlinked: no fuzzy transcript match, no account-room expansion", async () => {
+    const { deps, base } = await boot(undefined, { V2_ENABLED: "1" });
+    const unzoned = await postMeeting(base, {
+      zoneId: "meeting_a",
+      transcript: "Maya: The Acme Payments Integration work is blocked on the vendor slot.",
+      idempotencyKey: "links-unresolved-1",
+    });
+    expect(unzoned.status).toBe(201);
+    expect(await linksFor(deps, unzoned.body.meetingId)).toEqual([]);
+
+    const accountRoom = await postMeeting(base, {
+      zoneId: "acme_room",
+      transcript: "Arjun: The Acme Payments Integration work is blocked on the vendor slot.",
+      idempotencyKey: "links-unresolved-2",
+    });
+    expect(accountRoom.status).toBe(201);
+    expect(await linksFor(deps, accountRoom.body.meetingId)).toEqual([]);
+  });
+
+  it("concurrent same-key submissions produce exactly one link on the winner", async () => {
+    const { deps, base } = await boot(undefined, { V2_ENABLED: "1" });
+    const body = { zoneId: "project_room", fixture: "acme-sync", idempotencyKey: "links-concurrent-1" };
+    const [a, b] = await Promise.all([postMeeting(base, body), postMeeting(base, body)]);
+    expect([a.status, b.status].sort()).toEqual([200, 201]);
+    expect(a.body.meetingId).toBe(b.body.meetingId);
+    expect(await linksFor(deps, a.body.meetingId)).toHaveLength(1);
+
+    // Workspace isolation: another workspace's claims see no links.
+    const foreign = await deps.memory!.linksForMeeting(
+      { userId: "maya", name: "Maya", workspaceId: "another-workspace" },
+      a.body.meetingId,
+    );
+    expect(foreign).toEqual([]);
   });
 });

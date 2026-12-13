@@ -1,0 +1,32 @@
+== drop-if-exists + create phase4_recovery_links in supabase_db_meta-virtual ==
+== auth stub ==
+== migrations ==
+applied supabase/migrations/20261101000000_office_core.sql
+applied supabase/migrations/20261101000001_office_rls.sql
+applied supabase/migrations/20261103000100_bookings.sql
+applied supabase/migrations/20261103000200_notes.sql
+applied supabase/migrations/20261103000300_board.sql
+psql:<stdin>:25: NOTICE:  policy "history_coverage_member_select" for relation "public.history_coverage" does not exist, skipping
+applied supabase/migrations/20261127000000_v2_provenance.sql
+psql:<stdin>:41: NOTICE:  policy "evidence_documents_member_select" for relation "public.evidence_documents" does not exist, skipping
+psql:<stdin>:42: NOTICE:  policy "entity_links_member_select" for relation "public.entity_links" does not exist, skipping
+applied supabase/migrations/20261127000001_v2_documents.sql
+psql:<stdin>:27: NOTICE:  policy "indexing_jobs_member_select" for relation "public.indexing_jobs" does not exist, skipping
+applied supabase/migrations/20261127000002_v2_jobs.sql
+applied supabase/migrations/20261127000003_v2_vector.sql
+psql:<stdin>:23: NOTICE:  policy "history_snapshots_member_select" for relation "public.history_snapshots" does not exist, skipping
+applied supabase/migrations/20261127000004_v2_completion.sql
+psql:<stdin>:16: NOTICE:  policy "indexing_sources_member_select" for relation "public.indexing_sources" does not exist, skipping
+applied supabase/migrations/20261202000000_indexing_sources.sql
+applied supabase/migrations/20261202000001_indexing_lifecycle.sql
+applied supabase/migrations/20261212000000_phase3_meeting_evidence.sql
+== seed ==
+== verify ==
+tables=22
+meetings_client_request_id=1
+proposed_expected_revision=1
+indexing_jobs=1
+seed_projects=1
+seed_memberships=2
+migration_files=13
+DB_SETUP_OK db=phase4_recovery_links
