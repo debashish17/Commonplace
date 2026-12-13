@@ -21,6 +21,15 @@ import { NO_SPEECH_NOTICE, assembleTranscript, type CaptionSegment } from "./ass
  * atomic save, while the next logical meeting in the same zone carries
  * a different session id. Pasted transcripts keep their own per-attempt
  * key (or none) and stay independent submissions.
+ *
+ * Live-recovery fix: newly minted session ids carry a `live:` prefix
+ * (minted server-side, carried verbatim here). If that session is gone
+ * server-side (restart, expiry, wrong room, no buffered finals) the
+ * server rejects the post recoverable (409 `live_session_expired`)
+ * instead of saving a possibly partial client copy. This module maps
+ * that rejection to a recovery result carrying the text the client
+ * tried to post, so callers can preserve it for explicit review —
+ * nothing is auto-submitted as a pasted transcript.
  */
 
 export interface EndMeetingDeps {
@@ -47,9 +56,40 @@ function isNoSpeechRejection(error: unknown): boolean {
   return candidate.status === 400 && candidate.message === NO_SPEECH_NOTICE;
 }
 
+/**
+ * The live-recovery rejection (mirrored in server `http/routes.ts`, the
+ * shared contract being locked): 409 `live_session_expired` with this
+ * notice when a live session's authoritative finals are gone. The code
+ * is matched when the API error carries one (the HTTP api does); the
+ * notice text is the fallback for errors that only surface the message.
+ */
+export const LIVE_SESSION_EXPIRED_CODE = "live_session_expired";
+export const LIVE_SESSION_RECOVERY_NOTICE =
+  "This live meeting was not saved because its session expired or is no longer available. " +
+  "Review the preserved transcript and submit it explicitly if it is complete.";
+
+function isLiveSessionRecovery(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { status?: unknown; code?: unknown; message?: unknown };
+  if (candidate.status !== 409) return false;
+  return (
+    candidate.code === LIVE_SESSION_EXPIRED_CODE ||
+    candidate.message === LIVE_SESSION_RECOVERY_NOTICE
+  );
+}
+
 export type TranscriptPostResult =
   | { meetingId: string; proposedChanges: ProposedChange[] }
-  | { notice: typeof NO_SPEECH_NOTICE };
+  | { notice: typeof NO_SPEECH_NOTICE }
+  | {
+      recoveryNotice: typeof LIVE_SESSION_RECOVERY_NOTICE;
+      /**
+       * The text the client tried to post (empty for a session-only
+       * sentinel end, which carries no words). Preserved by callers
+       * for explicit review; never auto-submitted.
+       */
+      recoveredTranscript: string;
+    };
 
 export async function postTranscriptAsMeeting(
   deps: EndMeetingDeps,
@@ -69,6 +109,17 @@ export async function postTranscriptAsMeeting(
     // captured by anyone) is the no-speech case, not a posting failure.
     if (input.transcript === SESSION_ONLY_TRANSCRIPT && isNoSpeechRejection(error)) {
       return { notice: NO_SPEECH_NOTICE };
+    }
+    // Live recovery: the server's authoritative session/finals are gone
+    // and it saved nothing. Hand the attempted text back so the caller
+    // can preserve it for explicit review instead of losing it — or
+    // silently saving a partial copy as the complete record.
+    if (isLiveSessionRecovery(error)) {
+      return {
+        recoveryNotice: LIVE_SESSION_RECOVERY_NOTICE,
+        recoveredTranscript:
+          created.transcript === SESSION_ONLY_TRANSCRIPT ? "" : created.transcript,
+      };
     }
     throw error;
   }

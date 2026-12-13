@@ -86,6 +86,10 @@ export type CallSessionIdLookup = (workspaceId: string, zoneId: string) => strin
  * participant joining the same logical meeting receives the same id.
  * Without a capable room (bare tests/stubs) an ephemeral id is minted so
  * token issuance still works; it simply cannot deduplicate across clients.
+ * Ephemeral ids are deliberately unprefixed: with no registry there are
+ * no authoritative finals to protect, so `POST /meetings` treats such a
+ * key as an ordinary submission (the pre-fix behaviour). Real rooms
+ * always mint the prefixed live ids from `session.ts`.
  */
 export function liveCallSessionId(workspaceId: string, zoneId: string): string {
   const room = roomCallSessions(getRoom(workspaceId));

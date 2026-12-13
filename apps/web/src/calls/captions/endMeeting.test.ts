@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { MeetingProcessResult, ProposedChange } from "@office/shared";
 import { NO_SPEECH_NOTICE } from "./assembly.js";
 import {
+  LIVE_SESSION_EXPIRED_CODE,
+  LIVE_SESSION_RECOVERY_NOTICE,
   SESSION_ONLY_TRANSCRIPT,
   endMeeting,
   postPastedTranscript,
@@ -117,6 +119,87 @@ describe("endMeeting", () => {
     };
     expect(await endMeeting(d, { zoneId: "acme_room", segments: [], sessionId: "session-zero-2" }))
       .toEqual({ notice: NO_SPEECH_NOTICE });
+    expect(d.refetch).not.toHaveBeenCalled();
+  });
+
+  it("posts a newly minted live-prefixed session id verbatim as the key", async () => {
+    const d = deps();
+    const sessionId = "live:11111111-1111-4111-8111-111111111111";
+    await endMeeting(d, {
+      zoneId: "acme_room",
+      segments: [{ name: "Maya", text: "hi", ts: 1 }],
+      sessionId,
+    });
+    expect(d.api.processMeeting).toHaveBeenCalledWith({
+      zoneId: "acme_room",
+      transcript: "Maya: hi",
+      idempotencyKey: sessionId,
+    });
+  });
+
+  it("maps a live-session recovery rejection back with the attempted text preserved", async () => {
+    const error = Object.assign(new Error(LIVE_SESSION_RECOVERY_NOTICE), {
+      status: 409,
+      code: LIVE_SESSION_EXPIRED_CODE,
+    });
+    const d = {
+      api: { processMeeting: vi.fn(async () => { throw error; }) },
+      refetch: vi.fn(async () => undefined),
+    };
+    const posted = await endMeeting(d, {
+      zoneId: "acme_room",
+      segments: [
+        { name: "Maya", text: "go-live moves", ts: 1 },
+        { name: "Arjun", text: "i will take it", ts: 2 },
+      ],
+      sessionId: "live:22222222-2222-4222-8222-222222222222",
+    });
+    expect(posted).toEqual({
+      recoveryNotice: LIVE_SESSION_RECOVERY_NOTICE,
+      recoveredTranscript: "Maya: go-live moves\nArjun: i will take it",
+    });
+    // Recovery is not a save: no refetch, and nothing re-posts the text.
+    expect(d.refetch).not.toHaveBeenCalled();
+    expect(d.api.processMeeting).toHaveBeenCalledTimes(1);
+  });
+
+  it("recognises the recovery rejection by its notice when no code is carried", async () => {
+    const error = Object.assign(new Error(LIVE_SESSION_RECOVERY_NOTICE), { status: 409 });
+    const d = {
+      api: { processMeeting: vi.fn(async () => { throw error; }) },
+      refetch: vi.fn(async () => undefined),
+    };
+    expect(
+      await endMeeting(d, {
+        zoneId: "acme_room",
+        segments: [{ name: "Maya", text: "hi", ts: 1 }],
+        sessionId: "live:33333333-3333-4333-8333-333333333333",
+      }),
+    ).toEqual({
+      recoveryNotice: LIVE_SESSION_RECOVERY_NOTICE,
+      recoveredTranscript: "Maya: hi",
+    });
+  });
+
+  it("a sentinel end rejected as recovery carries no recoverable text", async () => {
+    const error = Object.assign(new Error(LIVE_SESSION_RECOVERY_NOTICE), {
+      status: 409,
+      code: LIVE_SESSION_EXPIRED_CODE,
+    });
+    const d = {
+      api: { processMeeting: vi.fn(async () => { throw error; }) },
+      refetch: vi.fn(async () => undefined),
+    };
+    expect(
+      await endMeeting(d, {
+        zoneId: "acme_room",
+        segments: [],
+        sessionId: "live:44444444-4444-4444-8444-444444444444",
+      }),
+    ).toEqual({
+      recoveryNotice: LIVE_SESSION_RECOVERY_NOTICE,
+      recoveredTranscript: "",
+    });
     expect(d.refetch).not.toHaveBeenCalled();
   });
 

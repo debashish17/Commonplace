@@ -10,6 +10,7 @@ import {
   createCaptionRecognizer,
   endMeeting,
   finalSegments,
+  preserveRecoveredTranscript,
   type CaptionRecognizer,
 } from "./captions/index.js";
 import { createLiveRoom } from "./liveRoom.js";
@@ -188,7 +189,18 @@ function cancelCall(restore = true): void {
     void endMeeting(
       { api, refetch: (kinds) => useRecords.getState().refetch(kinds) },
       { zoneId, segments, sessionId: leaving.sessionId },
-    ).catch(() => undefined);
+    )
+      .then((result) => {
+        // Live recovery: the server saved nothing (its session/finals
+        // are gone) and this path has already left the call, so park
+        // the attempted text in the captions store. The next transcript
+        // panel surfaces it in the paste box with the recovery notice
+        // for explicit review — never auto-submitted.
+        if ("recoveryNotice" in result && result.recoveredTranscript) {
+          preserveRecoveredTranscript(result.recoveredTranscript);
+        }
+      })
+      .catch(() => undefined);
   }
   const room = activeRoom;
   activeRoom = null;

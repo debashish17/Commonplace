@@ -32,7 +32,7 @@ import {
   callsEnabled,
   issueCallToken,
 } from "../calls/tokens.js";
-import { roomCallSessions, type CallSessionRoom } from "../calls/session.js";
+import { isLiveSessionKey, roomCallSessions, type CallSessionRoom } from "../calls/session.js";
 import { NO_SPEECH_NOTICE } from "../calls/transcript.js";
 import { getRoom } from "../room/rooms.js";
 import type { Deps } from "../deps.js";
@@ -72,6 +72,34 @@ const SCRIPTED_MEETING_LLM = new FixtureLlm();
  * never persisted as a transcript.
  */
 const SESSION_ONLY_TRANSCRIPT = "\u200b";
+
+/**
+ * Live-recovery rejection (Phase 4A.3 follow-up): a post carrying a
+ * newly minted live key (`live:` prefix, see `calls/session.ts`) whose
+ * session this server no longer knows — server restart, snapshot
+ * expiry/eviction, a post addressed to the wrong room, or a known
+ * session with no authoritative finals buffered — must not create a
+ * meeting or trigger inference from the client's possibly partial
+ * copy. It answers 409 with this code/message; the client preserves
+ * the recoverable text for explicit review (paste-and-submit) instead
+ * of the save happening silently. The code and message are quoted in
+ * web `calls/captions/endMeeting.ts` (the shared contract is locked),
+ * like `NO_SPEECH_NOTICE`. Nothing about the transcript or key is
+ * logged here. A key that already committed replays the original
+ * result before this check (below), so retries keep working.
+ */
+export const LIVE_SESSION_EXPIRED_CODE = "live_session_expired";
+export const LIVE_SESSION_RECOVERY_NOTICE =
+  "This live meeting was not saved because its session expired or is no longer available. " +
+  "Review the preserved transcript and submit it explicitly if it is complete.";
+
+/** A live end whose authoritative session/finals are gone: recoverable, never saved. */
+export class LiveSessionExpiredError extends Error {
+  constructor() {
+    super(LIVE_SESSION_RECOVERY_NOTICE);
+    this.name = "LiveSessionExpiredError";
+  }
+}
 
 export interface HttpRoutesOptions {
   /** Per-user limiter; tests inject a small one, production uses the default. */
@@ -138,6 +166,10 @@ function sendError(res: Response, error: unknown): void {
     });
     return;
   }
+  if (error instanceof LiveSessionExpiredError) {
+    res.status(409).json({ error: LIVE_SESSION_EXPIRED_CODE, message: error.message });
+    return;
+  }
   if (error instanceof CallsOffError) {
     res.status(503).json({ error: "calls_off", message: error.message });
     return;
@@ -156,6 +188,7 @@ async function handle(req: Request, res: Response, run: () => Promise<unknown>):
     if (!(error instanceof UnauthorizedError) && !(error instanceof BadRequestError) &&
       !(error instanceof NotFoundError) && !(error instanceof NotPendingError) &&
       !(error instanceof StaleConflictError) && !(error instanceof ApprovalBlockedError) &&
+      !(error instanceof LiveSessionExpiredError) &&
       !(error instanceof CallsOffError) && !(error instanceof CallForbiddenError)) {
       console.error(
         `[http] ${req.method} ${req.path} failed: ${error instanceof Error ? error.message : "unknown error"}`,
@@ -429,17 +462,28 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
         // Phase 3 replay: the same client attempt (idempotencyKey) returns
         // the original meeting and its proposals instead of extracting a
         // second, duplicate set. Independent submissions use new keys.
-        if (body.idempotencyKey !== undefined) {
+        // A committed key always returns the original result first — for
+        // live keys too, and for keys saved before the live prefix
+        // existed — so this runs before any live-session check. It is
+        // also re-checked on the live-recovery path below, where a
+        // concurrent winner may have committed (and closed the session)
+        // between this lookup and the session lookup.
+        const findReplay = async (): Promise<MeetingProcessResult | undefined> => {
+          if (body.idempotencyKey === undefined) return undefined;
           const replay = (await deps.repo.meetings(claims)).find(
             (meeting) => meeting.clientRequestId === body.idempotencyKey,
           );
-          if (replay !== undefined) {
-            const existing = await deps.repo.changes(claims, { meetingId: replay.id });
-            res.status(200).json(
-              MeetingProcessResult.parse({ meetingId: replay.id, proposedChanges: existing }),
-            );
-            return;
-          }
+          if (replay === undefined) return undefined;
+          const existing = await deps.repo.changes(claims, { meetingId: replay.id });
+          return MeetingProcessResult.parse({
+            meetingId: replay.id,
+            proposedChanges: existing,
+          });
+        };
+        const replayed = await findReplay();
+        if (replayed !== undefined) {
+          res.status(200).json(replayed);
+          return;
         }
         // Live-end fix: a transcript post whose idempotency key IS a
         // server-issued call session for this zone is an end-of-meeting
@@ -449,28 +493,67 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
         // silently win: the live buffer for the active session, or the
         // immutable closing snapshot for a rotated-out (drained) one
         // whose held post lands after the room was reused. Fixture
-        // posts, pastes and ordinary keyed submissions are untouched, as
-        // is any key that matches no live/drained session (e.g. after a
-        // restart). A participant with zero local finals posts the
-        // session-only sentinel (mirrors web `endMeeting.ts`, the shared
-        // contract being locked): it must be supplanted by finals or
-        // answered no-speech — never saved as a transcript.
+        // posts, pastes and ordinary keyed submissions are untouched. A
+        // participant with zero local finals posts the session-only
+        // sentinel (mirrors web `endMeeting.ts`, the shared contract
+        // being locked): it must be supplanted by finals or answered
+        // no-speech — never saved as a transcript.
+        //
+        // Live-recovery fix: a newly minted live key (the `live:`
+        // prefix minted by `calls/session.ts`) is a promise that this
+        // server holds the authoritative finals. When it no longer
+        // knows that session for this room (restart, expiry/eviction,
+        // mismatched room) or the known session has no finals buffered,
+        // the client's copy may be partial, so the post is rejected
+        // recoverable (409 `live_session_expired`) before any snapshot
+        // read or inference — no meeting is created and the client
+        // preserves its text for explicit review. Legacy unprefixed
+        // keys keep the behaviour above exactly (a matching session
+        // still substitutes; an unknown one saves as an ordinary keyed
+        // submission), preserving pre-fix saved replays and pastes.
         let liveSessionRoom: CallSessionRoom | null = null;
         let liveSessionId: string | null = null;
         if ("transcript" in body && body.idempotencyKey !== undefined) {
+          const key = body.idempotencyKey;
           const room = roomCallSessions(getRoom(claims.workspaceId));
-          const found = room?.callSessionForKey(body.zoneId, body.idempotencyKey);
-          if (room && found) {
+          const found = room?.callSessionForKey(body.zoneId, key);
+          const sentinel = body.transcript === SESSION_ONLY_TRANSCRIPT;
+          if (found) {
             if (found.transcript.trim().length > 0) {
               transcript = found.transcript;
-            } else if (body.transcript === SESSION_ONLY_TRANSCRIPT) {
+            } else if (sentinel) {
               throw new BadRequestError(NO_SPEECH_NOTICE);
+            } else if (isLiveSessionKey(key)) {
+              // Known live session, but its authoritative finals are
+              // missing: never save the client's copy as the record.
+              const raced = await findReplay();
+              if (raced !== undefined) {
+                res.status(200).json(raced);
+                return;
+              }
+              throw new LiveSessionExpiredError();
             }
+            // Legacy unprefixed key with a matching but empty-buffer
+            // session: the client's transcript saves and closes, as
+            // before the live prefix existed.
             liveSessionRoom = room;
             liveSessionId = found.session.id;
-          } else if (body.transcript === SESSION_ONLY_TRANSCRIPT) {
+          } else if (sentinel) {
             throw new BadRequestError(NO_SPEECH_NOTICE);
+          } else if (isLiveSessionKey(key)) {
+            // Unknown live key for this room: restart, expiry/eviction
+            // or mismatched room. Reject recoverable — create nothing,
+            // run no inference — unless a concurrent winner has just
+            // committed this key, whose original result returns first.
+            const raced = await findReplay();
+            if (raced !== undefined) {
+              res.status(200).json(raced);
+              return;
+            }
+            throw new LiveSessionExpiredError();
           }
+          // Unknown unprefixed key: an ordinary keyed submission
+          // (pasted attempt or pre-fix mint), saved as before.
         }
         const snapshot = await readSnapshot(deps.repo, claims);
         const existingPending = await deps.repo.changes(claims, { status: "pending" });
