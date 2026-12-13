@@ -162,6 +162,51 @@ export function rankCollectedEvidence(
     .map((d) => d.item);
 }
 
+/**
+ * Freshness ordering for linked meeting statements on current blocker
+ * questions. Within each relevance tier (content-query hits before
+ * project-name fallback hits), meetings are ordered newest first by
+ * their latest chunk occurrence, and chunks round-robin across meetings
+ * so the first statement of every distinct recent meeting surfaces
+ * before any meeting's second chunk. Tier order and within-meeting
+ * chunk order are preserved; only the cross-meeting order changes.
+ * The caller skips this for explicit historical questions, which keep
+ * admission order.
+ */
+export function orderRecentStatementDocs(
+  docs: readonly MemoryDocument[],
+  tierOf: (doc: MemoryDocument) => number,
+): MemoryDocument[] {
+  const tiers = [...new Set(docs.map(tierOf))].sort((a, b) => a - b);
+  const out: MemoryDocument[] = [];
+  for (const tier of tiers) {
+    const groups = new Map<string, { docs: MemoryDocument[]; freshest: number; firstIndex: number }>();
+    docs.forEach((doc, index) => {
+      if (tierOf(doc) !== tier) return;
+      const group = groups.get(doc.sourceId) ?? { docs: [], freshest: -Infinity, firstIndex: index };
+      group.docs.push(doc);
+      if (doc.occurredAt !== null && doc.occurredAt > group.freshest) group.freshest = doc.occurredAt;
+      groups.set(doc.sourceId, group);
+    });
+    const ordered = [...groups.values()].sort((a, b) =>
+      a.freshest !== b.freshest ? (b.freshest > a.freshest ? 1 : -1) : a.firstIndex - b.firstIndex);
+    let progressed = true;
+    let round = 0;
+    while (progressed) {
+      progressed = false;
+      for (const group of ordered) {
+        const doc = group.docs[round];
+        if (doc) {
+          out.push(doc);
+          progressed = true;
+        }
+      }
+      round += 1;
+    }
+  }
+  return out;
+}
+
 /** Emit the content-free ranked retrieval snapshot to the optional observer. */
 function emitRetrievedEvidence(
   input: AskV2Input,
@@ -637,6 +682,8 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
       // project's hits cannot starve another project's evidence.
       const buckets = new Map<string, MemoryDocument[]>(projectsToRead.map((id) => [id, [] as MemoryDocument[]]));
       const bucketSeen = new Map<string, Set<string>>(projectsToRead.map((id) => [id, new Set<string>()]));
+      // Admission tier per bucketed doc: 0 = content query, 1 = project-name fallback.
+      const bucketTier = new Map<string, number>();
       const matchedByMeeting = new Map<string, string[]>();
       for (const q of queries) {
         if (buckets.size === 0) break;
@@ -659,10 +706,16 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
               const bucket = buckets.get(pid)!;
               const seen = bucketSeen.get(pid)!;
               // Retain the first ranked source and its exact citation per project.
+              // The dedup key also strips a leading speaker prefix: the
+              // summary chunk repeats line 1 with its "Name:" prefix while
+              // transcript chunks strip it, and that repeated chunk must
+              // not crowd out other meetings' statements.
               const statement = doc.text.trim().replace(/\s+/g, " ");
-              if (seen.has(statement) || bucket.length >= 10) continue;
-              seen.add(statement);
+              const dedupKey = statement.replace(/^[A-Za-z][A-Za-z .()-]{0,40}:\s+/, "");
+              if (seen.has(dedupKey) || bucket.length >= 10) continue;
+              seen.add(dedupKey);
               bucket.push(doc);
+              bucketTier.set(`${pid}|${doc.id}`, contentQueries.has(q) ? 0 : 1);
               const owners = meetingToProjects.get(doc.sourceId) ?? new Set<string>();
               owners.add(pid);
               meetingToProjects.set(doc.sourceId, owners);
@@ -671,6 +724,19 @@ export async function askV2Question(input: AskV2Input): Promise<AskV2ResponseDat
         } catch {
           // per-query FTS failure falls back to remaining queries
           continue;
+        }
+      }
+      // Current questions (no as-of date, no resolved interval): newest
+      // distinct meetings first within each relevance tier, per project,
+      // so repeated older chunks cannot crowd recent statements out of
+      // the rendered claims. Explicit historical questions keep the
+      // admission order above.
+      if (!asOfDate && !effectiveInterval) {
+        for (const pid of projectsToRead) {
+          const bucket = buckets.get(pid);
+          if (bucket && bucket.length > 1) {
+            buckets.set(pid, orderRecentStatementDocs(bucket, (d) => bucketTier.get(`${pid}|${d.id}`) ?? 0));
+          }
         }
       }
       if (projectsToRead.length > 0) {
