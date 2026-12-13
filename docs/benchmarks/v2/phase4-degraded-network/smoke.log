@@ -1,0 +1,29 @@
+[check] OBSERVED demo_health_before_observed: {"before":{"reachable":true,"status":200,"ok":true,"version":"0.1.0","authMode":"dev","llm":"meta","calls":"off"},"note":"shared demo health only; never contacted beyond GET /health"}
+[check] PASS normal_server_health_fixture: {"health":{"ok":true,"version":"c51287de70376887abee0ba048c06ea7059e8cfa","llm":"fixture","calls":"off","authMode":"dev"}}
+[check] PASS normal_join_100: {"joined":100,"requested":100,"joinFailures":[],"joinMsByRoute":{"impaired":{"n":0,"min":null,"p50":null,"p95":null,"p99":null,"max":null,"mean":null},"direct":{"n":100,"min":15,"p50":57,"p95":113,"p99":123,"max":126,"mean":63.04}}}
+[check] PASS normal_caption_room_placement: {"meeting_a":10,"meeting_b":10,"expectedEach":10}
+[check] PASS normal_convergence_all_movers: {"converged":20,"movers":20,"ownAckMs":{"n":20,"min":100,"p50":100,"p95":101,"p99":101,"max":101,"mean":100.4},"observerAckMs":{"n":20,"min":100,"p50":100,"p95":101,"p99":101,"max":101,"mean":100.4},"delayedObserverAckMs":{"n":0,"min":null,"p50":null,"p95":nul
+[check] PASS normal_convergence_positions_stable: {"stable":20,"movers":20,"unstableIdx":[]}
+[check] PASS normal_caption_delivery_complete: {"probes":[{"probeId":"A1","room":"meeting_a","delivered":10,"expected":10,"missingIdx":[],"dupes":[]},{"probeId":"B1","room":"meeting_b","delivered":10,"expected":10,"missingIdx":[],"dupes":[]},{"probeId":"A2","room":"meeting_a","delivered":10,"expected":10,"
+[check] PASS normal_caption_isolation: {"breaches":0,"definition":"receipt by a client whose zone at receipt was not the probe room (other placed room, observer/open floor, or any non-member)","inZoneNonParticipantReceipts":[]}
+[check] PASS normal_no_unexpected_disconnects: {"unexpectedLeaves":0,"unexpectedByIdx":[]}
+[check] PASS normal_errors_zero: {"totalErrors":0,"byCode":{}}
+[degraded] session_normal (11674ms) ok
+[check] PASS delayed_server_health_fixture: {"health":{"ok":true,"version":"c51287de70376887abee0ba048c06ea7059e8cfa","llm":"fixture","calls":"off","authMode":"dev"}}
+[check] PASS delayed_relay_added_rtt_in_band: {"directSamplesMs":[3,2,1,3,3],"relaySamplesMs":[203,192,208,236,179],"directMedianMs":3,"relayMedianMs":203,"addedRttMedianMs":200,"nominalAddedRttMs":{"min":150,"max":250},"note":"raw loopback HTTP/1.0 health request/response; relay median minus direct media
+[check] PASS delayed_join_100: {"joined":100,"requested":100,"joinFailures":[],"joinMsByRoute":{"impaired":{"n":13,"min":378,"p50":454,"p95":496,"p99":496,"max":496,"mean":449.38461538461536},"direct":{"n":87,"min":14,"p50":47,"p95":66,"p99":69,"max":69,"mean":43.229885057471265}}}
+[check] PASS delayed_caption_room_placement: {"meeting_a":10,"meeting_b":10,"expectedEach":10}
+[check] PASS delayed_convergence_all_movers: {"converged":20,"movers":20,"ownAckMs":{"n":20,"min":100,"p50":101,"p95":301,"p99":301,"max":301,"mean":200.95},"observerAckMs":{"n":20,"min":100,"p50":101,"p95":201,"p99":201,"max":201,"mean":150.95},"delayedObserverAckMs":{"n":10,"min":201,"p50":201,"p95":20
+[check] PASS delayed_convergence_positions_stable: {"stable":20,"movers":20,"unstableIdx":[]}
+[check] PASS delayed_caption_delivery_complete: {"probes":[{"probeId":"A1","room":"meeting_a","delivered":10,"expected":10,"missingIdx":[],"dupes":[]},{"probeId":"B1","room":"meeting_b","delivered":10,"expected":10,"missingIdx":[],"dupes":[]},{"probeId":"A2","room":"meeting_a","delivered":10,"expected":10,"
+[check] PASS delayed_caption_isolation: {"breaches":0,"definition":"receipt by a client whose zone at receipt was not the probe room (other placed room, observer/open floor, or any non-member)","inZoneNonParticipantReceipts":[]}
+[check] PASS delayed_no_unexpected_disconnects: {"unexpectedLeaves":0,"unexpectedByIdx":[]}
+[check] PASS delayed_errors_zero: {"totalErrors":0,"byCode":{}}
+[degraded] session_delayed (17056ms) ok
+[check] PASS delayed_relay_actual_delay_in_band: {"configuredPerDirectionMs":{"base":75,"jitter":50},"clientToServer":{"n":1278,"p50":99,"p95":124,"p99":125,"max":126},"serverToClient":{"n":2673,"p50":102,"p95":123,"p99":125,"max":127},"connectionsAccepted":19,"errors":0,"backpressurePauses":{"up":0,"down":0
+[check] PASS delayed_impaired_ack_shift_visible: {"cohortA_p50_normalMs":25,"cohortA_p50_delayedMs":271,"cohortB_p50_delayedMs":18,"shiftVsOwnNormalMs":246,"shiftVsMatchedControlMs":253,"thresholdMs":80,"note":"sanity that the relay delay reached the SDK transport; ack also includes one server tick + patch i
+[check] OBSERVED delayed_control_ack_stability_observed: {"cohortB_p50_normalMs":20,"cohortB_p50_delayedMs":18,"cohortA_full":{"normal":{"n":1190,"min":12,"p50":25,"p95":39,"p99":46,"max":50,"mean":25.89747899159664},"delayed":{"n":1190,"min":201,"p50":271,"p95":300,"p99":302,"max":306,"mean":269.7226890756302}},"co
+[check] OBSERVED caption_delay_by_path_observed: {"normal":{"meeting_a direct->direct":{"n":30,"min":0,"p50":1,"p95":4,"p99":4,"max":4,"mean":1.6666666666666667},"meeting_b direct->direct":{"n":30,"min":1,"p50":1,"p95":1,"p99":1,"max":1,"mean":1}},"delayed":{"meeting_a impaired->impaired":{"n":6,"min":188,"p
+[check] OBSERVED demo_health_after_observed: {"after":{"reachable":true,"status":200,"ok":true,"version":"0.1.0","authMode":"dev","llm":"meta","calls":"off"}}
+[degraded] verdict={"pass":21,"fail":0,"observed":4,"totalChecks":25,"totalMs":31308,"firstFailures":[]} -> docs/benchmarks/v2/phase4-degraded-network/smoke.json
+EXIT:0
