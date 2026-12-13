@@ -3,6 +3,8 @@ import {
   CAPTIONS_MAX,
   bindCaptionRoom,
   finalSegments,
+  preserveRecoveredTranscript,
+  takeRecoveredTranscript,
   useCaptions,
 } from "./store.js";
 
@@ -55,6 +57,27 @@ describe("caption store", () => {
     expect(captions).toHaveLength(CAPTIONS_MAX);
     expect(captions[0].text).toBe("line 10");
     expect(captions[captions.length - 1].text).toBe(`line ${CAPTIONS_MAX + 9}`);
+  });
+
+  it("parks recoverable transcript text until taken, and clearing drops it", () => {
+    expect(useCaptions.getState().recoveredTranscript).toBeNull();
+    expect(takeRecoveredTranscript()).toBeNull();
+
+    // Blank text parks nothing (a sentinel end carries no words).
+    preserveRecoveredTranscript("   ");
+    expect(useCaptions.getState().recoveredTranscript).toBeNull();
+
+    preserveRecoveredTranscript("Maya: go-live moves\nArjun: confirmed");
+    expect(useCaptions.getState().recoveredTranscript).toBe(
+      "Maya: go-live moves\nArjun: confirmed",
+    );
+    expect(takeRecoveredTranscript()).toBe("Maya: go-live moves\nArjun: confirmed");
+    expect(useCaptions.getState().recoveredTranscript).toBeNull();
+    expect(takeRecoveredTranscript()).toBeNull();
+
+    preserveRecoveredTranscript("Maya: dropped when the call clears");
+    useCaptions.getState().clearCaptions();
+    expect(useCaptions.getState().recoveredTranscript).toBeNull();
   });
 
   it("clears everything on demand", () => {

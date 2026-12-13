@@ -33,12 +33,24 @@ import { ZONES, type ZoneType } from "@office/shared";
  * Limits (in-memory by design for this task): the registry and the
  * transcript buffers live in the one office process. A server restart
  * forgets active sessions and buffered finals; already-saved meetings
- * still replay by their persisted request key, and a post-restart end
- * carrying a pre-restart session id is treated as an ordinary keyed
- * submission using the client's transcript. Remaining clients are not
- * told when a session closes while they stay in the room — rotating
- * their identity mid-room needs an additive shared contract (see
- * docs/reports/v2/PHASE_4-LIVE-END.md).
+ * still replay by their persisted request key. An end carrying a
+ * newly minted live key this process no longer knows (restart, expiry
+ * or eviction) is rejected by `POST /meetings` as recoverable instead
+ * of silently saving the client's possibly partial copy — see
+ * `LIVE_SESSION_KEY_PREFIX` below. Legacy unprefixed keys (pre-fix
+ * mints and ordinary pasted submissions) keep their old behaviour.
+ * Remaining clients are not told when a session closes while they
+ * stay in the room — rotating their identity mid-room needs an
+ * additive shared contract (see docs/reports/v2/PHASE_4-LIVE-END.md).
+ *
+ * Live-recovery fix (Phase 4A.3 follow-up): newly minted session ids
+ * carry the `live:` prefix inside the existing idempotency-key string
+ * field, so `POST /meetings` can distinguish a live end (which is only
+ * complete with this server's authoritative finals) from an ordinary
+ * pasted submission key. The prefix is part of the session id itself:
+ * token metadata, the client's posted key and the saved
+ * `clientRequestId` all carry it verbatim, and a committed prefixed
+ * key replays like any other.
  */
 export type CallSessionState = "active" | "closed";
 
@@ -95,6 +107,25 @@ export function roomCallSessions(room: unknown): CallSessionRoom | null {
   return null;
 }
 
+/**
+ * Prefix carried by every newly minted live session id (and therefore
+ * by the `idempotencyKey` a live end posts). `POST /meetings` uses it
+ * to tell a live end apart from an ordinary pasted submission key
+ * within the existing string field — no wire or schema change. Keys
+ * without it are legacy/ordinary and keep the pre-fix behaviour.
+ */
+export const LIVE_SESSION_KEY_PREFIX = "live:";
+
+/** True when a submission key is a newly minted live-session key. */
+export function isLiveSessionKey(key: string): boolean {
+  return key.startsWith(LIVE_SESSION_KEY_PREFIX);
+}
+
+/** Mints a fresh live session id, prefixed so live ends are recognisable. */
+export function mintLiveSessionId(): string {
+  return `${LIVE_SESSION_KEY_PREFIX}${randomUUID()}`;
+}
+
 /** How long a rotated session's closing snapshot stays substitutable. */
 export const LIVE_DRAIN_TTL_MS = 10 * 60_000;
 /** Bounded retention: snapshots kept per zone after rotation. */
@@ -136,7 +167,7 @@ export class CallSessionRegistry {
     // The live buffer starts empty for every minted session (finals are
     // fenced to active sessions, so anything present is a leftover).
     this.clearZone(zoneId);
-    const session: CallSession = { id: randomUUID(), zoneId, state: "active" };
+    const session: CallSession = { id: mintLiveSessionId(), zoneId, state: "active" };
     this.active.set(zoneId, session);
     return session;
   }

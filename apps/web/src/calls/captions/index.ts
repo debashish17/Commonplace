@@ -18,11 +18,15 @@ export {
   bindCaptionRoom,
   clearCaptions,
   finalSegments,
+  preserveRecoveredTranscript,
+  takeRecoveredTranscript,
   useCaptions,
   type CaptionListenerRoom,
   type ReceivedCaption,
 } from "./store.js";
 export {
+  LIVE_SESSION_EXPIRED_CODE,
+  LIVE_SESSION_RECOVERY_NOTICE,
   endMeeting,
   postPastedTranscript,
   postTranscriptAsMeeting,

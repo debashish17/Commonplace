@@ -22,9 +22,10 @@
 // last-out post lands after the room is reused: the closing snapshot
 // still wins over the partial text, and the successor session saves only
 // its own words · D project history via Ask V2 after indexing · E server
-// restart: saved keys replay from Postgres, while a pre-restart session
-// id is forgotten (no substitution) — the in-memory limit. See
-// docs/reports/v2/PHASE_4-LIVE-END.md.
+// restart: saved keys replay from Postgres, while a pre-restart live
+// session id is rejected recoverable (409, no meeting created) — the
+// in-memory limit now protected by the live-recovery fix. See
+// docs/reports/v2/PHASE_4-LIVE-END.md and PHASE_4-LIVE-RECOVERY.md.
 //
 //   DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/phase4_recovery_liveend \
 //   node scripts/v2-baseline/phase4/live-end/probe.mjs \
@@ -746,7 +747,9 @@ try {
     { status: replayC.status, sameMeeting: replayC.json?.meetingId === meetingCId });
 
   // A real SDK client buffers finals in the restarted server, then posts
-  // with the forgotten pre-restart session id: no substitution may occur.
+  // with the forgotten pre-restart live session id: the live-recovery
+  // fix must reject it recoverable — no meeting created from the
+  // client's copy, and none from the new session's buffered finals.
   const { Client } = loadSdk(root);
   const sdkClient = new Client(SERVER_URL);
   sdkClient.auth.token = "dev:Maya";
@@ -770,14 +773,11 @@ try {
     user: "Maya",
     body: { zoneId: "boardroom", transcript: "Maya: client words after restart", idempotencyKey: nextSessionKey },
   });
-  let staleSaved = null;
-  if (stale.json?.meetingId) {
-    const got = await savedMeeting(stale.json.meetingId);
-    staleSaved = transcriptEvidence(got.json, ["LIVEEND-R-909"]);
-  }
-  check("pre_restart_session_forgotten_no_substitution",
-    stale.status === 201 && staleSaved?.markersPresent["LIVEEND-R-909"] === false && staleSaved?.lineCount === 1 ? "pass" : "fail",
-    { status: stale.status, saved: staleSaved, note: "In-memory registry/buffer were lost with the old process; the persisted key replay above still works, buffered finals do not." });
+  const staleCount = await sql`SELECT count(*)::int AS n FROM meetings WHERE workspace_id = ${WORKSPACE_ID}`;
+  check("pre_restart_unknown_live_key_rejected_recoverable",
+    stale.status === 409 && stale.json?.error === "live_session_expired" &&
+    !stale.json?.meetingId && staleCount[0].n === 6 ? "pass" : "fail",
+    { status: stale.status, error: stale.json?.error ?? null, meetingIdPresent: Boolean(stale.json?.meetingId), dbMeetings: staleCount[0].n, note: "In-memory registry/buffer were lost with the old process; the persisted key replay above still works, and the unsaved pre-restart live key now rejects recoverable instead of saving the client's copy." });
   try { await room.leave(); } catch { /* gone */ }
   done({ ok: replayC.status === 200 });
 

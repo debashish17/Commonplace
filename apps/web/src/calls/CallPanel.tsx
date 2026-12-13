@@ -4,7 +4,12 @@ import { api } from "../api/index.js";
 import { useRecords } from "../api/records.js";
 import type { CallVideo } from "./room.js";
 import TranscriptPanel from "./captions/TranscriptPanel.js";
-import { clearCaptions, endMeeting, finalSegments } from "./captions/index.js";
+import {
+  clearCaptions,
+  endMeeting,
+  finalSegments,
+  preserveRecoveredTranscript,
+} from "./captions/index.js";
 import {
   debugAddPeer,
   debugPeerScreen,
@@ -150,6 +155,17 @@ export default function CallPanel() {
     ).catch((): null => null);
     if (!result) {
       useCalls.setState({ notice: "Could not post the transcript." });
+      return;
+    }
+    if ("recoveryNotice" in result) {
+      // The server saved nothing (its live session/finals are gone).
+      // Stay in the call with captions intact and park the attempted
+      // text in the transcript panel's paste box for explicit review;
+      // leaving would discard the only copy.
+      if (result.recoveredTranscript) {
+        preserveRecoveredTranscript(result.recoveredTranscript);
+      }
+      useCalls.setState({ notice: result.recoveryNotice });
       return;
     }
     if ("notice" in result) {
