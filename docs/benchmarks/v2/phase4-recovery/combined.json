@@ -1,0 +1,827 @@
+{
+  "kind": "phase4a3-combined-workload",
+  "commit": "924f799",
+  "startedAtEpochMs": 1797141040390,
+  "host": {
+    "hostname": "sbx-001m8gx71gkcpwdnhzr24mn3ezg",
+    "platform": "linux",
+    "arch": "x64",
+    "cpus": 4,
+    "totalMemMb": 7964,
+    "nodeVersion": "v22.22.1"
+  },
+  "clientsRequested": 100,
+  "movers": 20,
+  "zones": [
+    "meeting_a",
+    "acme_room",
+    "project_room",
+    "meeting_b",
+    "boardroom"
+  ],
+  "synthetic": "SDK clients + HTTP transcript submissions with FixtureLlm; NO LiveKit/media; placement via dev teleport_admin",
+  "steps": [
+    {
+      "name": "server_start_1",
+      "ms": 1908,
+      "atEpochMs": 1797141040690,
+      "ok": true
+    },
+    {
+      "name": "join_100",
+      "ms": 1674,
+      "atEpochMs": 1797141042599,
+      "ok": true,
+      "joined": 100
+    },
+    {
+      "name": "zone_placement",
+      "ms": 1030,
+      "atEpochMs": 1797141044273,
+      "ok": true,
+      "placedTotal": 100
+    },
+    {
+      "name": "steady_movement_10s",
+      "ms": 10021,
+      "atEpochMs": 1797141045303,
+      "ok": true,
+      "ackMs": {
+        "n": 3840,
+        "p50": 32,
+        "p95": 58,
+        "p99": 68,
+        "max": 126
+      },
+      "playersSeenMax": 100,
+      "errorsTotal": 0,
+      "leavesTotal": 0
+    },
+    {
+      "name": "transcript_submissions",
+      "ms": 681,
+      "atEpochMs": 1797141055324,
+      "ok": true
+    },
+    {
+      "name": "saved_sources_verify",
+      "ms": 70,
+      "atEpochMs": 1797141056005,
+      "ok": true
+    },
+    {
+      "name": "contested_approvals",
+      "ms": 219,
+      "atEpochMs": 1797141056075,
+      "ok": true
+    },
+    {
+      "name": "indexing_and_db_verify",
+      "ms": 141,
+      "atEpochMs": 1797141056294,
+      "ok": true
+    },
+    {
+      "name": "ask_second_user_and_isolation",
+      "ms": 156,
+      "atEpochMs": 1797141056435,
+      "ok": true
+    },
+    {
+      "name": "degradation_simulated_send_pause",
+      "ms": 9001,
+      "atEpochMs": 1797141056591,
+      "ok": true
+    },
+    {
+      "name": "disconnect_resume_within_window",
+      "ms": 4224,
+      "atEpochMs": 1797141065592,
+      "ok": true,
+      "resumedSame": 10
+    },
+    {
+      "name": "expired_reconnect_then_fresh_join",
+      "ms": 23033,
+      "atEpochMs": 1797141069816,
+      "ok": true
+    },
+    {
+      "name": "server_restart_fresh_rejoin",
+      "ms": 16894,
+      "atEpochMs": 1797141092849,
+      "ok": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "server_health_fixture_llm",
+      "status": "pass",
+      "evidence": {
+        "health": {
+          "ok": true,
+          "version": "924f799",
+          "authMode": "dev",
+          "llm": "fixture",
+          "calls": "off"
+        }
+      }
+    },
+    {
+      "name": "join_100",
+      "status": "pass",
+      "evidence": {
+        "joined": 100,
+        "requested": 100,
+        "failures": [],
+        "joinMsP50": 147
+      }
+    },
+    {
+      "name": "zone_placement_5_zones",
+      "status": "pass",
+      "evidence": {
+        "placedTotal": 100,
+        "requested": 100,
+        "perZone": {
+          "meeting_a": 20,
+          "acme_room": 20,
+          "project_room": 20,
+          "meeting_b": 20,
+          "boardroom": 20
+        },
+        "sampleErrors": []
+      }
+    },
+    {
+      "name": "steady_movement_acks",
+      "status": "pass",
+      "evidence": {
+        "ackMs": {
+          "n": 3840,
+          "p50": 32,
+          "p95": 58,
+          "p99": 68,
+          "max": 126
+        },
+        "playersSeenMax": 100,
+        "errorsTotal": 0,
+        "leavesTotal": 0
+      }
+    },
+    {
+      "name": "submit_k1_fixture",
+      "status": "pass",
+      "evidence": {
+        "status": 201,
+        "meetingId": "dc57effa-7604-4853-a170-33492d09c5e3",
+        "changes": [
+          {
+            "id": "52f6f52c-f6ef-497c-95db-f16f057bce52",
+            "type": "milestone_date",
+            "conflictsWith": null
+          },
+          {
+            "id": "15a43ae8-a894-42cc-9969-181a81c8fcb8",
+            "type": "commitment_update",
+            "conflictsWith": null
+          },
+          {
+            "id": "f9190e60-be20-4b34-a73d-cb472e12a7d2",
+            "type": "task_reassign",
+            "conflictsWith": null
+          },
+          {
+            "id": "710449ca-b3e7-4521-937f-9186f56ce923",
+            "type": "task_create",
+            "conflictsWith": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicate_end_submission_same_key",
+      "status": "pass",
+      "evidence": {
+        "statuses": [
+          200,
+          200
+        ],
+        "meetingIds": [
+          "dc57effa-7604-4853-a170-33492d09c5e3",
+          "dc57effa-7604-4853-a170-33492d09c5e3"
+        ],
+        "winner": "dc57effa-7604-4853-a170-33492d09c5e3"
+      }
+    },
+    {
+      "name": "submit_k2_same_project_independent",
+      "status": "pass",
+      "evidence": {
+        "status": 201,
+        "meetingId": "b7db2573-9a31-42ec-92ed-c748d95a75f2",
+        "changes": [
+          {
+            "id": "1f10782f-ceed-4525-b3e1-2997abba18ca",
+            "type": "milestone_date",
+            "conflictsWith": null
+          },
+          {
+            "id": "398edca9-d5b8-4a30-b1c2-37ee1be18c12",
+            "type": "commitment_update",
+            "conflictsWith": null
+          },
+          {
+            "id": "acb1c73a-67ea-4154-a552-acfb86c3a359",
+            "type": "task_reassign",
+            "conflictsWith": null
+          },
+          {
+            "id": "9687fd6c-b0bb-493e-9be7-afd0e8b9fd39",
+            "type": "task_create",
+            "conflictsWith": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "submit_k3_arbitrary_transcript_saved",
+      "status": "pass",
+      "evidence": {
+        "status": 201,
+        "meetingId": "d2dd96bb-1399-4e02-85e3-03167399221b",
+        "proposalCount": 0
+      }
+    },
+    {
+      "name": "arbitrary_transcript_fixture_extraction",
+      "status": "gap",
+      "evidence": {
+        "note": "FixtureLlm extracts summary-only for arbitrary transcripts (0 proposals) — no paid/provider call in this task; real-model extraction is out of scope.",
+        "proposals": 0
+      }
+    },
+    {
+      "name": "submit_k4_independent",
+      "status": "pass",
+      "evidence": {
+        "status": 201,
+        "meetingId": "6a89f0f5-3928-4466-ad6c-c8b2b05e2d91"
+      }
+    },
+    {
+      "name": "k3_saved_source_exact",
+      "status": "pass",
+      "evidence": {
+        "status": 200,
+        "zoneId": "meeting_a",
+        "markerPresent": true
+      }
+    },
+    {
+      "name": "no_cross_meeting_source_leak",
+      "status": "pass",
+      "evidence": {
+        "leakedInto": []
+      }
+    },
+    {
+      "name": "k1_no_double_proposals_after_dup",
+      "status": "pass",
+      "evidence": {
+        "status": 200,
+        "count": 4
+      }
+    },
+    {
+      "name": "concurrent_double_approve_single_winner",
+      "status": "pass",
+      "evidence": {
+        "statuses": [
+          200,
+          409
+        ],
+        "winnerStatus": "maya",
+        "bodies": [
+          null,
+          "conflict"
+        ]
+      }
+    },
+    {
+      "name": "milestone_applied_once",
+      "status": "pass",
+      "evidence": {
+        "targetDate": "2026-11-22"
+      }
+    },
+    {
+      "name": "stale_k2_approval_rejected",
+      "status": "pass",
+      "evidence": {
+        "status": 409,
+        "error": "stale_conflict"
+      }
+    },
+    {
+      "name": "unrelated_approval_applies_then_replay_409",
+      "status": "pass",
+      "evidence": {
+        "first": 200,
+        "replay": 409
+      }
+    },
+    {
+      "name": "task_owner_applied",
+      "status": "pass",
+      "evidence": {
+        "ownerId": "a0000002-0002-4002-8002-000000000002",
+        "expectedOneOf": [
+          "arjun",
+          "a0000002-0002-4002-8002-000000000002"
+        ]
+      }
+    },
+    {
+      "name": "reject_then_replay_409",
+      "status": "pass",
+      "evidence": {
+        "first": 200,
+        "replay": 409
+      }
+    },
+    {
+      "name": "no_silent_overwrite_after_contest",
+      "status": "pass",
+      "evidence": {
+        "targetDate": "2026-11-22"
+      }
+    },
+    {
+      "name": "indexing_jobs_done",
+      "status": "pass",
+      "evidence": {
+        "jobs": [
+          {
+            "type": "commitment",
+            "status": "done",
+            "attempts": 1
+          },
+          {
+            "type": "meeting",
+            "status": "done",
+            "attempts": 1
+          },
+          {
+            "type": "meeting",
+            "status": "done",
+            "attempts": 1
+          },
+          {
+            "type": "meeting",
+            "status": "done",
+            "attempts": 1
+          },
+          {
+            "type": "meeting",
+            "status": "done",
+            "attempts": 1
+          },
+          {
+            "type": "milestone",
+            "status": "done",
+            "attempts": 1
+          },
+          {
+            "type": "milestone",
+            "status": "done",
+            "attempts": 1
+          },
+          {
+            "type": "task",
+            "status": "done",
+            "attempts": 1
+          },
+          {
+            "type": "task",
+            "status": "queued",
+            "attempts": 0
+          }
+        ],
+        "indexedLatencyMs": {
+          "k1": 1090,
+          "k2": 663,
+          "k3": 663,
+          "k4": 467
+        }
+      }
+    },
+    {
+      "name": "evidence_documents_per_meeting",
+      "status": "pass",
+      "evidence": {
+        "evidenceByMeeting": {
+          "6a89f0f5-3928-4466-ad6c-c8b2b05e2d91": 12,
+          "b7db2573-9a31-42ec-92ed-c748d95a75f2": 12,
+          "d2dd96bb-1399-4e02-85e3-03167399221b": 3,
+          "dc57effa-7604-4853-a170-33492d09c5e3": 12
+        },
+        "markerChunks": 2
+      }
+    },
+    {
+      "name": "fresh_evidence_contains_marker_only_in_k3",
+      "status": "pass",
+      "evidence": {
+        "markerChunks": 2,
+        "k3MeetingId": "d2dd96bb-1399-4e02-85e3-03167399221b"
+      }
+    },
+    {
+      "name": "entity_links_meeting_to_project",
+      "status": "gap",
+      "evidence": {
+        "note": "POST /meetings + saveMeetingWithChanges create meeting+job+proposals but no entity_links row (addLink has no product caller); NOT seeded by this probe.",
+        "linksByMeeting": {},
+        "expectedProjectId": "ac0e0003-0003-4003-8003-000000000003"
+      }
+    },
+    {
+      "name": "audit_exactly_one_approve_for_raced_change",
+      "status": "pass",
+      "evidence": {
+        "approveRows": [
+          1
+        ],
+        "auditSummary": [
+          {
+            "action": "reject",
+            "n": 1
+          },
+          {
+            "action": "approve",
+            "n": 1
+          },
+          {
+            "action": "approve",
+            "n": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "db_meeting_count",
+      "status": "pass",
+      "evidence": {
+        "meetings": 4
+      }
+    },
+    {
+      "name": "ask_legacy_second_user_fresh_record",
+      "status": "pass",
+      "evidence": {
+        "status": 200,
+        "ms": 48,
+        "sourceIds": [],
+        "answerMentionsAppliedDate": true,
+        "answerExcerpt": "Project Acme Payments Integration. Go-live is due 2026-11-22 (upcoming). Commitment: Go-live by 15 Nov (due 2026-11-15). \"Fix webhook signature validation\" is blocked, owned by a0000002-0002-4002-8002-000000000002, due 2026-11-14 (blocked: Waiting on the vendor fix). \"Prepare Acme onboarding guide\" "
+      }
+    },
+    {
+      "name": "ask_legacy_cites_new_meetings",
+      "status": "observed",
+      "evidence": {
+        "status": 200,
+        "sourceIds": [],
+        "citesK1": false,
+        "citesK2": false
+      }
+    },
+    {
+      "name": "ask_v2_second_user",
+      "status": "pass",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 73,
+        "note": "No provider calls in this task (FixtureLlm). V2 answer/partial here rests on structured records + indexed evidence; live-model V2 answering remains prior-artifact evidence.",
+        "claims": 1
+      }
+    },
+    {
+      "name": "non_member_isolation",
+      "status": "pass",
+      "evidence": {
+        "status": 404,
+        "leakedProject": null
+      }
+    },
+    {
+      "name": "degradation_pause_then_resume",
+      "status": "pass",
+      "evidence": {
+        "simulated": "client-side send pause (loopback unaffected; labelled simulated, not network degradation)",
+        "idleClientPatchesDuringPause": 120,
+        "totalAcksAfterResume": 5468
+      }
+    },
+    {
+      "name": "resume_within_window_same_session",
+      "status": "pass",
+      "evidence": {
+        "resumedSame": 10,
+        "attempted": 10,
+        "detail": [
+          {
+            "idx": 20,
+            "sameSession": true
+          },
+          {
+            "idx": 21,
+            "sameSession": true
+          },
+          {
+            "idx": 22,
+            "sameSession": true
+          },
+          {
+            "idx": 23,
+            "sameSession": true
+          },
+          {
+            "idx": 24,
+            "sameSession": true
+          },
+          {
+            "idx": 25,
+            "sameSession": true
+          },
+          {
+            "idx": 26,
+            "sameSession": true
+          },
+          {
+            "idx": 27,
+            "sameSession": true
+          },
+          {
+            "idx": 28,
+            "sameSession": true
+          },
+          {
+            "idx": 29,
+            "sameSession": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "expired_reconnect_fails_then_fresh_join",
+      "status": "pass",
+      "evidence": {
+        "expiredError": "reconnection token invalid or expired.",
+        "oldSession": "cK8UpiZnM",
+        "newSession": "NC-NbOKLv",
+        "freshJoined": true
+      }
+    },
+    {
+      "name": "restart_health",
+      "status": "pass",
+      "evidence": {
+        "health": {
+          "ok": true,
+          "version": "924f799",
+          "authMode": "dev",
+          "llm": "fixture",
+          "calls": "off"
+        }
+      }
+    },
+    {
+      "name": "restart_rejoin_100",
+      "status": "pass",
+      "evidence": {
+        "joined": 100,
+        "playersSeenMax": 100,
+        "rejoinMs": 5758
+      }
+    },
+    {
+      "name": "restart_data_persisted_meeting",
+      "status": "pass",
+      "evidence": {
+        "status": 200,
+        "markerPresent": true
+      }
+    },
+    {
+      "name": "restart_data_persisted_approval",
+      "status": "pass",
+      "evidence": {
+        "targetDate": "2026-11-22"
+      }
+    },
+    {
+      "name": "post_restart_movement_acks",
+      "status": "pass",
+      "evidence": {
+        "ackMs": {
+          "n": 3091,
+          "p50": 27,
+          "p95": 56,
+          "p99": 64,
+          "max": 73
+        }
+      }
+    }
+  ],
+  "submissions": {
+    "k1": {
+      "status": 201,
+      "ms": 379
+    },
+    "dup": {
+      "statuses": [
+        200,
+        200
+      ]
+    },
+    "k2": {
+      "status": 201,
+      "ms": 190
+    },
+    "k3": {
+      "status": 201,
+      "ms": 195
+    },
+    "k4": {
+      "status": 201,
+      "ms": 57
+    },
+    "meetingIds": {
+      "k1": "dc57effa-7604-4853-a170-33492d09c5e3",
+      "k2": "b7db2573-9a31-42ec-92ed-c748d95a75f2",
+      "k3": "d2dd96bb-1399-4e02-85e3-03167399221b",
+      "k4": "6a89f0f5-3928-4466-ad6c-c8b2b05e2d91"
+    }
+  },
+  "approvals": {
+    "k1MileRace": [
+      200,
+      409
+    ],
+    "k2Stale": 409,
+    "k1Reassign": {
+      "first": 200,
+      "replay": 409
+    },
+    "k1CommitmentReject": {
+      "first": 200,
+      "replay": 409
+    },
+    "k4MilePending": "88192ab8-52e2-4a3b-95ea-58027a31602f"
+  },
+  "db": {
+    "jobs": [
+      {
+        "sourceType": "commitment",
+        "sourceId": "ac0e0021-0021-4021-8021-000000000021",
+        "status": "done"
+      },
+      {
+        "sourceType": "meeting",
+        "sourceId": "6a89f0f5-3928-4466-ad6c-c8b2b05e2d91",
+        "status": "done"
+      },
+      {
+        "sourceType": "meeting",
+        "sourceId": "b7db2573-9a31-42ec-92ed-c748d95a75f2",
+        "status": "done"
+      },
+      {
+        "sourceType": "meeting",
+        "sourceId": "d2dd96bb-1399-4e02-85e3-03167399221b",
+        "status": "done"
+      },
+      {
+        "sourceType": "meeting",
+        "sourceId": "dc57effa-7604-4853-a170-33492d09c5e3",
+        "status": "done"
+      },
+      {
+        "sourceType": "milestone",
+        "sourceId": "ac0e0004-0004-4004-8004-000000000004",
+        "status": "done"
+      },
+      {
+        "sourceType": "milestone",
+        "sourceId": "ac0e0004-0004-4004-8004-000000000004",
+        "status": "done"
+      },
+      {
+        "sourceType": "task",
+        "sourceId": "ac0e0011-0011-4011-8011-000000000011",
+        "status": "done"
+      },
+      {
+        "sourceType": "task",
+        "sourceId": "ac0e0011-0011-4011-8011-000000000011",
+        "status": "queued"
+      }
+    ],
+    "evidenceByMeeting": {
+      "6a89f0f5-3928-4466-ad6c-c8b2b05e2d91": 12,
+      "b7db2573-9a31-42ec-92ed-c748d95a75f2": 12,
+      "d2dd96bb-1399-4e02-85e3-03167399221b": 3,
+      "dc57effa-7604-4853-a170-33492d09c5e3": 12
+    },
+    "linksByMeeting": {},
+    "audit": [
+      {
+        "changeId": "15a43ae8-a894-42cc-9969-181a81c8fcb8",
+        "action": "reject",
+        "n": 1
+      },
+      {
+        "changeId": "52f6f52c-f6ef-497c-95db-f16f057bce52",
+        "action": "approve",
+        "n": 1
+      },
+      {
+        "changeId": "f9190e60-be20-4b34-a73d-cb472e12a7d2",
+        "action": "approve",
+        "n": 1
+      }
+    ],
+    "meetingsTotal": 4,
+    "indexedLatencyMs": {
+      "k1": 1090,
+      "k2": 663,
+      "k3": 663,
+      "k4": 467
+    }
+  },
+  "ask": {
+    "legacy": {
+      "status": 200,
+      "sourceIds": [],
+      "ms": 48
+    },
+    "legacyDecisions": {
+      "status": 200,
+      "sourceIds": []
+    },
+    "v2": {
+      "status": 200,
+      "kind": "answer",
+      "ms": 73
+    },
+    "isolation": {
+      "zoeStatus": 404
+    }
+  },
+  "restart": {
+    "rejoined": 100,
+    "playersSeenMax": 100,
+    "postRestartAck": {
+      "n": 3091,
+      "p50": 27,
+      "p95": 56,
+      "p99": 64,
+      "max": 73
+    }
+  },
+  "serverRss": {
+    "peakMb": 162.8,
+    "samples": 136
+  },
+  "healths": [
+    {
+      "ok": true,
+      "version": "924f799",
+      "authMode": "dev",
+      "llm": "fixture",
+      "calls": "off"
+    },
+    {
+      "ok": true,
+      "version": "924f799",
+      "authMode": "dev",
+      "llm": "fixture",
+      "calls": "off"
+    }
+  ],
+  "serverLogTail": [
+    "___      _                                   ___   _  ___  \n  / __\\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \\ / |( _ ) \n / /  / _ \\| | | | / __|/ _ \\ | | / __| \\ \\ / / | | || |/ _ \\ \n/ /__| (_) | | |_| \\__ \\  __/ |_| \\__ \\  \\ V /| |_| || | (_) |\n\\____/\\___/|_|\\__, |___/\\___|\\__,_|___/   \\_/  \\___(_)_|\\___/ \n              |___/                                           \n\n             · Multiplayer Framework for Node.js ·\n\n💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel\n🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus\n☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io",
+    "[server] office listening on :2767 (auth=dev)",
+    "@colyseus/schema buffer overflow. Encoded state is higher than default BUFFER_SIZE. Use the following to increase default BUFFER_SIZE:\n\n    import { Encoder } from \"@colyseus/schema\";\n    Encoder.BUFFER_SIZE = 32 * 1024; // 32 KB"
+  ],
+  "verdict": {
+    "pass": 35,
+    "fail": 0,
+    "gap": 2,
+    "observed": 1,
+    "totalMs": 69689
+  }
+}
