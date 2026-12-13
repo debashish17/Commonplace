@@ -2,6 +2,7 @@ import express from "express";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
+  ACME_SYNC_TRANSCRIPT,
   DEMO_MILESTONE,
   DEMO_PROJECT,
   WORKSPACE_ID,
@@ -14,6 +15,8 @@ import type { Deps } from "../deps.js";
 import { buildDeps } from "../deps.js";
 import { loadEnv } from "../env.js";
 import type { LlmClient } from "../llm/types.js";
+import type { OfficeRoom } from "../room/office.room.js";
+import { registerRoom, unregisterRoom } from "../room/rooms.js";
 import { httpRoutes } from "./routes.js";
 
 const MAYA = { Authorization: "Bearer dev:Maya" };
@@ -206,6 +209,77 @@ describe("http meetings Phase 3", () => {
     return deps.memory.linksForMeeting(claims, meetingId);
   }
 
+  // Phase 4 live-end fix: a stub office room carrying one logical call
+  // session and its server-buffered finals, registered like calls.test.ts.
+  function liveStub(initialId: string, initialBuffer: string) {
+    let sessionId = initialId;
+    let buffered = initialBuffer;
+    let state: "active" | "closed" = "active";
+    // Rotated-out sessions keep their closing snapshot by id, like the
+    // real registry, so a held post landing after room reuse still finds it.
+    const drained = new Map<string, string>();
+    const room = {
+      state: { players: new Map() },
+      broadcast: () => undefined,
+      sessionIdForZone: () => sessionId,
+      callSession: (zoneId: string) => ({ id: sessionId, zoneId, state }),
+      callTranscript: () => buffered,
+      callSessionForKey: (zoneId: string, id: string) => {
+        if (id === sessionId) {
+          return { session: { id, zoneId, state }, transcript: buffered };
+        }
+        const snapshot = drained.get(id);
+        return snapshot === undefined
+          ? undefined
+          : { session: { id, zoneId, state: "closed" as const }, transcript: snapshot };
+      },
+      closeCallSession: (_zoneId: string, id: string) => {
+        if (id === sessionId) {
+          state = "closed";
+          return true;
+        }
+        return drained.delete(id);
+      },
+    } as unknown as OfficeRoom;
+    return {
+      room,
+      setSession(id: string, buffer: string): void {
+        if (state === "active") drained.set(sessionId, buffered);
+        sessionId = id;
+        buffered = buffer;
+        state = "active";
+      },
+      /** Rotate the current session out, keeping its snapshot by id. */
+      drain(): void {
+        drained.set(sessionId, buffered);
+        state = "closed";
+      },
+      closed: () => state === "closed",
+    };
+  }
+
+  function summaryLlm(seen: string[]): LlmClient {
+    return {
+      extractMeeting: async (transcript: string) => {
+        seen.push(transcript);
+        return {
+          summary: "summary",
+          decisions: [],
+          commitments: [],
+          milestoneChanges: [],
+          tasks: [],
+        };
+      },
+      answer: async () => ({ answer: "", sourceIds: [] }),
+    };
+  }
+
+  async function savedTranscript(base: string, meetingId: string): Promise<string> {
+    const res = await fetch(`${base}/meetings/${meetingId}`, { headers: MAYA });
+    expect(res.status).toBe(200);
+    return ((await res.json()) as { transcript: string }).transcript;
+  }
+
   it("links a fixture meeting in the account room via its targets' project, once, across replay and for an independent meeting", async () => {
     const { deps, base } = await boot(undefined, { V2_ENABLED: "1" });
     const first = await postMeeting(base, {
@@ -315,5 +389,235 @@ describe("http meetings Phase 3", () => {
       a.body.meetingId,
     );
     expect(foreign).toEqual([]);
+  });
+
+  it("live end: complete server finals win over a partial client transcript and close the session", async () => {
+    const complete = "Maya: the deadline moves to 22 Nov\nArjun: confirmed";
+    const stub = liveStub("session-live-1", complete);
+    registerRoom(WORKSPACE_ID, stub.room);
+    try {
+      const seen: string[] = [];
+      const { base } = await boot((d) => {
+        d.llm = summaryLlm(seen);
+      });
+      const result = await postMeeting(base, {
+        zoneId: "acme_room",
+        transcript: "Arjun: confirmed",
+        idempotencyKey: "session-live-1",
+      });
+      expect(result.status).toBe(201);
+      expect(seen).toEqual([complete]);
+      expect(await savedTranscript(base, result.body.meetingId)).toBe(complete);
+      expect(stub.closed()).toBe(true);
+    } finally {
+      unregisterRoom(WORKSPACE_ID, stub.room);
+    }
+  });
+
+  it("live end: two participants ending concurrently save exactly one meeting with the complete transcript", async () => {
+    const complete = "Maya: the deadline moves to 22 Nov\nArjun: confirmed";
+    const stub = liveStub("session-live-2", complete);
+    registerRoom(WORKSPACE_ID, stub.room);
+    try {
+      const seen: string[] = [];
+      const { base } = await boot((d) => {
+        d.llm = summaryLlm(seen);
+      });
+      const [a, b] = await Promise.all([
+        postMeeting(base, {
+          zoneId: "acme_room",
+          transcript: "Arjun: confirmed",
+          idempotencyKey: "session-live-2",
+        }),
+        postMeeting(base, {
+          zoneId: "acme_room",
+          transcript: complete,
+          idempotencyKey: "session-live-2",
+        }),
+      ]);
+      expect([a.status, b.status].sort()).toEqual([200, 201]);
+      expect(a.body.meetingId).toBe(b.body.meetingId);
+      expect(a.body.proposedChanges).toEqual(b.body.proposedChanges);
+      expect(await savedTranscript(base, a.body.meetingId)).toBe(complete);
+      expect(stub.closed()).toBe(true);
+    } finally {
+      unregisterRoom(WORKSPACE_ID, stub.room);
+    }
+  });
+
+  it("live end: a later independent meeting in the same zone with identical words gets a different key and meeting", async () => {
+    const words = "Maya: see you at the board review\nArjun: confirmed";
+    const stub = liveStub("session-live-3a", words);
+    registerRoom(WORKSPACE_ID, stub.room);
+    try {
+      const seen: string[] = [];
+      const { base } = await boot((d) => {
+        d.llm = summaryLlm(seen);
+      });
+      const first = await postMeeting(base, {
+        zoneId: "acme_room",
+        transcript: words,
+        idempotencyKey: "session-live-3a",
+      });
+      expect(first.status).toBe(201);
+      // The room emptied / session rotated: a new logical meeting, same words.
+      stub.setSession("session-live-3b", "");
+      const second = await postMeeting(base, {
+        zoneId: "acme_room",
+        transcript: words,
+        idempotencyKey: "session-live-3b",
+      });
+      expect(second.status).toBe(201);
+      expect(second.body.meetingId).not.toBe(first.body.meetingId);
+      expect(await savedTranscript(base, second.body.meetingId)).toBe(words);
+      expect(seen).toEqual([words, words]);
+    } finally {
+      unregisterRoom(WORKSPACE_ID, stub.room);
+    }
+  });
+
+  it("live end: a stale session key saves the client transcript as-is and does not close the current session", async () => {
+    const stub = liveStub("session-current", "Maya: buffered finals from the current session");
+    registerRoom(WORKSPACE_ID, stub.room);
+    try {
+      const { base } = await boot((d) => {
+        d.llm = summaryLlm([]);
+      });
+      const result = await postMeeting(base, {
+        zoneId: "acme_room",
+        transcript: "Maya: posted after a restart",
+        idempotencyKey: "session-before-restart",
+      });
+      expect(result.status).toBe(201);
+      expect(await savedTranscript(base, result.body.meetingId)).toBe("Maya: posted after a restart");
+      expect(stub.closed()).toBe(false);
+    } finally {
+      unregisterRoom(WORKSPACE_ID, stub.room);
+    }
+  });
+
+  it("live end: a matching session with an empty server buffer saves the client transcript and closes", async () => {
+    const stub = liveStub("session-live-5", "");
+    registerRoom(WORKSPACE_ID, stub.room);
+    try {
+      const { base } = await boot((d) => {
+        d.llm = summaryLlm([]);
+      });
+      const result = await postMeeting(base, {
+        zoneId: "acme_room",
+        transcript: "Maya: only the client heard this",
+        idempotencyKey: "session-live-5",
+      });
+      expect(result.status).toBe(201);
+      expect(await savedTranscript(base, result.body.meetingId)).toBe(
+        "Maya: only the client heard this",
+      );
+      expect(stub.closed()).toBe(true);
+    } finally {
+      unregisterRoom(WORKSPACE_ID, stub.room);
+    }
+  });
+
+  it("live end: the exact Acme fixture transcript is never supplanted by buffered finals", async () => {
+    const stub = liveStub("session-live-6", "Maya: unrelated buffered finals");
+    registerRoom(WORKSPACE_ID, stub.room);
+    try {
+      const { base } = await boot();
+      const result = await postMeeting(base, {
+        zoneId: "acme_room",
+        fixture: "acme-sync",
+        idempotencyKey: "session-live-6",
+      });
+      expect(result.status).toBe(201);
+      expect(result.body.proposedChanges).toHaveLength(4);
+      expect(await savedTranscript(base, result.body.meetingId)).toBe(ACME_SYNC_TRANSCRIPT);
+    } finally {
+      unregisterRoom(WORKSPACE_ID, stub.room);
+    }
+  });
+
+  it("live end: a held post landing after room reuse still saves the closing snapshot, not its partial text", async () => {
+    const complete = "Maya: the deadline moves to 22 Nov\nArjun: confirmed";
+    const stub = liveStub("session-drain-1", complete);
+    registerRoom(WORKSPACE_ID, stub.room);
+    try {
+      const seen: string[] = [];
+      const { base } = await boot((d) => {
+        d.llm = summaryLlm(seen);
+      });
+      // The zone emptied (rotation) and the room was reused by a new
+      // session before the held last-out post finally lands.
+      stub.drain();
+      stub.setSession("session-drain-2", "Maya: fresh words for the next meeting");
+      const held = await postMeeting(base, {
+        zoneId: "acme_room",
+        transcript: "Arjun: confirmed",
+        idempotencyKey: "session-drain-1",
+      });
+      expect(held.status).toBe(201);
+      expect(await savedTranscript(base, held.body.meetingId)).toBe(complete);
+      expect(seen).toEqual([complete]);
+      // The snapshot was consumed by that save: replaying the held post
+      // returns the same meeting instead of saving again.
+      const replay = await postMeeting(base, {
+        zoneId: "acme_room",
+        transcript: "Arjun: confirmed",
+        idempotencyKey: "session-drain-1",
+      });
+      expect(replay.status).toBe(200);
+      expect(replay.body.meetingId).toBe(held.body.meetingId);
+      // And the successor session saves only its own words.
+      const next = await postMeeting(base, {
+        zoneId: "acme_room",
+        transcript: "Maya: fresh words for the next meeting",
+        idempotencyKey: "session-drain-2",
+      });
+      expect(next.status).toBe(201);
+      expect(next.body.meetingId).not.toBe(held.body.meetingId);
+      expect(await savedTranscript(base, next.body.meetingId)).toBe(
+        "Maya: fresh words for the next meeting",
+      );
+    } finally {
+      unregisterRoom(WORKSPACE_ID, stub.room);
+    }
+  });
+
+  it("live end: a zero-finals participant triggers the save from buffered finals via the session-only sentinel", async () => {
+    const complete = "Maya: the deadline moves to 22 Nov\nArjun: confirmed";
+    const stub = liveStub("session-sentinel-1", complete);
+    registerRoom(WORKSPACE_ID, stub.room);
+    try {
+      const { base } = await boot((d) => {
+        d.llm = summaryLlm([]);
+      });
+      const result = await postMeeting(base, {
+        zoneId: "acme_room",
+        transcript: "\u200b",
+        idempotencyKey: "session-sentinel-1",
+      });
+      expect(result.status).toBe(201);
+      expect(await savedTranscript(base, result.body.meetingId)).toBe(complete);
+      expect(stub.closed()).toBe(true);
+    } finally {
+      unregisterRoom(WORKSPACE_ID, stub.room);
+    }
+  });
+
+  it("live end: the sentinel with no buffered finals is no-speech and saves nothing", async () => {
+    const stub = liveStub("session-sentinel-2", "");
+    registerRoom(WORKSPACE_ID, stub.room);
+    try {
+      const { base } = await boot((d) => {
+        d.llm = summaryLlm([]);
+      });
+      const body = { zoneId: "acme_room", transcript: "\u200b", idempotencyKey: "session-sentinel-2" };
+      const first = await postMeeting(base, body);
+      expect(first.status).toBe(400);
+      // Nothing was saved under the key: a repeat is again no-speech, not a replay.
+      const again = await postMeeting(base, body);
+      expect(again.status).toBe(400);
+    } finally {
+      unregisterRoom(WORKSPACE_ID, stub.room);
+    }
   });
 });

@@ -291,6 +291,43 @@ describe("caption transport", () => {
     expect(sent).toEqual([]);
     expect(buffers.isEmpty("")).toBe(true);
   });
+
+  it("fences finals out of the buffer after session close while still broadcasting them", async () => {
+    const sent: { to: string; type: string; message: unknown }[] = [];
+    const handlers = new Map<string, (client: never, message: unknown) => void>();
+    const buffers = new TranscriptBuffer();
+    const maya = {
+      sessionId: "s-maya",
+      send: (type: string, message: unknown) => sent.push({ to: "maya", type, message }),
+    };
+    const arjun = {
+      sessionId: "s-arjun",
+      send: (type: string, message: unknown) => sent.push({ to: "arjun", type, message }),
+    };
+    const room = {
+      onMessage: (type: string, cb: (client: never, message: unknown) => void) => {
+        handlers.set(type, cb);
+      },
+      clients: [maya, arjun],
+      state: {
+        players: new Map([
+          ["s-maya", { name: "Maya", zoneId: "acme_room" }],
+          ["s-arjun", { name: "Arjun", zoneId: "acme_room" }],
+        ]),
+      },
+    };
+    // Closed session: the fence refuses buffering for the zone.
+    registerCaptionHandlers(room, buffers, { fenceFinal: () => false });
+    const handler = handlers.get("caption_send");
+    expect(handler).toBeDefined();
+    handler?.(maya as never, { text: "late words after close", final: true, ts: 5 });
+    // Broadcast live to the zone, but nothing entered any meeting buffer.
+    expect(sent.filter((s) => s.type === "caption")).toHaveLength(2);
+    expect(buffers.isEmpty("acme_room")).toBe(true);
+    handler?.(maya as never, { text: "interim still flows", final: false, ts: 6 });
+    expect(sent.filter((s) => s.type === "caption")).toHaveLength(4);
+    expect(buffers.isEmpty("acme_room")).toBe(true);
+  });
 });
 
 describe("TranscriptBuffer", () => {

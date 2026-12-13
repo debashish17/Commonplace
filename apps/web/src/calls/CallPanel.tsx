@@ -99,6 +99,7 @@ export default function CallPanel() {
   const peers = useCalls((s) => s.peers);
   const screenShare = useCalls((s) => s.screen);
   const localIdentity = useCalls((s) => s.localIdentity);
+  const sessionId = useCalls((s) => s.sessionId);
   const collapsed = useCalls((s) => s.collapsed);
   const setCollapsed = useCalls((s) => s.setCollapsed);
   const dismiss = useCalls((s) => s.dismiss);
@@ -145,7 +146,7 @@ export default function CallPanel() {
     // notice visible so it can be seen; failures do the same.
     const result = await endMeeting(
       { api, refetch: (kinds) => useRecords.getState().refetch(kinds) },
-      { zoneId, segments: [...finalSegments()] },
+      { zoneId, segments: [...finalSegments()], sessionId },
     ).catch((): null => null);
     if (!result) {
       useCalls.setState({ notice: "Could not post the transcript." });
@@ -279,7 +280,9 @@ export default function CallPanel() {
               End meeting
             </button>
           </div>
-          {zoneId ? <TranscriptPanel zoneId={zoneId} zoneName={title} /> : null}
+          {zoneId ? (
+            <TranscriptPanel zoneId={zoneId} zoneName={title} sessionId={sessionId} />
+          ) : null}
         </>
       )}
     </section>,

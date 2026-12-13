@@ -32,6 +32,9 @@ import {
   callsEnabled,
   issueCallToken,
 } from "../calls/tokens.js";
+import { roomCallSessions, type CallSessionRoom } from "../calls/session.js";
+import { NO_SPEECH_NOTICE } from "../calls/transcript.js";
+import { getRoom } from "../room/rooms.js";
 import type { Deps } from "../deps.js";
 import { mountBoardRoutes } from "../board/routes.js";
 import { mountBookingRoutes } from "../bookings/routes.js";
@@ -58,6 +61,17 @@ export interface Health {
 
 /** Extracts the scripted demo transcripts (POST /meetings with `fixture`), whatever model is configured. */
 const SCRIPTED_MEETING_LLM = new FixtureLlm();
+
+/**
+ * The session-only end marker: a zero-width space a live end posts when
+ * the ending participant captured no local finals. Mirrors
+ * `SESSION_ONLY_TRANSCRIPT` in web `calls/captions/endMeeting.ts` (the
+ * shared contract is locked, so the string is quoted on both sides,
+ * like `NO_SPEECH_NOTICE`). Validated by `MeetingCreateTranscript`
+ * (JS `trim()` does not remove U+200B) and supplanted or rejected here —
+ * never persisted as a transcript.
+ */
+const SESSION_ONLY_TRANSCRIPT = "\u200b";
 
 export interface HttpRoutesOptions {
   /** Per-user limiter; tests inject a small one, production uses the default. */
@@ -395,7 +409,7 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
           throw new BadRequestError(`bad meeting: ${issuesText(parsed.error.issues)}`);
         }
         const body = parsed.data;
-        const transcript = "fixture" in body ? FIXTURE_TRANSCRIPTS[body.fixture] : body.transcript;
+        let transcript = "fixture" in body ? FIXTURE_TRANSCRIPTS[body.fixture] : body.transcript;
         const claims = claimsOf(req);
         // P6-B: a booked meeting stores the booking's agenda with the meeting, and the
         // extraction sees it. No bookingId: exactly the unbooked path as before.
@@ -425,6 +439,37 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
               MeetingProcessResult.parse({ meetingId: replay.id, proposedChanges: existing }),
             );
             return;
+          }
+        }
+        // Live-end fix: a transcript post whose idempotency key IS a
+        // server-issued call session for this zone is an end-of-meeting
+        // save. The server's own finals are complete (late joiners and
+        // reconnects hold only partial local finals), so they replace the
+        // client's copy instead of letting a stale or partial transcript
+        // silently win: the live buffer for the active session, or the
+        // immutable closing snapshot for a rotated-out (drained) one
+        // whose held post lands after the room was reused. Fixture
+        // posts, pastes and ordinary keyed submissions are untouched, as
+        // is any key that matches no live/drained session (e.g. after a
+        // restart). A participant with zero local finals posts the
+        // session-only sentinel (mirrors web `endMeeting.ts`, the shared
+        // contract being locked): it must be supplanted by finals or
+        // answered no-speech — never saved as a transcript.
+        let liveSessionRoom: CallSessionRoom | null = null;
+        let liveSessionId: string | null = null;
+        if ("transcript" in body && body.idempotencyKey !== undefined) {
+          const room = roomCallSessions(getRoom(claims.workspaceId));
+          const found = room?.callSessionForKey(body.zoneId, body.idempotencyKey);
+          if (room && found) {
+            if (found.transcript.trim().length > 0) {
+              transcript = found.transcript;
+            } else if (body.transcript === SESSION_ONLY_TRANSCRIPT) {
+              throw new BadRequestError(NO_SPEECH_NOTICE);
+            }
+            liveSessionRoom = room;
+            liveSessionId = found.session.id;
+          } else if (body.transcript === SESSION_ONLY_TRANSCRIPT) {
+            throw new BadRequestError(NO_SPEECH_NOTICE);
           }
         }
         const snapshot = await readSnapshot(deps.repo, claims);
@@ -482,6 +527,9 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
             meetingId: saved.meeting.id,
             proposedChanges: tagged,
           });
+          if (liveSessionRoom && liveSessionId) {
+            liveSessionRoom.closeCallSession(body.zoneId, liveSessionId);
+          }
           deps.bus.recordsChanged(claims.workspaceId, ["meetings", "proposed_changes"]);
           res.status(201).json(result);
           return;
@@ -501,6 +549,9 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
           proposedChanges: tagged,
         });
         await deps.repo.saveChanges(claims, result.proposedChanges);
+        if (liveSessionRoom && liveSessionId) {
+          liveSessionRoom.closeCallSession(body.zoneId, liveSessionId);
+        }
         deps.bus.recordsChanged(claims.workspaceId, ["meetings", "proposed_changes"]);
         res.status(201).json(result);
       } catch (error) {

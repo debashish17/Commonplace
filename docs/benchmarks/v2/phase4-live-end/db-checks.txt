@@ -1,0 +1,5 @@
+ FAIL  src/db/seed.test.ts > seed
+ FAIL  src/db/postgres.test.ts > PostgresRepo > rejects approving a change with no matching target
+ FAIL  src/http/integration.test.ts > HTTP API over Postgres > verifies a real local Supabase JWT against JWKS and serves its workspace
+ Test Files  3 failed | 85 passed (88)
+      Tests  2 failed | 591 passed | 15 skipped (608)

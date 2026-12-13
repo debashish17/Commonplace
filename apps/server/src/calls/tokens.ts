@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   CallTokenResponse,
   ZONES,
@@ -7,6 +8,7 @@ import {
 import { AccessToken } from "livekit-server-sdk";
 import type { Env } from "../env.js";
 import { getRoom } from "../room/rooms.js";
+import { roomCallSessions } from "./session.js";
 
 /**
  * The call service (ARCHITECTURE.md 12.9): `POST /calls/token` hands a caller a LiveKit token
@@ -72,6 +74,22 @@ export interface CallTokenArgs {
   claims: AuthClaims;
   zoneId: string;
   playerZone?: PlayerZoneLookup;
+  /** How the logical call session id for this zone is resolved; tests inject a stub. */
+  sessionIdFor?: CallSessionIdLookup;
+}
+
+/** Resolves the server-issued logical call session id for a workspace zone. */
+export type CallSessionIdLookup = (workspaceId: string, zoneId: string) => string;
+
+/**
+ * The active call session for the zone from the live office room: every
+ * participant joining the same logical meeting receives the same id.
+ * Without a capable room (bare tests/stubs) an ephemeral id is minted so
+ * token issuance still works; it simply cannot deduplicate across clients.
+ */
+export function liveCallSessionId(workspaceId: string, zoneId: string): string {
+  const room = roomCallSessions(getRoom(workspaceId));
+  return room ? room.sessionIdForZone(zoneId) : randomUUID();
 }
 
 /**
@@ -85,6 +103,7 @@ export async function issueCallToken({
   claims,
   zoneId,
   playerZone = livePlayerZone,
+  sessionIdFor,
 }: CallTokenArgs): Promise<{ url: string; token: string }> {
   if (!callsEnabled(env)) {
     throw new CallsOffError();
@@ -96,10 +115,15 @@ export async function issueCallToken({
   if (playerZone(claims.workspaceId, claims.userId) !== zoneId) {
     throw new CallForbiddenError(`caller is not in zone ${zoneId}`);
   }
+  // The logical call session id travels in the token's existing `metadata`
+  // claim (no contract change): the client reads it back from its own token
+  // and posts it as the meeting idempotency key. Never log token or metadata.
+  const sessionId = (sessionIdFor ?? liveCallSessionId)(claims.workspaceId, zoneId);
   const access = new AccessToken(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET, {
     identity: claims.userId,
     name: claims.name,
     ttl: CALL_TOKEN_TTL_SECONDS,
+    metadata: sessionId,
   });
   access.addGrant({
     roomJoin: true,

@@ -46,6 +46,12 @@ export interface CallsState {
   screen: ScreenShareSnapshot | null;
   /** The LiveKit identity of the local participant (null when idle). */
   localIdentity: string | null;
+  /**
+   * The server-issued logical call session id from the join token (null
+   * when idle or the token carried none). Every end path for this call
+   * posts it as the meeting idempotency key; leaving alone posts nothing.
+   */
+  sessionId: string | null;
   collapsed: boolean;
   /**
    * The zone the user left or dismissed the call in: no auto-rejoin until the
@@ -75,6 +81,7 @@ const IDLE: Pick<
   | "peers"
   | "screen"
   | "localIdentity"
+  | "sessionId"
 > = {
   phase: "idle",
   zoneId: null,
@@ -87,6 +94,7 @@ const IDLE: Pick<
   peers: [],
   screen: null,
   localIdentity: null,
+  sessionId: null,
 };
 
 export const useCalls = create<CallsState>()((set, get) => ({
@@ -169,11 +177,17 @@ function cancelCall(restore = true): void {
   const leaving = useCalls.getState();
   const segments = [...finalSegments()];
   clearCaptions();
+  // Note: a zero-local-finals last-out does not post the session-only
+  // sentinel here — after an explicit End the captions are already
+  // cleared and this guard is what stops the leave reposting. The
+  // sentinel path is for explicit End buttons only.
   if (leaving.phase === "live" && leaving.zoneId && leaving.peers.length === 0 && segments.length > 0) {
     const zoneId = leaving.zoneId;
+    // Last-person-out is an end of the shared session, not a plain leave:
+    // it presents the same session key as any participant's explicit end.
     void endMeeting(
       { api, refetch: (kinds) => useRecords.getState().refetch(kinds) },
-      { zoneId, segments },
+      { zoneId, segments, sessionId: leaving.sessionId },
     ).catch(() => undefined);
   }
   const room = activeRoom;
@@ -248,6 +262,7 @@ async function joinCall(zoneId: string): Promise<void> {
   useCalls.setState({
     phase: "live",
     localIdentity: room.localIdentity,
+    sessionId: room.sessionId,
     micOn,
     listenOnly,
     notice: listenOnly ? LISTEN_ONLY_NOTICE : null,

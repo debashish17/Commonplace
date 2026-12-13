@@ -1,13 +1,18 @@
 import { randomBytes } from "node:crypto";
 import { TokenVerifier } from "livekit-server-sdk";
+import { WORKSPACE_ID } from "@office/shared";
 import { describe, expect, it } from "vitest";
 import type { Env } from "../env.js";
 import { loadEnv } from "../env.js";
+import type { OfficeRoom } from "../room/office.room.js";
+import { registerRoom, unregisterRoom } from "../room/rooms.js";
+import { CallSessionRegistry } from "./session.js";
 import {
   CallForbiddenError,
   CallsOffError,
   callsEnabled,
   issueCallToken,
+  liveCallSessionId,
   liveKitRoomName,
   type PlayerZoneLookup,
 } from "./tokens.js";
@@ -141,5 +146,57 @@ describe("issueCallToken", () => {
         playerZone: atZone("acme_room"),
       }),
     ).rejects.toBeInstanceOf(CallsOffError);
+  });
+
+  it("carries the server-issued call session id in the token metadata", async () => {
+    const { env, apiKey, apiSecret } = liveEnv();
+    const result = await issueCallToken({
+      env,
+      claims: CLAIMS,
+      zoneId: "acme_room",
+      playerZone: atZone("acme_room"),
+      sessionIdFor: (workspaceId, zoneId) => {
+        expect([workspaceId, zoneId]).toEqual([CLAIMS.workspaceId, "acme_room"]);
+        return "11111111-1111-4111-8111-111111111111";
+      },
+    });
+    const grants = await new TokenVerifier(apiKey, apiSecret).verify(result.token);
+    expect(grants.metadata).toBe("11111111-1111-4111-8111-111111111111");
+  });
+});
+
+describe("liveCallSessionId", () => {
+  it("shares one session per zone from the live room and rotates on close/rotate", () => {
+    const registry = new CallSessionRegistry(() => undefined);
+    const stub = {
+      sessionIdForZone: (zoneId: string) => registry.ensure(zoneId).id,
+      callSession: (zoneId: string) => registry.current(zoneId),
+      callTranscript: () => "",
+      callSessionForKey: (zoneId: string, sessionId: string) =>
+        registry.lookupWithTranscript(zoneId, sessionId),
+      closeCallSession: (zoneId: string, sessionId: string) =>
+        registry.close(zoneId, sessionId),
+    } as unknown as OfficeRoom;
+    registerRoom(WORKSPACE_ID, stub);
+    try {
+      const first = liveCallSessionId(WORKSPACE_ID, "acme_room");
+      // A second participant in the same zone receives the same id.
+      expect(liveCallSessionId(WORKSPACE_ID, "acme_room")).toBe(first);
+      // A simultaneous room elsewhere is a different session.
+      expect(liveCallSessionId(WORKSPACE_ID, "meeting_a")).not.toBe(first);
+      // After the meeting saved (close), the next id differs even though
+      // the zone and words may be identical.
+      expect(registry.close("acme_room", first)).toBe(true);
+      expect(liveCallSessionId(WORKSPACE_ID, "acme_room")).not.toBe(first);
+    } finally {
+      unregisterRoom(WORKSPACE_ID, stub);
+    }
+  });
+
+  it("mints an ephemeral id when no capable room is registered", () => {
+    const a = liveCallSessionId(WORKSPACE_ID, "acme_room");
+    const b = liveCallSessionId(WORKSPACE_ID, "acme_room");
+    expect(a.length).toBeGreaterThan(0);
+    expect(b).not.toBe(a);
   });
 });
