@@ -1,0 +1,16 @@
+[check] PASS server_health_fixture_llm: {"health":{"ok":true,"version":"924f799","authMode":"dev","llm":"fixture","calls":"off"}}
+[check] PASS reflected_schema_numeric_fields: {"bobAsSeenByAlice":{"id":"_jRzKsq4C","userId":"dev-bob","name":"Bob","x":15.75,"z":37.400001525878906,"facing":0,"speed":0,"pose":"stand","lastSeq":0,"zoneId":null,"height":1.8300000429153442,"top":"#7a7d82"},"aliceAsSeenByBob":{"id":"SAXR
+[check] PASS float32_height_bit_exact: {"bobHeightReceived":1.8300000429153442,"bobHeightFround183":1.8300000429153442,"aliceHeightReceived":1.6799999475479126,"aliceHeightFround168":1.6799999475479126,"sentHeights":{"alice":1.68,"bob":1.83}}
+[check] PASS peer_and_self_decode_identical: {"bobSelf":{"x":15.75,"z":37.400001525878906},"bobAsSeenByAlice":{"x":15.75,"z":37.400001525878906}}
+[check] PASS differing_identities: {"aliceUserId":"dev-alice","bobUserId":"dev-bob","npcsSeen":4}
+[browser] two_contexts_join (1226ms) ok
+[check] PASS alice_movement_peer_displacement: {"displacement":5.88,"sent":40,"ackedLastSeq":40,"before":{"x":14.75,"z":37.400001525878906},"after":{"x":20.607038497924805,"z":36.8963737487793}}
+[check] PASS bob_movement_peer_displacement: {"displacement":1.15,"sent":40,"ackedLastSeq":40}
+[browser] movement_and_acks (5644ms) ok
+[check] PASS resume_within_window_same_session: {"oldSession":"_jRzKsq4C","resumedSession":"_jRzKsq4C"}
+[browser] drop_resume_within_window (1237ms) ok
+[check] PASS expired_reconnect_fails_then_fresh_join: {"expiredError":"page.evaluate: MatchMakeError: reconnection token invalid or expired.\n    at _ColyseusSDK.createMatchMakeRequest (http://127.0.0.1:2868/node_modules/.vite/deps/@colyseus_sdk.js?v=3d0a0dd5:13699:15)\n  ","oldSession":"_jRzK
+[browser] expired_reconnect_then_fresh_join (23086ms) ok
+[check] PASS restart_fresh_rejoin_and_movement: {"health":{"ok":true,"version":"924f799","authMode":"dev","llm":"fixture","calls":"off"},"aliceSessionAfterRestart":"LSXjaEKNc","bobSessionAfterRestart":"w5td3mu-C","displacement":4.45}
+[browser] server_restart_fresh_rejoin (5816ms) ok
+[browser] verdict={"pass":10,"fail":0,"totalMs":41027} -> artifacts/phase4-recovery/browser-transport.json
