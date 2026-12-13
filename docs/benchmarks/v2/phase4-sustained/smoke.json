@@ -1,0 +1,3669 @@
+{
+  "kind": "phase4a3-sustained-office",
+  "commit": "781bfe83dd39a90c1ce3d8b6ffb813b5830430ff",
+  "startedAtEpochMs": 1797164016471,
+  "warmupMsRequested": 20000,
+  "steadyMsRequested": 60000,
+  "composition": {
+    "outside": 60,
+    "groups": [
+      {
+        "zoneId": "meeting_a",
+        "members": 10
+      },
+      {
+        "zoneId": "acme_room",
+        "members": 10
+      },
+      {
+        "zoneId": "project_room",
+        "members": 10
+      },
+      {
+        "zoneId": "meeting_b",
+        "members": 10
+      }
+    ],
+    "total": 100
+  },
+  "machine": {
+    "host": {
+      "hostname": "sbx-001m8gx71gkcpwdnhzr24mn3ezg",
+      "platform": "linux",
+      "arch": "x64",
+      "cpus": 4,
+      "totalMemMb": 7964,
+      "nodeVersion": "v22.22.1"
+    },
+    "memTotalMb": 7964,
+    "memAvailableMbAtStart": 4646,
+    "cpuModel": "AMD EPYC",
+    "loadavgAtStart": [
+      0.16,
+      0.19,
+      0.22
+    ],
+    "transportCountingAvailable": true,
+    "note": "CPU% uses /proc tick deltas at the standard 100 ticks/s; loopback only; load generator co-resident in the same sandbox VM as server+DB."
+  },
+  "labelling": {
+    "media": "none (no LiveKit connections; dummy credentials only make token issuance carry the real session metadata)",
+    "llm": "FixtureLlm (0 provider/paid calls)",
+    "captions": "synthetic SDK caption_send; interim continuously, finals only inside save waves; server-buffered finals verified by partial-client posts",
+    "placement": "dev teleport_admin to zone entries (labelled); zone membership polled from server state",
+    "loadGenerator": "co-resident harness process in the same sandbox VM as server+DB (single mandated sandbox); harness CPU reported per bucket",
+    "network": "loopback in one sandbox; no WAN latency/loss"
+  },
+  "steps": [
+    {
+      "name": "server_start",
+      "ms": 1047,
+      "atEpochMs": 1797164016593,
+      "ok": true
+    },
+    {
+      "name": "aligned_warmup_smoke_boardroom",
+      "ms": 1346,
+      "atEpochMs": 1797164017655,
+      "ok": true
+    },
+    {
+      "name": "join_100",
+      "ms": 1024,
+      "atEpochMs": 1797164019001,
+      "ok": true,
+      "joined": 100
+    },
+    {
+      "name": "zone_placement_groups",
+      "ms": 403,
+      "atEpochMs": 1797164020025,
+      "ok": true,
+      "placedPerGroup": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "name": "warmup_token_precheck",
+      "ms": 19,
+      "atEpochMs": 1797164020428,
+      "ok": true
+    },
+    {
+      "name": "warmup_done",
+      "ms": 0,
+      "atEpochMs": 1797164040455,
+      "ok": true
+    },
+    {
+      "name": "steady_window_start",
+      "ms": 0,
+      "atEpochMs": 1797164040455,
+      "ok": true
+    },
+    {
+      "name": "wave_0_marker",
+      "ms": 2462,
+      "atEpochMs": 1797164045456,
+      "ok": true,
+      "meetings": 4
+    },
+    {
+      "name": "wave_1_marker",
+      "ms": 2370,
+      "atEpochMs": 1797164057424,
+      "ok": true,
+      "meetings": 4
+    },
+    {
+      "name": "wave_2_marker",
+      "ms": 2385,
+      "atEpochMs": 1797164069294,
+      "ok": true,
+      "meetings": 4
+    },
+    {
+      "name": "wave_3_fixture",
+      "ms": 2990,
+      "atEpochMs": 1797164081686,
+      "ok": true,
+      "meetings": 4
+    },
+    {
+      "name": "wave_4_marker",
+      "ms": 2395,
+      "atEpochMs": 1797164093679,
+      "ok": true,
+      "meetings": 4
+    },
+    {
+      "name": "post_window_verification",
+      "ms": 117,
+      "atEpochMs": 1797164103579,
+      "ok": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "server_health_fixture_calls_on",
+      "status": "pass",
+      "evidence": {
+        "health": {
+          "ok": true,
+          "version": "781bfe83dd39a90c1ce3d8b6ffb813b5830430ff",
+          "authMode": "dev",
+          "llm": "fixture",
+          "calls": "on"
+        }
+      }
+    },
+    {
+      "name": "aligned_warmup_smoke_server_finals_win",
+      "status": "pass",
+      "evidence": {
+        "joined": true,
+        "placedSmoke": 1,
+        "tokenStatus": 200,
+        "sessionKeyPresent": true,
+        "postStatus": 201,
+        "postMs": 38,
+        "meetingId": "6922dfc5-7836-476e-9cf5-09bac41af501",
+        "proposalCount": 0,
+        "savedHasServerMarker": true,
+        "savedHasPartialCopy": false,
+        "savedLineCount": 1
+      }
+    },
+    {
+      "name": "join_100",
+      "status": "pass",
+      "evidence": {
+        "joined": 100,
+        "requested": 100,
+        "failures": [],
+        "joinMsP50": 51
+      }
+    },
+    {
+      "name": "zone_placement_4_groups_of_10",
+      "status": "pass",
+      "evidence": {
+        "perGroup": [
+          10,
+          10,
+          10,
+          10
+        ],
+        "zones": [
+          "meeting_a",
+          "acme_room",
+          "project_room",
+          "meeting_b"
+        ]
+      }
+    },
+    {
+      "name": "warmup_tokens_shared_session_per_group",
+      "status": "pass",
+      "evidence": {
+        "sessionPrints": [
+          "cd76c7e83f75",
+          "42e922a4e1c8",
+          "855094e5553c",
+          "8bf64f46c4d4"
+        ],
+        "secondMemberSame": true
+      }
+    },
+    {
+      "name": "warmup_token_wrong_zone_forbidden",
+      "status": "pass",
+      "evidence": {
+        "status": 403
+      }
+    },
+    {
+      "name": "warmup_movement_acks",
+      "status": "pass",
+      "evidence": {
+        "ackMs": {
+          "n": 7948,
+          "p50": 33,
+          "p95": 55,
+          "p99": 58,
+          "max": 70
+        }
+      }
+    },
+    {
+      "name": "wave0_marker_concurrent_duplicate_ends",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              83,
+              99,
+              6
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "cd76c7e83f75"
+          },
+          {
+            "g": 1,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              89,
+              102,
+              8
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "42e922a4e1c8"
+          },
+          {
+            "g": 2,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              200,
+              201,
+              200
+            ],
+            "latenciesMs": [
+              106,
+              105,
+              9
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "855094e5553c"
+          },
+          {
+            "g": 3,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              200,
+              201,
+              200
+            ],
+            "latenciesMs": [
+              103,
+              101,
+              9
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "8bf64f46c4d4"
+          }
+        ],
+        "distinctMeetingsAcrossGroups": 4,
+        "expectedProposalsPerMeeting": 0
+      }
+    },
+    {
+      "name": "wave0_distinct_session_per_group",
+      "status": "pass",
+      "evidence": {
+        "sessionPrints": [
+          "cd76c7e83f75",
+          "42e922a4e1c8",
+          "855094e5553c",
+          "8bf64f46c4d4"
+        ]
+      }
+    },
+    {
+      "name": "wave0_indexed_under_load",
+      "status": "pass",
+      "evidence": {
+        "indexedLatencyMs": {
+          "g0": 2407,
+          "g1": 2407,
+          "g2": 2408,
+          "g3": 2407
+        },
+        "pollTimeoutMs": 15000
+      }
+    },
+    {
+      "name": "wave0_ask_under_load",
+      "status": "observed",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 54,
+        "citedByGroup": {
+          "g0": false,
+          "g1": false,
+          "g2": true,
+          "g3": false
+        },
+        "refsCount": 3,
+        "note": "Booleans only; no claim or excerpt text retained."
+      }
+    },
+    {
+      "name": "wave1_marker_concurrent_duplicate_ends",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "placed": 9,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              200,
+              201,
+              200
+            ],
+            "latenciesMs": [
+              54,
+              52,
+              4
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "888fb99e745e"
+          },
+          {
+            "g": 1,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              49,
+              52,
+              9
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "bcfcd56b4a59"
+          },
+          {
+            "g": 2,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              51,
+              52,
+              11
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "b2e442fe53ce"
+          },
+          {
+            "g": 3,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              200,
+              201,
+              200
+            ],
+            "latenciesMs": [
+              50,
+              45,
+              9
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "cebae6154127"
+          }
+        ],
+        "distinctMeetingsAcrossGroups": 4,
+        "expectedProposalsPerMeeting": 0
+      }
+    },
+    {
+      "name": "wave1_distinct_session_per_group",
+      "status": "pass",
+      "evidence": {
+        "sessionPrints": [
+          "888fb99e745e",
+          "bcfcd56b4a59",
+          "b2e442fe53ce",
+          "cebae6154127"
+        ]
+      }
+    },
+    {
+      "name": "wave1_indexed_under_load",
+      "status": "pass",
+      "evidence": {
+        "indexedLatencyMs": {
+          "g0": 2332,
+          "g1": 2332,
+          "g2": 2332,
+          "g3": 2332
+        },
+        "pollTimeoutMs": 15000
+      }
+    },
+    {
+      "name": "wave1_ask_under_load",
+      "status": "observed",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 37,
+        "citedByGroup": {
+          "g0": false,
+          "g1": false,
+          "g2": true,
+          "g3": false
+        },
+        "refsCount": 4,
+        "note": "Booleans only; no claim or excerpt text retained."
+      }
+    },
+    {
+      "name": "wave2_marker_concurrent_duplicate_ends",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "placed": 9,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              66,
+              73,
+              9
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "7e6a92d67f10"
+          },
+          {
+            "g": 1,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              200,
+              201,
+              200
+            ],
+            "latenciesMs": [
+              69,
+              60,
+              10
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "0b39d9804a5b"
+          },
+          {
+            "g": 2,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              71,
+              73,
+              9
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "b40754a38404"
+          },
+          {
+            "g": 3,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              63,
+              67,
+              9
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "2744b93c622e"
+          }
+        ],
+        "distinctMeetingsAcrossGroups": 4,
+        "expectedProposalsPerMeeting": 0
+      }
+    },
+    {
+      "name": "wave2_distinct_session_per_group",
+      "status": "pass",
+      "evidence": {
+        "sessionPrints": [
+          "7e6a92d67f10",
+          "0b39d9804a5b",
+          "b40754a38404",
+          "2744b93c622e"
+        ]
+      }
+    },
+    {
+      "name": "wave2_indexed_under_load",
+      "status": "pass",
+      "evidence": {
+        "indexedLatencyMs": {
+          "g0": 2356,
+          "g1": 2355,
+          "g2": 2356,
+          "g3": 2356
+        },
+        "pollTimeoutMs": 15000
+      }
+    },
+    {
+      "name": "wave2_ask_under_load",
+      "status": "observed",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 29,
+        "citedByGroup": {
+          "g0": false,
+          "g1": false,
+          "g2": true,
+          "g3": false
+        },
+        "refsCount": 4,
+        "note": "Booleans only; no claim or excerpt text retained."
+      }
+    },
+    {
+      "name": "wave3_fixture_concurrent_duplicate_ends",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              84,
+              88,
+              15
+            ],
+            "proposalCounts": [
+              4,
+              4,
+              4
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "2c4a75eb3160"
+          },
+          {
+            "g": 1,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              98,
+              104,
+              7
+            ],
+            "proposalCounts": [
+              4,
+              4,
+              4
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "e00c46b228e3"
+          },
+          {
+            "g": 2,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              200,
+              201,
+              200
+            ],
+            "latenciesMs": [
+              32,
+              31,
+              5
+            ],
+            "proposalCounts": [
+              4,
+              4,
+              4
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "0a6e10947257"
+          },
+          {
+            "g": 3,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              94,
+              99,
+              6
+            ],
+            "proposalCounts": [
+              4,
+              4,
+              4
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "4f295574adef"
+          }
+        ],
+        "distinctMeetingsAcrossGroups": 4,
+        "expectedProposalsPerMeeting": 4
+      }
+    },
+    {
+      "name": "wave3_distinct_session_per_group",
+      "status": "pass",
+      "evidence": {
+        "sessionPrints": [
+          "2c4a75eb3160",
+          "e00c46b228e3",
+          "0a6e10947257",
+          "4f295574adef"
+        ]
+      }
+    },
+    {
+      "name": "wave3_indexed_under_load",
+      "status": "pass",
+      "evidence": {
+        "indexedLatencyMs": {
+          "g0": 1948,
+          "g1": 1948,
+          "g2": 2949,
+          "g3": 1948
+        },
+        "pollTimeoutMs": 15000
+      }
+    },
+    {
+      "name": "wave3_ask_under_load",
+      "status": "observed",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 41,
+        "citedByGroup": {
+          "g0": false,
+          "g1": false,
+          "g2": false,
+          "g3": false
+        },
+        "refsCount": 4,
+        "note": "Booleans only; no claim or excerpt text retained."
+      }
+    },
+    {
+      "name": "wave4_marker_concurrent_duplicate_ends",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "placed": 9,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              200,
+              201,
+              200
+            ],
+            "latenciesMs": [
+              75,
+              64,
+              8
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "62fbf9025212"
+          },
+          {
+            "g": 1,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              200,
+              201,
+              200
+            ],
+            "latenciesMs": [
+              74,
+              62,
+              9
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "af1eac4f89dd"
+          },
+          {
+            "g": 2,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              73,
+              75,
+              7
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "04fd022f672b"
+          },
+          {
+            "g": 3,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              66,
+              72,
+              7
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "d7e754a313f8"
+          }
+        ],
+        "distinctMeetingsAcrossGroups": 4,
+        "expectedProposalsPerMeeting": 0
+      }
+    },
+    {
+      "name": "wave4_distinct_session_per_group",
+      "status": "pass",
+      "evidence": {
+        "sessionPrints": [
+          "62fbf9025212",
+          "af1eac4f89dd",
+          "04fd022f672b",
+          "d7e754a313f8"
+        ]
+      }
+    },
+    {
+      "name": "wave4_indexed_under_load",
+      "status": "pass",
+      "evidence": {
+        "indexedLatencyMs": {
+          "g0": 2356,
+          "g1": 2356,
+          "g2": 2356,
+          "g3": 2356
+        },
+        "pollTimeoutMs": 15000
+      }
+    },
+    {
+      "name": "wave4_ask_under_load",
+      "status": "observed",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 39,
+        "citedByGroup": {
+          "g0": false,
+          "g1": false,
+          "g2": false,
+          "g3": false
+        },
+        "refsCount": 4,
+        "note": "Booleans only; no claim or excerpt text retained."
+      }
+    },
+    {
+      "name": "post_indexing_all_wave_meetings_done",
+      "status": "pass",
+      "evidence": {
+        "indexed": 20,
+        "expected": 20
+      }
+    },
+    {
+      "name": "saved_transcripts_separation_and_server_finals",
+      "status": "pass",
+      "evidence": {
+        "meetings": [
+          {
+            "wave": 0,
+            "g": 0,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "be03a78f205d",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 0,
+            "g": 1,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "88cd9d6ae44a",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 0,
+            "g": 2,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "5755fa57b3a8",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 0,
+            "g": 3,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "c0607b28c0fc",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 1,
+            "g": 0,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "92f473c3510b",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 1,
+            "g": 1,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "e1a2445fff96",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 1,
+            "g": 2,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "2674ba0921b8",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 1,
+            "g": 3,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "f3d701b510e5",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 2,
+            "g": 0,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "82090c9602f6",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 2,
+            "g": 1,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "4ad35bc16454",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 2,
+            "g": 2,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "577455ba9d20",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 2,
+            "g": 3,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "90307770ed50",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 3,
+            "g": 0,
+            "kind": "fixture",
+            "status": 200,
+            "lineCount": 5,
+            "transcriptPrint": "51610b366cc4",
+            "partialLeaked": false,
+            "fixtureHashMatches": true,
+            "expectedLines": 5
+          },
+          {
+            "wave": 3,
+            "g": 1,
+            "kind": "fixture",
+            "status": 200,
+            "lineCount": 5,
+            "transcriptPrint": "51610b366cc4",
+            "partialLeaked": false,
+            "fixtureHashMatches": true,
+            "expectedLines": 5
+          },
+          {
+            "wave": 3,
+            "g": 2,
+            "kind": "fixture",
+            "status": 200,
+            "lineCount": 5,
+            "transcriptPrint": "51610b366cc4",
+            "partialLeaked": false,
+            "fixtureHashMatches": true,
+            "expectedLines": 5
+          },
+          {
+            "wave": 3,
+            "g": 3,
+            "kind": "fixture",
+            "status": 200,
+            "lineCount": 5,
+            "transcriptPrint": "51610b366cc4",
+            "partialLeaked": false,
+            "fixtureHashMatches": true,
+            "expectedLines": 5
+          },
+          {
+            "wave": 4,
+            "g": 0,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "b16c0ad74887",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 4,
+            "g": 1,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "188f403bd375",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 4,
+            "g": 2,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "7b24532a179e",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 4,
+            "g": 3,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "5d0da6789141",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "db_evidence_and_exact_links_per_meeting",
+      "status": "pass",
+      "evidence": {
+        "meetingsTotal": 21,
+        "expectedMeetings": 21,
+        "jobsDone": 21,
+        "markerEvidence": [
+          {
+            "wave": 0,
+            "g": 0,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 0,
+            "g": 1,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 0,
+            "g": 2,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 0,
+            "g": 3,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 1,
+            "g": 0,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 1,
+            "g": 1,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 1,
+            "g": 2,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 1,
+            "g": 3,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 2,
+            "g": 0,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 2,
+            "g": 1,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 2,
+            "g": 2,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 2,
+            "g": 3,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 4,
+            "g": 0,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 4,
+            "g": 1,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 4,
+            "g": 2,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 4,
+            "g": 3,
+            "onlyOwnMeeting": true
+          }
+        ],
+        "links": [
+          {
+            "wave": 0,
+            "g": 0,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 0,
+            "g": 1,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 0,
+            "g": 2,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "validated-context"
+              }
+            ]
+          },
+          {
+            "wave": 0,
+            "g": 3,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 1,
+            "g": 0,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 1,
+            "g": 1,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 1,
+            "g": 2,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "validated-context"
+              }
+            ]
+          },
+          {
+            "wave": 1,
+            "g": 3,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 2,
+            "g": 0,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 2,
+            "g": 1,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 2,
+            "g": 2,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "validated-context"
+              }
+            ]
+          },
+          {
+            "wave": 2,
+            "g": 3,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 3,
+            "g": 0,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "record-link"
+              }
+            ]
+          },
+          {
+            "wave": 3,
+            "g": 1,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "record-link"
+              }
+            ]
+          },
+          {
+            "wave": 3,
+            "g": 2,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "validated-context"
+              }
+            ]
+          },
+          {
+            "wave": 3,
+            "g": 3,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "record-link"
+              }
+            ]
+          },
+          {
+            "wave": 4,
+            "g": 0,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 4,
+            "g": 1,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 4,
+            "g": 2,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "validated-context"
+              }
+            ]
+          },
+          {
+            "wave": 4,
+            "g": 3,
+            "ok": true,
+            "links": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "ask_second_user_retrieves_linked_project_room_marker",
+      "status": "fail",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 35,
+        "citedMeetingIdsCount": 2,
+        "latestG2ExcerptHasMarker": false,
+        "citedByGroupLastWave": {
+          "g0": false,
+          "g1": false,
+          "g2": false,
+          "g3": false
+        }
+      }
+    },
+    {
+      "name": "ask_non_member_no_leak",
+      "status": "pass",
+      "evidence": {
+        "status": 200,
+        "kind": "abstained",
+        "markerLeaked": false
+      }
+    }
+  ],
+  "firstFailures": [
+    {
+      "name": "ask_second_user_retrieves_linked_project_room_marker",
+      "atEpochMs": 1797164103688,
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 35,
+        "citedMeetingIdsCount": 2,
+        "latestG2ExcerptHasMarker": false,
+        "citedByGroupLastWave": {
+          "g0": false,
+          "g1": false,
+          "g2": false,
+          "g3": false
+        }
+      }
+    }
+  ],
+  "buckets": [
+    {
+      "i": 0,
+      "atEpochMs": 1797164041592,
+      "steadyElapsedMs": 1137,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 460,
+        "min": 6,
+        "p50": 33,
+        "p95": 41,
+        "p99": 43,
+        "max": 45,
+        "mean": 28.430434782608696
+      },
+      "patchGapMs": {
+        "n": 2200,
+        "min": 43.863726000003226,
+        "p50": 50.18336999999883,
+        "p95": 52.65229199999885,
+        "p99": 52.94785200000115,
+        "max": 56.03410499999882,
+        "mean": 49.9132289431818
+      },
+      "patches": 2300,
+      "sentDelta": 455,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 100,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 10,
+      "transportReceivedBytesDelta": 799330,
+      "serverRssMb": 157.3,
+      "serverCpuPctOneCore": 4.4,
+      "harnessCpuPctOneCore": 87.5,
+      "harnessRssMb": 158.5,
+      "loadavg": [
+        0.18,
+        0.19,
+        0.22
+      ]
+    },
+    {
+      "i": 1,
+      "atEpochMs": 1797164046593,
+      "steadyElapsedMs": 6138,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 2197,
+        "min": 3,
+        "p50": 26,
+        "p95": 41,
+        "p99": 57,
+        "max": 59,
+        "mean": 25.041875284478834
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 41.59791299999779,
+        "p50": 50.340030999999726,
+        "p95": 53.51845300000059,
+        "p99": 55.16969400000016,
+        "max": 55.657084999998915,
+        "mean": 50.05143847439998
+      },
+      "patches": 10000,
+      "sentDelta": 2192,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 1400,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 119,
+      "transportReceivedBytesDelta": 4398988,
+      "serverRssMb": 158.7,
+      "serverCpuPctOneCore": 5.2,
+      "harnessCpuPctOneCore": 94.4,
+      "harnessRssMb": 163.7,
+      "loadavg": [
+        0.16,
+        0.19,
+        0.22
+      ]
+    },
+    {
+      "i": 2,
+      "atEpochMs": 1797164051592,
+      "steadyElapsedMs": 11137,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 2168,
+        "min": 4,
+        "p50": 31,
+        "p95": 56,
+        "p99": 59,
+        "max": 62,
+        "mean": 31.39529520295203
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 41.36828400000013,
+        "p50": 50.34248099999968,
+        "p95": 52.46052200000122,
+        "p99": 54.31818399999975,
+        "max": 60.948129000000336,
+        "mean": 49.95585095020008
+      },
+      "patches": 10000,
+      "sentDelta": 2172,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 900,
+      "recordsChangedDelta": 400,
+      "captionsDelta": 0,
+      "transportReceivedBytesDelta": 4603900,
+      "serverRssMb": 162.4,
+      "serverCpuPctOneCore": 10,
+      "harnessCpuPctOneCore": 116.5,
+      "harnessRssMb": 167.2,
+      "loadavg": [
+        0.15,
+        0.19,
+        0.22
+      ]
+    },
+    {
+      "i": 3,
+      "atEpochMs": 1797164056593,
+      "steadyElapsedMs": 16138,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 2671,
+        "min": 3,
+        "p50": 19,
+        "p95": 48,
+        "p99": 55,
+        "max": 59,
+        "mean": 23.65818045675777
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 41.27132399999391,
+        "p50": 50.45451100000355,
+        "p95": 53.03431300000375,
+        "p99": 55.085124000004726,
+        "max": 56.603054999999586,
+        "mean": 50.043078737300114
+      },
+      "patches": 10000,
+      "sentDelta": 2677,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 1800,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 9,
+      "transportReceivedBytesDelta": 4578566,
+      "serverRssMb": 163.5,
+      "serverCpuPctOneCore": 6,
+      "harnessCpuPctOneCore": 98.4,
+      "harnessRssMb": 169.8,
+      "loadavg": [
+        0.14,
+        0.18,
+        0.22
+      ]
+    },
+    {
+      "i": 4,
+      "atEpochMs": 1797164061593,
+      "steadyElapsedMs": 21138,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 2000,
+        "min": 7,
+        "p50": 28,
+        "p95": 46,
+        "p99": 49,
+        "max": 51,
+        "mean": 29.118
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 43.079335000002175,
+        "p50": 50.30801999999676,
+        "p95": 52.567921999994724,
+        "p99": 53.708732999999484,
+        "max": 58.91954699999769,
+        "mean": 49.99267366510015
+      },
+      "patches": 10000,
+      "sentDelta": 1992,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 900,
+      "recordsChangedDelta": 400,
+      "captionsDelta": 129,
+      "transportReceivedBytesDelta": 3538335,
+      "serverRssMb": 166.2,
+      "serverCpuPctOneCore": 8.2,
+      "harnessCpuPctOneCore": 106.1,
+      "harnessRssMb": 172.8,
+      "loadavg": [
+        0.12,
+        0.18,
+        0.22
+      ]
+    },
+    {
+      "i": 5,
+      "atEpochMs": 1797164066593,
+      "steadyElapsedMs": 26138,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 1989,
+        "min": 4,
+        "p50": 26,
+        "p95": 53,
+        "p99": 58,
+        "max": 59,
+        "mean": 26.921065862242333
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 45.131516000001284,
+        "p50": 50.206091000000015,
+        "p95": 52.507032000001345,
+        "p99": 54.75780400000076,
+        "max": 54.890033999996376,
+        "mean": 49.985377852999925
+      },
+      "patches": 10000,
+      "sentDelta": 1992,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 300,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 10,
+      "transportReceivedBytesDelta": 3562640,
+      "serverRssMb": 167.2,
+      "serverCpuPctOneCore": 5.4,
+      "harnessCpuPctOneCore": 100.3,
+      "harnessRssMb": 174.8,
+      "loadavg": [
+        0.11,
+        0.18,
+        0.21
+      ]
+    },
+    {
+      "i": 6,
+      "atEpochMs": 1797164071593,
+      "steadyElapsedMs": 31138,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 2152,
+        "min": 4,
+        "p50": 29,
+        "p95": 43,
+        "p99": 55,
+        "max": 59,
+        "mean": 26.186802973977695
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 42.467994999999064,
+        "p50": 50.49526999999944,
+        "p95": 52.500292000004265,
+        "p99": 54.426024000000325,
+        "max": 56.941665999998804,
+        "mean": 50.009710979600015
+      },
+      "patches": 10000,
+      "sentDelta": 2159,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 600,
+      "recordsChangedDelta": 400,
+      "captionsDelta": 119,
+      "transportReceivedBytesDelta": 3620895,
+      "serverRssMb": 170.7,
+      "serverCpuPctOneCore": 7.6,
+      "harnessCpuPctOneCore": 118.2,
+      "harnessRssMb": 177.9,
+      "loadavg": [
+        0.11,
+        0.17,
+        0.21
+      ]
+    },
+    {
+      "i": 7,
+      "atEpochMs": 1797164076592,
+      "steadyElapsedMs": 36137,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 2380,
+        "min": 7,
+        "p50": 27,
+        "p95": 50,
+        "p99": 55,
+        "max": 57,
+        "mean": 28.728991596638654
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 44.20077499999752,
+        "p50": 50.32791099999304,
+        "p95": 52.27844200000254,
+        "p99": 54.08078299999761,
+        "max": 56.409905000000435,
+        "mean": 50.00145812879993
+      },
+      "patches": 10000,
+      "sentDelta": 2369,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 700,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 10,
+      "transportReceivedBytesDelta": 3937430,
+      "serverRssMb": 172.2,
+      "serverCpuPctOneCore": 6,
+      "harnessCpuPctOneCore": 110.4,
+      "harnessRssMb": 180.4,
+      "loadavg": [
+        0.1,
+        0.17,
+        0.21
+      ]
+    },
+    {
+      "i": 8,
+      "atEpochMs": 1797164081592,
+      "steadyElapsedMs": 41137,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 2182,
+        "min": 3,
+        "p50": 25,
+        "p95": 55,
+        "p99": 58,
+        "max": 60,
+        "mean": 25.97571035747021
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 42.40669400000479,
+        "p50": 50.42663099999481,
+        "p95": 52.373092000001634,
+        "p99": 54.99965399999928,
+        "max": 58.26602699999785,
+        "mean": 50.01648029379998
+      },
+      "patches": 10000,
+      "sentDelta": 2184,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 1100,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 10,
+      "transportReceivedBytesDelta": 3673440,
+      "serverRssMb": 173.6,
+      "serverCpuPctOneCore": 6,
+      "harnessCpuPctOneCore": 113.8,
+      "harnessRssMb": 182.3,
+      "loadavg": [
+        0.09,
+        0.17,
+        0.21
+      ]
+    },
+    {
+      "i": 9,
+      "atEpochMs": 1797164086593,
+      "steadyElapsedMs": 46138,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 2010,
+        "min": 3,
+        "p50": 32,
+        "p95": 56,
+        "p99": 59,
+        "max": 64,
+        "mean": 30.83582089552239
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 38.91860099999758,
+        "p50": 50.32418100000359,
+        "p95": 53.20037299999967,
+        "p99": 57.09422600000107,
+        "max": 62.3062809999974,
+        "mean": 50.0002287250999
+      },
+      "patches": 10000,
+      "sentDelta": 2018,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 800,
+      "recordsChangedDelta": 400,
+      "captionsDelta": 200,
+      "transportReceivedBytesDelta": 3769700,
+      "serverRssMb": 177.1,
+      "serverCpuPctOneCore": 10.8,
+      "harnessCpuPctOneCore": 137.5,
+      "harnessRssMb": 186.1,
+      "loadavg": [
+        0.08,
+        0.16,
+        0.21
+      ]
+    },
+    {
+      "i": 10,
+      "atEpochMs": 1797164091593,
+      "steadyElapsedMs": 51138,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 2428,
+        "min": 4,
+        "p50": 27,
+        "p95": 50,
+        "p99": 56,
+        "max": 61,
+        "mean": 28.41186161449753
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 44.04945500000031,
+        "p50": 50.43859100001282,
+        "p95": 53.452353000000585,
+        "p99": 54.76632499998959,
+        "max": 57.26461600000039,
+        "mean": 49.96722881689984
+      },
+      "patches": 10000,
+      "sentDelta": 2417,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 1000,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 10,
+      "transportReceivedBytesDelta": 4266530,
+      "serverRssMb": 177.2,
+      "serverCpuPctOneCore": 7,
+      "harnessCpuPctOneCore": 115.3,
+      "harnessRssMb": 188.4,
+      "loadavg": [
+        0.07,
+        0.16,
+        0.21
+      ]
+    },
+    {
+      "i": 11,
+      "atEpochMs": 1797164096593,
+      "steadyElapsedMs": 56138,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 2227,
+        "min": 3,
+        "p50": 22,
+        "p95": 56,
+        "p99": 59,
+        "max": 65,
+        "mean": 25.731028289178266
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 42.15995400000247,
+        "p50": 50.34322100000281,
+        "p95": 52.722492000000784,
+        "p99": 55.3478749999922,
+        "max": 56.917295999999624,
+        "mean": 50.04704855679999
+      },
+      "patches": 10000,
+      "sentDelta": 2236,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 1000,
+      "recordsChangedDelta": 400,
+      "captionsDelta": 129,
+      "transportReceivedBytesDelta": 4162714,
+      "serverRssMb": 177.2,
+      "serverCpuPctOneCore": 8.6,
+      "harnessCpuPctOneCore": 118.3,
+      "harnessRssMb": 191.1,
+      "loadavg": [
+        0.15,
+        0.18,
+        0.21
+      ]
+    }
+  ],
+  "waves": [
+    {
+      "waveIdx": 0,
+      "kind": "marker",
+      "atEpochMs": 1797164045456,
+      "durationMs": 2408,
+      "groups": [
+        {
+          "group": 0,
+          "zoneId": "meeting_a",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 4,
+          "sessionKeyPresent": true,
+          "sessionPrint": "cd76c7e83f75",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            83,
+            99,
+            6
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "374be503-73bc-448b-9918-9b8173358cef",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164045456
+        },
+        {
+          "group": 1,
+          "zoneId": "acme_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 4,
+          "sessionKeyPresent": true,
+          "sessionPrint": "42e922a4e1c8",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            89,
+            102,
+            8
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "b25de54b-1519-4dd9-b4bf-34ab3a1b7263",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164045456
+        },
+        {
+          "group": 2,
+          "zoneId": "project_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 4,
+          "sessionKeyPresent": true,
+          "sessionPrint": "855094e5553c",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            200,
+            201,
+            200
+          ],
+          "attemptLatenciesMs": [
+            106,
+            105,
+            9
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "0df3466d-4976-4fff-a982-e62a352ffb3a",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164045456
+        },
+        {
+          "group": 3,
+          "zoneId": "meeting_b",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 5,
+          "sessionKeyPresent": true,
+          "sessionPrint": "8bf64f46c4d4",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            200,
+            201,
+            200
+          ],
+          "attemptLatenciesMs": [
+            103,
+            101,
+            9
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "8fd44a16-e291-4425-bcb5-66d18dcb565e",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164045456
+        }
+      ],
+      "indexedLatencyMs": {
+        "g0": 2407,
+        "g1": 2407,
+        "g2": 2408,
+        "g3": 2407
+      }
+    },
+    {
+      "waveIdx": 1,
+      "kind": "marker",
+      "atEpochMs": 1797164057424,
+      "durationMs": 2332,
+      "groups": [
+        {
+          "group": 0,
+          "zoneId": "meeting_a",
+          "placed": 9,
+          "tokenStatus": 200,
+          "tokenMs": 4,
+          "sessionKeyPresent": true,
+          "sessionPrint": "888fb99e745e",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            200,
+            201,
+            200
+          ],
+          "attemptLatenciesMs": [
+            54,
+            52,
+            4
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "94c93cef-5935-46e8-a5a5-004bfef4e6c4",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164057424
+        },
+        {
+          "group": 1,
+          "zoneId": "acme_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 4,
+          "sessionKeyPresent": true,
+          "sessionPrint": "bcfcd56b4a59",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            49,
+            52,
+            9
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "39b2fc46-2d2e-4836-af87-2b5715fdb062",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164057424
+        },
+        {
+          "group": 2,
+          "zoneId": "project_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 4,
+          "sessionKeyPresent": true,
+          "sessionPrint": "b2e442fe53ce",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            51,
+            52,
+            11
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "7672a672-1aed-4077-ac5f-1aaa4226b636",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164057424
+        },
+        {
+          "group": 3,
+          "zoneId": "meeting_b",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 5,
+          "sessionKeyPresent": true,
+          "sessionPrint": "cebae6154127",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            200,
+            201,
+            200
+          ],
+          "attemptLatenciesMs": [
+            50,
+            45,
+            9
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "4af19aa9-4e61-433f-9298-8705e475495a",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164057424
+        }
+      ],
+      "indexedLatencyMs": {
+        "g0": 2332,
+        "g1": 2332,
+        "g2": 2332,
+        "g3": 2332
+      }
+    },
+    {
+      "waveIdx": 2,
+      "kind": "marker",
+      "atEpochMs": 1797164069294,
+      "durationMs": 2356,
+      "groups": [
+        {
+          "group": 0,
+          "zoneId": "meeting_a",
+          "placed": 9,
+          "tokenStatus": 200,
+          "tokenMs": 3,
+          "sessionKeyPresent": true,
+          "sessionPrint": "7e6a92d67f10",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            66,
+            73,
+            9
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "3dd4c7ea-db0e-43d6-b91a-ac653b12eacf",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164069294
+        },
+        {
+          "group": 1,
+          "zoneId": "acme_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 4,
+          "sessionKeyPresent": true,
+          "sessionPrint": "0b39d9804a5b",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            200,
+            201,
+            200
+          ],
+          "attemptLatenciesMs": [
+            69,
+            60,
+            10
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "40dfe5f1-362e-4680-bac7-f266c56eb4d0",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164069294
+        },
+        {
+          "group": 2,
+          "zoneId": "project_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 4,
+          "sessionKeyPresent": true,
+          "sessionPrint": "b40754a38404",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            71,
+            73,
+            9
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "6836b5ba-a40a-42ec-9eb5-e6cf471e79e5",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164069294
+        },
+        {
+          "group": 3,
+          "zoneId": "meeting_b",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 4,
+          "sessionKeyPresent": true,
+          "sessionPrint": "2744b93c622e",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            63,
+            67,
+            9
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "3940dbb2-de47-47bb-829c-2c7bb0b49737",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164069294
+        }
+      ],
+      "indexedLatencyMs": {
+        "g0": 2356,
+        "g1": 2355,
+        "g2": 2356,
+        "g3": 2356
+      }
+    },
+    {
+      "waveIdx": 3,
+      "kind": "fixture",
+      "atEpochMs": 1797164081686,
+      "durationMs": 2949,
+      "groups": [
+        {
+          "group": 0,
+          "zoneId": "meeting_a",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 4,
+          "sessionKeyPresent": true,
+          "sessionPrint": "2c4a75eb3160",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            84,
+            88,
+            15
+          ],
+          "proposalCounts": [
+            4,
+            4,
+            4
+          ],
+          "meetingId": "3bfe8c80-1138-4f93-ab80-79c94914223a",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164081686
+        },
+        {
+          "group": 1,
+          "zoneId": "acme_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 4,
+          "sessionKeyPresent": true,
+          "sessionPrint": "e00c46b228e3",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            98,
+            104,
+            7
+          ],
+          "proposalCounts": [
+            4,
+            4,
+            4
+          ],
+          "meetingId": "515ccc10-fbe4-4616-a6cc-f997a62f102b",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164081686
+        },
+        {
+          "group": 2,
+          "zoneId": "project_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 3,
+          "sessionKeyPresent": true,
+          "sessionPrint": "0a6e10947257",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            200,
+            201,
+            200
+          ],
+          "attemptLatenciesMs": [
+            32,
+            31,
+            5
+          ],
+          "proposalCounts": [
+            4,
+            4,
+            4
+          ],
+          "meetingId": "0a8d62f3-0ff1-4a02-9c8d-2132d60ed413",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164081686
+        },
+        {
+          "group": 3,
+          "zoneId": "meeting_b",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 5,
+          "sessionKeyPresent": true,
+          "sessionPrint": "4f295574adef",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            94,
+            99,
+            6
+          ],
+          "proposalCounts": [
+            4,
+            4,
+            4
+          ],
+          "meetingId": "9e5a07bc-cc89-45b0-8e14-0d6f6b57f8a7",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164081686
+        }
+      ],
+      "indexedLatencyMs": {
+        "g0": 1948,
+        "g1": 1948,
+        "g2": 2949,
+        "g3": 1948
+      }
+    },
+    {
+      "waveIdx": 4,
+      "kind": "marker",
+      "atEpochMs": 1797164093679,
+      "durationMs": 2356,
+      "groups": [
+        {
+          "group": 0,
+          "zoneId": "meeting_a",
+          "placed": 9,
+          "tokenStatus": 200,
+          "tokenMs": 5,
+          "sessionKeyPresent": true,
+          "sessionPrint": "62fbf9025212",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            200,
+            201,
+            200
+          ],
+          "attemptLatenciesMs": [
+            75,
+            64,
+            8
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "bed87b9e-eafd-41a0-ab12-a5402ead470b",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164093679
+        },
+        {
+          "group": 1,
+          "zoneId": "acme_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 5,
+          "sessionKeyPresent": true,
+          "sessionPrint": "af1eac4f89dd",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            200,
+            201,
+            200
+          ],
+          "attemptLatenciesMs": [
+            74,
+            62,
+            9
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "61ef32e6-dee0-4eb6-827d-caf3890960fc",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164093679
+        },
+        {
+          "group": 2,
+          "zoneId": "project_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 6,
+          "sessionKeyPresent": true,
+          "sessionPrint": "04fd022f672b",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            73,
+            75,
+            7
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "afb5d89b-5048-4d45-a3e3-6dcad142319b",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164093679
+        },
+        {
+          "group": 3,
+          "zoneId": "meeting_b",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 7,
+          "sessionKeyPresent": true,
+          "sessionPrint": "d7e754a313f8",
+          "sameSessionForSecondMember": true,
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            66,
+            72,
+            7
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "eb0fc7cc-3415-41ac-a362-86432900cc71",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797164093679
+        }
+      ],
+      "indexedLatencyMs": {
+        "g0": 2356,
+        "g1": 2356,
+        "g2": 2356,
+        "g3": 2356
+      }
+    }
+  ],
+  "steadyStartEpochMs": 1797164040455,
+  "steadyEndEpochMs": 1797164100455,
+  "savedTranscripts": [
+    {
+      "wave": 0,
+      "g": 0,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "be03a78f205d",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 0,
+      "g": 1,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "88cd9d6ae44a",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 0,
+      "g": 2,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "5755fa57b3a8",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 0,
+      "g": 3,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "c0607b28c0fc",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 1,
+      "g": 0,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "92f473c3510b",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 1,
+      "g": 1,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "e1a2445fff96",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 1,
+      "g": 2,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "2674ba0921b8",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 1,
+      "g": 3,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "f3d701b510e5",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 2,
+      "g": 0,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "82090c9602f6",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 2,
+      "g": 1,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "4ad35bc16454",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 2,
+      "g": 2,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "577455ba9d20",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 2,
+      "g": 3,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "90307770ed50",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 3,
+      "g": 0,
+      "kind": "fixture",
+      "status": 200,
+      "lineCount": 5,
+      "transcriptPrint": "51610b366cc4",
+      "partialLeaked": false,
+      "fixtureHashMatches": true,
+      "expectedLines": 5
+    },
+    {
+      "wave": 3,
+      "g": 1,
+      "kind": "fixture",
+      "status": 200,
+      "lineCount": 5,
+      "transcriptPrint": "51610b366cc4",
+      "partialLeaked": false,
+      "fixtureHashMatches": true,
+      "expectedLines": 5
+    },
+    {
+      "wave": 3,
+      "g": 2,
+      "kind": "fixture",
+      "status": 200,
+      "lineCount": 5,
+      "transcriptPrint": "51610b366cc4",
+      "partialLeaked": false,
+      "fixtureHashMatches": true,
+      "expectedLines": 5
+    },
+    {
+      "wave": 3,
+      "g": 3,
+      "kind": "fixture",
+      "status": 200,
+      "lineCount": 5,
+      "transcriptPrint": "51610b366cc4",
+      "partialLeaked": false,
+      "fixtureHashMatches": true,
+      "expectedLines": 5
+    },
+    {
+      "wave": 4,
+      "g": 0,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "b16c0ad74887",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 4,
+      "g": 1,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "188f403bd375",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 4,
+      "g": 2,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "7b24532a179e",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 4,
+      "g": 3,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "5d0da6789141",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    }
+  ],
+  "db": {
+    "meetingsTotal": 21,
+    "evidenceByMeeting": {
+      "0a8d62f3-0ff1-4a02-9c8d-2132d60ed413": 12,
+      "0df3466d-4976-4fff-a982-e62a352ffb3a": 4,
+      "374be503-73bc-448b-9918-9b8173358cef": 4,
+      "3940dbb2-de47-47bb-829c-2c7bb0b49737": 4,
+      "39b2fc46-2d2e-4836-af87-2b5715fdb062": 4,
+      "3bfe8c80-1138-4f93-ab80-79c94914223a": 12,
+      "3dd4c7ea-db0e-43d6-b91a-ac653b12eacf": 4,
+      "40dfe5f1-362e-4680-bac7-f266c56eb4d0": 4,
+      "4af19aa9-4e61-433f-9298-8705e475495a": 4,
+      "515ccc10-fbe4-4616-a6cc-f997a62f102b": 12,
+      "61ef32e6-dee0-4eb6-827d-caf3890960fc": 4,
+      "6836b5ba-a40a-42ec-9eb5-e6cf471e79e5": 4,
+      "6922dfc5-7836-476e-9cf5-09bac41af501": 2,
+      "7672a672-1aed-4077-ac5f-1aaa4226b636": 4,
+      "8fd44a16-e291-4425-bcb5-66d18dcb565e": 4,
+      "94c93cef-5935-46e8-a5a5-004bfef4e6c4": 4,
+      "9e5a07bc-cc89-45b0-8e14-0d6f6b57f8a7": 12,
+      "afb5d89b-5048-4d45-a3e3-6dcad142319b": 4,
+      "b25de54b-1519-4dd9-b4bf-34ab3a1b7263": 4,
+      "bed87b9e-eafd-41a0-ab12-a5402ead470b": 4,
+      "eb0fc7cc-3415-41ac-a362-86432900cc71": 4
+    },
+    "linksByMeeting": {
+      "0df3466d-4976-4fff-a982-e62a352ffb3a": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "validated-context"
+        }
+      ],
+      "7672a672-1aed-4077-ac5f-1aaa4226b636": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "validated-context"
+        }
+      ],
+      "6836b5ba-a40a-42ec-9eb5-e6cf471e79e5": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "validated-context"
+        }
+      ],
+      "515ccc10-fbe4-4616-a6cc-f997a62f102b": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "record-link"
+        }
+      ],
+      "3bfe8c80-1138-4f93-ab80-79c94914223a": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "record-link"
+        }
+      ],
+      "9e5a07bc-cc89-45b0-8e14-0d6f6b57f8a7": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "record-link"
+        }
+      ],
+      "0a8d62f3-0ff1-4a02-9c8d-2132d60ed413": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "validated-context"
+        }
+      ],
+      "afb5d89b-5048-4d45-a3e3-6dcad142319b": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "validated-context"
+        }
+      ]
+    }
+  },
+  "transportFinalSnapshot": {
+    "mappedClients": 100,
+    "joinWarmupReceivedBytes": 49138555,
+    "steadyReceivedBytes": 16936536,
+    "postReceivedBytes": 0
+  },
+  "derived": {
+    "steadyActualMs": 63306,
+    "buckets": 12,
+    "achievedClients": {
+      "n": 12,
+      "min": 100,
+      "p50": 100,
+      "p95": 100,
+      "p99": 100,
+      "max": 100,
+      "mean": 100
+    },
+    "fractionBucketsAt100": 100,
+    "ackMsOverall": {
+      "n": 26464,
+      "p50": 28,
+      "p95": 53,
+      "p99": 57,
+      "max": 65
+    },
+    "patchGapMsOverall": {
+      "n": 126467,
+      "p50": 50.4,
+      "p95": 52.6,
+      "p99": 54.8,
+      "max": 64.6
+    },
+    "saveLatencyMs": {
+      "n": 60,
+      "min": 4,
+      "p50": 54,
+      "p95": 103,
+      "p99": 106,
+      "max": 106,
+      "mean": 51.53333333333333
+    },
+    "indexedLatencyMs": {
+      "n": 20,
+      "min": 1948,
+      "p50": 2356,
+      "p95": 2408,
+      "p99": 2949,
+      "max": 2949,
+      "mean": 2329.85
+    },
+    "transportReceivedBytesSteadyFromBuckets": 44912468,
+    "transportBytesPerClientPerSec": 7485.4,
+    "serverRssPeakMb": 177.2,
+    "serverCpuPctOneCorePeakBucket": 10.8,
+    "harnessCpuPctOneCorePeakBucket": 137.5,
+    "firstFailurePreserved": {
+      "name": "ask_second_user_retrieves_linked_project_room_marker",
+      "atEpochMs": 1797164103688,
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 35,
+        "citedMeetingIdsCount": 2,
+        "latestG2ExcerptHasMarker": false,
+        "citedByGroupLastWave": {
+          "g0": false,
+          "g1": false,
+          "g2": false,
+          "g3": false
+        }
+      }
+    }
+  },
+  "waveMeetings": {
+    "0": [
+      {
+        "group": 0,
+        "zoneId": "meeting_a",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 4,
+        "sessionKeyPresent": true,
+        "sessionPrint": "cd76c7e83f75",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          83,
+          99,
+          6
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "374be503-73bc-448b-9918-9b8173358cef",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164045456
+      },
+      {
+        "group": 1,
+        "zoneId": "acme_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 4,
+        "sessionKeyPresent": true,
+        "sessionPrint": "42e922a4e1c8",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          89,
+          102,
+          8
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "b25de54b-1519-4dd9-b4bf-34ab3a1b7263",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164045456
+      },
+      {
+        "group": 2,
+        "zoneId": "project_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 4,
+        "sessionKeyPresent": true,
+        "sessionPrint": "855094e5553c",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          200,
+          201,
+          200
+        ],
+        "attemptLatenciesMs": [
+          106,
+          105,
+          9
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "0df3466d-4976-4fff-a982-e62a352ffb3a",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164045456
+      },
+      {
+        "group": 3,
+        "zoneId": "meeting_b",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 5,
+        "sessionKeyPresent": true,
+        "sessionPrint": "8bf64f46c4d4",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          200,
+          201,
+          200
+        ],
+        "attemptLatenciesMs": [
+          103,
+          101,
+          9
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "8fd44a16-e291-4425-bcb5-66d18dcb565e",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164045456
+      }
+    ],
+    "1": [
+      {
+        "group": 0,
+        "zoneId": "meeting_a",
+        "placed": 9,
+        "tokenStatus": 200,
+        "tokenMs": 4,
+        "sessionKeyPresent": true,
+        "sessionPrint": "888fb99e745e",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          200,
+          201,
+          200
+        ],
+        "attemptLatenciesMs": [
+          54,
+          52,
+          4
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "94c93cef-5935-46e8-a5a5-004bfef4e6c4",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164057424
+      },
+      {
+        "group": 1,
+        "zoneId": "acme_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 4,
+        "sessionKeyPresent": true,
+        "sessionPrint": "bcfcd56b4a59",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          49,
+          52,
+          9
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "39b2fc46-2d2e-4836-af87-2b5715fdb062",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164057424
+      },
+      {
+        "group": 2,
+        "zoneId": "project_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 4,
+        "sessionKeyPresent": true,
+        "sessionPrint": "b2e442fe53ce",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          51,
+          52,
+          11
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "7672a672-1aed-4077-ac5f-1aaa4226b636",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164057424
+      },
+      {
+        "group": 3,
+        "zoneId": "meeting_b",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 5,
+        "sessionKeyPresent": true,
+        "sessionPrint": "cebae6154127",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          200,
+          201,
+          200
+        ],
+        "attemptLatenciesMs": [
+          50,
+          45,
+          9
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "4af19aa9-4e61-433f-9298-8705e475495a",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164057424
+      }
+    ],
+    "2": [
+      {
+        "group": 0,
+        "zoneId": "meeting_a",
+        "placed": 9,
+        "tokenStatus": 200,
+        "tokenMs": 3,
+        "sessionKeyPresent": true,
+        "sessionPrint": "7e6a92d67f10",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          66,
+          73,
+          9
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "3dd4c7ea-db0e-43d6-b91a-ac653b12eacf",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164069294
+      },
+      {
+        "group": 1,
+        "zoneId": "acme_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 4,
+        "sessionKeyPresent": true,
+        "sessionPrint": "0b39d9804a5b",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          200,
+          201,
+          200
+        ],
+        "attemptLatenciesMs": [
+          69,
+          60,
+          10
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "40dfe5f1-362e-4680-bac7-f266c56eb4d0",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164069294
+      },
+      {
+        "group": 2,
+        "zoneId": "project_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 4,
+        "sessionKeyPresent": true,
+        "sessionPrint": "b40754a38404",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          71,
+          73,
+          9
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "6836b5ba-a40a-42ec-9eb5-e6cf471e79e5",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164069294
+      },
+      {
+        "group": 3,
+        "zoneId": "meeting_b",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 4,
+        "sessionKeyPresent": true,
+        "sessionPrint": "2744b93c622e",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          63,
+          67,
+          9
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "3940dbb2-de47-47bb-829c-2c7bb0b49737",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164069294
+      }
+    ],
+    "3": [
+      {
+        "group": 0,
+        "zoneId": "meeting_a",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 4,
+        "sessionKeyPresent": true,
+        "sessionPrint": "2c4a75eb3160",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          84,
+          88,
+          15
+        ],
+        "proposalCounts": [
+          4,
+          4,
+          4
+        ],
+        "meetingId": "3bfe8c80-1138-4f93-ab80-79c94914223a",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164081686
+      },
+      {
+        "group": 1,
+        "zoneId": "acme_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 4,
+        "sessionKeyPresent": true,
+        "sessionPrint": "e00c46b228e3",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          98,
+          104,
+          7
+        ],
+        "proposalCounts": [
+          4,
+          4,
+          4
+        ],
+        "meetingId": "515ccc10-fbe4-4616-a6cc-f997a62f102b",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164081686
+      },
+      {
+        "group": 2,
+        "zoneId": "project_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 3,
+        "sessionKeyPresent": true,
+        "sessionPrint": "0a6e10947257",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          200,
+          201,
+          200
+        ],
+        "attemptLatenciesMs": [
+          32,
+          31,
+          5
+        ],
+        "proposalCounts": [
+          4,
+          4,
+          4
+        ],
+        "meetingId": "0a8d62f3-0ff1-4a02-9c8d-2132d60ed413",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164081686
+      },
+      {
+        "group": 3,
+        "zoneId": "meeting_b",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 5,
+        "sessionKeyPresent": true,
+        "sessionPrint": "4f295574adef",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          94,
+          99,
+          6
+        ],
+        "proposalCounts": [
+          4,
+          4,
+          4
+        ],
+        "meetingId": "9e5a07bc-cc89-45b0-8e14-0d6f6b57f8a7",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164081686
+      }
+    ],
+    "4": [
+      {
+        "group": 0,
+        "zoneId": "meeting_a",
+        "placed": 9,
+        "tokenStatus": 200,
+        "tokenMs": 5,
+        "sessionKeyPresent": true,
+        "sessionPrint": "62fbf9025212",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          200,
+          201,
+          200
+        ],
+        "attemptLatenciesMs": [
+          75,
+          64,
+          8
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "bed87b9e-eafd-41a0-ab12-a5402ead470b",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164093679
+      },
+      {
+        "group": 1,
+        "zoneId": "acme_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 5,
+        "sessionKeyPresent": true,
+        "sessionPrint": "af1eac4f89dd",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          200,
+          201,
+          200
+        ],
+        "attemptLatenciesMs": [
+          74,
+          62,
+          9
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "61ef32e6-dee0-4eb6-827d-caf3890960fc",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164093679
+      },
+      {
+        "group": 2,
+        "zoneId": "project_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 6,
+        "sessionKeyPresent": true,
+        "sessionPrint": "04fd022f672b",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          73,
+          75,
+          7
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "afb5d89b-5048-4d45-a3e3-6dcad142319b",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164093679
+      },
+      {
+        "group": 3,
+        "zoneId": "meeting_b",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 7,
+        "sessionKeyPresent": true,
+        "sessionPrint": "d7e754a313f8",
+        "sameSessionForSecondMember": true,
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          66,
+          72,
+          7
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "eb0fc7cc-3415-41ac-a362-86432900cc71",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797164093679
+      }
+    ],
+    "alignedWarmup": {
+      "joined": true,
+      "placedSmoke": 1,
+      "tokenStatus": 200,
+      "sessionKeyPresent": true,
+      "postStatus": 201,
+      "postMs": 38,
+      "meetingId": "6922dfc5-7836-476e-9cf5-09bac41af501",
+      "proposalCount": 0,
+      "savedHasServerMarker": true,
+      "savedHasPartialCopy": false,
+      "savedLineCount": 1
+    }
+  },
+  "serverLogTail": [
+    "___      _                                   ___   _  ___  \n  / __\\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \\ / |( _ ) \n / /  / _ \\| | | | / __|/ _ \\ | | / __| \\ \\ / / | | || |/ _ \\ \n/ /__| (_) | | |_| \\__ \\  __/ |_| \\__ \\  \\ V /| |_| || | (_) |\n\\____/\\___/|_|\\__, |___/\\___|\\__,_|___/   \\_/  \\___(_)_|\\___/ \n              |___/                                           \n\n             · Multiplayer Framework for Node.js ·\n\n💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel\n🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus\n☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io",
+    "[server] office listening on :2967 (auth=dev)",
+    "@colyseus/schema buffer overflow. Encoded state is higher than default BUFFER_SIZE. Use the following to increase default BUFFER_SIZE:\n\n    import { Encoder } from \"@colyseus/schema\";\n    Encoder.BUFFER_SIZE = 32 * 1024; // 32 KB"
+  ],
+  "verdict": {
+    "pass": 26,
+    "fail": 1,
+    "gap": 0,
+    "observed": 5,
+    "totalMs": 87361
+  }
+}
