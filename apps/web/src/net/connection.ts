@@ -16,6 +16,7 @@ import {
   type ChatMessage as ChatMessageView,
   type GoToPlace,
   type MeetingInvite as MeetingInviteView,
+  type NpcView,
   type PlayerView,
   type Status,
 } from "@office/shared";
@@ -69,6 +70,8 @@ let reconnectionToken: string | null = null;
 /** Set when the page was hidden for good and left the room; a back-forward restore rejoins. */
 let leftOnHide = false;
 let latestSelf: PlayerView | null = null;
+/** The live room's change batcher; cancelled on teardown, drop and room replacement. */
+let activeBatch: PlayerUpdateBatch | null = null;
 let lastError: NetError | null = null;
 let errorCount = 0;
 /** Counts this module's `go_to` messages; see `netSend.goTo`. */
@@ -188,8 +191,162 @@ function joinOptions(): JoinOptions {
   });
 }
 
+/**
+ * Coalesces one decoded room patch into a single store publication (Phase 4 batch
+ * updates). The Colyseus decoder applies every field of a patch before firing any
+ * callback, and the room then fires `onStateChange` once for that patch, so the
+ * per-player `onAdd`/`onChange`/`onRemove` callbacks only queue the raw decoder
+ * objects (last write per id wins, preserving join/remove ordering) and `flush`
+ * converts and publishes them once: one record copy per changed slice instead of
+ * one per changed player, and unchanged views keep their identity.
+ *
+ * Conversion reads the live raw objects at flush time, which is safe because a
+ * flush always lands before the next patch can decode: synchronously in
+ * `onStateChange` after the patch, or in a microtask (before the next socket
+ * message task) for changes queued outside a patch, e.g. players that already
+ * exist when the callbacks register and fire `onAdd` immediately. The local
+ * player is the exception: its view is converted and stored synchronously in the
+ * callback so prediction never waits for the batch to close. A cancelled batch
+ * (teardown, drop, room replacement) or a stale generation drops its queue
+ * without publishing.
+ */
+type PendingPlayer =
+  | { kind: "upsert"; raw: RawPlayerState; selfView?: PlayerView }
+  | { kind: "remove" };
+
+type PendingNpc = { kind: "upsert"; raw: RawNpcState } | { kind: "remove" };
+
+interface PlayerBatchDeps {
+  players(): Record<string, PlayerView>;
+  npcs(): Record<string, NpcView>;
+  /** Publish one coalesced change; an `undefined` slice keeps its current record. */
+  publish(players: Record<string, PlayerView> | undefined, npcs: Record<string, NpcView> | undefined): void;
+  setSelf(view: PlayerView | null): void;
+  isCurrent(): boolean;
+}
+
+class PlayerUpdateBatch {
+  private readonly pendingPlayers = new Map<string, PendingPlayer>();
+  private readonly pendingNpcs = new Map<string, PendingNpc>();
+  private cancelled = false;
+  private scheduled = false;
+  private scheduleToken = 0;
+
+  constructor(private readonly deps: PlayerBatchDeps) {}
+
+  private live(): boolean {
+    return !this.cancelled && this.deps.isCurrent();
+  }
+
+  upsertPlayer(id: string, raw: RawPlayerState, isSelf: boolean): void {
+    if (!this.live()) return;
+    if (isSelf) {
+      const view = toPlayerView(raw);
+      this.deps.setSelf(view);
+      this.pendingPlayers.set(id, { kind: "upsert", raw, selfView: view });
+    } else {
+      this.pendingPlayers.set(id, { kind: "upsert", raw });
+    }
+    this.schedule();
+  }
+
+  removePlayer(id: string, isSelf: boolean): void {
+    if (!this.live()) return;
+    if (isSelf) this.deps.setSelf(null);
+    this.pendingPlayers.set(id, { kind: "remove" });
+    this.schedule();
+  }
+
+  upsertNpc(id: string, raw: RawNpcState): void {
+    if (!this.live()) return;
+    this.pendingNpcs.set(id, { kind: "upsert", raw });
+    this.schedule();
+  }
+
+  removeNpc(id: string): void {
+    if (!this.live()) return;
+    this.pendingNpcs.set(id, { kind: "remove" });
+    this.schedule();
+  }
+
+  /** Drop everything queued and refuse further changes; queued microtasks no-op. */
+  cancel(): void {
+    this.cancelled = true;
+    this.scheduled = false;
+    this.scheduleToken += 1;
+    this.pendingPlayers.clear();
+    this.pendingNpcs.clear();
+  }
+
+  /** Publish the queued changes once, or nothing when the queue is empty or stale. */
+  flush(): void {
+    // Invalidate any queued microtask: this flush closes the batch.
+    this.scheduled = false;
+    this.scheduleToken += 1;
+    if (this.cancelled) return;
+    if (this.pendingPlayers.size === 0 && this.pendingNpcs.size === 0) return;
+    if (!this.deps.isCurrent()) {
+      this.pendingPlayers.clear();
+      this.pendingNpcs.clear();
+      return;
+    }
+    let players: Record<string, PlayerView> | undefined;
+    if (this.pendingPlayers.size > 0) {
+      players = { ...this.deps.players() };
+      for (const [id, pending] of this.pendingPlayers) {
+        if (pending.kind === "remove") {
+          delete players[id];
+        } else {
+          players[id] = pending.selfView ?? toPlayerView(pending.raw);
+        }
+      }
+    }
+    let npcs: Record<string, NpcView> | undefined;
+    if (this.pendingNpcs.size > 0) {
+      npcs = { ...this.deps.npcs() };
+      for (const [id, pending] of this.pendingNpcs) {
+        if (pending.kind === "remove") {
+          delete npcs[id];
+        } else {
+          npcs[id] = toNpcView(pending.raw);
+        }
+      }
+    }
+    this.pendingPlayers.clear();
+    this.pendingNpcs.clear();
+    this.deps.publish(players, npcs);
+  }
+
+  private schedule(): void {
+    if (this.scheduled || this.cancelled) return;
+    this.scheduled = true;
+    const token = ++this.scheduleToken;
+    queueMicrotask(() => {
+      if (this.cancelled || !this.scheduled || token !== this.scheduleToken) return;
+      this.flush();
+    });
+  }
+}
+
 function attach(newRoom: OfficeRoom, gen: number): void {
   setRoom(newRoom);
+  // A replacement room supersedes the previous room's batch: anything it queued
+  // (including a pending microtask flush) must never publish into this room.
+  activeBatch?.cancel();
+  const batch = new PlayerUpdateBatch({
+    players: () => useNet.getState().players,
+    npcs: () => useNet.getState().npcs,
+    publish: (players, npcs) =>
+      useNet.setState({
+        ...(players ? { players } : {}),
+        ...(npcs ? { npcs } : {}),
+      }),
+    setSelf: (view) => {
+      latestSelf = view;
+    },
+    isCurrent: () => gen === generation,
+  });
+  activeBatch = batch;
   latestSelf = null;
   const selfId = newRoom.sessionId;
   useNet.setState({
@@ -251,6 +408,9 @@ function attach(newRoom: OfficeRoom, gen: number): void {
   newRoom.reconnection.enabled = false;
   newRoom.onDrop(() => {
     if (gen !== generation) return;
+    // Queued-but-unflushed changes belong to the dead socket; discard them rather
+    // than publish stale positions during the reconnect window.
+    batch.cancel();
     useNet.setState({ status: "reconnecting", send: { ...offlineSend } });
   });
   newRoom.onLeave(() => {
@@ -260,54 +420,35 @@ function attach(newRoom: OfficeRoom, gen: number): void {
     void reconnectLoop(gen);
   });
 
+  // One publication per decoded patch: the room fires this once after the patch's
+  // callbacks have queued their changes. Changes registered below that fire
+  // outside a patch (immediate `onAdd` for existing players) flush via the
+  // batch's microtask fallback instead.
+  newRoom.onStateChange(() => batch.flush());
+
   const $ = getStateCallbacks(newRoom);
   const state = newRoom.state as unknown as RawState;
   $(state).players.onAdd((player: RawPlayerState, id: string) => {
-    if (gen !== generation) return;
-    const view = toPlayerView(player);
-    if (id === selfId) latestSelf = view;
-    useNet.setState((s) => ({ players: { ...s.players, [id]: view } }));
-    const refresh = () => {
-      if (gen !== generation) return;
-      const next = toPlayerView(player);
-      if (id === selfId) latestSelf = next;
-      useNet.setState((s) => ({ players: { ...s.players, [id]: next } }));
-    };
-    $(player).onChange(refresh);
+    batch.upsertPlayer(id, player, id === selfId);
     // A patch touching only a nested child (a look_set changes nothing else) does not
-    // trigger the parent's onChange, so the children report too; toPlayerView re-reads
-    // the live decoder object, making a repeated refresh harmless.
+    // trigger the parent's onChange, so the children report too; the batch merely
+    // re-queues the live decoder object, making a repeated report harmless.
+    const refresh = () => batch.upsertPlayer(id, player, id === selfId);
+    $(player).onChange(refresh);
     $(player.look).onChange(refresh);
     $(player.activity).onChange(refresh);
   });
   $(state).players.onRemove((_player: RawPlayerState, id: string) => {
-    if (gen !== generation) return;
-    if (id === selfId) latestSelf = null;
-    useNet.setState((s) => {
-      const rest = { ...s.players };
-      delete rest[id];
-      return { players: rest };
-    });
+    batch.removePlayer(id, id === selfId);
   });
   $(state).npcs.onAdd((npc: RawNpcState, id: string) => {
-    if (gen !== generation) return;
-    const view = toNpcView(npc);
-    useNet.setState((s) => ({ npcs: { ...s.npcs, [id]: view } }));
-    const refresh = () => {
-      if (gen !== generation) return;
-      const next = toNpcView(npc);
-      useNet.setState((s) => ({ npcs: { ...s.npcs, [id]: next } }));
-    };
+    batch.upsertNpc(id, npc);
+    const refresh = () => batch.upsertNpc(id, npc);
     $(npc).onChange(refresh);
     $(npc.look).onChange(refresh); // nested-only patches do not reach the parent
   });
   $(state).npcs.onRemove((_npc: RawNpcState, id: string) => {
-    if (gen !== generation) return;
-    useNet.setState((s) => {
-      const rest = { ...s.npcs };
-      delete rest[id];
-      return { npcs: rest };
-    });
+    batch.removeNpc(id);
   });
   // Live captions arrive on this room (P5-C R2): bound once per room object,
   // exactly like the chat/history handlers above.
@@ -346,6 +487,8 @@ export function startNet(): void {
 export function stopNet(): void {
   leftOnHide = false;
   generation += 1;
+  activeBatch?.cancel();
+  activeBatch = null;
   const leaving = room;
   setRoom(null);
   reconnectionToken = null;
