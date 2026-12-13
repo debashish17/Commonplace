@@ -5,6 +5,7 @@ import type {
   CallVideo,
   ScreenShareSnapshot,
 } from "./room.js";
+import { sessionIdFromToken } from "./room.js";
 
 /** A fake camera frame source: a canvas stream when the browser has one, else a bare element. */
 function fakeStream(kind: "camera" | "screen"): MediaStream | null {
@@ -71,6 +72,12 @@ export interface MockRoomOptions {
   localIdentity: string;
   localName?: string;
   /**
+   * The logical call session id this room carries. When omitted, `connect`
+   * reads it from the join token's metadata claim exactly like the real
+   * room, so two mock clients issued tokens for one server session share it.
+   */
+  sessionId?: string | null;
+  /**
    * How enabling the microphone acquires audio. The default uses the real
    * `getUserMedia` when the browser has one (so the e2e denial test exercises
    * the real permission path) and succeeds silently otherwise (jsdom); tests
@@ -94,6 +101,7 @@ export interface MockPeerOptions {
 export class MockRoom implements CallRoom {
   readonly localIdentity: string;
   readonly localName: string;
+  sessionId: string | null;
   connected = false;
   micEnabled = false;
   cameraEnabled = false;
@@ -111,6 +119,7 @@ export class MockRoom implements CallRoom {
   constructor(options: MockRoomOptions) {
     this.localIdentity = options.localIdentity;
     this.localName = options.localName ?? options.localIdentity;
+    this.sessionId = options.sessionId ?? null;
     this.failConnect = options.failConnect ?? null;
     this.acquireAudio =
       options.acquireAudio ??
@@ -133,6 +142,7 @@ export class MockRoom implements CallRoom {
   async connect(url: string, token: string): Promise<void> {
     if (this.failConnect) throw this.failConnect;
     if (!url || !token) throw new Error("the mock room needs a url and token");
+    this.sessionId ??= sessionIdFromToken(token);
     this.connected = true;
     this.emitPeers();
     this.emitScreen();

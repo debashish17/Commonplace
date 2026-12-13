@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import type { MeetingProcessResult, ProposedChange } from "@office/shared";
 import { NO_SPEECH_NOTICE } from "./assembly.js";
-import { endMeeting, postPastedTranscript, postTranscriptAsMeeting } from "./endMeeting.js";
+import {
+  SESSION_ONLY_TRANSCRIPT,
+  endMeeting,
+  postPastedTranscript,
+  postTranscriptAsMeeting,
+} from "./endMeeting.js";
 
 const CHANGE: ProposedChange = {
   id: "ac0e0020-0020-4020-8020-000000000020",
@@ -50,6 +55,68 @@ describe("endMeeting", () => {
       notice: NO_SPEECH_NOTICE,
     });
     expect(d.api.processMeeting).not.toHaveBeenCalled();
+    expect(d.refetch).not.toHaveBeenCalled();
+  });
+
+  it("posts the shared session id as the idempotency key for a live end", async () => {
+    const d = deps();
+    await endMeeting(d, {
+      zoneId: "acme_room",
+      segments: [{ name: "Maya", text: "hi", ts: 1 }],
+      sessionId: "11111111-1111-4111-8111-111111111111",
+    });
+    expect(d.api.processMeeting).toHaveBeenCalledWith({
+      zoneId: "acme_room",
+      transcript: "Maya: hi",
+      idempotencyKey: "11111111-1111-4111-8111-111111111111",
+    });
+  });
+
+  it("two participants with the same session share one key; the next session differs even with identical words", async () => {
+    const segments = [{ name: "Maya", text: "same words", ts: 1 }];
+    const first = deps();
+    const second = deps();
+    await endMeeting(first, { zoneId: "acme_room", segments, sessionId: "session-shared" });
+    await endMeeting(second, { zoneId: "acme_room", segments, sessionId: "session-shared" });
+    const later = deps();
+    await endMeeting(later, { zoneId: "acme_room", segments, sessionId: "session-next" });
+
+    const expected = {
+      zoneId: "acme_room",
+      transcript: "Maya: same words",
+      idempotencyKey: "session-shared",
+    };
+    expect(first.api.processMeeting).toHaveBeenCalledWith(expected);
+    expect(second.api.processMeeting).toHaveBeenCalledWith(expected);
+    expect(later.api.processMeeting).toHaveBeenCalledWith({
+      ...expected,
+      idempotencyKey: "session-next",
+    });
+  });
+
+  it("a zero-finals participant with a session posts the sentinel so the server saves its buffered finals", async () => {
+    const d = deps();
+    const posted = await endMeeting(d, {
+      zoneId: "acme_room",
+      segments: [],
+      sessionId: "session-zero-1",
+    });
+    expect(posted).toEqual({ meetingId: CHANGE.sourceMeetingId, proposedChanges: [CHANGE] });
+    expect(d.api.processMeeting).toHaveBeenCalledWith({
+      zoneId: "acme_room",
+      transcript: SESSION_ONLY_TRANSCRIPT,
+      idempotencyKey: "session-zero-1",
+    });
+  });
+
+  it("maps the server no-speech rejection of a sentinel end back to the notice", async () => {
+    const error = Object.assign(new Error(NO_SPEECH_NOTICE), { status: 400 });
+    const d = {
+      api: { processMeeting: vi.fn(async () => { throw error; }) },
+      refetch: vi.fn(async () => undefined),
+    };
+    expect(await endMeeting(d, { zoneId: "acme_room", segments: [], sessionId: "session-zero-2" }))
+      .toEqual({ notice: NO_SPEECH_NOTICE });
     expect(d.refetch).not.toHaveBeenCalled();
   });
 

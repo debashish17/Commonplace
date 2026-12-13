@@ -33,8 +33,35 @@ export type CallRoomEvent =
 
 export type CallRoomHandler = (event: CallRoomEvent) => void;
 
+/**
+ * The server-issued logical call session id carried in the LiveKit
+ * token's `metadata` claim (Phase 4A.3 live-end fix), or null when the
+ * token carries none (mock tokens in unit tests). Every participant of
+ * one logical meeting reads the same id from their own token; it is NOT
+ * derived from the LiveKit room SID, which identifies the media room and
+ * can outlive the logical meeting. The token is the caller's own scoped
+ * credential: read it, never log it.
+ */
+export function sessionIdFromToken(token: string): string | null {
+  const parts = token.split(".");
+  if (parts.length < 2) return null;
+  try {
+    const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = payload + "=".repeat((4 - (payload.length % 4)) % 4);
+    const claims = JSON.parse(globalThis.atob(padded)) as { metadata?: unknown };
+    const metadata = claims.metadata;
+    return typeof metadata === "string" && metadata.trim().length > 0 && metadata.length <= 120
+      ? metadata
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface CallRoom {
   readonly localIdentity: string;
+  /** The logical call session id from the join token's metadata, or null. */
+  readonly sessionId: string | null;
   onEvent(handler: CallRoomHandler): void;
   setMicrophoneEnabled(enabled: boolean): Promise<void>;
   setCameraEnabled(enabled: boolean): Promise<void>;

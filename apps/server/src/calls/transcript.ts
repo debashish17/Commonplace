@@ -106,6 +106,17 @@ function allow(hits: Map<string, number[]>, sessionId: string, now: number): boo
   return true;
 }
 
+export interface CaptionHandlerOptions {
+  /**
+   * Session fence for finals (Phase 4A.3): return false to keep a final
+   * out of every meeting buffer (it still broadcasts live). The office
+   * room fences callable zones to their active call session, so captions
+   * arriving after a session closed cannot contaminate the next meeting.
+   * Omitted means buffer everything, as before.
+   */
+  fenceFinal?: (zoneId: string) => boolean;
+}
+
 /**
  * Handle `caption_send` on a room: parse with the shared schema (anything invalid gets
  * `invalid_message`), broadcast the parsed `caption` to the speaker's zone, and buffer
@@ -114,6 +125,7 @@ function allow(hits: Map<string, number[]>, sessionId: string, now: number): boo
 export function registerCaptionHandlers(
   room: CaptionRoom,
   buffers: TranscriptBuffer = new TranscriptBuffer(),
+  options: CaptionHandlerOptions = {},
 ): TranscriptBuffer {
   const hits = new Map<string, number[]>();
   room.onMessage(CLIENT_MESSAGE.captionSend, (client, message) => {
@@ -139,7 +151,7 @@ export function registerCaptionHandlers(
         other.send(SERVER_MESSAGE.caption, caption);
       }
     }
-    if (parsed.data.final) {
+    if (parsed.data.final && options.fenceFinal?.(player.zoneId) !== false) {
       buffers.addFinal(player.zoneId, {
         name: player.name,
         text: parsed.data.text,

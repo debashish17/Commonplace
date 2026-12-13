@@ -12,6 +12,7 @@ import type {
   RoomFactory,
   ScreenShareSnapshot,
 } from "./room.js";
+import { sessionIdFromToken } from "./room.js";
 
 type LivekitSdk = typeof import("livekit-client");
 
@@ -56,6 +57,8 @@ class LiveCallRoom implements CallRoom {
   constructor(
     private readonly room: Room,
     private readonly lk: LivekitSdk,
+    /** Logical call session id read from the join token's metadata claim. */
+    readonly sessionId: string | null,
   ) {}
 
   /** The LiveKit identity, assigned on connect: read live, never cached. */
@@ -209,7 +212,11 @@ class LiveCallRoom implements CallRoom {
 export const createLiveRoom: RoomFactory = async (url, token) => {
   const lk = await sdk();
   const room = new lk.Room();
-  const call = new LiveCallRoom(room, lk);
+  // The session id comes from our own token's metadata claim, read before
+  // connect: `room.getSid()` identifies the LiveKit media room instead
+  // (async, server-assigned) and can outlive the logical meeting, and
+  // participant metadata propagation is not needed to decide the key.
+  const call = new LiveCallRoom(room, lk, sessionIdFromToken(token));
   call.wire();
   await room.connect(url, token);
   return call;

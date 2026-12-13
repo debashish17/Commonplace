@@ -82,6 +82,17 @@ function tokenOk(): void {
   });
 }
 
+/** A fake JWT carrying a logical call session id in its metadata claim. */
+function jwtWithSession(sessionId: string): string {
+  const segment = (value: unknown): string =>
+    globalThis
+      .btoa(JSON.stringify(value))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/g, "");
+  return `${segment({ alg: "none" })}.${segment({ metadata: sessionId })}.signature`;
+}
+
 function armMockRoom(): void {
   setRoomFactory(async (url, token) => {
     const room = new MockRoom({ localIdentity: "user-maya", localName: "Maya" });
@@ -120,6 +131,27 @@ describe("join and leave follow the avatar", () => {
     expect(useCalls.getState().micOn).toBe(true);
     expect(useCalls.getState().listenOnly).toBe(false);
     expect(statusSent).toEqual(["in_meeting"]);
+  });
+
+  it("carries the token's logical call session id into the call state", async () => {
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: (async () =>
+        new Response(
+          JSON.stringify({ url: "mock://livekit", token: jwtWithSession("session-store-1") }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        )) as typeof fetch,
+    });
+    goOnline(selfPlayer({ zoneId: "acme_room" }));
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    expect(rooms[0].sessionId).toBe("session-store-1");
+    expect(useCalls.getState().sessionId).toBe("session-store-1");
+
+    // Leaving clears it again with the rest of the call state.
+    useCalls.getState().leaveCall();
+    await waitFor(() => expect(useCalls.getState().phase).toBe("idle"));
+    expect(useCalls.getState().sessionId).toBeNull();
   });
 
   it("leaves when the avatar walks out, restoring the previous status", async () => {

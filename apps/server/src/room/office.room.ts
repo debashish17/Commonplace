@@ -53,6 +53,11 @@ import { InMemoryChatStore, type ChatStore } from "./chat.js";
 import { FixedStep } from "./fixedStep.js";
 import { InputQueue, type QueuedInput } from "./inputs.js";
 import { TranscriptBuffer, registerCaptionHandlers } from "../calls/transcript.js";
+import {
+  CallSessionRegistry,
+  isCallSessionZone,
+  type CallSession,
+} from "../calls/session.js";
 import { NpcDirector } from "./npcs.js";
 import { registerRoom, unregisterRoom } from "./rooms.js";
 import { OfficeState, PlayerState } from "./schema.js";
@@ -172,6 +177,11 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
 
   private chat = new InMemoryChatStore();
   private captions = new TranscriptBuffer();
+  /** Logical call sessions per callable zone (see calls/session.ts). */
+  private readonly callSessions = new CallSessionRegistry(
+    (zoneId) => this.captions.clear(zoneId),
+    (zoneId) => this.captions.transcript(zoneId),
+  );
   private readonly npcs = new NpcDirector();
   private readonly recs = new Map<string, SessionRecord>();
   /** Sessions that dropped and are waiting in their reconnection window, by session id. */
@@ -237,7 +247,14 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     );
     this.onMessage(CLIENT_MESSAGE.lookSet, (client, message) => this.onLookSet(client, message));
     this.onMessage(CLIENT_MESSAGE.goTo, (client, message) => this.onGoTo(client, message));
-    this.captions = registerCaptionHandlers(this, this.captions);
+    // Fence finals to active call sessions: after a session closes (or
+    // drains), late captions still broadcast live but no longer enter
+    // any meeting buffer, so a following meeting starts clean. Zones
+    // that cannot hold a call keep the pre-existing open-floor buffering.
+    this.captions = registerCaptionHandlers(this, this.captions, {
+      fenceFinal: (zoneId) =>
+        !isCallSessionZone(zoneId) || this.callSessions.activeSession(zoneId) !== undefined,
+    });
     this.npcs.sync(this.state, this.taken, []);
   }
 
@@ -337,6 +354,48 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
 
   override onDispose(): void {
     unregisterRoom(this.workspaceId, this);
+  }
+
+  // Logical call sessions (session lifecycle only): the token endpoint
+  // issues the active id per zone, `POST /meetings` reads the buffered
+  // finals and closes the session after a live save. Test seam alongside
+  // `reservations` above.
+
+  sessionIdForZone(zoneId: string): string {
+    return this.callSessions.ensure(zoneId).id;
+  }
+
+  callSession(zoneId: string): CallSession | undefined {
+    return this.callSessions.current(zoneId);
+  }
+
+  callTranscript(zoneId: string): string {
+    return this.captions.transcript(zoneId);
+  }
+
+  callSessionForKey(
+    zoneId: string,
+    sessionId: string,
+  ): { session: CallSession; transcript: string } | undefined {
+    return this.callSessions.lookupWithTranscript(zoneId, sessionId);
+  }
+
+  closeCallSession(zoneId: string, sessionId: string): boolean {
+    return this.callSessions.close(zoneId, sessionId);
+  }
+
+  /** A callable zone gained its first occupant: its session exists from here. */
+  private onCallZoneEntered(zoneId: string): void {
+    if (isCallSessionZone(zoneId)) this.callSessions.ensure(zoneId);
+  }
+
+  /** A callable zone may have emptied: rotate so the next meeting differs. */
+  private onCallZoneLeft(zoneId: string): void {
+    if (!isCallSessionZone(zoneId)) return;
+    for (const player of this.state.players.values()) {
+      if (player.zoneId === zoneId) return;
+    }
+    this.callSessions.rotate(zoneId);
   }
 
   /**
@@ -770,9 +829,11 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     player.zoneId = next;
     if (prev !== "") {
       this.broadcast(SERVER_MESSAGE.zoneEvent, { userId: rec.userId, zoneId: prev, kind: "leave" });
+      this.onCallZoneLeft(prev);
     }
     if (next !== "") {
       this.broadcast(SERVER_MESSAGE.zoneEvent, { userId: rec.userId, zoneId: next, kind: "enter" });
+      this.onCallZoneEntered(next);
     }
   }
 
@@ -841,12 +902,14 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   private removePlayer(sessionId: string): void {
+    const zoneId = this.state.players.get(sessionId)?.zoneId ?? "";
     const rec = this.recs.get(sessionId);
     if (rec) {
       this.release(rec);
       this.recs.delete(sessionId);
     }
     this.state.players.delete(sessionId);
+    if (zoneId !== "") this.onCallZoneLeft(zoneId);
   }
 }
 

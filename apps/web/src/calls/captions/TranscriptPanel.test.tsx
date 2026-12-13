@@ -55,6 +55,35 @@ describe("TranscriptPanel", () => {
     expect(useCaptions.getState().captions).toEqual([]);
   });
 
+  it("posts the session id as the idempotency key when given one, and keeps pasting keyless", async () => {
+    useCaptions.getState().pushCaption({ name: "Maya", text: "go-live moves", final: true, ts: 1 });
+    const d = deps();
+    render(<TranscriptPanel zoneId="acme_room" sessionId="session-panel-1" deps={d} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "End meeting" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toContain("1 proposed change"),
+    );
+    expect(d.api.processMeeting).toHaveBeenCalledWith({
+      zoneId: "acme_room",
+      transcript: "Maya: go-live moves",
+      idempotencyKey: "session-panel-1",
+    });
+
+    useCaptions.getState().pushCaption({ name: "Maya", text: "pasted words", final: true, ts: 2 });
+    fireEvent.change(screen.getByLabelText("Paste a transcript"), {
+      target: { value: "Maya: pasted words" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create meeting from transcript" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toContain("1 proposed change"),
+    );
+    expect(d.api.processMeeting).toHaveBeenLastCalledWith({
+      zoneId: "acme_room",
+      transcript: "Maya: pasted words",
+    });
+  });
+
   it("reports no speech when the buffer is empty instead of posting", async () => {
     const d = deps();
     render(<TranscriptPanel zoneId="acme_room" deps={d} />);

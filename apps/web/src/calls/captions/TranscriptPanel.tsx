@@ -16,11 +16,13 @@ import "./captions.css";
 export interface TranscriptPanelProps {
   zoneId: string;
   zoneName?: string;
+  /** Logical call session id for the live end; pasting stays keyless here. */
+  sessionId?: string | null;
   deps?: EndMeetingDeps;
   onMeeting?: (meetingId: string) => void;
 }
 
-export default function TranscriptPanel({ zoneId, zoneName, deps, onMeeting }: TranscriptPanelProps) {
+export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onMeeting }: TranscriptPanelProps) {
   const captions = useCaptions((state) => state.captions);
   const [paste, setPaste] = useState("");
   const [pending, setPending] = useState(false);
@@ -37,7 +39,7 @@ export default function TranscriptPanel({ zoneId, zoneName, deps, onMeeting }: T
     try {
       const result =
         kind === "end"
-          ? await endMeeting(live, { zoneId, segments: finalSegments() })
+          ? await endMeeting(live, { zoneId, segments: finalSegments(), sessionId })
           : await postPastedTranscript(live, { zoneId, text: paste });
       if ("notice" in result) {
         setOutcome(result.notice);
