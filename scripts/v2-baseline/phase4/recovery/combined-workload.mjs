@@ -8,6 +8,13 @@
 // a second user's Ask, then SEPARATE degradation (client send-pause),
 // disconnect/resume, expired-reconnect, and server-restart phases.
 //
+// Phase 4 meeting-links repair additions: exact per-meeting entity_links
+// assertions created by POST /meetings itself (never seeded here), two
+// distinct synthetic blocked statements in the project room retrievable
+// by a second authorised user with correct excerpts, the unrelated
+// unlinked meeting excluded, and the fresh approved value with
+// provenance — see docs/reports/v2/PHASE_4-MEETING-LINKS.md.
+//
 // Everything is labelled by construction: transcript submission is the
 // real POST /meetings path with the deterministic FixtureLlm (the
 // explicit acme-sync fixture extracts 4 changes; arbitrary transcripts
@@ -40,10 +47,20 @@ if (!DATABASE_URL) {
 }
 const MOVERS = 20;
 const ZONES = Object.keys(ZONE_ENTRY);
-const MARKER = "REC4A3-ZEBRA-731";
-const ARBITRARY_TRANSCRIPT =
-  `Maya: The Kestrel gateway pilot (${MARKER}) moves to the sandbox-only review on Friday.\n` +
-  "Arjun: I will prepare the Kestrel gateway pilot notes by 2026-12-20.";
+// Phase 4 meeting-links repair: two distinct synthetic blocked statements
+// about the demo project, each submitted in the project room with no
+// proposals (FixtureLlm summary-only), so their project link can only
+// come from validated room context; plus an unrelated blocked statement
+// naming the same project from an unzoned room (must stay unlinked).
+const MARKER_A = "LINKS-ALPHA-119";
+const MARKER_B = "LINKS-BETA-227";
+const MARKER_U = "LINKS-UNRELATED-404";
+const TRANSCRIPT_A =
+  `Maya: The Acme Payments Integration listing is blocked: the Kestrel alpha-ledger check is blocked on a missing vendor slot (${MARKER_A}); the release stays blocked until that slot lands.`;
+const TRANSCRIPT_B =
+  `Maya: The Acme Payments Integration migration is blocked: the Bramble beta-ledger rehearsal is blocked on a missing sandbox host (${MARKER_B}); the cutover stays blocked until that host lands.`;
+const TRANSCRIPT_U =
+  `Maya: The Acme Payments Integration vendor social is blocked: the picnic roster is blocked on a missing marquee (${MARKER_U}); lunch stays blocked until it arrives.`;
 
 const startedAt = Date.now();
 const steps = [];
@@ -277,25 +294,29 @@ try {
     http(PORT, "POST", "/meetings", { user: "Maya", body: dupBody }),
   ]);
   // Distinct meetings about the same project, submitted concurrently:
-  // k2 (fixture, project_room, Arjun) + k3 (arbitrary transcript, meeting_a, Maya).
+  // k2 (fixture, project_room, Arjun), k3 (unrelated statement naming the
+  // project, meeting_a — must stay unlinked), k4/k5 (distinct synthetic
+  // blocked statements A/B, project_room, Maya — room-context links only).
   const tK2 = Date.now();
-  const [k2, k3] = await Promise.all([
+  const [k2, k3, k4, k5] = await Promise.all([
     http(PORT, "POST", "/meetings", {
       user: "Arjun",
       body: { zoneId: "project_room", fixture: "acme-sync", idempotencyKey: "rec4a3-k2" },
     }),
     http(PORT, "POST", "/meetings", {
       user: "Maya",
-      body: { zoneId: "meeting_a", transcript: ARBITRARY_TRANSCRIPT, idempotencyKey: "rec4a3-k3" },
+      body: { zoneId: "meeting_a", transcript: TRANSCRIPT_U, idempotencyKey: "rec4a3-k3" },
+    }),
+    http(PORT, "POST", "/meetings", {
+      user: "Maya",
+      body: { zoneId: "project_room", transcript: TRANSCRIPT_A, idempotencyKey: "rec4a3-k4" },
+    }),
+    http(PORT, "POST", "/meetings", {
+      user: "Maya",
+      body: { zoneId: "project_room", transcript: TRANSCRIPT_B, idempotencyKey: "rec4a3-k5" },
     }),
   ]);
-  submitT.k2 = tK2; submitT.k3 = tK2;
-  const tK4 = Date.now();
-  const k4 = await http(PORT, "POST", "/meetings", {
-    user: "Arjun",
-    body: { zoneId: "acme_room", fixture: "acme-sync", idempotencyKey: "rec4a3-k4" },
-  });
-  submitT.k4 = tK4;
+  submitT.k2 = tK2; submitT.k3 = tK2; submitT.k4 = tK2; submitT.k5 = tK2;
   const m = (r) => r.json?.meetingId ?? null;
   const changesOf = (r) => (r.json?.proposedChanges ?? []).map((c) => ({ id: c.id, type: c.type, conflictsWith: c.conflictsWith ?? null }));
   check("submit_k1_fixture", k1.status === 201 && (k1.json?.proposedChanges?.length ?? 0) === 4 ? "pass" : "fail",
@@ -310,15 +331,18 @@ try {
     { status: k3.status, meetingId: m(k3), proposalCount: k3.json?.proposedChanges?.length ?? null });
   check("arbitrary_transcript_fixture_extraction", (k3.json?.proposedChanges?.length ?? -1) === 0 ? "gap" : "observed",
     { note: "FixtureLlm extracts summary-only for arbitrary transcripts (0 proposals) — no paid/provider call in this task; real-model extraction is out of scope.", proposals: k3.json?.proposedChanges?.length ?? null });
-  check("submit_k4_independent", k4.status === 201 && m(k4) && m(k4) !== m(k1) && m(k4) !== m(k2) ? "pass" : "fail",
-    { status: k4.status, meetingId: m(k4) });
-  const meetingIds = { k1: m(k1), k2: m(k2), k3: m(k3), k4: m(k4) };
+  check("submit_k4_synthetic_statement_a", k4.status === 201 && m(k4) && m(k4) !== m(k1) && m(k4) !== m(k2) && m(k4) !== m(k3) ? "pass" : "fail",
+    { status: k4.status, meetingId: m(k4), proposals: k4.json?.proposedChanges?.length ?? null });
+  check("submit_k5_synthetic_statement_b", k5.status === 201 && m(k5) && ![m(k1), m(k2), m(k3), m(k4)].includes(m(k5)) ? "pass" : "fail",
+    { status: k5.status, meetingId: m(k5), proposals: k5.json?.proposedChanges?.length ?? null });
+  const meetingIds = { k1: m(k1), k2: m(k2), k3: m(k3), k4: m(k4), k5: m(k5) };
   artifact.submissions = {
     k1: { status: k1.status, ms: k1.ms }, dup: { statuses: [dupA.status, dupB.status] },
-    k2: { status: k2.status, ms: k2.ms }, k3: { status: k3.status, ms: k3.ms }, k4: { status: k4.status, ms: k4.ms },
+    k2: { status: k2.status, ms: k2.ms }, k3: { status: k3.status, ms: k3.ms },
+    k4: { status: k4.status, ms: k4.ms }, k5: { status: k5.status, ms: k5.ms },
     meetingIds,
   };
-  done({ ok: k1.status === 201 && k2.status === 201 && k3.status === 201 && k4.status === 201 });
+  done({ ok: [k1, k2, k3, k4, k5].every((r) => r.status === 201) });
 
   // Saved-source verification (real GETs; no post-hoc seeding).
   done = step("saved_sources_verify");
@@ -326,10 +350,12 @@ try {
   for (const [key, id] of Object.entries(meetingIds)) {
     if (id) gets[key] = await http(PORT, "GET", `/meetings/${id}`, { user: "Maya" });
   }
-  const k3Saved = gets.k3?.json?.transcript?.includes(MARKER) && gets.k3?.json?.zoneId === "meeting_a";
+  const k3Saved = gets.k3?.json?.transcript?.includes(MARKER_U) && gets.k3?.json?.zoneId === "meeting_a";
   check("k3_saved_source_exact", k3Saved ? "pass" : "fail",
-    { status: gets.k3?.status, zoneId: gets.k3?.json?.zoneId ?? null, markerPresent: gets.k3?.json?.transcript?.includes(MARKER) ?? false });
-  const crossLeak = Object.entries(gets).filter(([k, g]) => k !== "k3" && g.json?.transcript?.includes(MARKER)).map(([k]) => k);
+    { status: gets.k3?.status, zoneId: gets.k3?.json?.zoneId ?? null, markerPresent: gets.k3?.json?.transcript?.includes(MARKER_U) ?? false });
+  const markerHome = { k3: MARKER_U, k4: MARKER_A, k5: MARKER_B };
+  const crossLeak = Object.entries(markerHome).flatMap(([home, marker]) =>
+    Object.entries(gets).filter(([k, g]) => k !== home && g.json?.transcript?.includes(marker)).map(([k]) => `${marker}->${k}`));
   check("no_cross_meeting_source_leak", crossLeak.length === 0 ? "pass" : "fail", { leakedInto: crossLeak });
   const k1Changes = await http(PORT, "GET", `/proposed-changes?meetingId=${meetingIds.k1}`, { user: "Maya" });
   check("k1_no_double_proposals_after_dup", (k1Changes.json?.changes?.length ?? -1) === 4 ? "pass" : "fail",
@@ -340,7 +366,6 @@ try {
   done = step("contested_approvals");
   const k1List = k1.json?.proposedChanges ?? [];
   const k2List = k2.json?.proposedChanges ?? [];
-  const k4List = k4.json?.proposedChanges ?? [];
   const byType = (list, t) => list.find((c) => c.type === t);
   const k1Mile = byType(k1List, "milestone_date");
   const race = await Promise.all([
@@ -375,7 +400,6 @@ try {
   check("reject_then_replay_409", rej?.status === 200 && reRej?.status === 409 ? "pass" : "fail",
     { first: rej?.status ?? null, replay: reRej?.status ?? null });
 
-  const k4Mile = byType(k4List, "milestone_date");
   const proj3 = await http(PORT, "GET", `/projects/${DEMO.projectId}/status`, { user: "Maya" });
   const mileDateFinal = (proj3.json?.milestones ?? []).find((x) => x.id === DEMO.milestoneId)?.targetDate ?? null;
   check("no_silent_overwrite_after_contest", mileDateFinal === "2026-11-22" ? "pass" : "fail", { targetDate: mileDateFinal });
@@ -383,7 +407,6 @@ try {
     k1MileRace: raceStatuses, k2Stale: stale?.status ?? null,
     k1Reassign: { first: appr?.status ?? null, replay: reAppr?.status ?? null },
     k1CommitmentReject: { first: rej?.status ?? null, replay: reRej?.status ?? null },
-    k4MilePending: k4Mile ? k4Mile.id : null,
   };
   done({ ok: raceStatuses.join(",") === "200,409" });
 
@@ -393,11 +416,12 @@ try {
   sql = postgres(DATABASE_URL, { max: 2 });
   const ws = WORKSPACE_ID;
   const jobDoneAt = {};
+  const expectedMeetingCount = Object.values(meetingIds).filter(Boolean).length;
   const deadline = Date.now() + 90_000;
   while (Date.now() < deadline) {
     const rows = await sql`SELECT source_id, status FROM indexing_jobs
       WHERE workspace_id = ${ws} AND source_type = 'meeting' AND source_id = ANY(${Object.values(meetingIds).filter(Boolean)})`;
-    let allDone = rows.length >= 4;
+    let allDone = rows.length >= expectedMeetingCount;
     for (const r of rows) {
       if (r.status === "done" && !jobDoneAt[r.source_id]) jobDoneAt[r.source_id] = Date.now();
       if (r.status !== "done") allDone = false;
@@ -412,32 +436,55 @@ try {
   const auditRows = await sql`SELECT change_id, action, count(*)::int AS n FROM audit_log
     WHERE workspace_id = ${ws} GROUP BY change_id, action`;
   const meetingCount = await sql`SELECT count(*)::int AS n FROM meetings WHERE workspace_id = ${ws}`;
-  const markerDocs = await sql`SELECT count(*)::int AS n FROM evidence_documents
-    WHERE workspace_id = ${ws} AND text LIKE ${"%" + MARKER + "%"}`;
+  const markerRows = await sql`SELECT text, source_id FROM evidence_documents
+    WHERE workspace_id = ${ws} AND (text LIKE ${"%" + MARKER_A + "%"} OR text LIKE ${"%" + MARKER_B + "%"} OR text LIKE ${"%" + MARKER_U + "%"})`;
   const indexedLat = {};
   for (const [k, id] of Object.entries(meetingIds)) {
     indexedLat[k] = id && jobDoneAt[id] ? jobDoneAt[id] - submitT[k] : null;
   }
   const allJobsDone = jobRows.filter((r) => Object.values(meetingIds).includes(r.source_id)).every((r) => r.status === "done");
-  check("indexing_jobs_done", allJobsDone && Object.keys(jobDoneAt).length === 4 ? "pass" : "fail",
+  check("indexing_jobs_done", allJobsDone && Object.keys(jobDoneAt).length === expectedMeetingCount ? "pass" : "fail",
     { jobs: jobRows.map((r) => ({ type: r.source_type, status: r.status, attempts: Number(r.attempts) })), indexedLatencyMs: indexedLat });
   const evByMeeting = Object.fromEntries(evRows.map((r) => [r.source_id, r.n]));
   check("evidence_documents_per_meeting", Object.values(meetingIds).every((id) => (evByMeeting[id] ?? 0) >= 1) ? "pass" : "fail",
-    { evidenceByMeeting: evByMeeting, markerChunks: markerDocs[0].n });
-  check("fresh_evidence_contains_marker_only_in_k3", markerDocs[0].n >= 1 ? "pass" : "fail",
-    { markerChunks: markerDocs[0].n, k3MeetingId: meetingIds.k3 });
+    { evidenceByMeeting: evByMeeting });
+  const markerSources = (marker) => [...new Set(markerRows.filter((r) => r.text.includes(marker)).map((r) => r.source_id))].sort();
+  const markersOk =
+    JSON.stringify(markerSources(MARKER_A)) === JSON.stringify([meetingIds.k4]) &&
+    JSON.stringify(markerSources(MARKER_B)) === JSON.stringify([meetingIds.k5]) &&
+    JSON.stringify(markerSources(MARKER_U)) === JSON.stringify([meetingIds.k3]);
+  check("fresh_evidence_markers_only_in_own_meeting", markersOk ? "pass" : "fail",
+    { a: markerSources(MARKER_A), b: markerSources(MARKER_B), u: markerSources(MARKER_U), k3: meetingIds.k3, k4: meetingIds.k4, k5: meetingIds.k5 });
   const linksByMeeting = {};
   for (const l of linkRows) (linksByMeeting[l.meeting_id] ??= []).push({ kind: l.entity_kind, entityId: l.entity_id, confidence: l.confidence, source: l.source });
-  const linksPresent = Object.values(meetingIds).some((id) => (linksByMeeting[id] ?? []).length > 0);
-  check("entity_links_meeting_to_project", linksPresent ? "pass" : "gap",
+  // Exact expectation per meeting (not just any link): k1 target-derived
+  // (record-link), k2 room+target deduped to one, k3 unlinked, k4/k5
+  // room-derived (validated-context) — all to the demo project, explicit.
+  const projLink = (source) => ({ kind: "project", entityId: DEMO.projectId, confidence: "explicit", source });
+  const linkMatches = (key, expectedSources) => {
+    const rows = linksByMeeting[meetingIds[key]] ?? [];
+    return rows.length === 1 && rows[0].kind === "project" && rows[0].entityId === DEMO.projectId &&
+      rows[0].confidence === "explicit" && expectedSources.includes(rows[0].source);
+  };
+  const linksExact =
+    linkMatches("k1", ["record-link"]) &&
+    linkMatches("k2", ["validated-context", "record-link"]) &&
+    (linksByMeeting[meetingIds.k3] ?? []).length === 0 &&
+    linkMatches("k4", ["validated-context"]) &&
+    linkMatches("k5", ["validated-context"]);
+  check("entity_links_exact_per_meeting", linksExact ? "pass" : "fail",
     {
-      note: "POST /meetings + saveMeetingWithChanges create meeting+job+proposals but no entity_links row (addLink has no product caller); NOT seeded by this probe.",
+      note: "Links must be created by POST /meetings itself (never seeded by this probe): k1 target-derived, k2 deduped room+target, k3 unlinked, k4/k5 room-derived.",
       linksByMeeting, expectedProjectId: DEMO.projectId,
+      expected: {
+        k1: [projLink("record-link")], k2: ["one of validated-context/record-link to demo project"],
+        k3: [], k4: [projLink("validated-context")], k5: [projLink("validated-context")],
+      },
     });
   const k1MileAudit = auditRows.filter((r) => r.change_id === k1Mile.id && r.action === "approve");
   check("audit_exactly_one_approve_for_raced_change", (k1MileAudit[0]?.n ?? 0) === 1 ? "pass" : "fail",
     { approveRows: k1MileAudit.map((r) => r.n), auditSummary: auditRows.map((r) => ({ action: r.action, n: r.n })) });
-  check("db_meeting_count", meetingCount[0].n === 4 ? "pass" : "fail", { meetings: meetingCount[0].n });
+  check("db_meeting_count", meetingCount[0].n === expectedMeetingCount ? "pass" : "fail", { meetings: meetingCount[0].n, expected: expectedMeetingCount });
   artifact.db = {
     jobs: jobRows.map((r) => ({ sourceType: r.source_type, sourceId: r.source_id, status: r.status })),
     evidenceByMeeting: evByMeeting,
@@ -476,6 +523,56 @@ try {
     { status: askV2.status, kind: v2kind, ms: askV2.ms,
       note: "No provider calls in this task (FixtureLlm). V2 answer/partial here rests on structured records + indexed evidence; live-model V2 answering remains prior-artifact evidence.",
       claims: (askV2.json?.claims ?? []).length });
+  // Second authorised user (Arjun; synthetics were submitted by Maya)
+  // retrieves BOTH project-linked meetings with correct excerpts, and
+  // never the unlinked unrelated meeting — exact source IDs checked.
+  const askWhy = await http(PORT, "POST", "/ask/v2", {
+    user: "Arjun",
+    body: { question: "Why is the Acme Payments Integration blocked?" },
+  });
+  const whyClaims = askWhy.json?.claims ?? [];
+  const whyRefs = whyClaims.flatMap((c) => c.evidence ?? []);
+  const excerptFor = (id) => whyRefs.filter((r) => r.sourceId === id).map((r) => r.excerpt ?? "").join("\n");
+  const bothRetrieved =
+    (askWhy.json?.kind === "answer" || askWhy.json?.kind === "partial") &&
+    excerptFor(meetingIds.k4).includes(MARKER_A) && !excerptFor(meetingIds.k4).includes(MARKER_B) &&
+    excerptFor(meetingIds.k5).includes(MARKER_B) && !excerptFor(meetingIds.k5).includes(MARKER_A);
+  check("ask_v2_second_user_retrieves_both_linked_meetings", bothRetrieved ? "pass" : "fail",
+    { status: askWhy.status, kind: askWhy.json?.kind ?? null, ms: askWhy.ms,
+      citedMeetingIds: [...new Set(whyRefs.filter((r) => r.sourceType === "meeting").map((r) => r.sourceId))],
+      expected: { k4: meetingIds.k4, k5: meetingIds.k5 },
+      excerptHasA: excerptFor(meetingIds.k4).includes(MARKER_A), excerptHasB: excerptFor(meetingIds.k5).includes(MARKER_B),
+      claimTexts: whyClaims.map((c) => String(c.text ?? "").slice(0, 160)) });
+  const unrelatedLeaked =
+    whyRefs.some((r) => r.sourceId === meetingIds.k3) ||
+    whyClaims.some((c) => String(c.text ?? "").includes(MARKER_U)) ||
+    whyRefs.some((r) => String(r.excerpt ?? "").includes(MARKER_U));
+  check("ask_v2_excludes_unrelated_unlinked_meeting", !unrelatedLeaked && askWhy.status === 200 ? "pass" : "fail",
+    { status: askWhy.status, unrelatedMeetingId: meetingIds.k3, leaked: unrelatedLeaked });
+  // Fresh approved value with provenance, asked by the second user.
+  const askApproved = await http(PORT, "POST", "/ask/v2", {
+    user: "Arjun",
+    body: { question: "When is the go-live milestone due for the Acme Payments Integration project?" },
+  });
+  const apprClaims = askApproved.json?.claims ?? [];
+  const apprRefs = apprClaims.flatMap((c) => c.evidence ?? []);
+  const apprText = `${askApproved.json?.answer ?? ""} ${apprClaims.map((c) => c.text ?? "").join(" ")}`;
+  const provenanceRefs = apprRefs.filter((r) => r.sourceId === DEMO.milestoneId || r.authority === "approved" || r.sourceId === k1Mile.id);
+  check("ask_v2_fresh_approved_value_with_provenance",
+    askApproved.status === 200 && apprText.includes("2026-11-22") && provenanceRefs.length > 0 ? "pass" : "fail",
+    { status: askApproved.status, kind: askApproved.json?.kind ?? null, datePresent: apprText.includes("2026-11-22"),
+      provenanceRefs, claimTexts: apprClaims.map((c) => String(c.text ?? "").slice(0, 160)) });
+  const zoeV2 = await http(PORT, "POST", "/ask/v2", {
+    user: "Zoe",
+    body: { question: "Why is the Acme Payments Integration blocked?" },
+  });
+  const zoeV2Body = JSON.stringify(zoeV2.json ?? {});
+  const zoeLeak = zoeV2Body.includes(MARKER_A) || zoeV2Body.includes(MARKER_B) || zoeV2Body.includes(DEMO.projectId);
+  check("ask_v2_non_member_no_leak",
+    (([401, 403, 404].includes(zoeV2.status)) ||
+      (zoeV2.status === 200 && zoeV2.json?.kind === "abstained" && !zoeLeak)) ? "pass" : "fail",
+    { status: zoeV2.status, kind: zoeV2.json?.kind ?? null, claims: (zoeV2.json?.claims ?? []).length, leaked: zoeLeak,
+      note: "dev:Zoe is not a seeded member: RLS yields no rows, so Ask V2 abstains (200 abstained) rather than leaking records." });
   const zoe = await http(PORT, "GET", `/projects/${DEMO.projectId}/status`, { user: "Zoe" });
   check("non_member_isolation", [401, 403, 404].includes(zoe.status) ? "pass" : "fail",
     { status: zoe.status, leakedProject: zoe.json?.project?.name ?? null });
@@ -483,7 +580,11 @@ try {
     legacy: { status: askLegacy.status, sourceIds: legacyCites, ms: askLegacy.ms },
     legacyDecisions: { status: askLegacyDecisions.status, sourceIds: askLegacyDecisions.json?.sourceIds ?? [] },
     v2: { status: askV2.status, kind: v2kind, ms: askV2.ms },
-    isolation: { zoeStatus: zoe.status },
+    whyBlocked: { status: askWhy.status, kind: askWhy.json?.kind ?? null,
+      citedMeetingIds: [...new Set(whyRefs.filter((r) => r.sourceType === "meeting").map((r) => r.sourceId))] },
+    approvedValue: { status: askApproved.status, kind: askApproved.json?.kind ?? null,
+      provenanceRefs: provenanceRefs.map((r) => ({ sourceType: r.sourceType, sourceId: r.sourceId, authority: r.authority })) },
+    isolation: { zoeStatus: zoe.status, zoeV2Status: zoeV2.status, zoeV2Kind: zoeV2.json?.kind ?? null },
   };
   done({ ok: askLegacy.status === 200 });
 
@@ -567,8 +668,8 @@ try {
   check("restart_rejoin_100", rejoinedOk.length === CLIENTS && playersSeen >= CLIENTS ? "pass" : "fail",
     { joined: rejoinedOk.length, playersSeenMax: playersSeen, rejoinMs: Date.now() - tRejoin });
   const k3After = await http(PORT, "GET", `/meetings/${meetingIds.k3}`, { user: "Maya" });
-  check("restart_data_persisted_meeting", k3After.status === 200 && k3After.json?.transcript?.includes(MARKER) ? "pass" : "fail",
-    { status: k3After.status, markerPresent: k3After.json?.transcript?.includes(MARKER) ?? false });
+  check("restart_data_persisted_meeting", k3After.status === 200 && k3After.json?.transcript?.includes(MARKER_U) ? "pass" : "fail",
+    { status: k3After.status, markerPresent: k3After.json?.transcript?.includes(MARKER_U) ?? false });
   const projAfter = await http(PORT, "GET", `/projects/${DEMO.projectId}/status`, { user: "Maya" });
   const mileAfter = (projAfter.json?.milestones ?? []).find((x) => x.id === DEMO.milestoneId)?.targetDate ?? null;
   check("restart_data_persisted_approval", mileAfter === "2026-11-22" ? "pass" : "fail", { targetDate: mileAfter });

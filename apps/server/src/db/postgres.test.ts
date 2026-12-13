@@ -152,6 +152,73 @@ describe.runIf(DATABASE_URL !== null)("PostgresRepo", () => {
     expect(await repo.member({ userId: b.userId, name: "b", workspaceId: a.workspaceId })).toBeNull();
   });
 
+  it("persists validated meeting links in the save transaction, exactly once across replay", async () => {
+    const fx = await makeFixture("links-a");
+    const other = await makeFixture("links-b");
+    if (repo.saveMeetingWithChanges === undefined || repo.linksForMeeting === undefined) {
+      throw new Error("repo must implement atomic save with links");
+    }
+    const meetingId = randomUUID();
+    const input = {
+      id: meetingId,
+      zoneId: "project_room",
+      transcript: "Maya: blocked",
+      summary: "Blocked.",
+      decisions: [],
+      clientRequestId: `links-${meetingId}`,
+      entityLinks: [
+        {
+          workspaceId: fx.workspaceId,
+          meetingId,
+          entityKind: "project" as const,
+          entityId: fx.projectId,
+          confidence: "explicit" as const,
+          source: "validated-context" as const,
+        },
+        {
+          workspaceId: fx.workspaceId,
+          meetingId,
+          entityKind: "project" as const,
+          entityId: fx.projectId,
+          confidence: "explicit" as const,
+          source: "validated-context" as const,
+        },
+        {
+          workspaceId: fx.workspaceId,
+          meetingId,
+          entityKind: "project" as const,
+          entityId: randomUUID(),
+          confidence: "explicit" as const,
+          source: "validated-context" as const,
+        },
+      ],
+    };
+    const first = await repo.saveMeetingWithChanges(fx.claims, input, []);
+    expect(first.created).toBe(true);
+    expect(first.meeting.id).toBe(meetingId);
+    const rows = await admin`
+      SELECT entity_kind, entity_id, confidence, source FROM entity_links
+      WHERE workspace_id = ${fx.workspaceId} AND meeting_id = ${meetingId}
+    `;
+    expect(rows).toHaveLength(1);
+    expect(String(rows[0]?.["entity_id"])).toBe(fx.projectId);
+    expect(String(rows[0]?.["source"])).toBe("validated-context");
+    expect(await repo.linksForMeeting(fx.claims, meetingId)).toEqual([
+      expect.objectContaining({ entityKind: "project", entityId: fx.projectId, confidence: "explicit" }),
+    ]);
+    // Workspace isolation on the repo read.
+    expect(await repo.linksForMeeting(other.claims, meetingId)).toEqual([]);
+
+    const replay = await repo.saveMeetingWithChanges(fx.claims, input, []);
+    expect(replay.created).toBe(false);
+    expect(replay.meeting.id).toBe(meetingId);
+    const rowsAfter = await admin`
+      SELECT count(*)::int AS n FROM entity_links
+      WHERE workspace_id = ${fx.workspaceId} AND meeting_id = ${meetingId}
+    `;
+    expect(rowsAfter[0]?.["n"]).toBe(1);
+  });
+
   it("enforces RLS on unfiltered reads: only the caller's rows are visible", async () => {
     const a = await makeFixture("rls-a");
     const b = await makeFixture("rls-b");

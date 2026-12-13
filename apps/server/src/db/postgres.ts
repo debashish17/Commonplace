@@ -19,6 +19,8 @@ import {
 } from "@office/shared";
 import postgres, { type Row, type Sql, type TransactionSql } from "postgres";
 import { UnauthorizedError } from "../auth/verify.js";
+import { insertValidatedEntityLinks } from "../memory/postgres.js";
+import type { EntityLink } from "../memory/documents.js";
 import type { Snapshot } from "../memory/history.js";
 import {
   ApprovalBlockedError,
@@ -425,6 +427,7 @@ export class PostgresRepo implements Repo {
           return mapMeeting(existing[0]);
         }
       }
+      await insertValidatedEntityLinks(tx, claims.workspaceId, String(rows[0]!["id"]), input.entityLinks ?? []);
       await this.enqueueJob(tx, claims.workspaceId, "meetings", String(rows[0]!["id"]), 1, memoryContentHash(input.transcript));
       return mapMeeting(rows[0]);
     });
@@ -445,6 +448,24 @@ export class PostgresRepo implements Repo {
         SELECT * FROM meetings WHERE workspace_id = ${claims.workspaceId} ORDER BY started_at
       `;
       return rows.map(mapMeeting);
+    });
+  }
+
+  async linksForMeeting(claims: AuthClaims, meetingId: string): Promise<EntityLink[]> {
+    return this.withUser(claims, async (tx) => {
+      const rows = await tx`
+        SELECT * FROM entity_links
+        WHERE workspace_id = ${claims.workspaceId} AND meeting_id = ${meetingId}
+        ORDER BY entity_kind, entity_id
+      `;
+      return rows.map((row) => ({
+        workspaceId: String(row["workspace_id"]),
+        meetingId: String(row["meeting_id"]),
+        entityKind: row["entity_kind"] as EntityLink["entityKind"],
+        entityId: String(row["entity_id"]),
+        confidence: row["confidence"] as EntityLink["confidence"],
+        source: row["source"] as EntityLink["source"],
+      }));
     });
   }
 
@@ -541,6 +562,11 @@ export class PostgresRepo implements Repo {
         return { meeting: mapMeeting(existing[0]), created: false };
       }
       const meeting = mapMeeting(rows[0]);
+      // Phase 4 meeting-links repair: validated links commit in this same
+      // transaction — before the indexing job can become visible to a
+      // worker, and never as a post-commit repair. A same-key loser
+      // returned above, so it inserts no links.
+      await insertValidatedEntityLinks(tx, claims.workspaceId, meeting.id, input.entityLinks ?? []);
       await this.enqueueJob(tx, claims.workspaceId, "meetings", meeting.id, 1, memoryContentHash(input.transcript));
       for (const change of changes) {
         await this.insertChange(tx, claims, { ...change, sourceMeetingId: meeting.id });

@@ -132,6 +132,37 @@ export async function pgWriteEvidence(
   }
 }
 
+/**
+ * Transactional link insert for the meeting-save path: validated,
+ * de-duplicated links land in the caller's transaction (same commit as
+ * the meeting, its proposals and its indexing job), scoped to the
+ * workspace. Entities that do not exist in-workspace are skipped —
+ * an unresolved context stays unlinked rather than failing the save.
+ */
+export async function insertValidatedEntityLinks(
+  tx: TransactionSql,
+  workspaceId: string,
+  meetingId: string,
+  links: EntityLink[],
+): Promise<void> {
+  const seen = new Set<string>();
+  for (const link of links) {
+    if (link.confidence === "unresolved") continue;
+    const key = `${link.entityKind}|${link.entityId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const table = link.entityKind === "project" ? "projects" : link.entityKind === "account" ? "accounts" : "tasks";
+    const entity = await tx`SELECT id FROM ${tx(table)} WHERE workspace_id = ${workspaceId} AND id = ${link.entityId}`;
+    if (entity.length === 0) continue;
+    await tx`
+      INSERT INTO entity_links
+        (workspace_id, meeting_id, entity_kind, entity_id, confidence, source)
+      VALUES (${workspaceId}, ${meetingId}, ${link.entityKind}, ${link.entityId}, ${link.confidence}, ${link.source})
+      ON CONFLICT DO NOTHING
+    `;
+  }
+}
+
 export function createPostgresMemoryStore(repo: PostgresRepo): MemoryStore {
   async function requireMember(tx: TransactionSql, claims: AuthClaims): Promise<void> {
     const rows = await tx`

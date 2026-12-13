@@ -42,6 +42,7 @@ import type { MeetingContext } from "../llm/types.js";
 import { FixtureLlm } from "../llm/fixture.js";
 import { processMeeting } from "../meetings/pipeline.js";
 import type { RecordsSnapshot } from "../meetings/map.js";
+import type { EntityLink } from "../memory/documents.js";
 import { accountStatus } from "../status/accountStatus.js";
 import { myDay } from "../status/myDay.js";
 import { projectStatus } from "../status/projectStatus.js";
@@ -232,6 +233,106 @@ function meetingContext(zoneId: string, snapshot: RecordsSnapshot): MeetingConte
 }
 
 /**
+ * Phase 4 meeting-links repair: the only project evidence a submitted
+ * meeting may link through is authorised and unambiguous — a validated
+ * room record (`ROOM_RECORDS` naming a project that exists in the
+ * caller's authorised snapshot), or the project of an existing record
+ * a proposal already targets (milestone/task directly; commitment via
+ * its linked milestone/task; task_create via its proposed project).
+ * Transcript text is never fuzzy-matched, an account room never expands
+ * to every project on the account, and a booking carries no project id
+ * in the shared schema (its zone is already validated against the
+ * submitted zone), so unresolved contexts simply stay unlinked. A link
+ * scopes retrieval only; it grants no access.
+ */
+function resolveMeetingProjectLinks(
+  claims: AuthClaims,
+  meetingId: string,
+  zoneId: string,
+  snapshot: RecordsSnapshot,
+  changes: ProposedChange[],
+): EntityLink[] {
+  const projects = new Map(snapshot.projects.map((project) => [project.id, project]));
+  const byEntity = new Map<string, EntityLink>();
+  const add = (projectId: string | null | undefined, source: EntityLink["source"]): void => {
+    if (typeof projectId !== "string" || !projects.has(projectId)) {
+      return;
+    }
+    if (byEntity.has(projectId)) {
+      return;
+    }
+    byEntity.set(projectId, {
+      workspaceId: claims.workspaceId,
+      meetingId,
+      entityKind: "project",
+      entityId: projectId,
+      confidence: "explicit",
+      source,
+    });
+  };
+  const room = ROOM_RECORDS[zoneId];
+  if (room?.kind === "project") {
+    add(room.recordId, "validated-context");
+  }
+  const projectOfCommitmentLinks = (linkedMilestoneId: unknown, linkedTaskId: unknown): string | null => {
+    if (typeof linkedMilestoneId === "string") {
+      const milestone = snapshot.milestones.find((item) => item.id === linkedMilestoneId);
+      if (milestone) {
+        return milestone.projectId;
+      }
+    }
+    if (typeof linkedTaskId === "string") {
+      const task = snapshot.tasks.find((item) => item.id === linkedTaskId);
+      if (task) {
+        return task.projectId;
+      }
+    }
+    return null;
+  };
+  for (const change of changes) {
+    const after = change.after as Record<string, unknown>;
+    switch (change.type) {
+      case "milestone_date": {
+        const milestone = change.targetId
+          ? snapshot.milestones.find((item) => item.id === change.targetId)
+          : undefined;
+        add(milestone?.projectId, "record-link");
+        break;
+      }
+      case "task_update":
+      case "task_reassign": {
+        const task = change.targetId
+          ? snapshot.tasks.find((item) => item.id === change.targetId)
+          : undefined;
+        add(task?.projectId, "record-link");
+        break;
+      }
+      case "task_create": {
+        add(typeof after["projectId"] === "string" ? (after["projectId"] as string) : null, "record-link");
+        break;
+      }
+      case "commitment_update": {
+        const commitment = change.targetId
+          ? snapshot.commitments.find((item) => item.id === change.targetId)
+          : undefined;
+        add(
+          commitment
+            ? projectOfCommitmentLinks(commitment.linkedMilestoneId, commitment.linkedTaskId)
+            : null,
+          "record-link",
+        );
+        break;
+      }
+      case "commitment_create": {
+        add(projectOfCommitmentLinks(after["linkedMilestoneId"], after["linkedTaskId"]), "record-link");
+        break;
+      }
+    }
+  }
+  return [...byEntity.values()];
+}
+
+/**
  * The HTTP routes (ARCHITECTURE.md section 5). Every endpoint except `/health`
  * needs `Authorization: Bearer <token>` (a Supabase JWT, or `dev:<name>`
  * locally); bodies and responses go through the shared Zod schemas, and the
@@ -349,6 +450,13 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
           meetingId,
           legacyFixture: "fixture" in body,
         });
+        const entityLinks = resolveMeetingProjectLinks(
+          claims,
+          meetingId,
+          body.zoneId,
+          snapshot,
+          changes,
+        );
         const meetingInput = {
           id: meetingId,
           zoneId: body.zoneId,
@@ -358,6 +466,7 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
           agenda,
           bookingId,
           clientRequestId: body.idempotencyKey,
+          ...(entityLinks.length > 0 ? { entityLinks } : {}),
         };
         const tagged: ProposedChange[] = changes.map((change) => ({
           ...change,
