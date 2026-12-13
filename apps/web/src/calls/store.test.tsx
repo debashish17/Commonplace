@@ -4,6 +4,22 @@ import { waitFor } from "@testing-library/react";
 import { DEFAULT_LOOK, type PlayerView, type Status } from "@office/shared";
 import { useNet } from "../net/store.js";
 import { MockRoom } from "./mockRoom.js";
+import { useCaptions } from "./captions/store.js";
+import { LIVE_SESSION_EXPIRED_CODE, LIVE_SESSION_RECOVERY_NOTICE } from "./captions/endMeeting.js";
+import { useRecoveries } from "./recovery.js";
+
+// The last-person-out meeting post: controllable here so a delayed rejection
+// can land after the user has done something else (walked rooms, switched
+// identity). `listPending` serves the records refetch after a saved post.
+const mockApi = vi.hoisted(() => ({
+  processMeeting: vi.fn(),
+  listPending: vi.fn(async () => []),
+  myDay: vi.fn(async () => undefined),
+  projectStatus: vi.fn(async () => undefined),
+  accountStatus: vi.fn(async () => undefined),
+  meeting: vi.fn(async () => undefined),
+}));
+vi.mock("../api/index.js", () => ({ api: mockApi }));
 import {
   debugAddPeer,
   debugPeerScreen,
@@ -105,6 +121,13 @@ function armMockRoom(): void {
 beforeEach(() => {
   statusSent = [];
   rooms = [];
+  mockApi.processMeeting.mockReset();
+  mockApi.processMeeting.mockResolvedValue({
+    meetingId: "11111111-1111-4111-8111-111111111111",
+    proposedChanges: [],
+  });
+  useRecoveries.getState().resetRecoveries();
+  useCaptions.getState().clearCaptions();
   resetCallsForTests();
   useNet.setState({ status: "offline", selfId: null, players: {}, npcs: {}, chat: [] });
   armMockRoom();
@@ -520,5 +543,51 @@ describe("call watcher", () => {
     goOnline(selfPlayer({ zoneId: "acme_room" }));
     await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
     expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("last-person-out recovery", () => {
+  it("does not park a recovery whose callback arrives after an identity change", async () => {
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: (async () =>
+        new Response(
+          JSON.stringify({ url: "mock://livekit", token: jwtWithSession("live:session-a") }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        )) as typeof fetch,
+    });
+    let rejectPost!: (error: unknown) => void;
+    const pending = new Promise<never>((_resolve, reject) => {
+      rejectPost = reject;
+    });
+    mockApi.processMeeting.mockReset();
+    mockApi.processMeeting.mockImplementationOnce(() => pending);
+
+    goOnline(selfPlayer({ zoneId: "acme_room" }));
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    useCaptions.getState().pushCaption({ name: "Maya", text: "acme words", final: true, ts: 1 });
+
+    // Walking out starts the last-out post; it stays in flight...
+    moveSelfTo("project_room");
+    await waitFor(() => expect(mockApi.processMeeting).toHaveBeenCalledTimes(1));
+    expect(mockApi.processMeeting).toHaveBeenLastCalledWith({
+      zoneId: "acme_room",
+      transcript: "Maya: acme words",
+      idempotencyKey: "live:session-a",
+    });
+
+    // ...meanwhile the signed-in user changes, then the delayed 409 lands.
+    const net = useNet.getState();
+    const self = net.players[net.selfId!];
+    useNet.setState({ players: { self: { ...self, userId: "user-arjun" } } });
+    rejectPost(
+      Object.assign(new Error(LIVE_SESSION_RECOVERY_NOTICE), {
+        status: 409,
+        code: LIVE_SESSION_EXPIRED_CODE,
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(useRecoveries.getState().recoveries).toEqual([]);
   });
 });

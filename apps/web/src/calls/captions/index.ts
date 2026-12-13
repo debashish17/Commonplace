@@ -18,8 +18,6 @@ export {
   bindCaptionRoom,
   clearCaptions,
   finalSegments,
-  preserveRecoveredTranscript,
-  takeRecoveredTranscript,
   useCaptions,
   type CaptionListenerRoom,
   type ReceivedCaption,
