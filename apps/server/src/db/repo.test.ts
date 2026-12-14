@@ -9,13 +9,30 @@ import {
   type AuthClaims,
 } from "@office/shared";
 import { UnauthorizedError } from "../auth/verify.js";
-import { NotFoundError, NotPendingError, createInMemoryRepo } from "./repo.js";
+import { ApprovalBlockedError, NotFoundError, NotPendingError, createInMemoryRepo } from "./repo.js";
 
 const CLAIMS: AuthClaims = { userId: "dev-maya", name: "Maya", workspaceId: WORKSPACE_ID };
 const FOREIGN: AuthClaims = { userId: "u2", name: "Intruder", workspaceId: "other-workspace" };
 const MEETING_ID = "ac0e0099-0099-4099-8099-000000000099";
 
 describe("InMemoryRepo", () => {
+  it("distinguishes a missing update target from a proposal awaiting clarification", async () => {
+    const repo = createInMemoryRepo();
+    const missing = {
+      id: "missing", type: "task_reassign" as const, status: "pending" as const,
+      targetId: null, before: null, after: { ownerId: CLAIMS.userId },
+      needsReview: false, sourceMeetingId: MEETING_ID,
+    };
+    await repo.saveChanges(CLAIMS, [
+      missing,
+      { ...missing, id: "unresolved", needsReview: true, unresolvedFields: ["target"] },
+    ]);
+    await expect(repo.approveChange(CLAIMS, missing.id)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(repo.approveChange(CLAIMS, "unresolved")).rejects.toBeInstanceOf(ApprovalBlockedError);
+    expect(await repo.changes(CLAIMS, { status: "pending" })).toHaveLength(2);
+    expect(await repo.audit(CLAIMS)).toHaveLength(0);
+  });
+
   it("seeds the shared demo data", async () => {
     const repo = createInMemoryRepo();
     expect((await repo.milestone(CLAIMS, DEMO_MILESTONE.id))?.targetDate).toBe("2026-11-15");
