@@ -373,11 +373,18 @@ async function runBounded(page) {
 
   // Hiding the page pauses delivery; returning restores the same set.
   let method = "cdp-page-visibility-override";
-  const cdp = await page.context().newCDPSession(page).catch(() => null);
+  let cdp = await page.context().newCDPSession(page).catch(() => null);
   const setHidden = async (hidden) => {
     if (cdp) {
-      await cdp.send("Emulation.setPageVisibilityOverride", { visible: !hidden });
-      return;
+      try {
+        await cdp.send("Emulation.setPageVisibilityOverride", { visible: !hidden });
+        return;
+      } catch {
+        // This Chromium build lacks the override (protocol error): fall
+        // through to a dispatched visibilitychange through the same
+        // store listener, and record that this is what was used.
+        cdp = null;
+      }
     }
     method = "visibilitychange-dispatch";
     await page.evaluate((h) => {
