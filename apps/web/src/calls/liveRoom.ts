@@ -244,7 +244,7 @@ export class LiveCallRoom implements CallRoom {
     // SDK doubles predating the event simply skip it.
     const trackPublished = (RoomEvent as Record<string, unknown>).TrackPublished;
     if (typeof trackPublished === "string") {
-      this.room.on(trackPublished as never, this.refresh);
+      this.room.on(trackPublished as never, this.refresh as never);
     }
     this.room.on(RoomEvent.LocalTrackPublished, this.refresh);
     this.room.on(RoomEvent.LocalTrackUnpublished, this.refresh);
