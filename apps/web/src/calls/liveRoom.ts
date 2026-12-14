@@ -14,7 +14,10 @@ import { VISIBLE_REMOTE_CAMERA_LIMIT } from "./cameraVisibility.js";
 /** The part of a remote publication the visibility bound drives. */
 interface SubscribablePublication {
   trackSid?: string;
+  /** Observed: a track is actually subscribed/delivered right now. */
   isSubscribed?: boolean;
+  /** Desired at the SDK: the last subscription the SDK was told to want. */
+  isDesired?: boolean;
   setSubscribed?: (subscribed: boolean) => void;
 }
 
@@ -158,24 +161,30 @@ export class LiveCallRoom implements CallRoom {
 
   /**
    * Sends one subscription change, once: a camera that stays hidden across
-   * refreshes is not re-unsubscribed. The first application always sends —
-   * an auto-subscribed excess camera must be actively unsubscribed, and a
-   * not-yet-subscribed one told `false` is harmless. Publications without
-   * `setSubscribed` (older fakes) are still honoured in snapshots by the
-   * visible-set check.
+   * refreshes is not re-sent. The first application compares against what
+   * the SDK already wants (`isDesired`, falling back to observed
+   * `isSubscribed`): with `autoSubscribe: false` (see `createLiveRoom`)
+   * every publication starts undesired, so excess cameras are never
+   * requested at all — no `setSubscribed(false)` noise and no startup
+   * burst — while an auto-subscribed excess camera (older rooms/fakes)
+   * is actively unsubscribed. Publications without `setSubscribed`
+   * (older fakes) are still honoured in snapshots by the visible-set
+   * check. Returns the publication's key for stale-entry pruning.
    */
   private applyCameraSubscription(
     publication: SubscribablePublication,
     identity: string,
     desired: boolean,
-  ): void {
+  ): string {
     const key = publication.trackSid ?? identity;
     const previous = this.desiredSubscribed.get(key);
+    const sdkDesired =
+      typeof publication.isDesired === "boolean"
+        ? publication.isDesired
+        : publication.isSubscribed === true;
     if (desired && previous !== true) {
       this.desiredSubscribed.set(key, true);
-      // Already subscribed on first application (auto-subscribe delivered
-      // it): record the state without a redundant re-subscribe call.
-      if (previous === undefined && publication.isSubscribed === true) return;
+      if (previous === undefined && sdkDesired) return key;
       try {
         publication.setSubscribed?.(true);
       } catch {
@@ -183,12 +192,14 @@ export class LiveCallRoom implements CallRoom {
       }
     } else if (!desired && previous !== false) {
       this.desiredSubscribed.set(key, false);
+      if (previous === undefined && !sdkDesired) return key;
       try {
         publication.setSubscribed?.(false);
       } catch {
         // Already gone with its participant.
       }
     }
+    return key;
   }
 
   async disconnect(): Promise<void> {
@@ -246,6 +257,14 @@ export class LiveCallRoom implements CallRoom {
     if (typeof trackPublished === "string") {
       this.room.on(trackPublished as never, this.refresh as never);
     }
+    // A hidden camera may vanish by unpublished alone (it was never
+    // subscribed, so no TrackUnsubscribed ever fires for it): without
+    // this refresh its snapshot would keep reporting cameraOn with a
+    // stale desired entry. Same guard for older SDK doubles.
+    const trackUnpublished = (RoomEvent as Record<string, unknown>).TrackUnpublished;
+    if (typeof trackUnpublished === "string") {
+      this.room.on(trackUnpublished as never, this.refresh as never);
+    }
     this.room.on(RoomEvent.LocalTrackPublished, this.refresh);
     this.room.on(RoomEvent.LocalTrackUnpublished, this.refresh);
     this.room.on(RoomEvent.Disconnected, () => {
@@ -276,22 +295,74 @@ export class LiveCallRoom implements CallRoom {
       ? new Set<string>()
       : (this.visibleCameraIds ??
         new Set(cameraOnIdentities.slice(0, VISIBLE_REMOTE_CAMERA_LIMIT)));
-    const peers: CallPeerSnapshot[] = participants.map((p, i) => {
+    const cameraDesired = participants.map(
+      (p, i) => cameraOnOf(i) && visibleIds.has(p.identity),
+    );
+    // Two phases, so the requested camera set is bounded at every instant
+    // while paging in EITHER direction: first release every camera leaving
+    // the window, only then request the cameras entering it. (A single
+    // in-order pass would briefly request the new window before releasing
+    // the old one whenever paging backwards.) Audio and screen-share
+    // publications are then (re)requested unconditionally — with
+    // `autoSubscribe: false` they exist but deliver nothing until asked,
+    // including publications already present at join and late ones;
+    // that preserves exactly what auto-subscribe used to deliver.
+    const liveKeys = new Set<string>();
+    participants.forEach((p, i) => {
       const publication = cameraPublications[i];
-      const cameraOn = cameraOnOf(i);
-      const subscribed = cameraOn && visibleIds.has(p.identity);
-      if (publication) {
-        this.applyCameraSubscription(
-          publication as unknown as SubscribablePublication,
-          p.identity,
-          subscribed,
+      if (publication && !cameraDesired[i]) {
+        liveKeys.add(
+          this.applyCameraSubscription(
+            publication as unknown as SubscribablePublication,
+            p.identity,
+            false,
+          ),
         );
       }
+    });
+    participants.forEach((p, i) => {
+      const publication = cameraPublications[i];
+      if (publication && cameraDesired[i]) {
+        liveKeys.add(
+          this.applyCameraSubscription(
+            publication as unknown as SubscribablePublication,
+            p.identity,
+            true,
+          ),
+        );
+      }
+    });
+    for (const p of participants) {
+      for (const source of [
+        this.lk.Track.Source.Microphone,
+        this.lk.Track.Source.ScreenShare,
+        this.lk.Track.Source.ScreenShareAudio,
+      ]) {
+        const publication = p.getTrackPublication(source);
+        if (publication) {
+          liveKeys.add(
+            this.applyCameraSubscription(
+              publication as unknown as SubscribablePublication,
+              p.identity,
+              true,
+            ),
+          );
+        }
+      }
+    }
+    // Forget publications that are gone (peer left, camera unpublished):
+    // a stale entry must never resurrect a subscription for a later
+    // publication that happens to reuse the key.
+    for (const key of [...this.desiredSubscribed.keys()]) {
+      if (!liveKeys.has(key)) this.desiredSubscribed.delete(key);
+    }
+    const peers: CallPeerSnapshot[] = participants.map((p, i) => {
+      const publication = cameraPublications[i];
       return {
         identity: p.identity,
         name: p.name || p.identity,
-        camera: subscribed ? this.subscribedVideo(publication) : null,
-        cameraOn,
+        camera: cameraDesired[i] ? this.subscribedVideo(publication) : null,
+        cameraOn: cameraOnOf(i),
         micMuted: !p.isMicrophoneEnabled,
       };
     });
@@ -418,6 +489,16 @@ function joinCancelledError(): Error {
  * store enables the microphone explicitly afterwards, so a denial joins
  * listen-only instead of failing the join.
  *
+ * Selective subscription from connect (V2-3B.1 lead correction):
+ * `autoSubscribe: false`, so joining a full room never requests every
+ * camera and then un-requests the excess in the first refresh (the
+ * startup burst). The adapter's refresh — wired before connect and run
+ * again when the store registers — then explicitly requests exactly:
+ * every remote microphone and screen-share publication (existing at
+ * join and late alike, preserving prior auto-subscribe behaviour) and
+ * only the visible-set remote cameras. Excess cameras are never
+ * requested in the first place.
+ *
  * Cancellation (V2-3B.1 lead-review follow-up): the store's `signal` aborts
  * a pending join at either wait. Before the lazy SDK import lands there is
  * no room to connect; once wired, an abort disconnects the pending SDK room
@@ -442,7 +523,7 @@ export const createLiveRoom: RoomFactory = async (url, token, signal) => {
   };
   signal?.addEventListener("abort", onAbort, { once: true });
   try {
-    await room.connect(url, token);
+    await room.connect(url, token, { autoSubscribe: false });
   } catch (err) {
     signal?.removeEventListener("abort", onAbort);
     await call.disconnect().catch(() => undefined);
