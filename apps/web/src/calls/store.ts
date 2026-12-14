@@ -29,6 +29,15 @@ import type {
 } from "./room.js";
 import { fetchCallToken, type TokenFetchDeps } from "./tokens.js";
 import { isCallableZone } from "./zones.js";
+import {
+  clampCameraPage,
+  pageWindow,
+  VISIBLE_REMOTE_CAMERA_LIMIT,
+  wrapCameraPage,
+} from "./cameraVisibility.js";
+import type { CameraVisibilityState } from "./room.js";
+
+export { VISIBLE_REMOTE_CAMERA_LIMIT };
 
 export type CallPhase = "idle" | "prompt" | "joining" | "live" | "unavailable";
 
@@ -97,6 +106,14 @@ export interface CallsState {
   /** Local transcription state; off until the user explicitly opts in. */
   transcription: TranscriptionState;
   transcriptionNotice: string | null;
+  /**
+   * Remote-camera paging (V2-3B.1): index into the camera-on peers of the
+   * page currently delivered (VISIBLE_REMOTE_CAMERA_LIMIT at a time).
+   * Reset with every call (part of IDLE) — no state crosses rooms.
+   */
+  cameraPage: number;
+  /** The page is hidden (document hidden): remote camera delivery pauses. */
+  pageHidden: boolean;
   collapsed: boolean;
   /**
    * The zone the user left or dismissed the call in: no auto-rejoin until the
@@ -104,6 +121,8 @@ export interface CallsState {
    */
   suppressedZone: string | null;
   setCollapsed(collapsed: boolean): void;
+  /** Browses the delivered remote cameras by one page (wraps at both ends). */
+  browseCameras(direction: 1 | -1): void;
   /** Hides "Calls unavailable" or the join prompt for this visit (re-entry retries). */
   dismiss(): void;
   /** Explicit join choice from the prompt: publish the mic, or listen only. */
@@ -156,6 +175,7 @@ const IDLE: Pick<
   | "sessionId"
   | "transcription"
   | "transcriptionNotice"
+  | "cameraPage"
 > = {
   phase: "idle",
   zoneId: null,
@@ -173,6 +193,7 @@ const IDLE: Pick<
   sessionId: null,
   transcription: "off",
   transcriptionNotice: null,
+  cameraPage: 0,
 };
 
 /** How the store builds the speech recognizer (tests inject a double). */
@@ -187,8 +208,21 @@ const defaultRecognizerFactory: RecognizerFactory = (onSegment, onError) =>
 export const useCalls = create<CallsState>()((set, get) => ({
   ...IDLE,
   collapsed: false,
+  pageHidden: false,
   suppressedZone: null,
-  setCollapsed: (collapsed) => set({ collapsed }),
+  setCollapsed: (collapsed) => {
+    set({ collapsed });
+    // Collapsing pauses remote camera delivery at the adapter; expanding
+    // restores the same visible set (V2-3B.1). Audio/screen are untouched.
+    syncCameraVisibility();
+  },
+  browseCameras: (direction) => {
+    const state = get();
+    const cameraOnCount = state.peers.filter((p) => p.cameraOn).length;
+    const page = wrapCameraPage(state.cameraPage, direction, cameraOnCount);
+    if (page !== state.cameraPage) set({ cameraPage: page });
+    syncCameraVisibility();
+  },
   dismiss: () => {
     const phase = get().phase;
     if (phase !== "unavailable" && phase !== "prompt") return;
@@ -295,6 +329,57 @@ function bounded<T>(
   });
 }
 let watcherStarted = false;
+/**
+ * The last visibility sync sent to the active room (V2-3B.1), keyed by room
+ * so a new room always receives its own first sync: the adapter answers a
+ * sync with a fresh peers event, whose handler would sync again — this
+ * cache (set before the call) makes that second sync a no-op. Cleared on
+ * every call exit so no visibility state crosses rooms.
+ */
+let lastCameraSync: { room: CallRoom; key: string } | null = null;
+/** The registered page-visibility listener (removed by test resets). */
+let pageVisibilityListener: (() => void) | null = null;
+
+/**
+ * Tells the active room which remote cameras to deliver (V2-3B.1): the
+ * current page window while expanded and visible, or a full pause while
+ * the panel is collapsed or the page is hidden. Enforced by the adapter's
+ * subscriptions, not by the panel hiding tiles. No-op without a live room.
+ */
+function syncCameraVisibility(): void {
+  const room = activeRoom;
+  const state = useCalls.getState();
+  if (!room || state.phase !== "live") return;
+  const paused = state.collapsed || state.pageHidden;
+  const cameraOnIds = state.peers.filter((p) => p.cameraOn).map((p) => p.identity);
+  const page = clampCameraPage(state.cameraPage, cameraOnIds.length);
+  const visible = paused ? [] : pageWindow(cameraOnIds, page);
+  const key = paused ? "paused" : visible.join(",");
+  if (lastCameraSync?.room === room && lastCameraSync.key === key) return;
+  lastCameraSync = { room, key };
+  room.setCameraVisibility(visible, paused);
+}
+
+/** Forgets the last sync (call exit / room change): next room syncs afresh. */
+function forgetCameraSync(): void {
+  lastCameraSync = null;
+}
+
+function handleVisibilityChange(): void {
+  const hidden =
+    typeof document !== "undefined" &&
+    (document.hidden === true || document.visibilityState === "hidden");
+  if (useCalls.getState().pageHidden === hidden) return;
+  useCalls.setState({ pageHidden: hidden });
+  syncCameraVisibility();
+}
+
+function ensurePageVisibilityListener(): void {
+  if (pageVisibilityListener || typeof document === "undefined") return;
+  pageVisibilityListener = handleVisibilityChange;
+  document.addEventListener("visibilitychange", pageVisibilityListener);
+  handleVisibilityChange();
+}
 /** Counts join attempts; a stale continuation (leave before resolve) exits quietly. */
 let generation = 0;
 let activeRoom: CallRoom | null = null;
@@ -537,6 +622,7 @@ function abortActiveJoin(): void {
 function cancelCall(restore = true): void {
   generation += 1;
   abortActiveJoin();
+  forgetCameraSync();
   disposeRecognizer();
   // Last one out posts the transcript (P5-C R3): peers remaining means the meeting
   // continues. Silent when nothing was captured — leaving a quiet call must not nag.
@@ -586,6 +672,7 @@ function failJoin(gen: number, notice: string = CALLS_UNAVAILABLE): void {
   // Timeout (or terminal failure): abort the factory signal so a pending
   // SDK connect is disconnected now, not when it eventually resolves.
   abortActiveJoin();
+  forgetCameraSync();
   disposeRecognizer();
   const room = activeRoom;
   activeRoom = null;
@@ -610,6 +697,7 @@ function cancelJoin(): void {
   const zoneId = state.zoneId;
   generation += 1;
   abortActiveJoin();
+  forgetCameraSync();
   disposeRecognizer();
   const room = activeRoom;
   activeRoom = null;
@@ -635,6 +723,7 @@ function retryJoin(): void {
   if (state.phase !== "unavailable" || !state.zoneId) return;
   generation += 1;
   abortActiveJoin();
+  forgetCameraSync();
   disposeRecognizer();
   const room = activeRoom;
   activeRoom = null;
@@ -741,14 +830,29 @@ async function joinCall(zoneId: string, options: { microphone: boolean }): Promi
     transcription: "off",
     transcriptionNotice: null,
   });
+  // Bound remote cameras from the first live moment (V2-3B.1): page one
+  // delivers, everything beyond the visible set is unsubscribed upstream.
+  syncCameraVisibility();
 }
 
 function handleRoomEvent(gen: number, event: CallRoomEvent): void {
   if (gen !== generation) return;
   switch (event.type) {
-    case "peers":
-      useCalls.setState({ peers: event.peers });
+    case "peers": {
+      // A peer leaving (or a camera turning off) can strand the paged
+      // window past the end: clamp in the same write, then tell the
+      // adapter the (possibly slid) visible set. The adapter answers with
+      // a peers event whose sync is a cache-hit no-op (V2-3B.1).
+      const cameraOnCount = event.peers.filter((p) => p.cameraOn).length;
+      const page = clampCameraPage(useCalls.getState().cameraPage, cameraOnCount);
+      useCalls.setState(
+        page === useCalls.getState().cameraPage
+          ? { peers: event.peers }
+          : { peers: event.peers, cameraPage: page },
+      );
+      syncCameraVisibility();
       break;
+    }
     case "screen":
       useCalls.setState({ screen: event.screen });
       break;
@@ -782,6 +886,7 @@ function handleRoomEvent(gen: number, event: CallRoomEvent): void {
     case "disconnected": {
       // An unexpected drop ends the call but keeps the bar with the notice.
       generation += 1;
+      forgetCameraSync();
       disposeRecognizer();
       const room = activeRoom;
       activeRoom = null;
@@ -868,6 +973,7 @@ function onZone(zone: string | null): void {
 export function startCallWatcher(): void {
   if (watcherStarted) return;
   watcherStarted = true;
+  ensurePageVisibilityListener();
   lastZone = selfZone();
   if (lastZone && isCallableZone(lastZone)) enterZone(lastZone);
   useNet.subscribe(() => onZone(selfZone()));
@@ -881,6 +987,11 @@ function silence(room: CallRoom | null): void {
 export function resetCallsForTests(): void {
   generation += 1;
   abortActiveJoin();
+  forgetCameraSync();
+  if (pageVisibilityListener && typeof document !== "undefined") {
+    document.removeEventListener("visibilitychange", pageVisibilityListener);
+  }
+  pageVisibilityListener = null;
   disposeRecognizer();
   useRecoveries.getState().resetRecoveries();
   silence(activeRoom);
@@ -900,7 +1011,7 @@ export function resetCallsForTests(): void {
   sentInterim = 0;
   sentFinal = 0;
   watcherStarted = false;
-  useCalls.setState({ ...IDLE, collapsed: false, suppressedZone: null });
+  useCalls.setState({ ...IDLE, collapsed: false, pageHidden: false, suppressedZone: null });
 }
 
 async function toggleMute(): Promise<void> {
@@ -1125,6 +1236,34 @@ export function debugGateNextMedia(
 /** Releases the armed picker gate (late consent or denial); no-op when none. */
 export function debugReleaseMediaGate(): void {
   mediaGate?.release();
+}
+
+/**
+ * DEV seam (V2-3B.1 camera visibility): drives the same pageHidden state
+ * the real visibilitychange listener drives, so a harness without CDP
+ * page-visibility emulation can still prove pause/restore end to end.
+ */
+export function debugSetPageHidden(hidden: boolean): void {
+  useCalls.setState({ pageHidden: hidden });
+  syncCameraVisibility();
+}
+
+/**
+ * The active room's camera-visibility decisions plus paging state (DEV
+ * checks), or null when no room is live — the browser-proof surface for
+ * "actual adapter decisions": subscribed/visible/hidden/off per peer.
+ */
+export function debugCameraVisibility(): (CameraVisibilityState & {
+  page: number;
+  limit: number;
+}) | null {
+  const room = activeRoom;
+  if (!room) return null;
+  return {
+    ...room.cameraVisibilityState(),
+    page: useCalls.getState().cameraPage,
+    limit: VISIBLE_REMOTE_CAMERA_LIMIT,
+  };
 }
 
 /** The browser stops the camera itself on the active mock room (DEV checks). */

@@ -641,3 +641,77 @@ describe("CallPanel", () => {
     expect(useCalls.getState().sharing).toBe(false);
   });
 });
+
+describe("CallPanel remote-camera visibility (V2-3B.1)", () => {
+  function addCameras(count: number): void {
+    for (let n = 1; n <= count; n += 1) {
+      debugAddPeer(`user-peer${n}`, `Peer${n}`, { camera: true });
+    }
+  }
+  const peerTiles = (): HTMLElement[] =>
+    [...document.querySelectorAll("[data-testid^='call-tile-user-peer']")] as HTMLElement[];
+
+  it("tiles only four cameras, pages the rest, and lists everyone else by state", async () => {
+    await joinLive();
+    addCameras(6);
+    debugAddPeer("user-off", "OffPeer", { camera: false });
+    await waitFor(() => expect(peerTiles()).toHaveLength(4));
+    expect(screen.getByTestId("call-cameras-status").textContent).toBe("Cameras 1–4 of 6");
+    expect(screen.getByTestId("call-tile-user-peer1")).toBeTruthy();
+    expect(screen.queryByTestId("call-tile-user-peer5")).toBeNull();
+
+    // Everyone stays discoverable: hidden cameras and the camera-off peer
+    // are named in the roster with their distinct states.
+    const roster = screen.getByTestId("call-roster");
+    expect(roster.textContent).toContain("Peer5");
+    expect(roster.textContent).toContain("camera hidden");
+    expect(roster.textContent).toContain("OffPeer");
+    expect(roster.textContent).toContain("camera off");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show next cameras" }));
+    await waitFor(() => expect(peerTiles()).toHaveLength(2));
+    expect(screen.getByTestId("call-cameras-status").textContent).toBe("Cameras 5–6 of 6");
+    expect(screen.getByTestId("call-tile-user-peer5")).toBeTruthy();
+    expect(screen.queryByTestId("call-tile-user-peer1")).toBeNull();
+
+    // Wrapping from the last page returns to the first.
+    fireEvent.click(screen.getByRole("button", { name: "Show next cameras" }));
+    await waitFor(() => expect(peerTiles()).toHaveLength(4));
+    expect(screen.getByTestId("call-cameras-status").textContent).toBe("Cameras 1–4 of 6");
+  });
+
+  it("collapsing pauses remote camera delivery (adapter decisions) and expanding restores it", async () => {
+    await joinLive();
+    addCameras(6);
+    await waitFor(() => expect(peerTiles()).toHaveLength(4));
+    const hook = (window as unknown as { __callsDebug?: CallsDebugHook }).__callsDebug;
+    expect(hook?.cameraVisibility()?.visibleIdentities).toHaveLength(4);
+
+    fireEvent.click(screen.getByRole("button", { name: "Collapse call panel" }));
+    await waitFor(() => expect(hook?.cameraVisibility()?.paused).toBe(true));
+    expect(hook?.cameraVisibility()?.visibleIdentities).toEqual([]);
+    expect(hook?.cameraVisibility()?.decisions.every((d) => !d.subscribed)).toBe(true);
+    // The collapsed tab says so, without losing the participant count.
+    expect(screen.getByRole("button", { name: "Open call panel" }).textContent).toContain(
+      "cameras paused",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Open call panel" }));
+    await waitFor(() => expect(peerTiles()).toHaveLength(4));
+    expect(hook?.cameraVisibility()?.paused).toBe(false);
+  });
+
+  it("does not count the local camera or a screen share against the remote limit", async () => {
+    await joinLive();
+    addCameras(6);
+    await waitFor(() => expect(peerTiles()).toHaveLength(4));
+
+    fireEvent.click(screen.getByRole("button", { name: "Camera" }));
+    await waitFor(() => expect(screen.queryByTestId("call-tile-self")).toBeTruthy());
+    expect(peerTiles()).toHaveLength(4);
+
+    debugPeerScreen("user-peer5");
+    await waitFor(() => expect(screen.queryByText("Peer5's screen")).toBeTruthy());
+    expect(peerTiles()).toHaveLength(4);
+  });
+});

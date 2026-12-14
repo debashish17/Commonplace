@@ -115,6 +115,7 @@ import {
   JOIN_CANCELLED_NOTICE,
   JOIN_TIMEOUT_NOTICE,
   debugAddPeer,
+  debugCameraVisibility,
   debugEmitCaption,
   debugPeerScreen,
   debugRecognitionState,
@@ -1821,5 +1822,131 @@ describe("camera and screen-share media controls (V2-3B.1): fencing, pending, st
     expect(useCalls.getState().sharing).toBe(false);
     expect(useCalls.getState().sharePending).toBe(false);
     expect(useCalls.getState().notice).toBeNull();
+  });
+});
+
+describe("remote camera visibility (V2-3B.1): bound, paging, pause, cleanup", () => {
+  async function joinLive(): Promise<MockRoom> {
+    goOnline(selfPlayer({ zoneId: "acme_room" }));
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    return rooms[rooms.length - 1];
+  }
+
+  function addCameras(count: number): void {
+    for (let n = 1; n <= count; n += 1) {
+      debugAddPeer(`user-peer${n}`, `Peer${n}`, { camera: true });
+    }
+  }
+
+  const deliveredIds = (): string[] =>
+    useCalls.getState().peers.filter((p) => p.camera !== null).map((p) => p.identity);
+  const peer = (identity: string) =>
+    useCalls.getState().peers.find((p) => p.identity === identity);
+
+  it("delivers only four of six cameras and distinguishes hidden from off", async () => {
+    const room = await joinLive();
+    addCameras(6);
+    debugAddPeer("user-off", "OffPeer", { camera: false });
+    await waitFor(() => expect(deliveredIds()).toHaveLength(4));
+    expect(deliveredIds()).toEqual(["user-peer1", "user-peer2", "user-peer3", "user-peer4"]);
+    // Hidden (on, not delivered) reads differently from off — in the store
+    // snapshots and in the adapter's own decision state alike.
+    expect(peer("user-peer5")).toMatchObject({ camera: null, cameraOn: true });
+    expect(peer("user-peer6")).toMatchObject({ camera: null, cameraOn: true });
+    expect(peer("user-off")).toMatchObject({ camera: null, cameraOn: false });
+    const state = room.cameraVisibilityState();
+    expect(state.visibleIdentities).toHaveLength(4);
+    expect(state.hiddenIdentities).toEqual(["user-peer5", "user-peer6"]);
+    expect(state.offIdentities).toEqual(["user-off"]);
+    expect(state.decisions.filter((d) => d.subscribed)).toHaveLength(4);
+    expect(debugCameraVisibility()?.page).toBe(0);
+  });
+
+  it("browses pages with wrap-around and clamps when peers leave", async () => {
+    await joinLive();
+    addCameras(6);
+    await waitFor(() => expect(deliveredIds()).toHaveLength(4));
+
+    useCalls.getState().browseCameras(1);
+    expect(useCalls.getState().cameraPage).toBe(1);
+    expect(deliveredIds()).toEqual(["user-peer5", "user-peer6"]);
+
+    useCalls.getState().browseCameras(1);
+    expect(useCalls.getState().cameraPage).toBe(0);
+    expect(deliveredIds()).toEqual(["user-peer1", "user-peer2", "user-peer3", "user-peer4"]);
+
+    useCalls.getState().browseCameras(-1);
+    expect(useCalls.getState().cameraPage).toBe(1);
+    expect(deliveredIds()).toEqual(["user-peer5", "user-peer6"]);
+
+    // Removing the paged-in peers strands page 2: it clamps back to page 1.
+    debugRemovePeer("user-peer5");
+    debugRemovePeer("user-peer6");
+    await waitFor(() => expect(useCalls.getState().cameraPage).toBe(0));
+    expect(deliveredIds()).toHaveLength(4);
+  });
+
+  it("pauses all remote cameras while collapsed and restores the same page", async () => {
+    const room = await joinLive();
+    addCameras(6);
+    await waitFor(() => expect(deliveredIds()).toHaveLength(4));
+    useCalls.getState().browseCameras(1);
+    expect(deliveredIds()).toEqual(["user-peer5", "user-peer6"]);
+
+    useCalls.getState().setCollapsed(true);
+    expect(room.cameraVisibilityState().paused).toBe(true);
+    expect(room.cameraVisibilityState().visibleIdentities).toEqual([]);
+    expect(useCalls.getState().peers.filter((p) => p.cameraOn)).toHaveLength(6);
+    expect(deliveredIds()).toEqual([]);
+
+    useCalls.getState().setCollapsed(false);
+    expect(deliveredIds()).toEqual(["user-peer5", "user-peer6"]);
+    expect(useCalls.getState().cameraPage).toBe(1);
+  });
+
+  it("pauses while the page is hidden (real visibilitychange) and restores", async () => {
+    const room = await joinLive();
+    addCameras(6);
+    await waitFor(() => expect(deliveredIds()).toHaveLength(4));
+    try {
+      Object.defineProperty(document, "hidden", { value: true, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(useCalls.getState().pageHidden).toBe(true);
+      expect(room.cameraVisibilityState().paused).toBe(true);
+      expect(deliveredIds()).toEqual([]);
+
+      Object.defineProperty(document, "hidden", { value: false, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(useCalls.getState().pageHidden).toBe(false);
+      expect(deliveredIds()).toHaveLength(4);
+    } finally {
+      // Remove the own-property stub so later tests see jsdom's getter again.
+      delete (document as unknown as Record<string, unknown>).hidden;
+    }
+  });
+
+  it("slides the window on join/leave and carries no paging state across rooms", async () => {
+    const room = await joinLive();
+    addCameras(6);
+    await waitFor(() => expect(deliveredIds()).toHaveLength(4));
+    useCalls.getState().browseCameras(1);
+    expect(deliveredIds()).toEqual(["user-peer5", "user-peer6"]);
+
+    // A non-visible peer leaving pulls the window: peer6's page now also
+    // shows peer5 alone (page 2 of peer2..peer6 is just peer6).
+    debugRemovePeer("user-peer1");
+    await waitFor(() => expect(deliveredIds()).toEqual(["user-peer6"]));
+
+    useCalls.getState().leaveCall();
+    await waitFor(() => expect(useCalls.getState().phase).toBe("idle"));
+    expect(debugCameraVisibility()).toBeNull();
+    expect(room.cameraVisibilityState().decisions).toEqual([]);
+
+    moveSelfTo("project_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    expect(useCalls.getState().cameraPage).toBe(0);
+    addCameras(6);
+    await waitFor(() => expect(deliveredIds()).toHaveLength(4));
+    expect(deliveredIds()).toEqual(["user-peer1", "user-peer2", "user-peer3", "user-peer4"]);
   });
 });

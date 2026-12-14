@@ -1,18 +1,21 @@
-import type {
-  RemoteParticipant,
-  Room,
-  Track,
-  TrackPublication,
-} from "livekit-client";
+import type { Room, Track, TrackPublication } from "livekit-client";
 import type {
   CallPeerSnapshot,
   CallRoom,
   CallRoomHandler,
   CallVideo,
+  CameraVisibilityState,
   RoomFactory,
   ScreenShareSnapshot,
 } from "./room.js";
 import { sessionIdFromToken } from "./room.js";
+import { VISIBLE_REMOTE_CAMERA_LIMIT } from "./cameraVisibility.js";
+
+/** The part of a remote publication the visibility bound drives. */
+interface SubscribablePublication {
+  trackSid?: string;
+  setSubscribed?: (subscribed: boolean) => void;
+}
 
 type LivekitSdk = typeof import("livekit-client");
 
@@ -53,6 +56,26 @@ export class LiveCallRoom implements CallRoom {
   private readonly audioElements = new Map<Track, HTMLElement[]>();
   private audioBox: HTMLDivElement | null = null;
   private closed = false;
+  /**
+   * Remote-camera visibility bound (V2-3B.1; one-office plan): the store's
+   * visible identities, or null before the store first syncs — the adapter
+   * then defaults to the first VISIBLE_REMOTE_CAMERA_LIMIT camera-on peers
+   * so a large call is bounded from the first refresh, never unbounded.
+   * `desiredSubscribed` remembers the last subscription sent per camera
+   * publication (keyed by trackSid/identity) so refreshes only call
+   * `setSubscribed` on an actual change; it is per-room and cleared on
+   * disconnect, so no state crosses rooms.
+   */
+  private visibleCameraIds: Set<string> | null = null;
+  private camerasPaused = false;
+  private readonly desiredSubscribed = new Map<string, boolean>();
+  private lastVisibility: CameraVisibilityState = {
+    paused: false,
+    visibleIdentities: [],
+    hiddenIdentities: [],
+    offIdentities: [],
+    decisions: [],
+  };
 
   constructor(
     private readonly room: Room,
@@ -102,9 +125,79 @@ export class LiveCallRoom implements CallRoom {
     this.refresh();
   }
 
+  /**
+   * The visibility bound (V2-3B.1): remembers the store's visible set (or
+   * the paused state) and re-applies it to every remote camera publication
+   * via `setSubscribed` in `refresh`. Only camera-source publications of
+   * remote participants are ever unsubscribed here — audio and screen
+   * share keep flowing exactly as before.
+   */
+  setCameraVisibility(visibleIdentities: readonly string[], paused: boolean): void {
+    if (this.closed) return;
+    const next = new Set(visibleIdentities);
+    const unchanged =
+      this.camerasPaused === paused &&
+      this.visibleCameraIds !== null &&
+      this.visibleCameraIds.size === next.size &&
+      [...next].every((id) => this.visibleCameraIds?.has(id));
+    this.visibleCameraIds = next;
+    this.camerasPaused = paused;
+    if (!unchanged) this.refresh();
+  }
+
+  cameraVisibilityState(): CameraVisibilityState {
+    return {
+      paused: this.lastVisibility.paused,
+      visibleIdentities: [...this.lastVisibility.visibleIdentities],
+      hiddenIdentities: [...this.lastVisibility.hiddenIdentities],
+      offIdentities: [...this.lastVisibility.offIdentities],
+      decisions: this.lastVisibility.decisions.map((d) => ({ ...d })),
+    };
+  }
+
+  /**
+   * Sends one subscription change, once: a camera that stays hidden across
+   * refreshes is not re-unsubscribed, and a muted/absent publication never
+   * gets a spurious call. Publications without `setSubscribed` (older
+   * fakes) are still honoured in snapshots by the visible-set check.
+   */
+  private applyCameraSubscription(
+    publication: SubscribablePublication,
+    identity: string,
+    desired: boolean,
+  ): void {
+    const key = publication.trackSid ?? identity;
+    const previous = this.desiredSubscribed.get(key);
+    if (desired && previous !== true) {
+      this.desiredSubscribed.set(key, true);
+      try {
+        publication.setSubscribed?.(true);
+      } catch {
+        // A publication that died between refreshes; the next one re-applies.
+      }
+    } else if (!desired && previous === true) {
+      this.desiredSubscribed.set(key, false);
+      try {
+        publication.setSubscribed?.(false);
+      } catch {
+        // Already gone with its participant.
+      }
+    }
+  }
+
   async disconnect(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
+    this.visibleCameraIds = null;
+    this.camerasPaused = false;
+    this.desiredSubscribed.clear();
+    this.lastVisibility = {
+      paused: false,
+      visibleIdentities: [],
+      hiddenIdentities: [],
+      offIdentities: [],
+      decisions: [],
+    };
     try {
       this.room.removeAllListeners();
     } catch {
@@ -139,6 +232,14 @@ export class LiveCallRoom implements CallRoom {
     });
     this.room.on(RoomEvent.TrackMuted, this.refresh);
     this.room.on(RoomEvent.TrackUnmuted, this.refresh);
+    // A camera published after joining (or after being paged away) must
+    // re-run the visibility bound even though no track is subscribed yet —
+    // without this, a late camera-on could slip past the limit. Guarded:
+    // SDK doubles predating the event simply skip it.
+    const trackPublished = (RoomEvent as Record<string, unknown>).TrackPublished;
+    if (typeof trackPublished === "string") {
+      this.room.on(trackPublished as never, this.refresh);
+    }
     this.room.on(RoomEvent.LocalTrackPublished, this.refresh);
     this.room.on(RoomEvent.LocalTrackUnpublished, this.refresh);
     this.room.on(RoomEvent.Disconnected, () => {
@@ -148,12 +249,63 @@ export class LiveCallRoom implements CallRoom {
 
   private readonly refresh = (): void => {
     if (this.closed) return;
-    const peers: CallPeerSnapshot[] = [...this.room.remoteParticipants.values()].map((p) => ({
-      identity: p.identity,
-      name: p.name || p.identity,
-      camera: this.cameraOf(p),
-      micMuted: !p.isMicrophoneEnabled,
-    }));
+    // Remote-camera bound (V2-3B.1), applied here — at the adapter — every
+    // refresh: a camera publication delivers only while its peer is in the
+    // visible set and delivery is not paused; all others are unsubscribed
+    // (`setSubscribed`, so the server stops sending them — not DOM hiding).
+    // `cameraOn` (a live, unmuted publication exists) stays reported either
+    // way, so the UI can tell "hidden" from a camera that is off.
+    const participants = [...this.room.remoteParticipants.values()];
+    const cameraPublications = participants.map((p) =>
+      p.getTrackPublication(this.lk.Track.Source.Camera),
+    );
+    const cameraOnOf = (index: number): boolean => {
+      const publication = cameraPublications[index];
+      return publication !== undefined && !publication.isMuted;
+    };
+    const cameraOnIdentities = participants
+      .filter((_, i) => cameraOnOf(i))
+      .map((p) => p.identity);
+    const visibleIds = this.camerasPaused
+      ? new Set<string>()
+      : (this.visibleCameraIds ??
+        new Set(cameraOnIdentities.slice(0, VISIBLE_REMOTE_CAMERA_LIMIT)));
+    const peers: CallPeerSnapshot[] = participants.map((p, i) => {
+      const publication = cameraPublications[i];
+      const cameraOn = cameraOnOf(i);
+      const subscribed = cameraOn && visibleIds.has(p.identity);
+      if (publication) {
+        this.applyCameraSubscription(
+          publication as unknown as SubscribablePublication,
+          p.identity,
+          subscribed,
+        );
+      }
+      return {
+        identity: p.identity,
+        name: p.name || p.identity,
+        camera: subscribed ? this.subscribedVideo(publication) : null,
+        cameraOn,
+        micMuted: !p.isMicrophoneEnabled,
+      };
+    });
+    this.lastVisibility = {
+      paused: this.camerasPaused,
+      visibleIdentities: participants
+        .filter((p, i) => cameraOnOf(i) && visibleIds.has(p.identity))
+        .map((p) => p.identity),
+      hiddenIdentities: participants
+        .filter((_, i) => cameraOnOf(i) && !visibleIds.has(participants[i].identity))
+        .map((p) => p.identity),
+      offIdentities: participants
+        .filter((_, i) => !cameraOnOf(i))
+        .map((p) => p.identity),
+      decisions: participants.map((p, i) => ({
+        identity: p.identity,
+        cameraOn: cameraOnOf(i),
+        subscribed: cameraOnOf(i) && visibleIds.has(p.identity),
+      })),
+    };
     this.handler?.({ type: "peers", peers });
     this.handler?.({ type: "selfCamera", video: this.localCamera() });
     this.handler?.({ type: "screen", screen: this.screenShare() });
@@ -205,12 +357,6 @@ export class LiveCallRoom implements CallRoom {
     const track = publication?.isSubscribed === true ? publication.track : undefined;
     if (!track || track.kind !== this.lk.Track.Kind.Video) return null;
     return this.videoFor(track);
-  }
-
-  private cameraOf(participant: RemoteParticipant): CallVideo | null {
-    return this.subscribedVideo(
-      participant.getTrackPublication(this.lk.Track.Source.Camera),
-    );
   }
 
   private localCamera(): CallVideo | null {

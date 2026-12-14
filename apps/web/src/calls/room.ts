@@ -14,8 +14,43 @@ export interface CallVideo {
 export interface CallPeerSnapshot {
   identity: string;
   name: string;
+  /**
+   * The peer's camera video, or null. Null conflates three states the UI
+   * must tell apart, so read it with `cameraOn`: a tile exists only when
+   * the camera is on AND in the visible set AND delivery is not paused.
+   */
   camera: CallVideo | null;
+  /**
+   * The peer has a live (unmuted) camera publication (V2-3B.1). True with
+   * `camera: null` means the camera is on but currently hidden (outside
+   * the visible set, or delivery paused because the panel is collapsed /
+   * the page hidden); false means the camera is off — never conflated.
+   */
+  cameraOn: boolean;
   micMuted: boolean;
+}
+
+/** One remote camera's delivery decision (V2-3B.1 camera visibility). */
+export interface CameraPeerDecision {
+  identity: string;
+  cameraOn: boolean;
+  /** The adapter currently wants this camera subscribed/delivered. */
+  subscribed: boolean;
+}
+
+/**
+ * The adapter's current remote-camera visibility state (V2-3B.1): the
+ * bounded visible set, the published-but-hidden cameras, and the peers
+ * whose camera is off — plus the per-peer subscription decisions behind
+ * them. `paused` means no remote camera is delivered (panel collapsed or
+ * page hidden); audio and screen share are never part of this state.
+ */
+export interface CameraVisibilityState {
+  paused: boolean;
+  visibleIdentities: string[];
+  hiddenIdentities: string[];
+  offIdentities: string[];
+  decisions: CameraPeerDecision[];
 }
 
 export interface ScreenShareSnapshot {
@@ -88,6 +123,18 @@ export interface CallRoom {
   setMicrophoneEnabled(enabled: boolean): Promise<void>;
   setCameraEnabled(enabled: boolean): Promise<void>;
   setScreenShareEnabled(enabled: boolean): Promise<void>;
+  /**
+   * Bounds remote-camera delivery (V2-3B.1): only the named camera-on
+   * identities stay subscribed/delivered (never more than the store's
+   * visible set), or none at all while `paused` (panel collapsed or page
+   * hidden). Enforced at the adapter — the LiveKit adapter unsubscribes
+   * the rest — never by hiding DOM tiles alone. Audio, screen share and
+   * the local camera are unaffected. State is per-room: a new room starts
+   * from the default (first page, unpaused) until the store syncs its own.
+   */
+  setCameraVisibility(visibleIdentities: readonly string[], paused: boolean): void;
+  /** The adapter's current visibility decisions (see CameraVisibilityState). */
+  cameraVisibilityState(): CameraVisibilityState;
   disconnect(): Promise<void>;
 }
 
