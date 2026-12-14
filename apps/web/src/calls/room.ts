@@ -36,6 +36,13 @@ export type CallRoomEvent =
    * replaced track.
    */
   | { type: "localMic"; track: MediaStreamTrack | null; enabled: boolean }
+  /**
+   * The local camera / screen-share publication state (V2-3B.1 media
+   * controls): emitted whenever either changes — including when the browser
+   * itself stops a share or the device ends — so the store's `camOn` /
+   * `sharing` controls track reality instead of only their own last toggle.
+   */
+  | { type: "localDevices"; camera: boolean; sharing: boolean }
   /** The room dropped unexpectedly (an intentional `disconnect()` never emits this). */
   | { type: "disconnected" };
 

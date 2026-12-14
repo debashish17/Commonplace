@@ -20,9 +20,13 @@ import {
 } from "./recovery.js";
 import {
   debugAddPeer,
+  debugBrowserStopCamera,
+  debugBrowserStopShare,
   debugEmitCaption,
+  debugGateNextMedia,
   debugPeerScreen,
   debugRecognitionState,
+  debugReleaseMediaGate,
   debugSentCaptionCounts,
   debugRemovePeer,
   setJoinTimeoutsForTests,
@@ -46,6 +50,8 @@ export interface CallsDebugHook {
     micOn: boolean;
     camOn: boolean;
     sharing: boolean;
+    camPending: boolean;
+    sharePending: boolean;
     peers: string[];
     screen: string | null;
     collapsed: boolean;
@@ -84,6 +90,18 @@ export interface CallsDebugHook {
   addPeer(identity: string, name: string, options?: { camera?: boolean }): void;
   removePeer(identity: string): void;
   peerScreen(identity: string | null): void;
+  /**
+   * Gates the next camera/share enable on the active mock room behind a
+   * harness-released promise — the simulated browser picker/permission
+   * prompt (DEV browser checks, V2-3B.1 media controls).
+   */
+  gateNextMedia(kind: "camera" | "share", outcome?: "resolve" | "reject"): void;
+  /** Releases the armed media gate (late consent or denial lands). */
+  releaseMediaGate(): void;
+  /** The browser stops the camera itself on the mock room (DEV checks). */
+  browserStopCamera(): void;
+  /** The browser's own stop-sharing control on the mock room (DEV checks). */
+  browserStopShare(): void;
   /** Park a synthetic recovery under the current identity (browser checks). */
   seedRecovery(input: { zoneId: string; sessionId?: string | null; text: string }): void;
 }
@@ -148,6 +166,8 @@ export default function CallPanel() {
   const micOn = useCalls((s) => s.micOn);
   const camOn = useCalls((s) => s.camOn);
   const sharing = useCalls((s) => s.sharing);
+  const camPending = useCalls((s) => s.camPending);
+  const sharePending = useCalls((s) => s.sharePending);
   const selfCamera = useCalls((s) => s.selfCamera);
   const peers = useCalls((s) => s.peers);
   const screenShare = useCalls((s) => s.screen);
@@ -159,6 +179,7 @@ export default function CallPanel() {
   const toggleMute = useCalls((s) => s.toggleMute);
   const toggleCamera = useCalls((s) => s.toggleCamera);
   const toggleShare = useCalls((s) => s.toggleShare);
+  const stopSharing = useCalls((s) => s.stopSharing);
   const leaveCall = useCalls((s) => s.leaveCall);
   const chooseJoin = useCalls((s) => s.chooseJoin);
   const cancelJoin = useCalls((s) => s.cancelJoin);
@@ -190,6 +211,8 @@ export default function CallPanel() {
           micOn: s.micOn,
           camOn: s.camOn,
           sharing: s.sharing,
+          camPending: s.camPending,
+          sharePending: s.sharePending,
           peers: s.peers.map((p) => p.name),
           screen: s.screen?.fromName ?? null,
           collapsed: s.collapsed,
@@ -216,6 +239,10 @@ export default function CallPanel() {
       addPeer: (identity, name, options) => debugAddPeer(identity, name, options),
       removePeer: (identity) => debugRemovePeer(identity),
       peerScreen: (identity) => debugPeerScreen(identity),
+      gateNextMedia: (kind, outcome) => debugGateNextMedia(kind, outcome),
+      releaseMediaGate: () => debugReleaseMediaGate(),
+      browserStopCamera: () => debugBrowserStopCamera(),
+      browserStopShare: () => debugBrowserStopShare(),
       seedRecovery: (input) => {
         preserveRecovery(
           captureRecoveryBinding(input.zoneId, input.sessionId ?? null),
@@ -435,20 +462,37 @@ export default function CallPanel() {
             <button
               type="button"
               className={camOn ? "call-btn on" : "call-btn"}
+              data-testid="call-camera"
               aria-pressed={camOn}
+              aria-busy={camPending}
+              disabled={camPending}
               onClick={() => void toggleCamera()}
             >
-              Camera
+              {camPending ? (camOn ? "Turning camera off…" : "Turning camera on…") : "Camera"}
             </button>
             <button
               type="button"
               className={sharing ? "call-btn on" : "call-btn"}
+              data-testid="call-share"
               aria-pressed={sharing}
-              onClick={() => void toggleShare()}
+              aria-busy={sharePending}
+              disabled={sharePending}
+              onClick={() => void (sharing ? stopSharing() : toggleShare())}
             >
-              Share
+              {sharePending
+                ? sharing
+                  ? "Stopping share…"
+                  : "Starting share…"
+                : sharing
+                  ? "Stop sharing"
+                  : "Share"}
             </button>
-            <button type="button" className="call-btn danger" onClick={leaveCall}>
+            <button
+              type="button"
+              className="call-btn danger"
+              data-testid="call-leave"
+              onClick={leaveCall}
+            >
               Leave
             </button>
             <button
@@ -460,6 +504,17 @@ export default function CallPanel() {
               End meeting
             </button>
           </div>
+          {(camPending || sharePending) && (
+            <p className="call-status" role="status" data-testid="call-media-pending">
+              {camPending ? "Waiting for your camera permission… " : ""}
+              {sharePending
+                ? sharing
+                  ? "Stopping your screen share… "
+                  : "Waiting for your screen choice… "
+                : ""}
+              Leave stays available.
+            </p>
+          )}
           <section className="transcription-panel" data-testid="transcription-panel" aria-label="Transcription">
             {transcription === "on" && (
               <>

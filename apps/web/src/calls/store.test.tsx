@@ -1581,3 +1581,245 @@ describe("join recovery: timeout, cancel and same-room retry (V2-3B.1)", () => {
     expect(statusSent).toEqual([]);
   });
 });
+
+describe("camera and screen-share media controls (V2-3B.1): fencing, pending, stale release", () => {
+  async function joinLiveAcme(): Promise<void> {
+    goOnline(selfPlayer({ zoneId: "acme_room" }));
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+  }
+
+  /**
+   * Gates the NEXT enable on one mock room (the simulated browser picker /
+   * permission prompt): release() either lets it through to the real setter
+   * or rejects it, exactly as a late consent/denial would land.
+   */
+  function gateNextEnable(
+    room: MockRoom,
+    kind: "camera" | "share",
+    outcome: "resolve" | "reject",
+    error?: Error,
+  ): { calls: boolean[]; release: () => void } {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const calls: boolean[] = [];
+    const original =
+      kind === "camera"
+        ? room.setCameraEnabled.bind(room)
+        : room.setScreenShareEnabled.bind(room);
+    const patched = async (enabled: boolean): Promise<void> => {
+      calls.push(enabled);
+      if (enabled && calls.filter(Boolean).length === 1) {
+        await gate;
+        if (outcome === "reject") throw error ?? new Error("denied by controlled device");
+      }
+      return original(enabled);
+    };
+    if (kind === "camera") room.setCameraEnabled = patched;
+    else room.setScreenShareEnabled = patched;
+    return { calls, release };
+  }
+
+  it("prevents duplicate pending camera and share requests", async () => {
+    await joinLiveAcme();
+
+    const camGate = gateNextEnable(rooms[0], "camera", "resolve");
+    const cam1 = useCalls.getState().toggleCamera();
+    const cam2 = useCalls.getState().toggleCamera();
+    expect(useCalls.getState().camPending).toBe(true);
+    expect(camGate.calls).toEqual([true]);
+    camGate.release();
+    await cam1;
+    await cam2;
+    expect(useCalls.getState().camOn).toBe(true);
+    expect(useCalls.getState().camPending).toBe(false);
+    expect(rooms[0].cameraEnabled).toBe(true);
+
+    const shareGate = gateNextEnable(rooms[0], "share", "resolve");
+    const share1 = useCalls.getState().toggleShare();
+    const share2 = useCalls.getState().toggleShare();
+    expect(useCalls.getState().sharePending).toBe(true);
+    expect(shareGate.calls).toEqual([true]);
+    shareGate.release();
+    await share1;
+    await share2;
+    expect(useCalls.getState().sharing).toBe(true);
+    expect(useCalls.getState().sharePending).toBe(false);
+    expect(rooms[0].sharing).toBe(true);
+  });
+
+  it("releases stale camera media when consent lands after leaving, then re-enters clean", async () => {
+    await joinLiveAcme();
+    const gate = gateNextEnable(rooms[0], "camera", "resolve");
+    const pending = useCalls.getState().toggleCamera();
+    expect(useCalls.getState().camPending).toBe(true);
+
+    useCalls.getState().leaveCall();
+    expect(useCalls.getState().phase).toBe("idle");
+
+    gate.release();
+    await pending;
+    const left = useCalls.getState();
+    expect(left.phase).toBe("idle");
+    expect(left.camOn).toBe(false);
+    expect(left.camPending).toBe(false);
+    expect(left.notice).toBeNull();
+    // The late consent was turned back off on the room it landed on.
+    expect(gate.calls).toEqual([true, false]);
+    expect(rooms[0].cameraEnabled).toBe(false);
+
+    moveSelfTo(null);
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    expect(rooms).toHaveLength(2);
+    expect(useCalls.getState().camOn).toBe(false);
+    expect(useCalls.getState().camPending).toBe(false);
+    expect(rooms[1].cameraEnabled).toBe(false);
+    await useCalls.getState().toggleCamera();
+    expect(useCalls.getState().camOn).toBe(true);
+    expect(rooms[1].cameraEnabled).toBe(true);
+  });
+
+  it("fences a late screen-share consent after a room switch and releases the stale share", async () => {
+    await joinLiveAcme();
+    const gate = gateNextEnable(rooms[0], "share", "resolve");
+    const pending = useCalls.getState().toggleShare();
+
+    moveSelfTo("project_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    await waitFor(() => expect(useCalls.getState().zoneId).toBe("project_room"));
+    expect(useCalls.getState().sharing).toBe(false);
+    expect(useCalls.getState().sharePending).toBe(false);
+
+    gate.release();
+    await pending;
+    const state = useCalls.getState();
+    expect(state.zoneId).toBe("project_room");
+    expect(state.sharing).toBe(false);
+    expect(state.sharePending).toBe(false);
+    expect(state.notice).toBeNull();
+    expect(state.screen).toBeNull();
+    expect(gate.calls).toEqual([true, false]);
+    expect(rooms[0].sharing).toBe(false);
+    expect(rooms[1].sharing).toBe(false);
+  });
+
+  it("fences a late camera denial after a room switch: no notice or state leaks into the new room", async () => {
+    await joinLiveAcme();
+    const gate = gateNextEnable(rooms[0], "camera", "reject");
+    const pending = useCalls.getState().toggleCamera();
+
+    moveSelfTo("project_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    await waitFor(() => expect(useCalls.getState().zoneId).toBe("project_room"));
+
+    gate.release();
+    await pending;
+    const state = useCalls.getState();
+    expect(state.zoneId).toBe("project_room");
+    expect(state.camOn).toBe(false);
+    expect(state.camPending).toBe(false);
+    expect(state.notice).toBeNull();
+    expect(rooms[0].cameraEnabled).toBe(false);
+    expect(rooms[1].cameraEnabled).toBe(false);
+  });
+
+  it("a stale share completion does not clear the successor room's pending request", async () => {
+    await joinLiveAcme();
+    const firstGate = gateNextEnable(rooms[0], "share", "resolve");
+    const first = useCalls.getState().toggleShare();
+
+    moveSelfTo("project_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    const secondGate = gateNextEnable(rooms[1], "share", "resolve");
+    const second = useCalls.getState().toggleShare();
+    expect(useCalls.getState().sharePending).toBe(true);
+
+    firstGate.release();
+    await first;
+    // Successor still waiting on its own picker; the stale room was released.
+    expect(useCalls.getState().sharePending).toBe(true);
+    expect(useCalls.getState().sharing).toBe(false);
+    expect(rooms[0].sharing).toBe(false);
+
+    secondGate.release();
+    await second;
+    expect(useCalls.getState().sharing).toBe(true);
+    expect(useCalls.getState().sharePending).toBe(false);
+    expect(rooms[1].sharing).toBe(true);
+  });
+
+  it("keeps controls accurate when the browser stops the camera or the share itself", async () => {
+    await joinLiveAcme();
+    await useCalls.getState().toggleCamera();
+    await useCalls.getState().toggleShare();
+    expect(useCalls.getState().camOn).toBe(true);
+    expect(useCalls.getState().sharing).toBe(true);
+
+    rooms[0].stopShareFromBrowser();
+    await waitFor(() => expect(useCalls.getState().sharing).toBe(false));
+    expect(useCalls.getState().screen).toBeNull();
+    expect(useCalls.getState().camOn).toBe(true);
+
+    rooms[0].stopCameraFromBrowser();
+    await waitFor(() => expect(useCalls.getState().camOn).toBe(false));
+    expect(useCalls.getState().selfCamera).toBeNull();
+
+    // Fresh toggles still work from the browser-stopped state.
+    await useCalls.getState().toggleShare();
+    expect(useCalls.getState().sharing).toBe(true);
+    await useCalls.getState().toggleCamera();
+    expect(useCalls.getState().camOn).toBe(true);
+  });
+
+  it("stopSharing explicitly stops a share and is a no-op when not sharing", async () => {
+    await joinLiveAcme();
+    await useCalls.getState().toggleShare();
+    expect(useCalls.getState().sharing).toBe(true);
+
+    await useCalls.getState().stopSharing();
+    expect(useCalls.getState().sharing).toBe(false);
+    expect(rooms[0].sharing).toBe(false);
+
+    const calls: boolean[] = [];
+    const original = rooms[0].setScreenShareEnabled.bind(rooms[0]);
+    rooms[0].setScreenShareEnabled = async (enabled: boolean) => {
+      calls.push(enabled);
+      return original(enabled);
+    };
+    await useCalls.getState().stopSharing();
+    expect(calls).toEqual([]);
+    expect(useCalls.getState().sharing).toBe(false);
+  });
+
+  it("keeps the current room's error notices and clears pending on failure", async () => {
+    await joinLiveAcme();
+    rooms[0].setCameraEnabled = async () => {
+      throw new Error("no camera device");
+    };
+    await useCalls.getState().toggleCamera();
+    expect(useCalls.getState().camOn).toBe(false);
+    expect(useCalls.getState().camPending).toBe(false);
+    expect(useCalls.getState().notice).toBe("Couldn't change the camera.");
+
+    rooms[0].setScreenShareEnabled = async () => {
+      throw new Error("share failed");
+    };
+    await useCalls.getState().toggleShare();
+    expect(useCalls.getState().sharing).toBe(false);
+    expect(useCalls.getState().sharePending).toBe(false);
+    expect(useCalls.getState().notice).toBe("Couldn't start the screen share.");
+  });
+
+  it("picker cancellation (NotAllowedError) stays silent and clears pending", async () => {
+    await joinLiveAcme();
+    rooms[0].setScreenShareEnabled = async () => {
+      throw new DOMException("Permission denied", "NotAllowedError");
+    };
+    await useCalls.getState().toggleShare();
+    expect(useCalls.getState().sharing).toBe(false);
+    expect(useCalls.getState().sharePending).toBe(false);
+    expect(useCalls.getState().notice).toBeNull();
+  });
+});
