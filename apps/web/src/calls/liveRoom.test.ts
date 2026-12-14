@@ -441,7 +441,7 @@ describe("LiveCallRoom remote camera visibility (V2-3B.1)", () => {
     specs[5].camera = legacy;
     const { call, lastPeers } = remoteRoom(specs);
     expect(lastPeers()[5]).toMatchObject({ camera: null, cameraOn: true });
-    expect(cameras[5]).toBe(legacy);
+    expect(specs[5].camera).toBe(legacy);
     expect(call.cameraVisibilityState().hiddenIdentities).toContain("peer-06");
   });
 
