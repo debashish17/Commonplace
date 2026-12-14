@@ -28,6 +28,14 @@ export type CallRoomEvent =
   | { type: "peers"; peers: CallPeerSnapshot[] }
   | { type: "screen"; screen: ScreenShareSnapshot | null }
   | { type: "selfCamera"; video: CallVideo | null }
+  /**
+   * The local microphone publication changed (V2-3B.1): `track` is the live
+   * MediaStreamTrack now published for the local participant, or null when no
+   * microphone is live/enabled. Emitted on publish/unpublish/mute/unmute so
+   * transcription capture can stop or rebind instead of captioning a dead or
+   * replaced track.
+   */
+  | { type: "localMic"; track: MediaStreamTrack | null; enabled: boolean }
   /** The room dropped unexpectedly (an intentional `disconnect()` never emits this). */
   | { type: "disconnected" };
 
@@ -63,6 +71,13 @@ export interface CallRoom {
   /** The logical call session id from the join token's metadata, or null. */
   readonly sessionId: string | null;
   onEvent(handler: CallRoomHandler): void;
+  /**
+   * The local microphone publication's live MediaStreamTrack (V2-3B.1), or null
+   * when the microphone is not published/live/enabled. This is the only audio
+   * source transcription may bind to — never a remote track, a screen-share
+   * track, or a second getUserMedia request.
+   */
+  localMicrophoneTrack(): MediaStreamTrack | null;
   setMicrophoneEnabled(enabled: boolean): Promise<void>;
   setCameraEnabled(enabled: boolean): Promise<void>;
   setScreenShareEnabled(enabled: boolean): Promise<void>;

@@ -14,12 +14,16 @@ import {
 } from "./recovery.js";
 import {
   debugAddPeer,
+  debugEmitCaption,
   debugPeerScreen,
+  debugRecognitionState,
   debugRemovePeer,
   startCallWatcher,
   useCalls,
   useMockRoom,
+  useTranscriptionDouble,
   type CallPhase,
+  type TranscriptionState,
 } from "./store.js";
 import { zoneName } from "./zones.js";
 import "./calls.css";
@@ -38,8 +42,15 @@ export interface CallsDebugHook {
     screen: string | null;
     collapsed: boolean;
     recoveries: number;
+    transcription: TranscriptionState;
+    transcriptionNotice: string | null;
   };
   useMockRoom(): void;
+  /** Arms the controlled recognizer double (browser checks, DEV only). */
+  useTranscriptionDouble(): void;
+  /** Emits a segment through the armed double's store listener (DEV checks). */
+  emitCaption(text: string, final: boolean): void;
+  recognitionState(): { starts: number; stops: number };
   addPeer(identity: string, name: string, options?: { camera?: boolean }): void;
   removePeer(identity: string): void;
   peerScreen(identity: string | null): void;
@@ -119,6 +130,13 @@ export default function CallPanel() {
   const toggleCamera = useCalls((s) => s.toggleCamera);
   const toggleShare = useCalls((s) => s.toggleShare);
   const leaveCall = useCalls((s) => s.leaveCall);
+  const chooseJoin = useCalls((s) => s.chooseJoin);
+  const transcription = useCalls((s) => s.transcription);
+  const transcriptionNotice = useCalls((s) => s.transcriptionNotice);
+  const startTranscription = useCalls((s) => s.startTranscription);
+  const pauseTranscription = useCalls((s) => s.pauseTranscription);
+  const resumeTranscription = useCalls((s) => s.resumeTranscription);
+  const stopTranscription = useCalls((s) => s.stopTranscription);
   const recoveries = useRecoveries((s) => s.recoveries);
   const recoveryNotice = useRecoveries((s) => s.notice);
   const visibleRecoveries = recoveries.filter((entry) => !isStaleBinding(entry)).length;
@@ -144,9 +162,14 @@ export default function CallPanel() {
           screen: s.screen?.fromName ?? null,
           collapsed: s.collapsed,
           recoveries: useRecoveries.getState().recoveries.length,
+          transcription: s.transcription,
+          transcriptionNotice: s.transcriptionNotice,
         };
       },
       useMockRoom,
+      useTranscriptionDouble,
+      emitCaption: (text, final) => debugEmitCaption(text, final),
+      recognitionState: () => debugRecognitionState(),
       addPeer: (identity, name, options) => debugAddPeer(identity, name, options),
       removePeer: (identity) => debugRemovePeer(identity),
       peerScreen: (identity) => debugPeerScreen(identity),
@@ -169,6 +192,8 @@ export default function CallPanel() {
     // Bind any recovery to this room/call/user at request time, before the
     // post goes out: the rejection may land after a walk to another room.
     const binding = captureRecoveryBinding(zoneId, sessionId);
+    // End stops capture first (V2-3B.1): no late segment may join this post.
+    stopTranscription();
     const result = await endMeeting(
       { api, refetch: (kinds) => useRecords.getState().refetch(kinds) },
       { zoneId, segments: [...finalSegments()], sessionId },
@@ -204,7 +229,17 @@ export default function CallPanel() {
     const tabText =
       phase === "idle"
         ? `Recovered transcript${visibleRecoveries > 1 ? ` (${visibleRecoveries})` : ""}`
-        : `Call${phase === "live" ? ` (${peers.length + 1})` : ""}${visibleRecoveries > 0 ? " · recovered transcript" : ""}`;
+        : `Call${phase === "live" ? ` (${peers.length + 1})` : ""}${
+            phase === "live"
+              ? transcription === "on"
+                ? " · captions on"
+                : transcription === "paused"
+                  ? " · captions paused"
+                  : transcription === "unavailable"
+                    ? " · captions unavailable"
+                    : ""
+              : ""
+          }${visibleRecoveries > 0 ? " · recovered transcript" : ""}`;
     return createPortal(
       <button
         type="button"
@@ -241,6 +276,34 @@ export default function CallPanel() {
         <p className="call-status" role="status">
           Joining the call…
         </p>
+      )}
+
+      {phase === "prompt" && (
+        <div className="call-prompt" data-testid="call-prompt">
+          <p className="call-status">
+            You're in {title}. Your microphone and camera are off — nothing is published until you
+            choose. Transcription also stays off until you turn it on yourself after joining.
+          </p>
+          <div className="call-prompt-actions">
+            <button
+              type="button"
+              className="call-btn"
+              onClick={() => void chooseJoin("microphone")}
+            >
+              Join with microphone
+            </button>
+            <button
+              type="button"
+              className="call-btn"
+              onClick={() => void chooseJoin("listen-only")}
+            >
+              Join listen-only
+            </button>
+            <button type="button" className="call-btn" onClick={dismiss}>
+              Not now
+            </button>
+          </div>
+        </div>
       )}
 
       {phase === "unavailable" && (
@@ -322,8 +385,94 @@ export default function CallPanel() {
               End meeting
             </button>
           </div>
+          <section className="transcription-panel" data-testid="transcription-panel" aria-label="Transcription">
+            {transcription === "on" && (
+              <>
+                <p className="call-status" role="status">
+                  Transcription on — this browser is captioning your speech. Captions appear in the
+                  meeting transcript below.
+                </p>
+                <div className="transcription-actions">
+                  <button type="button" className="call-btn" onClick={pauseTranscription}>
+                    Pause transcription
+                  </button>
+                  <button type="button" className="call-btn" onClick={stopTranscription}>
+                    Stop transcription
+                  </button>
+                </div>
+              </>
+            )}
+            {transcription === "paused" && (
+              <>
+                <p className="call-status" role="status">
+                  Transcription paused — captions are off. Captions captured so far stay in the
+                  transcript.
+                </p>
+                <div className="transcription-actions">
+                  <button
+                    type="button"
+                    className="call-btn"
+                    disabled={!micOn || listenOnly}
+                    onClick={resumeTranscription}
+                  >
+                    Resume transcription
+                  </button>
+                  <button type="button" className="call-btn" onClick={stopTranscription}>
+                    Stop transcription
+                  </button>
+                </div>
+              </>
+            )}
+            {transcription === "unavailable" && (
+              <>
+                <p className="call-notice" role="status" data-testid="transcription-notice">
+                  {transcriptionNotice}
+                </p>
+                <div className="transcription-actions">
+                  <button
+                    type="button"
+                    className="call-btn"
+                    disabled={!micOn || listenOnly}
+                    onClick={startTranscription}
+                  >
+                    Start transcription
+                  </button>
+                </div>
+              </>
+            )}
+            {transcription === "off" && (
+              <>
+                <p className="call-status">
+                  Transcription is off. If you start it, this browser captions only your microphone
+                  speech and may send that audio to your browser's speech service. Live captions
+                  appear in the meeting transcript for people in this call. If the meeting is ended
+                  and saved, its text is stored in this workspace and workspace members can read it.
+                  Other participants are captioned only if they choose it themselves — this doesn't
+                  mean everyone has consented. No raw audio is stored.
+                </p>
+                {!micOn || listenOnly ? (
+                  <p className="call-status">Turn your microphone on to start transcription.</p>
+                ) : null}
+                <div className="transcription-actions">
+                  <button
+                    type="button"
+                    className="call-btn"
+                    disabled={!micOn || listenOnly}
+                    onClick={startTranscription}
+                  >
+                    Start transcription
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
           {zoneId ? (
-            <TranscriptPanel zoneId={zoneId} zoneName={title} sessionId={sessionId} />
+            <TranscriptPanel
+              zoneId={zoneId}
+              zoneName={title}
+              sessionId={sessionId}
+              onBeforeEnd={stopTranscription}
+            />
           ) : null}
         </>
       )}

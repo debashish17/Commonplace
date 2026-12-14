@@ -50,7 +50,46 @@ import {
   setTokenDeps,
   startCallWatcher,
   useCalls,
+  useTranscriptionDouble,
 } from "./store.js";
+
+function fakeTrack(label = "mic"): MediaStreamTrack {
+  return {
+    kind: "audio",
+    readyState: "live",
+    enabled: true,
+    muted: false,
+    label,
+    id: label,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    stop: vi.fn(),
+  } as unknown as MediaStreamTrack;
+}
+
+let trackedRooms: MockRoom[] = [];
+
+/** Arms a mock room holding a synthetic mic track (capture tests). */
+function armTrackedRoom(): void {
+  trackedRooms = [];
+  setRoomFactory(async (url, token) => {
+    const room = new MockRoom({
+      localIdentity: "user-maya",
+      localName: "Maya",
+      microphoneTrack: fakeTrack(),
+    });
+    trackedRooms.push(room);
+    await room.connect(url, token);
+    return room;
+  });
+}
+
+/** Joins live on a tracked mock room with the recognizer double armed. */
+async function joinLiveTracked(): Promise<void> {
+  armTrackedRoom();
+  useTranscriptionDouble();
+  await joinLive();
+}
 
 function selfPlayer(overrides: Partial<PlayerView> = {}): PlayerView {
   return {
@@ -370,5 +409,104 @@ describe("CallPanel", () => {
     });
     await waitFor(() => expect(screen.queryByTestId("recovered-meeting")).toBeNull());
     expect(useRecoveries.getState().recoveries).toEqual([]);
+  });
+
+  it("offers explicit join choices in a prompt and publishes nothing before a choice (V2-3B.1)", async () => {
+    const prompted: MockRoom[] = [];
+    setRoomFactory(
+      async (url, token) => {
+        const room = new MockRoom({ localIdentity: "user-maya", localName: "Maya" });
+        prompted.push(room);
+        await room.connect(url, token);
+        return room;
+      },
+      { explicitJoin: true },
+    );
+    render(<CallPanel />);
+    goOnline(selfPlayer({ zoneId: null }));
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(screen.getByTestId("call-prompt")).toBeTruthy());
+    expect(screen.getByText(/microphone and camera are off/i)).toBeTruthy();
+    // Nothing connected or published before the explicit choice.
+    expect(prompted).toHaveLength(0);
+    expect(useCalls.getState().phase).toBe("prompt");
+
+    fireEvent.click(screen.getByRole("button", { name: "Join listen-only" }));
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    expect(prompted).toHaveLength(1);
+    expect(prompted[0].micEnabled).toBe(false);
+    // Transcription section explains itself and Start stays disabled listen-only.
+    expect(screen.getByTestId("transcription-panel").textContent).toContain("Transcription is off");
+    const start = screen.getByRole("button", { name: "Start transcription" }) as HTMLButtonElement;
+    expect(start.disabled).toBe(true);
+  });
+
+  it("Not now dismisses the prompt and suppresses it for this visit", async () => {
+    setRoomFactory(
+      async (url, token) => {
+        const room = new MockRoom({ localIdentity: "user-maya", localName: "Maya" });
+        await room.connect(url, token);
+        return room;
+      },
+      { explicitJoin: true },
+    );
+    render(<CallPanel />);
+    goOnline(selfPlayer({ zoneId: null }));
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(screen.getByTestId("call-prompt")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+    await waitFor(() => expect(screen.queryByTestId("call-panel")).toBeNull());
+    expect(useCalls.getState().phase).toBe("idle");
+    expect(useCalls.getState().suppressedZone).toBe("acme_room");
+  });
+
+  it("explains transcription consent honestly before starting capture", async () => {
+    await joinLiveTracked();
+    const panel = screen.getByTestId("transcription-panel");
+    expect(panel.textContent).toContain("Transcription is off");
+    expect(panel.textContent).toContain("may send that audio to your browser's speech service");
+    expect(panel.textContent).toContain("workspace members can read it");
+    expect(panel.textContent).toContain("doesn't mean everyone");
+    expect(panel.textContent).toContain("No raw audio is stored");
+    expect(useCalls.getState().transcription).toBe("off");
+  });
+
+  it("start/pause/resume/stop drives the recognizer and the collapsed tab shows state", async () => {
+    await joinLiveTracked();
+    fireEvent.click(screen.getByRole("button", { name: "Start transcription" }));
+    await waitFor(() => expect(useCalls.getState().transcription).toBe("on"));
+    expect(screen.getByText(/Transcription on/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pause transcription" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Collapse call panel" }));
+    expect(screen.getByRole("button", { name: "Open call panel" }).textContent).toContain(
+      "captions on",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Open call panel" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Pause transcription" }));
+    await waitFor(() => expect(useCalls.getState().transcription).toBe("paused"));
+    expect(screen.getByText(/Transcription paused/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Resume transcription" }));
+    await waitFor(() => expect(useCalls.getState().transcription).toBe("on"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop transcription" }));
+    await waitFor(() => expect(useCalls.getState().transcription).toBe("off"));
+    expect(screen.getByRole("button", { name: "Start transcription" })).toBeTruthy();
+  });
+
+  it("shows a visible unavailable state when the browser cannot bind the track", async () => {
+    armTrackedRoom();
+    await joinLive();
+    fireEvent.click(screen.getByRole("button", { name: "Start transcription" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("transcription-notice").textContent).toContain(
+        "can't use your microphone track",
+      ),
+    );
+    // The call itself stays usable.
+    expect(useCalls.getState().phase).toBe("live");
+    expect((screen.getByRole("button", { name: "Mute" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
