@@ -96,6 +96,16 @@ afterEach(() => {
 });
 
 describe("browser support gate (verified, no live probing)", () => {
+  it("never starts recognition on Chrome versions predating the audioTrack overload", () => {
+    expect(isChromiumChromeUserAgent(CHROME_UA.replace("Chrome/139", "Chrome/135"))).toBe(true);
+    install(CHROME_UA.replace("Chrome/139", "Chrome/134"));
+    const errors: string[] = [];
+    const recognizer = createCaptionRecognizer(() => undefined, { onError: (code) => errors.push(code) });
+    recognizer.start(fakeTrack());
+    expect(errors).toEqual([TRACK_BINDING_UNSUPPORTED]);
+    expect(MockRecognition.instances).toHaveLength(0);
+  });
+
   it("accepts Chromium/Chrome UAs and rejects others conservatively", () => {
     expect(isChromiumChromeUserAgent(CHROME_UA)).toBe(true);
     expect(isChromiumChromeUserAgent(CHROME_UA.replace("Chrome/", "HeadlessChrome/"))).toBe(true);
