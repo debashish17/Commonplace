@@ -84,5 +84,16 @@ export interface CallRoom {
   disconnect(): Promise<void>;
 }
 
-/** Creates and connects a room; rejects when the URL cannot be reached. */
-export type RoomFactory = (url: string, token: string) => Promise<CallRoom>;
+/**
+ * Creates and connects a room; rejects when the URL cannot be reached.
+ * `signal` aborts a pending creation (lazy SDK import or connect): the
+ * factory must promptly disconnect the pending SDK room and clean its
+ * listeners instead of letting it finish connecting into a call the user
+ * has already cancelled, timed out of, or zoned away from (V2-3B.1
+ * lead-review follow-up). Optional so simple test doubles need not take it.
+ */
+export type RoomFactory = (
+  url: string,
+  token: string,
+  signal?: AbortSignal,
+) => Promise<CallRoom>;

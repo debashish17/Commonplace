@@ -20,6 +20,95 @@ const mockApi = vi.hoisted(() => ({
   meeting: vi.fn(async () => undefined),
 }));
 vi.mock("../api/index.js", () => ({ api: mockApi }));
+
+// Controlled livekit-client double for the real factory (lead-review follow-up
+// to 3df733e): records SDK rooms so a test can prove the pending connect is
+// disconnected on cancel — before the gated connect ever resolves.
+interface FakeSdkRoom {
+  connectCalls: number;
+  disconnectCalls: number;
+  removeAllListenersCalls: number;
+  micEnableCalls: number;
+}
+const fakeLiveKit = vi.hoisted(() => ({
+  instances: [] as FakeSdkRoom[],
+  gate: null as Promise<void> | null,
+  gateUsed: false,
+  connectError: null as Error | null,
+}));
+vi.mock("livekit-client", () => {
+  class FakeRoom {
+    connectCalls = 0;
+    disconnectCalls = 0;
+    removeAllListenersCalls = 0;
+    micEnableCalls = 0;
+    localParticipant = {
+      identity: "user-maya",
+      isMicrophoneEnabled: false,
+      getTrackPublication: () => undefined,
+      setMicrophoneEnabled: async () => {
+        this.micEnableCalls += 1;
+      },
+      setCameraEnabled: async () => undefined,
+      setScreenShareEnabled: async () => undefined,
+    };
+    remoteParticipants = new Map();
+    private handlers = new Map<string, unknown>();
+
+    constructor() {
+      fakeLiveKit.instances.push(this as unknown as FakeSdkRoom);
+    }
+
+    on(event: string, handler: unknown): void {
+      this.handlers.set(event, handler);
+    }
+
+    removeAllListeners(): void {
+      this.removeAllListenersCalls += 1;
+      this.handlers.clear();
+    }
+
+    async connect(): Promise<void> {
+      this.connectCalls += 1;
+      if (fakeLiveKit.connectError) {
+        const err = fakeLiveKit.connectError;
+        fakeLiveKit.connectError = null;
+        throw err;
+      }
+      if (fakeLiveKit.gate && !fakeLiveKit.gateUsed) {
+        fakeLiveKit.gateUsed = true;
+        await fakeLiveKit.gate;
+      }
+    }
+
+    async disconnect(): Promise<void> {
+      this.disconnectCalls += 1;
+    }
+  }
+  return {
+    Room: FakeRoom,
+    RoomEvent: {
+      ParticipantConnected: "participantConnected",
+      ParticipantDisconnected: "participantDisconnected",
+      TrackSubscribed: "trackSubscribed",
+      TrackUnsubscribed: "trackUnsubscribed",
+      TrackMuted: "trackMuted",
+      TrackUnmuted: "trackUnmuted",
+      LocalTrackPublished: "localTrackPublished",
+      LocalTrackUnpublished: "localTrackUnpublished",
+      Disconnected: "disconnected",
+    },
+    Track: {
+      Kind: { Audio: 1, Video: 2 },
+      Source: {
+        Microphone: "microphone",
+        Camera: "camera",
+        ScreenShare: "screen_share",
+        ScreenShareAudio: "screen_share_audio",
+      },
+    },
+  };
+});
 import { netSend } from "../net/connection.js";
 import {
   CALLS_UNAVAILABLE,
@@ -1347,5 +1436,148 @@ describe("join recovery: timeout, cancel and same-room retry (V2-3B.1)", () => {
     useCalls.getState().cancelJoin();
     expect(useCalls.getState().phase).toBe("live");
     expect(created[0].connected).toBe(true);
+  });
+
+  // Lead-review follow-up to 3df733e: cancellation must reach the real factory
+  // while its SDK connect is still pending, not after it resolves.
+  function resetFakeLiveKit(): void {
+    fakeLiveKit.instances.length = 0;
+    fakeLiveKit.gate = null;
+    fakeLiveKit.gateUsed = false;
+    fakeLiveKit.connectError = null;
+  }
+
+  it("real factory: cancel disconnects the pending SDK room before its connect resolves; retry stays live", async () => {
+    resetFakeLiveKit();
+    let releaseConnect!: () => void;
+    fakeLiveKit.gate = new Promise<void>((resolve) => {
+      releaseConnect = resolve;
+    });
+    tokenOk();
+    setRoomFactory(createLiveRoom);
+    await toPrompt("acme_room");
+    void useCalls.getState().chooseJoin("microphone");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("joining"));
+    await waitFor(() => expect(fakeLiveKit.instances[0]?.connectCalls).toBe(1));
+    const first = fakeLiveKit.instances[0];
+
+    useCalls.getState().cancelJoin();
+    // Promptly disconnected (and unwired) while the old connect is still gated.
+    expect(first.disconnectCalls).toBeGreaterThanOrEqual(1);
+    expect(first.removeAllListenersCalls).toBeGreaterThanOrEqual(1);
+    expect(useCalls.getState().phase).toBe("prompt");
+    expect(useCalls.getState().zoneId).toBe("acme_room");
+
+    releaseConnect();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(useCalls.getState().phase).toBe("prompt");
+    expect(first.micEnableCalls).toBe(0);
+    expect(statusSent).toEqual([]);
+
+    await useCalls.getState().chooseJoin("listen-only");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    expect(fakeLiveKit.instances).toHaveLength(2);
+    expect(fakeLiveKit.instances[1].connectCalls).toBe(1);
+    expect(fakeLiveKit.instances[1].disconnectCalls).toBe(0);
+    expect(fakeLiveKit.instances[1].micEnableCalls).toBe(0);
+    expect(first.disconnectCalls).toBeGreaterThanOrEqual(1);
+    const state = useCalls.getState();
+    expect(state.listenOnly).toBe(true);
+    expect(state.micOn).toBe(false);
+    expect(state.transcription).toBe("off");
+    expect(statusSent).toEqual(["in_meeting"]);
+  });
+
+  it("real factory: a signal cancelled before the lazy import resolves never constructs or connects; a connect rejection cleans up", async () => {
+    resetFakeLiveKit();
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      createLiveRoom("mock://livekit", "mock-token", controller.signal),
+    ).rejects.toThrow(/cancelled/i);
+    expect(fakeLiveKit.instances).toHaveLength(0);
+
+    fakeLiveKit.connectError = new Error("unreachable room");
+    await expect(createLiveRoom("mock://livekit", "mock-token")).rejects.toThrow(
+      "unreachable room",
+    );
+    expect(fakeLiveKit.instances).toHaveLength(1);
+    expect(fakeLiveKit.instances[0].disconnectCalls).toBeGreaterThanOrEqual(1);
+    expect(fakeLiveKit.instances[0].removeAllListenersCalls).toBeGreaterThanOrEqual(1);
+  });
+
+  it("aborts the pending join signal on timeout, before the gated factory resolves", async () => {
+    // 500ms (not 40ms) so the pre-abort assertion below runs before the bound fires.
+    setJoinTimeoutsForTests({ tokenMs: 500, roomMs: 500 });
+    tokenOk();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const signalBox: { signal: AbortSignal | null } = { signal: null };
+    const created: MockRoom[] = [];
+    setRoomFactory(
+      async (url, token, signal) => {
+        signalBox.signal = signal ?? null;
+        const room = new MockRoom({ localIdentity: "user-maya", localName: "Maya" });
+        created.push(room);
+        await gate;
+        await room.connect(url, token);
+        return room;
+      },
+      { explicitJoin: true },
+    );
+    await toPrompt();
+    void useCalls.getState().chooseJoin("listen-only");
+    await waitFor(() => expect(signalBox.signal).not.toBeNull());
+    expect(signalBox.signal?.aborted).toBe(false);
+
+    await waitFor(() => expect(useCalls.getState().phase).toBe("unavailable"));
+    expect(useCalls.getState().notice).toBe(JOIN_TIMEOUT_NOTICE);
+    // The timeout aborted the signal while the factory was still gated.
+    expect(signalBox.signal?.aborted).toBe(true);
+
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(created[0].connected).toBe(false);
+    expect(useCalls.getState().phase).toBe("unavailable");
+    expect(statusSent).toEqual([]);
+  });
+
+  it("aborts the pending join signal on a zone change", async () => {
+    tokenOk();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const signalBox: { signal: AbortSignal | null } = { signal: null };
+    const created: MockRoom[] = [];
+    setRoomFactory(
+      async (url, token, signal) => {
+        signalBox.signal = signal ?? null;
+        const room = new MockRoom({ localIdentity: "user-maya", localName: "Maya" });
+        created.push(room);
+        await gate;
+        await room.connect(url, token);
+        return room;
+      },
+      { explicitJoin: true },
+    );
+    await toPrompt("acme_room");
+    void useCalls.getState().chooseJoin("microphone");
+    await waitFor(() => expect(signalBox.signal).not.toBeNull());
+    expect(signalBox.signal?.aborted).toBe(false);
+
+    moveSelfTo("project_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("prompt"));
+    expect(useCalls.getState().zoneId).toBe("project_room");
+    expect(signalBox.signal?.aborted).toBe(true);
+
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(created[0].connected).toBe(false);
+    expect(useCalls.getState().phase).toBe("prompt");
+    expect(useCalls.getState().zoneId).toBe("project_room");
+    expect(statusSent).toEqual([]);
   });
 });

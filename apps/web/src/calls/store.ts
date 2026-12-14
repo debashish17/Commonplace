@@ -287,6 +287,13 @@ let watcherStarted = false;
 /** Counts join attempts; a stale continuation (leave before resolve) exits quietly. */
 let generation = 0;
 let activeRoom: CallRoom | null = null;
+/**
+ * The pending join attempt's abort signal (V2-3B.1 lead-review follow-up):
+ * passed to the room factory so cancel/timeout/zone-change disconnects a
+ * still-connecting SDK room promptly instead of letting it resolve into a
+ * later retry. Null once the room is live (disconnect then owns cleanup).
+ */
+let activeJoinController: AbortController | null = null;
 /** Our speech recognizer while capturing; null unless transcription is on/paused. */
 let activeRecognizer: CaptionRecognizer | null = null;
 /** The track the live recognizer is bound to (fences stale segments). */
@@ -499,6 +506,13 @@ function startCapture(force = false): void {
   useCalls.setState({ transcription: "on", transcriptionNotice: null });
 }
 
+/** Aborts the pending join's factory signal, if any (idempotent). */
+function abortActiveJoin(): void {
+  const controller = activeJoinController;
+  activeJoinController = null;
+  if (controller && !controller.signal.aborted) controller.abort();
+}
+
 /**
  * Ends any call or attempt silently (the notice, if any, is cleared too).
  * `restore` is false only for a room-to-room walk, where the pre-call status
@@ -506,6 +520,7 @@ function startCapture(force = false): void {
  */
 function cancelCall(restore = true): void {
   generation += 1;
+  abortActiveJoin();
   disposeRecognizer();
   // Last one out posts the transcript (P5-C R3): peers remaining means the meeting
   // continues. Silent when nothing was captured — leaving a quiet call must not nag.
@@ -552,6 +567,9 @@ function failJoin(gen: number, notice: string = CALLS_UNAVAILABLE): void {
   // Fence every late completion of this attempt (a token or room that
   // settles after its timeout) before it can touch newer state.
   generation += 1;
+  // Timeout (or terminal failure): abort the factory signal so a pending
+  // SDK connect is disconnected now, not when it eventually resolves.
+  abortActiveJoin();
   disposeRecognizer();
   const room = activeRoom;
   activeRoom = null;
@@ -575,6 +593,7 @@ function cancelJoin(): void {
   if (state.phase !== "joining" || !state.zoneId) return;
   const zoneId = state.zoneId;
   generation += 1;
+  abortActiveJoin();
   disposeRecognizer();
   const room = activeRoom;
   activeRoom = null;
@@ -599,6 +618,7 @@ function retryJoin(): void {
   const state = useCalls.getState();
   if (state.phase !== "unavailable" || !state.zoneId) return;
   generation += 1;
+  abortActiveJoin();
   disposeRecognizer();
   const room = activeRoom;
   activeRoom = null;
@@ -615,6 +635,12 @@ function retryJoin(): void {
 async function joinCall(zoneId: string, options: { microphone: boolean }): Promise<void> {
   const gen = generation + 1;
   generation = gen;
+  // This attempt's cancellation signal: cancel/timeout/zone-change aborts
+  // it, and the room factory disconnects a still-pending SDK connect.
+  // Abort any orphaned predecessor first so its SDK room cannot linger.
+  abortActiveJoin();
+  const controller = new AbortController();
+  activeJoinController = controller;
   disposeRecognizer();
   // A room-to-room walk carries the original pre-call status over: the
   // snapshot still shows "in_meeting" until the server echo arrives, so
@@ -644,7 +670,7 @@ async function joinCall(zoneId: string, options: { microphone: boolean }): Promi
   if (gen !== generation) return;
 
   let room: CallRoom;
-  const roomPromise = (async () => roomFactory(creds.url, creds.token))();
+  const roomPromise = (async () => roomFactory(creds.url, creds.token, controller.signal))();
   try {
     // A room that connects after its timeout is disconnected on arrival:
     // it was never registered, so it cannot publish or reach newer state.
@@ -659,6 +685,9 @@ async function joinCall(zoneId: string, options: { microphone: boolean }): Promi
     void room.disconnect().catch(() => undefined);
     return;
   }
+  // The connect is live now: the factory's abort listener is gone, and
+  // later cancellations own cleanup through `activeRoom` instead.
+  if (activeJoinController === controller) activeJoinController = null;
   activeRoom = room;
   room.onEvent((event) => handleRoomEvent(gen, event));
 
@@ -829,6 +858,7 @@ function silence(room: CallRoom | null): void {
 
 export function resetCallsForTests(): void {
   generation += 1;
+  abortActiveJoin();
   disposeRecognizer();
   useRecoveries.getState().resetRecoveries();
   silence(activeRoom);
