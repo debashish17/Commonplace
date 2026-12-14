@@ -144,6 +144,16 @@ button resume → state on → new accepted final sent, with the December
 only); peer receipt within the bounded window was not observed
 (classification `resume-failed`, unresolved — see report addendum).
 
+Post-resume caption follow-up: sandbox-only server instrumentation
+(counters, no text; restored afterwards) traced the first divergence to
+the server's shared interim+final rate limiter dropping Maya finals in
+interim floods (`rateLimitedFinal: 2` in `integrated-resume-diag.json`).
+The client sender now spaces interims to ≥125ms and never throttles
+finals; verification (`integrated-resume-verify.json`) shows zero
+rate-limited events, observed peer receipt, and both date flags saved.
+Connecting hosted scripts also now account from the first join attempt
+with a hard elapsed cutoff armed there (partial joins/crashes count).
+
 ## Bounds
 
 Two participants, one private room, audio only, one connected session

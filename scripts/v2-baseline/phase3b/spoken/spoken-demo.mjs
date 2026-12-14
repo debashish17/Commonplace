@@ -36,7 +36,12 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import process from "node:process";
-import { assertHostedRunAllowed, recordHostedUsage } from "./hosted-guard.mjs";
+import {
+  armHostedDeadline,
+  assertHostedRunAllowed,
+  participantMinutesSince,
+  recordHostedUsage,
+} from "./hosted-guard.mjs";
 
 const repoRoot = resolve(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", ".."));
 function arg(name, fallback) {
@@ -315,20 +320,28 @@ async function freeze(page) {
 let maya, arjun;
 let bothLiveAt = null;
 let finalized = false;
+// Hosted accounting starts at the first join ATTEMPT (not both-live), and a
+// hard elapsed cutoff arms there too: partial joins/crashes still count and
+// a stuck run cannot exceed its planned maximum (lead-review follow-up).
+let accountingStartAt = null;
+let hostedDeadline = null;
 async function finalize(reason) {
   if (finalized) return;
   finalized = true;
+  hostedDeadline?.stop();
   if (reason) result.harnessError = reason;
   if (bothLiveAt) result.connectedMinutes = Math.round(((Date.now() - bothLiveAt) / 60000) * 100) / 100;
-  if (result.connectedMinutes > 0) {
+  const accountedMinutes = accountingStartAt ? participantMinutesSince(accountingStartAt) : 0;
+  if (accountedMinutes > 0) {
     try {
       recordHostedUsage({
         script: "spoken-demo.mjs",
         runId: tokens.runId,
         connectedMinutesPerParticipant: {
-          maya: result.connectedMinutes,
-          arjun: result.connectedMinutes,
+          maya: accountedMinutes,
+          arjun: accountedMinutes,
         },
+        source: `accounted from first join attempt; both-live connectedMinutes=${result.connectedMinutes}`,
       });
       result.hostedUsageRecorded = true;
     } catch (err) {
@@ -372,6 +385,13 @@ try {
   const mayaStats = { tokenIntercepts: 0, tokenBodies: [] };
   const arjunStats = { tokenIntercepts: 0, tokenBodies: [] };
   log("stack ready, opening pages");
+  accountingStartAt = Date.now();
+  hostedDeadline = armHostedDeadline({
+    plannedMaxMinutesPerParticipant: 5,
+    onExceeded: () => {
+      void finalize("hosted elapsed cutoff exceeded (planned 5min/participant)").then(() => process.exit(3));
+    },
+  });
   [maya, arjun] = await Promise.all([
     openUser("Maya", "maya.wav", tokens.participants.maya, mayaStats),
     openUser("Arjun", "arjun.wav", tokens.participants.arjun, arjunStats),

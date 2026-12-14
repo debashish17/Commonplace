@@ -213,3 +213,77 @@ Unresolved for lead: (1) post-resume peer-receipt lag/miss in one bounded
 run — needs client-error telemetry or a less starved browser to isolate;
 (2) hosted allowance value itself (owner/lead verification) before any
 further LiveKit use. Next: lead review. Do not start 3B.2 or Phase 5.
+
+---
+
+## Post-resume caption follow-up (same assignment, 14 December 2026)
+
+Per `PHASE_3B-RESUME-review.md`. Prior artifacts preserved. Temporary
+server instrumentation was applied **only in the sandbox cloud checkout**
+(counters only, no transcript text, no wire changes) and restored to
+pristine afterwards (verified: zero instrumentation remaining, no server
+files in this commit). Harness snapshots now distinguish measurement
+failures from valid zeros (`snapshotFailures`, receipt
+`validSnapshots/failedSnapshots/status`, dual post-resume snapshots).
+
+### First divergence traced: server limiter drops finals in interim floods
+
+Instrumented reproduction (`integrated-resume-diag.json` +
+`server-caption-diag-repro.log`): zero parse failures, zero
+player-missing, zero fenced finals — but Maya accumulated
+**`rateLimitedFinal: 2`**, each immediately after a run of dropped
+interims at a burst end (e.g. received 112–117 interims limited, then the
+final at 118 limited). The server's 30/s per-client budget is shared by
+interims and finals, so a final landing in an interim flood is dropped
+entirely (no broadcast, no buffer) — client-side it still counted as an
+accepted send. That is the first divergence (validated send → server
+handling) and explains the earlier post-resume receipt miss: the specific
+finals the receipt poll waited for were dropped at the limiter. Arjun
+never tripped it (slower interim rate). Receipt itself worked in the
+reproduction (valid snapshots, `received`), so browser-load/backlog was
+not the primary cause.
+
+### Fix (client paths only) and targeted verification
+
+`captions/sender.ts`: finals always send immediately; interims are spaced
+to ≥125ms (8/s) with excess dropped client-side instead of consuming the
+shared budget. Server limiter unchanged as safeguard; no interim speech
+is promoted and no test-phrase tuning. Unit regression: flood test proves
+interims throttled, finals never delayed/dropped, counters exact
+(calls suite **142 passed**, web typecheck/lint clean in sandbox).
+
+Verification run (`integrated-resume-verify.json` +
+`server-caption-diag-verify.log`, instrumentation still on in sandbox):
+**zero** rate-limited events of either kind; resume pass with observed
+receipt (valid snapshots, 0 failures); Maya acceptedFinal 7 at
+post-resume snapshot with 8 saved Maya lines (one further final before
+End), Arjun 6 accepted / 6 saved; both date flags true; mute stationary
+(sent and accepted); exactly one meeting, date unchanged. Interim volume
+at the server fell accordingly (Maya acceptedInterim 24 vs 247 listener
+segments; the rest throttled client-side by design).
+
+### Hosted guard hardening (same review)
+
+Connecting scripts now account from the **first join attempt** (not
+both-live) and arm a **hard elapsed cutoff** at the planned maximum
+(`armHostedDeadline`): `spoken-demo` finalizes+exits on cutoff;
+`livekit-media` forces browser-close unwind into its recording finally.
+Partial joins and crashes therefore still record usage. Verified by
+syntax checks, pure-helper checks in sandbox, and existing default-deny
+refusals; no hosted connections were made (and none may be until the
+allowance value is owner/lead-verified). Helper behavior only was tested
+— the connecting scripts were not run hosted.
+
+### Remaining open
+
+- Hosted two-person LiveKit acceptance (published-track recognition in a
+  real room) — still unverified, still paused pending allowance verification.
+- Interim caption smoothness at 8/s cap is a deliberate trade (finals
+  protected); Chrome interim bursts were far denser than that in tests.
+- One reproduction + one verification run only, per instruction; no
+  benchmark loop. Files changed: sender + tests, integrated harness,
+  hosted guard + two connecting scripts, README/report notes, new
+  artifacts (`integrated-resume-{diag,verify}.json`, server diag logs,
+  screenshots). No production server or wire changes.
+
+Next: lead review. Do not start 3B.2 or Phase 5.
