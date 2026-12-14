@@ -227,13 +227,30 @@ export class LiveCallRoom implements CallRoom {
   }
 }
 
+/** The rejection a cancelled pending join surfaces as (never a live room). */
+function joinCancelledError(): Error {
+  const err = new Error("join cancelled");
+  err.name = "AbortError";
+  return err;
+}
+
 /**
  * Connects a real LiveKit room. v2 never captures devices on connect: the
  * store enables the microphone explicitly afterwards, so a denial joins
  * listen-only instead of failing the join.
+ *
+ * Cancellation (V2-3B.1 lead-review follow-up): the store's `signal` aborts
+ * a pending join at either wait. Before the lazy SDK import lands there is
+ * no room to connect; once wired, an abort disconnects the pending SDK room
+ * immediately (listeners and audio elements cleaned via `disconnect()`), so
+ * a cancelled/timed-out/zoned-away attempt cannot finish connecting — and
+ * attaching restarted audio — alongside the retry that reuses the same
+ * user identity. A connect that rejects for any reason gets the same
+ * cleanup before the error propagates.
  */
-export const createLiveRoom: RoomFactory = async (url, token) => {
+export const createLiveRoom: RoomFactory = async (url, token, signal) => {
   const lk = await sdk();
+  if (signal?.aborted) throw joinCancelledError();
   const room = new lk.Room();
   // The session id comes from our own token's metadata claim, read before
   // connect: `room.getSid()` identifies the LiveKit media room instead
@@ -241,6 +258,23 @@ export const createLiveRoom: RoomFactory = async (url, token) => {
   // participant metadata propagation is not needed to decide the key.
   const call = new LiveCallRoom(room, lk, sessionIdFromToken(token));
   call.wire();
-  await room.connect(url, token);
+  const onAbort = (): void => {
+    void call.disconnect().catch(() => undefined);
+  };
+  signal?.addEventListener("abort", onAbort, { once: true });
+  try {
+    await room.connect(url, token);
+  } catch (err) {
+    signal?.removeEventListener("abort", onAbort);
+    await call.disconnect().catch(() => undefined);
+    throw err;
+  }
+  signal?.removeEventListener("abort", onAbort);
+  if (signal?.aborted) {
+    // The connect resolved anyway (e.g. disconnect raced it): tear the room
+    // down instead of handing the store a call it has already abandoned.
+    await call.disconnect().catch(() => undefined);
+    throw joinCancelledError();
+  }
   return call;
 };

@@ -125,3 +125,58 @@ and `screenshots/cancel-prompt-after-cancel.png`.
 Requests: none. Open questions: none blocking; bound tuning is the lead's call.
 
 Next: lead review. Do not start 3B.2 or Phase 5.
+
+## Lead-review follow-up — pending-connect cancellation (correction to `3df733e`)
+
+The lead accepted the visible recovery and 11 controlled browser checks, with one
+product correction before signoff: `createLiveRoom` wires audio and awaits
+`room.connect` before the store receives a room, so Cancel/timeout/leaving during
+that wait let the old SDK connection continue until it resolved — potentially
+attaching audio or interfering with the retry under the same user identity. Fixed
+in this follow-up commit, same scope and constraints (sandbox tests only, no
+hosted LiveKit, credentials, provider calls, services or phases; browser demo not
+rerun per the lead's instruction):
+
+- **Signal seam.** `RoomFactory` (`room.ts`) gains an optional `AbortSignal`. The
+  store creates one `AbortController` per join attempt (`activeJoinController`) and
+  passes its signal to the factory. `abortActiveJoin()` fires it from every exit
+  that abandons a pending attempt: `cancelJoin`, `retryJoin`, `failJoin` (the
+  timeout path), `cancelCall` (leaving and zone changes), test reset, and a new
+  join superseding an orphaned predecessor. The controller reference is cleared
+  once the room is live, where `activeRoom` disconnect owns cleanup.
+- **Real factory prompt teardown** (`liveRoom.ts`): an already-aborted signal
+  after the lazy SDK import throws `AbortError` before any `Room` is constructed
+  (no connect after a cancelled import). During `room.connect`, an abort listener
+  disconnects the wired `LiveCallRoom` immediately — `removeAllListeners`, audio
+  elements removed, SDK `disconnect()` — rather than at connect resolution. The
+  listener is removed when the connect settles; a connect that resolves despite
+  the abort is torn down and surfaces as `AbortError`, and a connect that rejects
+  for any reason gets the same cleanup before the error propagates. The store's
+  existing stale-success cleanup (bounded late disconnect + generation fence) is
+  preserved underneath as a backstop.
+- **Focused controlled-SDK tests** (`store.test.tsx`, mocked `livekit-client`
+  with gated/recording fake rooms): (1) cancel while the first SDK connect is
+  gated — `disconnect` and `removeAllListeners` recorded *before* the gate is
+  released, late resolution fenced (no mic enable, no status), then a listen-only
+  retry under the same identity goes live on a second room that is never
+  disconnected; (2) a signal cancelled before the lazy import resolves constructs
+  and connects nothing, and a connect rejection cleans up (disconnect +
+  removeAllListeners) before propagating; (3) a timeout aborts the pending signal
+  while the factory is still gated; (4) a zone change aborts it likewise.
+- **Checks (sandbox only):** focused `store.test.tsx` + `liveRoom.test.ts`
+  **55 passed**; full `src/calls/` **156 passed (14 files)**; `@office/web
+  typecheck` exit 0 (it caught one real bug in this follow-up —
+  `controller.aborted` → `controller.signal.aborted` — fixed before commit);
+  eslint on the touched calls files exit 0. The first focused run also exposed a
+  test-timing flaw (a 40ms bound vs `waitFor`'s poll interval); that one test now
+  uses a 500ms bound so its pre-abort assertion is meaningful. No browser rerun:
+  the recorded browser proof used the MockRoom adapter, whose path is unchanged
+  (the optional signal is ignored by mock factories), and all pre-existing store
+  tests still pass against the new plumbing.
+- Sandbox tree (`Commonplace-join-recovery/` at `3df733e` + this patch) removed
+  after the runs; shared demo health re-verified (`calls:"off"`, untouched).
+
+Files changed in this follow-up (all inside "Owns"): `apps/web/src/calls/{room.ts,liveRoom.ts,store.ts,store.test.tsx}`,
+this report. Nothing outside the original brief's ownership.
+
+Next: lead signoff review. Do not start 3B.2 or Phase 5.
