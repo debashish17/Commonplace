@@ -1,0 +1,104 @@
+# V2-3B.1 spoken two-speaker demonstration harness
+
+`docs/v2/PHASE_3B_SPOKEN_WORKFLOW.md` (V2-3B.1). Everything heavy runs in the
+existing Docker Cloud sandbox `sbx_001m8gx71gkcpwdnhzr24mn3ezg` on isolated
+loopback ports (server 3794, web 5794). The shared demo (5173/2567) is never
+touched. The only local work is editing and `mint-tokens.mjs`.
+
+## Run order
+
+1. **Clips (sandbox).** Generate synthetic TTS WAVs played as fake
+   microphones (`--use-file-for-fake-audio-capture`). Needs `edge-tts`
+   (sandbox venv/`~/.local/bin`) or `espeak-ng`, plus full `ffmpeg` for the
+   MP3 decode (the Playwright-bundled ffmpeg cannot decode MP3).
+   ```bash
+   node scripts/v2-baseline/phase3b/spoken/make-clips.mjs --out ~/workspace/spoken-clips
+   ```
+   Maya (Aria voice): 6s silence, *"I suggest we move the Acme go-live to
+   December fifth."*, 6s silence, *"This muted sentence must never be heard
+   by anyone."* (control), 2s silence. Arjun (Christopher voice): 14s
+   silence, *"Confirmed. The Acme go-live moves to December twelfth."*,
+   3s silence. Files loop in Chrome; `probe.wav` is the 2s-lead feasibility
+   sentence.
+
+2. **Native speech feasibility first (sandbox).** One bounded attempt of
+   `SpeechRecognition.start(fakeMicTrack)` in cloud Chrome:
+   ```bash
+   node scripts/v2-baseline/phase3b/spoken/speech-probe.mjs \
+     --wav ~/workspace/spoken-clips/probe.wav --out speech-probe.json
+   ```
+   Exit 0 = final received; 3 = no final (recorded error in the JSON; do
+   not loop-retry); 2 = harness error.
+
+3. **Token grants (local, owner's machine).** The only script that reads
+   LiveKit credentials:
+   ```powershell
+   node scripts/v2-baseline/phase3b/spoken/mint-tokens.mjs --out $env:TEMP\opencode\spoken-tokens.json
+   sbx --cloud cp $env:TEMP\opencode\spoken-tokens.json sbx_001m8gx71gkcpwdnhzr24mn3ezg:/home/agent/workspace/spoken-tokens.json
+   # delete the local copy immediately after transfer
+   ```
+   Two 15-minute grants (900s TTL; the connected bound is measured
+   separately), one unique room `spoken-3b-<run>`, identities
+   `maya-<run>` / `arjun-<run>`. Tokens are never printed; stdout carries
+   room/identities/expiry only.
+
+4. **Demonstration (sandbox).**
+   ```bash
+   chmod 600 ~/workspace/spoken-tokens.json
+   node scripts/v2-baseline/phase3b/spoken/spoken-demo.mjs \
+     --tokens ~/workspace/spoken-tokens.json --clips ~/workspace/spoken-clips \
+     --out ~/workspace/spoken-result.json --shots ~/workspace/spoken-shots
+   ```
+   The harness spawns its own stack (server via tsx, web via Vite dev on
+   127.0.0.1; dev auth; in-memory repo; FixtureLlm; **no** LiveKit or LLM
+   credentials in the server env), drives two Chrome contexts through the
+   real UI, and kills the stack + deletes the tokens file in `finally`.
+
+## Test bridge (disclosed deviations from the pure product path)
+
+- **Token endpoint intercepted.** The cloud server runs with calls off (no
+  LiveKit secret may be transferred), so each browser context intercepts
+  `POST /calls/token` and fulfils it with the locally minted grant. The UI
+  prompt/join/microphone/recognizer/caption/End paths are the real product
+  code. Avatar zone admission is performed in the UI (both avatars stand
+  in the project room) but is **not** enforced by the token endpoint.
+- **Room name.** Unique test room, not `${workspaceId}--${zoneId}`.
+- **Session id.** Token metadata is an ordinary unprefixed UUID
+  idempotency key. A server-minted `live:` session id would be rejected
+  recoverably because this server never minted it; the ordinary key keeps
+  the legacy client-transcript save path and its replay protection.
+- **Extraction.** FixtureLlm only (no provider credential may be
+  transferred, and remaining Ember budget could not be verified for this
+  task). The fixture extracts proposals only for the exact Acme scripted
+  transcript, so arbitrary spoken dates produce **zero** proposals. The
+  demo therefore proves speech → captions → one saved meeting → no
+  autonomous record change, and reports the approval/Ask-after-approval
+  steps as blocked by extractor configuration — never as passed.
+- **Human actions.** If proposals existed, reject/approve would use the
+  real `POST /proposed-changes/:id/{reject,approve}` API (the same calls
+  the drawer buttons make), driven by the harness.
+
+## Outcomes (14 December 2026, attempt 5 + probes)
+
+See `docs/reports/v2/PHASE_3B-SPOKEN.md` for the full checkpoint. Headlines:
+native speech probe finalled correctly in cloud Chrome 156; real LiveKit
+audio flowed both ways; mute excluded audio; End saved exactly one meeting
+with no autonomous record change. Blockers: recognizer finals on the
+LiveKit-published track were sparse (Arjun's confirmation never finalled,
+despite plentiful finals on the raw fake track), and the fixture extractor
+produced zero proposals for arbitrary spoken dates, so reject/approve and
+cited Ask-after-approval remain unverified.
+
+Practical lessons baked into the harness: launch it detached
+(`setsid nohup ... < /dev/null &`) or the exec-session teardown kills it;
+freeze both render loops after the prompts and *before* the join clicks or
+LiveKit PC establishment can starve and retry past the join poll; scope the
+End-meeting click to the `Call controls` toolbar (two End buttons exist);
+screenshots are best-effort with timeouts under SwiftShader contention.
+
+## Bounds
+
+Two participants, one private room, audio only, one connected session
+(token TTL 600s; measured connected minutes recorded in the result JSON).
+No recording, no physical microphones, no personal data, no new
+providers/accounts/hosting. Screenshots are synthetic UI only.
