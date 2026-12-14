@@ -29,6 +29,7 @@ interface FakeSdkRoom {
   disconnectCalls: number;
   removeAllListenersCalls: number;
   micEnableCalls: number;
+  autoSubscribe: boolean | undefined;
 }
 const fakeLiveKit = vi.hoisted(() => ({
   instances: [] as FakeSdkRoom[],
@@ -42,6 +43,7 @@ vi.mock("livekit-client", () => {
     disconnectCalls = 0;
     removeAllListenersCalls = 0;
     micEnableCalls = 0;
+    autoSubscribe: boolean | undefined = undefined;
     localParticipant = {
       identity: "user-maya",
       isMicrophoneEnabled: false,
@@ -68,8 +70,13 @@ vi.mock("livekit-client", () => {
       this.handlers.clear();
     }
 
-    async connect(): Promise<void> {
+    async connect(
+      _url?: string,
+      _token?: string,
+      options?: { autoSubscribe?: boolean },
+    ): Promise<void> {
       this.connectCalls += 1;
+      this.autoSubscribe = options?.autoSubscribe;
       if (fakeLiveKit.connectError) {
         const err = fakeLiveKit.connectError;
         fakeLiveKit.connectError = null;
@@ -1461,6 +1468,10 @@ describe("join recovery: timeout, cancel and same-room retry (V2-3B.1)", () => {
     await waitFor(() => expect(useCalls.getState().phase).toBe("joining"));
     await waitFor(() => expect(fakeLiveKit.instances[0]?.connectCalls).toBe(1));
     const first = fakeLiveKit.instances[0];
+    // Selective subscription from connect (V2-3B.1 lead correction): the
+    // factory must connect with autoSubscribe off so a full room never
+    // bursts every camera; all later requests are explicit.
+    expect(first.autoSubscribe).toBe(false);
 
     useCalls.getState().cancelJoin();
     // Promptly disconnected (and unwired) while the old connect is still gated.
@@ -1479,6 +1490,7 @@ describe("join recovery: timeout, cancel and same-room retry (V2-3B.1)", () => {
     await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
     expect(fakeLiveKit.instances).toHaveLength(2);
     expect(fakeLiveKit.instances[1].connectCalls).toBe(1);
+    expect(fakeLiveKit.instances[1].autoSubscribe).toBe(false);
     expect(fakeLiveKit.instances[1].disconnectCalls).toBe(0);
     expect(fakeLiveKit.instances[1].micEnableCalls).toBe(0);
     expect(first.disconnectCalls).toBeGreaterThanOrEqual(1);
