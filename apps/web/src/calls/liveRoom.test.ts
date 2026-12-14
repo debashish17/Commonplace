@@ -437,7 +437,7 @@ describe("LiveCallRoom remote camera visibility (V2-3B.1)", () => {
 
   it("stays bounded in snapshots when a publication has no setSubscribed", () => {
     const legacy = cameraPublication("peer-06", { setter: false });
-    const { specs, cameras } = nineteenCameras();
+    const { specs } = nineteenCameras();
     specs[5].camera = legacy;
     const { call, lastPeers } = remoteRoom(specs);
     expect(lastPeers()[5]).toMatchObject({ camera: null, cameraOn: true });
