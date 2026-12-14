@@ -286,24 +286,54 @@ async function openUser(name, clipFile, stats) {
   return { browser, context, page };
 }
 
-/** One combined snapshot evaluate: page-clock stamp + state + counters + engine. */
+/**
+ * One combined snapshot evaluate: page-clock stamp + state + counters + engine.
+ * A failed evaluate is a MEASUREMENT failure, never a valid zero: it returns
+ * `{snapshotError}` (counted in checks.snapshotFailures) so polls can retry
+ * and receipt conclusions can distinguish "observed zero" from "unobserved"
+ * (lead-review finding, PHASE_3B-RESUME-review.md).
+ */
 async function snapshot(page, name) {
-  return page.evaluate((who) => ({
-    who,
-    pageNow: Math.round(performance.now()),
-    state: window.__callsDebug.state(),
-    stats: window.__callsDebug.captionStats(),
-    engine: window.__engineCounts
-      ? {
-          engineStart: window.__engineCounts.engineStart,
-          engineEnd: window.__engineCounts.engineEnd,
-          engineError: window.__engineCounts.engineError,
-          engineInterim: window.__engineCounts.engineInterim,
-          engineFinal: window.__engineCounts.engineFinal,
-          errorCodes: window.__engineCounts.errorCodes.slice(-5),
-        }
-      : null,
-  }), name);
+  try {
+    const snap = await page.evaluate((who) => {
+      if (!window.__callsDebug) return { who, snapshotError: "__callsDebug missing" };
+      return {
+        who,
+        pageNow: Math.round(performance.now()),
+        state: window.__callsDebug.state(),
+        stats: window.__callsDebug.captionStats(),
+        engine: window.__engineCounts
+          ? {
+              engineStart: window.__engineCounts.engineStart,
+              engineEnd: window.__engineCounts.engineEnd,
+              engineError: window.__engineCounts.engineError,
+              engineInterim: window.__engineCounts.engineInterim,
+              engineFinal: window.__engineCounts.engineFinal,
+              errorCodes: window.__engineCounts.errorCodes.slice(-5),
+            }
+          : null,
+      };
+    }, name);
+    if (snap?.snapshotError || !snap?.state || !snap?.stats) {
+      noteSnapshotFailure(name, snap?.snapshotError ?? "malformed snapshot");
+      return { who: name, snapshotError: snap?.snapshotError ?? "malformed snapshot" };
+    }
+    return snap;
+  } catch (err) {
+    const msg = String(err?.message ?? err).slice(0, 160);
+    noteSnapshotFailure(name, msg);
+    return { who: name, snapshotError: msg };
+  }
+}
+function noteSnapshotFailure(who, msg) {
+  result.checks.snapshotFailures ??= { count: 0, samples: [] };
+  result.checks.snapshotFailures.count += 1;
+  if (result.checks.snapshotFailures.samples.length < 10) {
+    result.checks.snapshotFailures.samples.push({ who, tMs: elapsed(), error: msg });
+  }
+}
+function isValidSnapshot(s) {
+  return !!s && !s.snapshotError && !!s.state && !!s.stats;
 }
 /**
  * Activates a real UI button in-page (same handler a click fires) and returns
@@ -580,9 +610,17 @@ try {
     result.checks.resumeButtonError = String(e?.message ?? e);
     return null;
   });
-  const preResumeMaya = await snapshot(maya.page, "Maya");
-  const preResumeArjun = await snapshot(arjun.page, "Arjun");
-  recordSeries("pre-resume", [preResumeMaya, preResumeArjun], optInPageNowByWho);
+  // Baselines must come from VALID snapshots; retry until measurement works
+  // (a failed snapshot is never a zero baseline).
+  async function validSnapshot(page, who) {
+    return poll(async () => {
+      const s = await snapshot(page, who);
+      return isValidSnapshot(s) ? s : null;
+    }, 30_000, `${who} valid snapshot`, 1000).catch(() => null);
+  }
+  const preResumeMaya = await validSnapshot(maya.page, "Maya");
+  const preResumeArjun = await validSnapshot(arjun.page, "Arjun");
+  recordSeries("pre-resume", [preResumeMaya, preResumeArjun].filter(Boolean), optInPageNowByWho);
   const resumeClick = resumeReady
     ? await domClick(maya.page, PANEL, "Resume transcription")
     : { clicked: false, disabled: null, found: false, pageNow: null };
@@ -600,18 +638,24 @@ try {
     stateOn: false,
     finalSentAfterResume: false,
     finalReceivedByArjunAfterResume: false,
+    receiptObservation: { validSnapshots: 0, failedSnapshots: 0, status: "unobservable" },
+    sentObservation: { validSnapshots: 0, failedSnapshots: 0 },
   };
   await poll(async () => {
-    const s = await snapshot(maya.page, "Maya").catch(() => null);
-    if (s?.state?.transcription === "on") { result.checks.resume.stateOn = true; return true; }
+    const s = await snapshot(maya.page, "Maya");
+    if (!isValidSnapshot(s)) return null;
+    if (s.state?.transcription === "on") { result.checks.resume.stateOn = true; return true; }
     return null;
   }, 30_000, "Maya transcription on after resume", 1000).catch((e) => {
     result.checks.resume.stateOnError = String(e?.message ?? e);
   });
   await poll(async () => {
-    const s = await snapshot(maya.page, "Maya").catch(() => null);
-    const accepted = s?.stats?.acceptedFinal ?? -1;
-    if (accepted > (result.checks.resume.baseline.mayaAcceptedFinal ?? Infinity)) {
+    const s = await snapshot(maya.page, "Maya");
+    if (!isValidSnapshot(s)) { result.checks.resume.sentObservation.failedSnapshots += 1; return null; }
+    result.checks.resume.sentObservation.validSnapshots += 1;
+    const accepted = s.stats.acceptedFinal;
+    if (result.checks.resume.baseline.mayaAcceptedFinal !== null &&
+        accepted > result.checks.resume.baseline.mayaAcceptedFinal) {
       result.checks.resume.finalSentAfterResume = true;
       result.checks.resume.mayaAcceptedFinalAfter = accepted;
       return true;
@@ -621,25 +665,34 @@ try {
     result.checks.resume.finalSentError = String(e?.message ?? e);
   });
   await poll(async () => {
-    const s = await snapshot(arjun.page, "Arjun").catch(() => null);
-    const received = s?.stats?.receivedBySpeaker?.Maya?.final ?? -1;
-    if (received > (result.checks.resume.baseline.arjunReceivedMayaFinal ?? Infinity)) {
+    const s = await snapshot(arjun.page, "Arjun");
+    if (!isValidSnapshot(s)) { result.checks.resume.receiptObservation.failedSnapshots += 1; return null; }
+    result.checks.resume.receiptObservation.validSnapshots += 1;
+    const received = s.stats.receivedBySpeaker?.Maya?.final ?? -1;
+    if (result.checks.resume.baseline.arjunReceivedMayaFinal !== null &&
+        received > result.checks.resume.baseline.arjunReceivedMayaFinal) {
       result.checks.resume.finalReceivedByArjunAfterResume = true;
       result.checks.resume.arjunReceivedMayaFinalAfter = received;
       return true;
     }
     return null;
-  }, 30_000, "Arjun received Maya final after resume", 1000).catch((e) => {
+  }, 60_000, "Arjun received Maya final after resume", 1000).catch((e) => {
     result.checks.resume.finalReceivedError = String(e?.message ?? e);
   });
+  result.checks.resume.receiptObservation.status = result.checks.resume.finalReceivedByArjunAfterResume
+    ? "received"
+    : result.checks.resume.receiptObservation.validSnapshots > 0
+      ? "not-received-observed"
+      : "unobservable";
   result.checks.resume.pass =
     !!resumeReady &&
     resumeClick.disabled === false &&
     result.checks.resume.stateOn &&
     result.checks.resume.finalSentAfterResume &&
     result.checks.resume.finalReceivedByArjunAfterResume;
-  const resumedSnap = await snapshot(maya.page, "Maya").catch(() => null);
-  if (resumedSnap) recordSeries("post-resume", [resumedSnap], optInPageNowByWho);
+  const resumedMaya = await snapshot(maya.page, "Maya");
+  const resumedArjun = await snapshot(arjun.page, "Arjun");
+  recordSeries("post-resume", [resumedMaya, resumedArjun], optInPageNowByWho);
   await shot(maya.page, `resumed-maya-${label}.png`);
   log(`resume pass=${result.checks.resume.pass} stateOn=${result.checks.resume.stateOn} sent=${result.checks.resume.finalSentAfterResume} received=${result.checks.resume.finalReceivedByArjunAfterResume}`);
 
@@ -699,7 +752,9 @@ try {
     phaseAOutcome === "both-finalled" && bothSaved && confirmedSaved && resumePass &&
     result.checks.mute.pass && distinct.length === 1
       ? "followup-pass"
-      : !resumePass
+      : result.checks.resume?.receiptObservation?.status === "unobservable"
+        ? "resume-unobservable"
+        : !resumePass
         ? "resume-failed"
         : !confirmedSaved
           ? "confirmation-not-saved"

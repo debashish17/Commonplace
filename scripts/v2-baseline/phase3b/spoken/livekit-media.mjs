@@ -17,7 +17,12 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import process from "node:process";
-import { assertHostedRunAllowed, recordHostedUsage } from "./hosted-guard.mjs";
+import {
+  armHostedDeadline,
+  assertHostedRunAllowed,
+  participantMinutesSince,
+  recordHostedUsage,
+} from "./hosted-guard.mjs";
 
 const repoRoot = resolve(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", ".."));
 function arg(name, fallback) {
@@ -74,10 +79,24 @@ async function waitHttp(url, label, timeoutMs = 120_000) {
   }
   throw new Error(`${label} never ready`);
 }
+// Hosted accounting starts at the first join ATTEMPT (below), with a hard
+// elapsed cutoff armed there; partial joins/crashes still count.
+let accountingStartAt = null;
+let hostedDeadline = null;
 try {
   startStack();
   await waitHttp(`${SERVER}/health`, "server");
   await waitHttp(`${WEB}/`, "web");
+  accountingStartAt = Date.now();
+  hostedDeadline = armHostedDeadline({
+    plannedMaxMinutesPerParticipant: 2,
+    onExceeded: () => {
+      // Force pending browser waits to reject so the finally block records
+      // usage (from the accounting start) and cleans up.
+      result.cutoffExceeded = true;
+      for (const b of browsers) void b.close().catch(() => {});
+    },
+  });
   // Connect through the adapter and keep the handle on window for publish/RMS.
   async function joinRoom(name, clip, entry) {
     const browser = await chromium.launch({
@@ -141,18 +160,23 @@ try {
     arjunReceivesMaya: (result.rms.ArjunReceivingRemoteMax?.max ?? 0) > 0.03,
   };
 } catch (err) {
-  result.harnessError = redact(err?.stack ?? err);
+  result.harnessError = result.cutoffExceeded
+    ? "hosted elapsed cutoff exceeded (planned 2min/participant)"
+    : redact(err?.stack ?? err);
 } finally {
+  hostedDeadline?.stop();
   if (connectedAt) result.connectedSec = Math.round((Date.now() - connectedAt) / 1000);
-  if (result.connectedSec > 0) {
+  const accountedMinutes = accountingStartAt ? participantMinutesSince(accountingStartAt) : 0;
+  if (accountedMinutes > 0) {
     try {
       recordHostedUsage({
         script: "livekit-media.mjs",
         runId: tokens.runId,
         connectedMinutesPerParticipant: {
-          maya: result.connectedSec / 60,
-          arjun: result.connectedSec / 60,
+          maya: accountedMinutes,
+          arjun: accountedMinutes,
         },
+        source: `accounted from first join attempt; connectedSec=${result.connectedSec}`,
       });
       result.hostedUsageRecorded = true;
     } catch (err) {

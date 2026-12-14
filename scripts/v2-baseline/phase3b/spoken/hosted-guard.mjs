@@ -97,6 +97,38 @@ export function assertHostedRunAllowed({ script, participants, plannedMaxMinutes
   return { allowanceMinutesPerParticipant: allowance, cumulativeMinutesPerParticipant: cumulative, ledgerPath: ledgerPath() };
 }
 
+/**
+ * Elapsed minutes since `startMs` (pure; for accounting that begins at the
+ * first join ATTEMPT, not after both participants join — a partial join or
+ * crash must not leave usage uncounted).
+ */
+export function participantMinutesSince(startMs, nowMs = Date.now()) {
+  if (!Number.isFinite(startMs) || startMs <= 0) return 0;
+  return Math.max(0, Math.round(((nowMs - startMs) / 60000) * 100) / 100);
+}
+
+/**
+ * Hard elapsed-time cutoff for a connecting run: invokes `onExceeded` once
+ * when the planned maximum elapses, whatever stage the run is in. Returns a
+ * handle whose `stop()` disarms it (call on normal finalize so the process
+ * is not kept alive or cut off after completion).
+ */
+export function armHostedDeadline({ plannedMaxMinutesPerParticipant, onExceeded }) {
+  const ms = Math.max(1, Math.round(Number(plannedMaxMinutesPerParticipant) * 60000));
+  let fired = false;
+  const timer = setTimeout(() => {
+    if (fired) return;
+    fired = true;
+    onExceeded();
+  }, ms);
+  timer.unref?.();
+  return {
+    stop() {
+      clearTimeout(timer);
+    },
+  };
+}
+
 /** Append measured usage after a connecting run. No-op entries are refused. */
 export function recordHostedUsage({ script, runId, connectedMinutesPerParticipant, source = "" }) {
   const minutes = {};
