@@ -1,0 +1,1780 @@
+{
+  "task": "V2-3B.1 camera visibility for larger meetings (docs/v2/PHASE_3B_CAMERA_VISIBILITY.md)",
+  "mode": "bounded",
+  "classification": "camera-visibility-pass",
+  "checks": {
+    "boundedToFourWithFivePagesListed": true,
+    "everyoneDiscoverable": true,
+    "pagerBrowsesAndWraps": true,
+    "screenAndLocalCameraPreserved": true,
+    "collapsePausesAndRestores": true,
+    "pageHiddenPausesAndRestores": true,
+    "cameraOffDistinguishedFromHidden": true,
+    "joinLeaveSlidesVisibleSet": true,
+    "micToggleStillWorks": true,
+    "leaveCleansUpAndNoCrossRoomCarryover": true,
+    "corePassCount": 10,
+    "coreTotal": 10
+  },
+  "measurements": {
+    "after": {
+      "initialSubscribed": 4,
+      "initialTiles": 4,
+      "page2Visible": [
+        "user-peer05",
+        "user-peer06",
+        "user-peer07",
+        "user-peer08"
+      ],
+      "collapsedSubscribed": 0,
+      "screenWhileBounded": "Peer01",
+      "micBeforeAfterMuteToggle": {
+        "before": true,
+        "after": false
+      }
+    }
+  },
+  "scenarios": {
+    "bounded": {
+      "initial": {
+        "v": {
+          "paused": false,
+          "visibleIdentities": [
+            "user-peer01",
+            "user-peer02",
+            "user-peer03",
+            "user-peer04"
+          ],
+          "hiddenIdentities": [
+            "user-peer05",
+            "user-peer06",
+            "user-peer07",
+            "user-peer08",
+            "user-peer09",
+            "user-peer10",
+            "user-peer11",
+            "user-peer12",
+            "user-peer13",
+            "user-peer14",
+            "user-peer15",
+            "user-peer16",
+            "user-peer17",
+            "user-peer18",
+            "user-peer19"
+          ],
+          "offIdentities": [],
+          "decisions": [
+            {
+              "identity": "user-peer01",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer02",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer03",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer04",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer05",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer06",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer07",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer08",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer09",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer10",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer11",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer12",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer13",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer14",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer15",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer16",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer17",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer18",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer19",
+              "cameraOn": true,
+              "subscribed": false
+            }
+          ],
+          "page": 0,
+          "limit": 4
+        },
+        "tiles": [
+          "user-peer01",
+          "user-peer02",
+          "user-peer03",
+          "user-peer04"
+        ],
+        "status": "Cameras 1–4 of 19"
+      },
+      "page2": {
+        "v": {
+          "paused": false,
+          "visibleIdentities": [
+            "user-peer05",
+            "user-peer06",
+            "user-peer07",
+            "user-peer08"
+          ],
+          "hiddenIdentities": [
+            "user-peer01",
+            "user-peer02",
+            "user-peer03",
+            "user-peer04",
+            "user-peer09",
+            "user-peer10",
+            "user-peer11",
+            "user-peer12",
+            "user-peer13",
+            "user-peer14",
+            "user-peer15",
+            "user-peer16",
+            "user-peer17",
+            "user-peer18",
+            "user-peer19"
+          ],
+          "offIdentities": [],
+          "decisions": [
+            {
+              "identity": "user-peer01",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer02",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer03",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer04",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer05",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer06",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer07",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer08",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer09",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer10",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer11",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer12",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer13",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer14",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer15",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer16",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer17",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer18",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer19",
+              "cameraOn": true,
+              "subscribed": false
+            }
+          ],
+          "page": 1,
+          "limit": 4
+        },
+        "tiles": [
+          "user-peer05",
+          "user-peer06",
+          "user-peer07",
+          "user-peer08"
+        ],
+        "status": "Cameras 5–8 of 19"
+      },
+      "lastPage": {
+        "v": {
+          "paused": false,
+          "visibleIdentities": [
+            "user-peer17",
+            "user-peer18",
+            "user-peer19"
+          ],
+          "hiddenIdentities": [
+            "user-peer01",
+            "user-peer02",
+            "user-peer03",
+            "user-peer04",
+            "user-peer05",
+            "user-peer06",
+            "user-peer07",
+            "user-peer08",
+            "user-peer09",
+            "user-peer10",
+            "user-peer11",
+            "user-peer12",
+            "user-peer13",
+            "user-peer14",
+            "user-peer15",
+            "user-peer16"
+          ],
+          "offIdentities": [],
+          "decisions": [
+            {
+              "identity": "user-peer01",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer02",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer03",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer04",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer05",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer06",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer07",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer08",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer09",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer10",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer11",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer12",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer13",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer14",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer15",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer16",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer17",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer18",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer19",
+              "cameraOn": true,
+              "subscribed": true
+            }
+          ],
+          "page": 4,
+          "limit": 4
+        },
+        "tiles": [
+          "user-peer17",
+          "user-peer18",
+          "user-peer19"
+        ],
+        "status": "Cameras 17–19 of 19"
+      },
+      "wrappedNext": {
+        "v": {
+          "paused": false,
+          "visibleIdentities": [
+            "user-peer01",
+            "user-peer02",
+            "user-peer03",
+            "user-peer04"
+          ],
+          "hiddenIdentities": [
+            "user-peer05",
+            "user-peer06",
+            "user-peer07",
+            "user-peer08",
+            "user-peer09",
+            "user-peer10",
+            "user-peer11",
+            "user-peer12",
+            "user-peer13",
+            "user-peer14",
+            "user-peer15",
+            "user-peer16",
+            "user-peer17",
+            "user-peer18",
+            "user-peer19"
+          ],
+          "offIdentities": [],
+          "decisions": [
+            {
+              "identity": "user-peer01",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer02",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer03",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer04",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer05",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer06",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer07",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer08",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer09",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer10",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer11",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer12",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer13",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer14",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer15",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer16",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer17",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer18",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer19",
+              "cameraOn": true,
+              "subscribed": false
+            }
+          ],
+          "page": 0,
+          "limit": 4
+        },
+        "tiles": [
+          "user-peer01",
+          "user-peer02",
+          "user-peer03",
+          "user-peer04"
+        ],
+        "status": "Cameras 1–4 of 19"
+      },
+      "wrappedPrev": {
+        "v": {
+          "paused": false,
+          "visibleIdentities": [
+            "user-peer17",
+            "user-peer18",
+            "user-peer19"
+          ],
+          "hiddenIdentities": [
+            "user-peer01",
+            "user-peer02",
+            "user-peer03",
+            "user-peer04",
+            "user-peer05",
+            "user-peer06",
+            "user-peer07",
+            "user-peer08",
+            "user-peer09",
+            "user-peer10",
+            "user-peer11",
+            "user-peer12",
+            "user-peer13",
+            "user-peer14",
+            "user-peer15",
+            "user-peer16"
+          ],
+          "offIdentities": [],
+          "decisions": [
+            {
+              "identity": "user-peer01",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer02",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer03",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer04",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer05",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer06",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer07",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer08",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer09",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer10",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer11",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer12",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer13",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer14",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer15",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer16",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer17",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer18",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer19",
+              "cameraOn": true,
+              "subscribed": true
+            }
+          ],
+          "page": 4,
+          "limit": 4
+        },
+        "tiles": [
+          "user-peer17",
+          "user-peer18",
+          "user-peer19"
+        ],
+        "status": "Cameras 17–19 of 19"
+      },
+      "collapsed": {
+        "v": {
+          "paused": true,
+          "visibleIdentities": [],
+          "hiddenIdentities": [
+            "user-peer01",
+            "user-peer02",
+            "user-peer03",
+            "user-peer04",
+            "user-peer05",
+            "user-peer06",
+            "user-peer07",
+            "user-peer08",
+            "user-peer09",
+            "user-peer10",
+            "user-peer11",
+            "user-peer12",
+            "user-peer13",
+            "user-peer14",
+            "user-peer15",
+            "user-peer16",
+            "user-peer17",
+            "user-peer18",
+            "user-peer19"
+          ],
+          "offIdentities": [],
+          "decisions": [
+            {
+              "identity": "user-peer01",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer02",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer03",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer04",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer05",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer06",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer07",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer08",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer09",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer10",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer11",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer12",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer13",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer14",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer15",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer16",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer17",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer18",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer19",
+              "cameraOn": true,
+              "subscribed": false
+            }
+          ],
+          "page": 0,
+          "limit": 4
+        },
+        "s": {
+          "phase": "live",
+          "zoneId": "project_room",
+          "notice": null,
+          "listenOnly": false,
+          "micOn": true,
+          "camOn": false,
+          "sharing": false,
+          "camPending": false,
+          "sharePending": false,
+          "peers": [
+            "Peer01",
+            "Peer02",
+            "Peer03",
+            "Peer04",
+            "Peer05",
+            "Peer06",
+            "Peer07",
+            "Peer08",
+            "Peer09",
+            "Peer10",
+            "Peer11",
+            "Peer12",
+            "Peer13",
+            "Peer14",
+            "Peer15",
+            "Peer16",
+            "Peer17",
+            "Peer18",
+            "Peer19"
+          ],
+          "screen": null,
+          "collapsed": true,
+          "cameraPage": 0,
+          "pageHidden": false,
+          "camerasPaused": true,
+          "recoveries": 0,
+          "transcription": "off",
+          "transcriptionNotice": null
+        }
+      },
+      "expanded": {
+        "v": {
+          "paused": false,
+          "visibleIdentities": [
+            "user-peer01",
+            "user-peer02",
+            "user-peer03",
+            "user-peer04"
+          ],
+          "hiddenIdentities": [
+            "user-peer05",
+            "user-peer06",
+            "user-peer07",
+            "user-peer08",
+            "user-peer09",
+            "user-peer10",
+            "user-peer11",
+            "user-peer12",
+            "user-peer13",
+            "user-peer14",
+            "user-peer15",
+            "user-peer16",
+            "user-peer17",
+            "user-peer18",
+            "user-peer19"
+          ],
+          "offIdentities": [],
+          "decisions": [
+            {
+              "identity": "user-peer01",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer02",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer03",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer04",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer05",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer06",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer07",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer08",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer09",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer10",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer11",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer12",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer13",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer14",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer15",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer16",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer17",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer18",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer19",
+              "cameraOn": true,
+              "subscribed": false
+            }
+          ],
+          "page": 0,
+          "limit": 4
+        },
+        "tiles": [
+          "user-peer01",
+          "user-peer02",
+          "user-peer03",
+          "user-peer04"
+        ],
+        "status": "Cameras 1–4 of 19"
+      },
+      "pageHidden": {
+        "v": {
+          "paused": true,
+          "visibleIdentities": [],
+          "hiddenIdentities": [
+            "user-peer01",
+            "user-peer02",
+            "user-peer03",
+            "user-peer04",
+            "user-peer05",
+            "user-peer06",
+            "user-peer07",
+            "user-peer08",
+            "user-peer09",
+            "user-peer10",
+            "user-peer11",
+            "user-peer12",
+            "user-peer13",
+            "user-peer14",
+            "user-peer15",
+            "user-peer16",
+            "user-peer17",
+            "user-peer18",
+            "user-peer19"
+          ],
+          "offIdentities": [],
+          "decisions": [
+            {
+              "identity": "user-peer01",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer02",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer03",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer04",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer05",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer06",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer07",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer08",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer09",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer10",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer11",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer12",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer13",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer14",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer15",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer16",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer17",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer18",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer19",
+              "cameraOn": true,
+              "subscribed": false
+            }
+          ],
+          "page": 0,
+          "limit": 4
+        },
+        "s": {
+          "phase": "live",
+          "zoneId": "project_room",
+          "notice": null,
+          "listenOnly": false,
+          "micOn": true,
+          "camOn": false,
+          "sharing": false,
+          "camPending": false,
+          "sharePending": false,
+          "peers": [
+            "Peer01",
+            "Peer02",
+            "Peer03",
+            "Peer04",
+            "Peer05",
+            "Peer06",
+            "Peer07",
+            "Peer08",
+            "Peer09",
+            "Peer10",
+            "Peer11",
+            "Peer12",
+            "Peer13",
+            "Peer14",
+            "Peer15",
+            "Peer16",
+            "Peer17",
+            "Peer18",
+            "Peer19"
+          ],
+          "screen": null,
+          "collapsed": false,
+          "cameraPage": 0,
+          "pageHidden": true,
+          "camerasPaused": true,
+          "recoveries": 0,
+          "transcription": "off",
+          "transcriptionNotice": null
+        }
+      },
+      "pageHiddenMethod": "visibilitychange-dispatch",
+      "pageBack": {
+        "v": {
+          "paused": false,
+          "visibleIdentities": [
+            "user-peer01",
+            "user-peer02",
+            "user-peer03",
+            "user-peer04"
+          ],
+          "hiddenIdentities": [
+            "user-peer05",
+            "user-peer06",
+            "user-peer07",
+            "user-peer08",
+            "user-peer09",
+            "user-peer10",
+            "user-peer11",
+            "user-peer12",
+            "user-peer13",
+            "user-peer14",
+            "user-peer15",
+            "user-peer16",
+            "user-peer17",
+            "user-peer18",
+            "user-peer19"
+          ],
+          "offIdentities": [],
+          "decisions": [
+            {
+              "identity": "user-peer01",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer02",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer03",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer04",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer05",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer06",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer07",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer08",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer09",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer10",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer11",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer12",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer13",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer14",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer15",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer16",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer17",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer18",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer19",
+              "cameraOn": true,
+              "subscribed": false
+            }
+          ],
+          "page": 0,
+          "limit": 4
+        },
+        "tiles": [
+          "user-peer01",
+          "user-peer02",
+          "user-peer03",
+          "user-peer04"
+        ],
+        "status": "Cameras 1–4 of 19"
+      },
+      "cameraOff": {
+        "v": {
+          "paused": false,
+          "visibleIdentities": [
+            "user-peer01",
+            "user-peer02",
+            "user-peer03",
+            "user-peer04"
+          ],
+          "hiddenIdentities": [
+            "user-peer05",
+            "user-peer06",
+            "user-peer07",
+            "user-peer08",
+            "user-peer09",
+            "user-peer10",
+            "user-peer11",
+            "user-peer12",
+            "user-peer13",
+            "user-peer14",
+            "user-peer15",
+            "user-peer16",
+            "user-peer17",
+            "user-peer18"
+          ],
+          "offIdentities": [
+            "user-peer19"
+          ],
+          "decisions": [
+            {
+              "identity": "user-peer01",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer02",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer03",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer04",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer05",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer06",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer07",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer08",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer09",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer10",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer11",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer12",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer13",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer14",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer15",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer16",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer17",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer18",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer19",
+              "cameraOn": false,
+              "subscribed": false
+            }
+          ],
+          "page": 0,
+          "limit": 4
+        },
+        "roster": "Other participantsPeer05 · camera hiddenPeer06 · camera hiddenPeer07 · camera hiddenPeer08 · camera hiddenPeer09 · camera hiddenPeer10 · camera hiddenPeer11 · camera hiddenPeer12 · camera hiddenPeer13 · camera hiddenPeer14 · camera hiddenPeer15 · camera hiddenPeer16 · camera hiddenPeer17 · camera hiddenPeer18 · camera hiddenPeer19 · camera off"
+      },
+      "afterLeave": {
+        "v": {
+          "paused": false,
+          "visibleIdentities": [
+            "user-peer02",
+            "user-peer03",
+            "user-peer04",
+            "user-peer05"
+          ],
+          "hiddenIdentities": [
+            "user-peer06",
+            "user-peer07",
+            "user-peer08",
+            "user-peer09",
+            "user-peer10",
+            "user-peer11",
+            "user-peer12",
+            "user-peer13",
+            "user-peer14",
+            "user-peer15",
+            "user-peer16",
+            "user-peer17",
+            "user-peer18",
+            "user-peer19"
+          ],
+          "offIdentities": [],
+          "decisions": [
+            {
+              "identity": "user-peer02",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer03",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer04",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer05",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer06",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer07",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer08",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer09",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer10",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer11",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer12",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer13",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer14",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer15",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer16",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer17",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer18",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer19",
+              "cameraOn": true,
+              "subscribed": false
+            }
+          ],
+          "page": 0,
+          "limit": 4
+        },
+        "tiles": [
+          "user-peer02",
+          "user-peer03",
+          "user-peer04",
+          "user-peer05"
+        ],
+        "status": "Cameras 1–4 of 18"
+      },
+      "afterJoin": {
+        "v": {
+          "paused": false,
+          "visibleIdentities": [
+            "user-peer02",
+            "user-peer03",
+            "user-peer04",
+            "user-peer05"
+          ],
+          "hiddenIdentities": [
+            "user-peer06",
+            "user-peer07",
+            "user-peer08",
+            "user-peer09",
+            "user-peer10",
+            "user-peer11",
+            "user-peer12",
+            "user-peer13",
+            "user-peer14",
+            "user-peer15",
+            "user-peer16",
+            "user-peer17",
+            "user-peer18",
+            "user-peer19",
+            "user-peer20"
+          ],
+          "offIdentities": [],
+          "decisions": [
+            {
+              "identity": "user-peer02",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer03",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer04",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer05",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer06",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer07",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer08",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer09",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer10",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer11",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer12",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer13",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer14",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer15",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer16",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer17",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer18",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer19",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer20",
+              "cameraOn": true,
+              "subscribed": false
+            }
+          ],
+          "page": 0,
+          "limit": 4
+        },
+        "tiles": [
+          "user-peer02",
+          "user-peer03",
+          "user-peer04",
+          "user-peer05"
+        ],
+        "status": "Cameras 1–4 of 19"
+      },
+      "otherRoom": {
+        "v": {
+          "paused": false,
+          "visibleIdentities": [
+            "user-peer01",
+            "user-peer02",
+            "user-peer03",
+            "user-peer04"
+          ],
+          "hiddenIdentities": [
+            "user-peer05",
+            "user-peer06"
+          ],
+          "offIdentities": [],
+          "decisions": [
+            {
+              "identity": "user-peer01",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer02",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer03",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer04",
+              "cameraOn": true,
+              "subscribed": true
+            },
+            {
+              "identity": "user-peer05",
+              "cameraOn": true,
+              "subscribed": false
+            },
+            {
+              "identity": "user-peer06",
+              "cameraOn": true,
+              "subscribed": false
+            }
+          ],
+          "page": 0,
+          "limit": 4
+        },
+        "tiles": [
+          "user-peer01",
+          "user-peer02",
+          "user-peer03",
+          "user-peer04"
+        ],
+        "status": "Cameras 1–4 of 6"
+      }
+    }
+  },
+  "timings": {
+    "stackReadyMs": 2094
+  },
+  "limits": "Simulated subscription counts and DOM tile counts on the DEV MockRoom adapter against a real isolated server's token endpoint — NOT real bandwidth, FPS or a hosted LiveKit run. The 19 remote peers are debug-injected snapshots on a per-page in-memory mock room (a second page would not share it), so peer join/leave and camera on/off are harness seams on that adapter. 'Subscribed' here means the adapter's setSubscribed decision for a controlled publication; the live adapter is proven with controlled fakes in liveRoom.test.ts. Page-hidden is driven by Chromium's Emulation.setPageVisibilityOverride when available (recorded per run), falling back to a dispatched visibilitychange through the same store listener. Token values are never logged; the throwaway LiveKit secret exists only in the harness process environment.",
+  "health": {
+    "ok": true,
+    "calls": "on",
+    "authMode": "dev"
+  },
+  "elapsedMs": 668366
+}
