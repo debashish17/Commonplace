@@ -217,14 +217,27 @@ async function openUser(name) {
 
 async function joinLiveAt(page, entry, zoneId) {
   await page.evaluate((pt) => window.__officeDebug.teleport(pt.x, pt.z), entry);
-  await page.getByTestId("call-prompt").waitFor({ state: "visible", timeout: 180_000 });
-  await page.evaluate(() => window.__callsDebug.useMockRoom());
+  // First entry shows the real explicit-join prompt (arm the mock seam,
+  // which auto-joins from it); later entries auto-join directly because
+  // the mock factory stays armed — accept either path.
+  let armed = false;
   return poll(
     async () => {
       const s = await callState(page);
-      return s?.phase === "live" && s?.zoneId === zoneId ? s : null;
+      if (s?.phase === "live" && s?.zoneId === zoneId) return s;
+      if (!armed) {
+        const promptVisible = await page
+          .getByTestId("call-prompt")
+          .isVisible()
+          .catch(() => false);
+        if (promptVisible) {
+          armed = true;
+          await page.evaluate(() => window.__callsDebug.useMockRoom());
+        }
+      }
+      return null;
     },
-    90_000,
+    180_000,
     `live in ${zoneId}`,
   );
 }
@@ -293,6 +306,9 @@ const isPage = (first, last, count) => ({ v, status }) =>
 
 async function runBounded(page) {
   const seen = {};
+  // Linked progressively so a harness failure mid-run still records how far
+  // the measured scenarios got (the failed attempt itself is not committed).
+  result.scenarios.bounded = seen;
   await addPeers(page, 1, 19, true);
 
   // Initial visible set: first four, fifteen hidden but discoverable.
