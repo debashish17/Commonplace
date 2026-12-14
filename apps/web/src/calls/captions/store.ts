@@ -2,6 +2,46 @@ import { create } from "zustand";
 import { Caption, SERVER_MESSAGE } from "@office/shared";
 import type { CaptionSegment } from "./assembly.js";
 
+/**
+ * Monotonic received-caption counters (V2-3B.1 second-speaker trace): counts
+ * every caption broadcast accepted by speaker and finality for the page's
+ * lifetime. Unlike the capped live list they never evict, so tests/harnesses
+ * can prove per-speaker delivery (and mute exclusion) by counter deltas
+ * instead of slicing a rolling DOM list. Counts only — never text.
+ */
+export interface CaptionStats {
+  receivedInterim: number;
+  receivedFinal: number;
+  bySpeaker: Record<string, { interim: number; final: number }>;
+}
+
+let statsInterim = 0;
+let statsFinal = 0;
+const statsBySpeaker = new Map<string, { interim: number; final: number }>();
+
+function countReceived(caption: ReceivedCaption): void {
+  const per = statsBySpeaker.get(caption.name) ?? { interim: 0, final: 0 };
+  if (caption.final) {
+    statsFinal += 1;
+    per.final += 1;
+  } else {
+    statsInterim += 1;
+    per.interim += 1;
+  }
+  statsBySpeaker.set(caption.name, per);
+}
+
+/** Snapshot of the monotonic received-caption counters (see above). */
+export function captionStats(): CaptionStats {
+  return {
+    receivedInterim: statsInterim,
+    receivedFinal: statsFinal,
+    bySpeaker: Object.fromEntries(
+      [...statsBySpeaker].map(([name, per]) => [name, { ...per }]),
+    ),
+  };
+}
+
 /** The live caption list (interim included); the finals feed "End meeting". */
 export const CAPTIONS_MAX = 50;
 /** Mirrors the server buffer cap so the client's assembly matches the room's. */
@@ -23,14 +63,18 @@ export const useCaptions = create<CaptionState>()((set) => ({
   captions: [],
   finals: [],
 
-  pushCaption: (caption) =>
+  pushCaption: (caption) => {
+    countReceived(caption);
     set((state) => {
       const captions = [...state.captions, caption].slice(-CAPTIONS_MAX);
       if (!caption.final) return { captions };
       const finals = [...state.finals, { name: caption.name, text: caption.text, ts: caption.ts }];
       return { captions, finals: finals.slice(-FINALS_MAX) };
-    }),
+    });
+  },
 
+  // Clears the lists only: the monotonic counters above intentionally
+  // survive so per-speaker delivery stays provable across calls.
   clearCaptions: () => set({ captions: [], finals: [] }),
 }));
 

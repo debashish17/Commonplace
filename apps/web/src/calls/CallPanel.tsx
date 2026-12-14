@@ -5,7 +5,7 @@ import { useRecords } from "../api/records.js";
 import type { CallVideo } from "./room.js";
 import TranscriptPanel from "./captions/TranscriptPanel.js";
 import RecoveredMeetings from "./RecoveredMeetings.js";
-import { clearCaptions, endMeeting, finalSegments } from "./captions/index.js";
+import { captionStats, clearCaptions, endMeeting, finalSegments } from "./captions/index.js";
 import {
   captureRecoveryBinding,
   isStaleBinding,
@@ -17,6 +17,7 @@ import {
   debugEmitCaption,
   debugPeerScreen,
   debugRecognitionState,
+  debugSentCaptionCounts,
   debugRemovePeer,
   startCallWatcher,
   useCalls,
@@ -51,6 +52,18 @@ export interface CallsDebugHook {
   /** Emits a segment through the armed double's store listener (DEV checks). */
   emitCaption(text: string, final: boolean): void;
   recognitionState(): { starts: number; stops: number };
+  /**
+   * Monotonic per-speaker caption counters (V2-3B.1 second-speaker trace):
+   * segments this page sent to the room and broadcasts it received, split by
+   * speaker and finality. Counts only — never transcript text.
+   */
+  captionStats(): {
+    sentInterim: number;
+    sentFinal: number;
+    receivedInterim: number;
+    receivedFinal: number;
+    receivedBySpeaker: Record<string, { interim: number; final: number }>;
+  };
   addPeer(identity: string, name: string, options?: { camera?: boolean }): void;
   removePeer(identity: string): void;
   peerScreen(identity: string | null): void;
@@ -170,6 +183,15 @@ export default function CallPanel() {
       useTranscriptionDouble,
       emitCaption: (text, final) => debugEmitCaption(text, final),
       recognitionState: () => debugRecognitionState(),
+      captionStats: () => {
+        const received = captionStats();
+        return {
+          ...debugSentCaptionCounts(),
+          receivedInterim: received.receivedInterim,
+          receivedFinal: received.receivedFinal,
+          receivedBySpeaker: received.bySpeaker,
+        };
+      },
       addPeer: (identity, name, options) => debugAddPeer(identity, name, options),
       removePeer: (identity) => debugRemovePeer(identity),
       peerScreen: (identity) => debugPeerScreen(identity),

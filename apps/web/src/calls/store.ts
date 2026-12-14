@@ -218,6 +218,20 @@ let restoreStatus: Status | null = null;
 let debugStarts = 0;
 let debugStops = 0;
 let debugListener: CaptionListener | null = null;
+/**
+ * Monotonic sent-segment counters (V2-3B.1 second-speaker trace): every
+ * segment the capture listener hands to `netSend.caption`, by finality, for
+ * the page's lifetime. Fenced segments (mute/stop/leave) never reach the
+ * listener body, so they never count — mute exclusion is provable by deltas.
+ * Counts only — never text.
+ */
+let sentInterim = 0;
+let sentFinal = 0;
+
+/** Snapshot of the monotonic sent-segment counters (see above). */
+export function debugSentCaptionCounts(): { sentInterim: number; sentFinal: number } {
+  return { sentInterim, sentFinal };
+}
 
 export function setRecognizerFactory(factory: RecognizerFactory | null): void {
   recognizerFactory = factory ?? defaultRecognizerFactory;
@@ -374,6 +388,8 @@ function startCapture(force = false): void {
       if (gen !== captureGeneration) return;
       const now = useCalls.getState();
       if (now.phase !== "live" || now.transcription !== "on") return;
+      if (final) sentFinal += 1;
+      else sentInterim += 1;
       netSend.caption(text, final);
     },
     (code) => {
@@ -670,6 +686,8 @@ export function resetCallsForTests(): void {
   debugStarts = 0;
   debugStops = 0;
   debugListener = null;
+  sentInterim = 0;
+  sentFinal = 0;
   watcherStarted = false;
   useCalls.setState({ ...IDLE, collapsed: false, suppressedZone: null });
 }

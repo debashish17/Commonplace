@@ -208,6 +208,32 @@ describe("track-bound caption recognizer (V2-3B.1)", () => {
     expect(mic.startedWith).toEqual([track, track]);
   });
 
+  it("treats no-speech as lifecycle, not failure: no onError and capture survives the end restart", () => {
+    // Regression (V2-3B.1 second-speaker): Chrome fires `no-speech` after
+    // ~8s of silence before any speech in the session, then ends. A speaker
+    // whose first words follow a long pause must still be captured — the
+    // error must not reach the caller (which would tear capture down).
+    install(CHROME_UA);
+    const errors: string[] = [];
+    const segments: { text: string; final: boolean }[] = [];
+    const recognizer = createCaptionRecognizer((text, final) => segments.push({ text, final }), {
+      onError: (code) => errors.push(code),
+    });
+    const track = fakeTrack();
+    recognizer.start(track);
+    const mic = MockRecognition.instances[0];
+
+    mic.fail("no-speech");
+    expect(errors).toEqual([]);
+
+    mic.end(); // session end after the error: restart with the same track.
+    expect(mic.startedWith).toEqual([track, track]);
+
+    mic.emit("words after the long pause", true);
+    expect(segments).toEqual([{ text: "words after the long pause", final: true }]);
+    expect(errors).toEqual([]);
+  });
+
   it("surfaces a thrown start as an error and clears active state", () => {
     install(CHROME_UA);
     const errors: string[] = [];

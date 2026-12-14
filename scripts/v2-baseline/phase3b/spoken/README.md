@@ -96,6 +96,39 @@ LiveKit PC establishment can starve and retry past the join poll; scope the
 End-meeting click to the `Call controls` toolbar (two End buttons exist);
 screenshots are best-effort with timeouts under SwiftShader contention.
 
+## Second-speaker follow-up (14 December 2026)
+
+`docs/v2/PHASE_3B_SECOND_SPEAKER.md` (V2-3B.1 second speaker): recover the
+confirmation lost in the demonstration above. Two added harnesses, both
+sandbox-only and with **no hosted LiveKit connection**:
+
+- `second-speaker-probe.mjs` — isolation: the app recognizer bound to a raw
+  `getUserMedia` track vs a locally created LiveKit SDK track (never
+  connected/published), same Arjun clip and demo timing (recognizer start at
+  track creation vs +16s), Maya as control. Outcome: raw and LiveKit tracks
+  behave identically (same settings, same finals); Chrome fires `no-speech`
+  after ~8s of leading silence before first speech, which the product store
+  treated as fatal, permanently disabling capture — the lost confirmation.
+  The recognizer now treats `no-speech` as lifecycle (its `onend` restart
+  rebinds the same track). Before/after: app-level errors 1 → 0 in all three
+  Arjun delay-0 conditions, finals unchanged (6/5/4).
+- `second-speaker-integrated.mjs` — integrated trace on an isolated stack:
+  real server admission (throwaway loopback LiveKit config; `live:` session),
+  MockRoom media adapter with real fake-device tracks, normal rendering (no
+  rAF freeze), monotonic per-speaker counters
+  (`__callsDebug.captionStats()`) at recognizer/send/server-receipt/peer/save
+  boundaries. Arjun's opt-in is scheduled in-page to land with >8s of leading
+  silence. Before: Arjun `unavailable`, 0 sent finals, saved meeting
+  Maya-only. After: both speakers final, saved 16 lines (Maya 5, Arjun 11),
+  mute held across the control-phrase window with zero counters moving,
+  exactly one meeting, record date unchanged.
+
+Evidence: `docs/benchmarks/v2/phase3b-second-speaker/` (isolation +
+integrated before/after JSON, screenshots). Report:
+`docs/reports/v2/PHASE_3B-SECOND-SPEAKER.md`. Still open: real hosted
+two-person LiveKit acceptance (publication/recognition on the published
+track in a real room) and the 3B.2 shared-transcript/session work.
+
 ## Bounds
 
 Two participants, one private room, audio only, one connected session
