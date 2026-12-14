@@ -157,9 +157,11 @@ export class LiveCallRoom implements CallRoom {
 
   /**
    * Sends one subscription change, once: a camera that stays hidden across
-   * refreshes is not re-unsubscribed, and a muted/absent publication never
-   * gets a spurious call. Publications without `setSubscribed` (older
-   * fakes) are still honoured in snapshots by the visible-set check.
+   * refreshes is not re-unsubscribed. The first application always sends —
+   * an auto-subscribed excess camera must be actively unsubscribed, and a
+   * not-yet-subscribed one told `false` is harmless. Publications without
+   * `setSubscribed` (older fakes) are still honoured in snapshots by the
+   * visible-set check.
    */
   private applyCameraSubscription(
     publication: SubscribablePublication,
@@ -175,7 +177,7 @@ export class LiveCallRoom implements CallRoom {
       } catch {
         // A publication that died between refreshes; the next one re-applies.
       }
-    } else if (!desired && previous === true) {
+    } else if (!desired && previous !== false) {
       this.desiredSubscribed.set(key, false);
       try {
         publication.setSubscribed?.(false);
