@@ -22,6 +22,7 @@ import {
   debugAddPeer,
   debugBrowserStopCamera,
   debugBrowserStopShare,
+  debugCameraVisibility,
   debugEmitCaption,
   debugGateNextMedia,
   debugPeerScreen,
@@ -29,14 +30,18 @@ import {
   debugReleaseMediaGate,
   debugSentCaptionCounts,
   debugRemovePeer,
+  debugSetPageHidden,
   setJoinTimeoutsForTests,
   startCallWatcher,
   useCalls,
   useMockRoom,
   useTranscriptionDouble,
+  VISIBLE_REMOTE_CAMERA_LIMIT,
   type CallPhase,
   type TranscriptionState,
 } from "./store.js";
+import { clampCameraPage } from "./cameraVisibility.js";
+import type { CameraVisibilityState } from "./room.js";
 import { zoneName } from "./zones.js";
 import "./calls.css";
 
@@ -55,10 +60,21 @@ export interface CallsDebugHook {
     peers: string[];
     screen: string | null;
     collapsed: boolean;
+    cameraPage: number;
+    pageHidden: boolean;
+    camerasPaused: boolean;
     recoveries: number;
     transcription: TranscriptionState;
     transcriptionNotice: string | null;
   };
+  /**
+   * The active room's remote-camera decisions (V2-3B.1, DEV checks):
+   * visible/hidden/off identities and per-peer subscription decisions,
+   * plus the current page — or null when no room is live.
+   */
+  cameraVisibility(): (CameraVisibilityState & { page: number; limit: number }) | null;
+  /** DEV seam: drives page-hidden camera pausing without a real tab hide. */
+  setPageHidden(hidden: boolean): void;
   useMockRoom(): void;
   /**
    * Shortens or lengthens the join bounds (DEV browser checks): lets a
@@ -174,6 +190,9 @@ export default function CallPanel() {
   const localIdentity = useCalls((s) => s.localIdentity);
   const sessionId = useCalls((s) => s.sessionId);
   const collapsed = useCalls((s) => s.collapsed);
+  const cameraPage = useCalls((s) => s.cameraPage);
+  const pageHidden = useCalls((s) => s.pageHidden);
+  const browseCameras = useCalls((s) => s.browseCameras);
   const setCollapsed = useCalls((s) => s.setCollapsed);
   const dismiss = useCalls((s) => s.dismiss);
   const toggleMute = useCalls((s) => s.toggleMute);
@@ -193,6 +212,14 @@ export default function CallPanel() {
   const recoveries = useRecoveries((s) => s.recoveries);
   const recoveryNotice = useRecoveries((s) => s.notice);
   const visibleRecoveries = recoveries.filter((entry) => !isStaleBinding(entry)).length;
+  // Remote-camera paging (V2-3B.1): tiles already carry only the delivered
+  // visible set (the adapter enforces it); this drives the same window and
+  // keeps every other participant listed by name with their camera state.
+  const cameraOnCount = peers.filter((p) => p.cameraOn).length;
+  const shownPage = clampCameraPage(cameraPage, cameraOnCount);
+  const pageStart = shownPage * VISIBLE_REMOTE_CAMERA_LIMIT;
+  const pageEnd = Math.min(pageStart + VISIBLE_REMOTE_CAMERA_LIMIT, cameraOnCount);
+  const notShownPeers = peers.filter((p) => !p.camera);
 
   useEffect(() => {
     startCallWatcher();
@@ -216,6 +243,9 @@ export default function CallPanel() {
           peers: s.peers.map((p) => p.name),
           screen: s.screen?.fromName ?? null,
           collapsed: s.collapsed,
+          cameraPage: s.cameraPage,
+          pageHidden: s.pageHidden,
+          camerasPaused: s.phase === "live" && (s.collapsed || s.pageHidden),
           recoveries: useRecoveries.getState().recoveries.length,
           transcription: s.transcription,
           transcriptionNotice: s.transcriptionNotice,
@@ -236,6 +266,8 @@ export default function CallPanel() {
           receivedBySpeaker: received.bySpeaker,
         };
       },
+      cameraVisibility: () => debugCameraVisibility(),
+      setPageHidden: (hidden) => debugSetPageHidden(hidden),
       addPeer: (identity, name, options) => debugAddPeer(identity, name, options),
       removePeer: (identity) => debugRemovePeer(identity),
       peerScreen: (identity) => debugPeerScreen(identity),
@@ -308,7 +340,7 @@ export default function CallPanel() {
                   : transcription === "unavailable"
                     ? " · captions unavailable"
                     : ""
-              : ""
+              : ""}${phase === "live" ? " · cameras paused" : ""}
           }${visibleRecoveries > 0 ? " · recovered transcript" : ""}`;
     return createPortal(
       <button
@@ -450,6 +482,50 @@ export default function CallPanel() {
               ) : null,
             )}
           </div>
+          {cameraOnCount > VISIBLE_REMOTE_CAMERA_LIMIT && (
+            <div className="call-cameras" data-testid="call-cameras-pager">
+              <button
+                type="button"
+                className="call-btn"
+                data-testid="call-cameras-prev"
+                aria-label="Show previous cameras"
+                onClick={() => browseCameras(-1)}
+              >
+                Previous
+              </button>
+              <span className="call-cameras-status" data-testid="call-cameras-status">
+                Cameras {pageStart + 1}–{pageEnd} of {cameraOnCount}
+                {collapsed || pageHidden ? " · paused" : ""}
+              </span>
+              <button
+                type="button"
+                className="call-btn"
+                data-testid="call-cameras-next"
+                aria-label="Show next cameras"
+                onClick={() => browseCameras(1)}
+              >
+                Next
+              </button>
+            </div>
+          )}
+          {notShownPeers.length > 0 && (
+            <section
+              className="call-roster"
+              aria-label="Other participants"
+              data-testid="call-roster"
+            >
+              <h3>Other participants</h3>
+              <ul>
+                {notShownPeers.map((peer) => (
+                  <li key={peer.identity}>
+                    {peer.name}
+                    {peer.micMuted ? " · muted" : ""} ·{" "}
+                    {peer.cameraOn ? "camera hidden" : "camera off"}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <div className="call-bar" role="toolbar" aria-label="Call controls">
             <button
               type="button"

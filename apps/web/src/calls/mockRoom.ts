@@ -3,9 +3,20 @@ import type {
   CallRoom,
   CallRoomHandler,
   CallVideo,
+  CameraVisibilityState,
   ScreenShareSnapshot,
 } from "./room.js";
 import { sessionIdFromToken } from "./room.js";
+import { VISIBLE_REMOTE_CAMERA_LIMIT } from "./cameraVisibility.js";
+
+/** A mock peer's published state, before the visibility bound is applied. */
+interface MockPeerBase {
+  identity: string;
+  name: string;
+  /** The published camera (camera on), or null when the camera is off. */
+  cameraVideo: MockVideo | null;
+  micMuted: boolean;
+}
 
 /** A fake camera frame source: a canvas stream when the browser has one, else a bare element. */
 function fakeStream(kind: "camera" | "screen"): MediaStream | null {
@@ -117,7 +128,22 @@ export class MockRoom implements CallRoom {
   private readonly syntheticTrack: MediaStreamTrack | null;
   private readonly failConnect: Error | null;
   private handler: CallRoomHandler | null = null;
-  private readonly peers = new Map<string, CallPeerSnapshot>();
+  private readonly peers = new Map<string, MockPeerBase>();
+  /**
+   * Remote-camera visibility bound (V2-3B.1), mirroring the live adapter:
+   * the store's visible identities (null until first synced — then the
+   * first VISIBLE_REMOTE_CAMERA_LIMIT camera-on peers), the paused flag,
+   * and the last subscription sent per peer. Every change of the desired
+   * subscription is appended to `cameraSubscriptionLog` in order, so a
+   * browser check can prove the adapter's actual decisions (the mock's
+   * stand-in for LiveKit `setSubscribed` calls).
+   */
+  private visibleCameraIds: Set<string> | null = null;
+  private camerasPaused = false;
+  /** Set on disconnect (cleared on connect): visibility reads empty after exit. */
+  private roomClosed = false;
+  private readonly desiredSubscribed = new Map<string, boolean>();
+  readonly cameraSubscriptionLog: { identity: string; subscribed: boolean }[] = [];
   private selfCameraVideo: MockVideo | null = null;
   private localScreenVideo: MockVideo | null = null;
   private remoteScreen: ScreenShareSnapshot | null = null;
@@ -153,15 +179,70 @@ export class MockRoom implements CallRoom {
     if (!url || !token) throw new Error("the mock room needs a url and token");
     this.sessionId ??= sessionIdFromToken(token);
     this.connected = true;
+    this.roomClosed = false;
     this.emitPeers();
     this.emitScreen();
     this.emitSelfCamera();
   }
 
+  /**
+   * The visibility bound (V2-3B.1), exactly as the live adapter applies
+   * it: only the named camera-on peers keep a delivered camera; while
+   * paused none do. Camera-off peers report `cameraOn: false` either way.
+   */
+  setCameraVisibility(visibleIdentities: readonly string[], paused: boolean): void {
+    const next = new Set(visibleIdentities);
+    const unchanged =
+      this.camerasPaused === paused &&
+      this.visibleCameraIds !== null &&
+      this.visibleCameraIds.size === next.size &&
+      [...next].every((id) => this.visibleCameraIds?.has(id));
+    this.visibleCameraIds = next;
+    this.camerasPaused = paused;
+    if (!unchanged) this.emitPeers();
+  }
+
+  cameraVisibilityState(): CameraVisibilityState {
+    if (this.roomClosed) {
+      return { paused: false, visibleIdentities: [], hiddenIdentities: [], offIdentities: [], decisions: [] };
+    }
+    const visible = this.visibleIds();
+    const decisions = [...this.peers.values()].map((peer) => ({
+      identity: peer.identity,
+      cameraOn: peer.cameraVideo !== null,
+      subscribed: peer.cameraVideo !== null && visible.has(peer.identity),
+    }));
+    return {
+      paused: this.camerasPaused,
+      visibleIdentities: decisions.filter((d) => d.subscribed).map((d) => d.identity),
+      hiddenIdentities: decisions
+        .filter((d) => d.cameraOn && !d.subscribed)
+        .map((d) => d.identity),
+      offIdentities: decisions.filter((d) => !d.cameraOn).map((d) => d.identity),
+      decisions,
+    };
+  }
+
+  /** The currently delivered camera-on identities (never while paused). */
+  private visibleIds(): Set<string> {
+    if (this.camerasPaused) return new Set();
+    if (this.visibleCameraIds) return this.visibleCameraIds;
+    return new Set(
+      [...this.peers.values()]
+        .filter((peer) => peer.cameraVideo !== null)
+        .slice(0, VISIBLE_REMOTE_CAMERA_LIMIT)
+        .map((peer) => peer.identity),
+    );
+  }
+
   async disconnect(): Promise<void> {
     this.connected = false;
+    this.roomClosed = true;
     this.cameraEnabled = false;
     this.sharing = false;
+    this.visibleCameraIds = null;
+    this.camerasPaused = false;
+    this.desiredSubscribed.clear();
     this.selfCameraVideo = null;
     this.localScreenVideo = null;
     for (const track of this.heldAudio) {
@@ -274,7 +355,7 @@ export class MockRoom implements CallRoom {
     this.peers.set(identity, {
       identity,
       name,
-      camera: options.camera ? new MockVideo("camera") : null,
+      cameraVideo: options.camera ? new MockVideo("camera") : null,
       micMuted: options.micMuted ?? false,
     });
     this.emitPeers();
@@ -282,6 +363,7 @@ export class MockRoom implements CallRoom {
 
   removePeer(identity: string): void {
     this.peers.delete(identity);
+    this.desiredSubscribed.delete(identity);
     if (this.remoteScreen?.from === identity) {
       this.remoteScreen = null;
       this.emitScreen();
@@ -306,7 +388,28 @@ export class MockRoom implements CallRoom {
   }
 
   private emitPeers(): void {
-    const peers: CallPeerSnapshot[] = [...this.peers.values()];
+    const visible = this.visibleIds();
+    const peers: CallPeerSnapshot[] = [...this.peers.values()].map((peer) => {
+      const cameraOn = peer.cameraVideo !== null;
+      const subscribed = cameraOn && visible.has(peer.identity);
+      // Record each actual subscription decision once (the mock's
+      // setSubscribed stand-in), mirroring the live adapter's guard.
+      const previous = this.desiredSubscribed.get(peer.identity);
+      if (subscribed && previous !== true) {
+        this.desiredSubscribed.set(peer.identity, true);
+        this.cameraSubscriptionLog.push({ identity: peer.identity, subscribed: true });
+      } else if (!subscribed && previous === true) {
+        this.desiredSubscribed.set(peer.identity, false);
+        this.cameraSubscriptionLog.push({ identity: peer.identity, subscribed: false });
+      }
+      return {
+        identity: peer.identity,
+        name: peer.name,
+        camera: subscribed ? peer.cameraVideo : null,
+        cameraOn,
+        micMuted: peer.micMuted,
+      };
+    });
     this.handler?.({ type: "peers", peers });
   }
 

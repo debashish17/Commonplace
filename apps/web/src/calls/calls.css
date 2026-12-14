@@ -129,6 +129,40 @@
   gap: 6px;
 }
 
+/* Remote-camera paging (V2-3B.1): browse the cameras beyond the visible set. */
+.call-cameras {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.call-cameras-status {
+  flex: 2;
+  text-align: center;
+  color: #4a4d52;
+  font-size: 12px;
+}
+
+/* Everyone not shown as video stays listed, with their camera state. */
+.call-roster {
+  margin-bottom: 8px;
+}
+
+.call-roster h3 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4a4d52;
+}
+
+.call-roster ul {
+  margin: 0;
+  padding-left: 16px;
+  color: #4a4d52;
+  font-size: 12px;
+}
+
 /* Recovered meeting transcripts (Phase 4A.3 room recovery): separate cards,
    labelled by origin room, shown in-call and while idle. */
 .recovery-panel {
