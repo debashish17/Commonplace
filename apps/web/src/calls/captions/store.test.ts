@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   CAPTIONS_MAX,
   bindCaptionRoom,
+  captionStats,
   finalSegments,
   useCaptions,
 } from "./store.js";
@@ -74,6 +75,37 @@ describe("caption store", () => {
     expect(useRecoveries.getState().recoveries).toHaveLength(1);
     expect(useRecoveries.getState().recoveries[0].text).toBe("Maya: go-live moves\nArjun: confirmed");
     useRecoveries.getState().resetRecoveries();
+  });
+
+  it("counts received captions monotonically per speaker, surviving clears and list eviction", () => {
+    // Regression trace counters (V2-3B.1 second-speaker): delivery and mute
+    // exclusion are proven by counter deltas, never by slicing the capped
+    // live list. Counters are lifetime-monotonic: clearCaptions empties the
+    // lists but must not rewind them.
+    const base = captionStats();
+    const state = useCaptions.getState();
+    state.pushCaption({ name: "Maya", text: "moving", final: false, ts: 1 });
+    state.pushCaption({ name: "Maya", text: "moving go-live", final: true, ts: 2 });
+    state.pushCaption({ name: "Arjun", text: "confirmed", final: true, ts: 3 });
+
+    const after = captionStats();
+    expect(after.receivedInterim - base.receivedInterim).toBe(1);
+    expect(after.receivedFinal - base.receivedFinal).toBe(2);
+    expect(after.bySpeaker.Maya).toEqual({
+      interim: (base.bySpeaker.Maya?.interim ?? 0) + 1,
+      final: (base.bySpeaker.Maya?.final ?? 0) + 1,
+    });
+    expect(after.bySpeaker.Arjun).toEqual({
+      interim: base.bySpeaker.Arjun?.interim ?? 0,
+      final: (base.bySpeaker.Arjun?.final ?? 0) + 1,
+    });
+
+    useCaptions.getState().clearCaptions();
+    expect(useCaptions.getState().captions).toEqual([]);
+    useCaptions.getState().pushCaption({ name: "Arjun", text: "again", final: true, ts: 4 });
+    const later = captionStats();
+    expect(later.receivedFinal - after.receivedFinal).toBe(1);
+    expect(later.bySpeaker.Arjun.final - after.bySpeaker.Arjun.final).toBe(1);
   });
 
   it("clears everything on demand", () => {

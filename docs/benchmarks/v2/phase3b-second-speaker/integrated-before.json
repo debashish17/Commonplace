@@ -1,0 +1,537 @@
+{
+  "startedAt": "2026-12-14T13:50:34.217Z",
+  "label": "before",
+  "boundary": "Real server admission (POST /calls/token with per-run throwaway loopback LiveKit config, never connected), real live: session + buffered finals + save supplanting; media via MockRoom test adapter with real getUserMedia fake-device tracks; recognizer-on-LiveKit-track isolated separately. Rendering enabled (no rAF freeze). FixtureLlm extraction (zero proposals expected for spoken dates).",
+  "loopSecs": {
+    "maya": 21.8008125,
+    "arjun": 22.040458333333333
+  },
+  "mayaControlWindow": {
+    "startSec": 15.5,
+    "endSec": 19.8
+  },
+  "serverPort": 3797,
+  "webPort": 5797,
+  "checks": {
+    "promptShown": {
+      "maya": true,
+      "arjun": true
+    },
+    "tokenRequestsBeforeChoice": {
+      "maya": 0,
+      "arjun": 0
+    },
+    "tokenResponses": {
+      "maya": [
+        {
+          "hasLiveKey": true,
+          "metadataLength": 41
+        }
+      ],
+      "arjun": [
+        {
+          "hasLiveKey": true,
+          "metadataLength": 41
+        }
+      ]
+    },
+    "micOn": {
+      "maya": true,
+      "arjun": true
+    },
+    "phaseAOutcome": "arjun-unavailable-maya-finalled",
+    "atPhaseAEnd": {
+      "maya": {
+        "transcription": "on",
+        "sentFinal": 4,
+        "engine": {
+          "engineStart": 1,
+          "engineEnd": 0,
+          "engineError": 0,
+          "engineInterim": 147,
+          "engineFinal": 4,
+          "errorCodes": []
+        }
+      },
+      "arjun": {
+        "transcription": "unavailable",
+        "sentFinal": 0,
+        "engine": {
+          "engineStart": 1,
+          "engineEnd": 1,
+          "engineError": 1,
+          "engineInterim": 0,
+          "engineFinal": 0,
+          "errorCodes": [
+            {
+              "t": 144581,
+              "code": "no-speech"
+            }
+          ]
+        }
+      }
+    },
+    "mute": {
+      "mayaSentInterimDuringMute": 0,
+      "mayaSentFinalDuringMute": 0,
+      "mayaEngineFinalDuringMute": 0,
+      "arjunReceivedMayaFinalDuringMute": 0,
+      "windowRelMayaLiveSec": {
+        "muteClick": 77.127,
+        "settle": 80.917,
+        "end": 96.465
+      },
+      "controlWindowCoveredLoop": 3,
+      "transcriptionAfterMute": "paused",
+      "pass": true
+    },
+    "afterResumeTranscription": "paused",
+    "resumeFinalError": "timed out waiting for Maya final after resume (last: false)",
+    "distinctMeetingsPosted": 1,
+    "noAutonomousRecordChange": true
+  },
+  "timings": {
+    "stackReadyMs": 2106,
+    "pagesOnlineMs": 53298,
+    "livePageNow": {
+      "maya": 112649,
+      "arjun": 112932
+    },
+    "optIn": {
+      "maya": {
+        "clicked": true,
+        "pageNow": 114647,
+        "afterLiveMs": 1998
+      },
+      "arjun": {
+        "clicked": true,
+        "scheduledTargetPageNow": 128932,
+        "firedPageNow": 132341,
+        "afterLiveMs": 19409
+      }
+    },
+    "endClickPageNow": 317908
+  },
+  "timeSeries": [
+    {
+      "tag": "phaseA",
+      "who": "Maya",
+      "tRelOptInMs": 23230,
+      "pageNow": 137877,
+      "transcription": "on",
+      "noticeLength": 0,
+      "sentInterim": 36,
+      "sentFinal": 1,
+      "receivedFinal": 1,
+      "receivedFinalBySpeaker": {
+        "Maya": 1
+      },
+      "engineStart": 1,
+      "engineEnd": 0,
+      "engineError": 0,
+      "engineFinal": 1
+    },
+    {
+      "tag": "phaseA",
+      "who": "Arjun",
+      "tRelOptInMs": 6146,
+      "pageNow": 138487,
+      "transcription": "on",
+      "noticeLength": 0,
+      "sentInterim": 0,
+      "sentFinal": 0,
+      "receivedFinal": 1,
+      "receivedFinalBySpeaker": {
+        "Maya": 1
+      },
+      "engineStart": 1,
+      "engineEnd": 0,
+      "engineError": 0,
+      "engineFinal": 0
+    },
+    {
+      "tag": "phaseA",
+      "who": "Maya",
+      "tRelOptInMs": 25159,
+      "pageNow": 139806,
+      "transcription": "on",
+      "noticeLength": 0,
+      "sentInterim": 37,
+      "sentFinal": 1,
+      "receivedFinal": 1,
+      "receivedFinalBySpeaker": {
+        "Maya": 1
+      },
+      "engineStart": 1,
+      "engineEnd": 0,
+      "engineError": 0,
+      "engineFinal": 1
+    },
+    {
+      "tag": "phaseA",
+      "who": "Arjun",
+      "tRelOptInMs": 8097,
+      "pageNow": 140438,
+      "transcription": "on",
+      "noticeLength": 0,
+      "sentInterim": 0,
+      "sentFinal": 0,
+      "receivedFinal": 1,
+      "receivedFinalBySpeaker": {
+        "Maya": 1
+      },
+      "engineStart": 1,
+      "engineEnd": 0,
+      "engineError": 0,
+      "engineFinal": 0
+    },
+    {
+      "tag": "phaseA",
+      "who": "Maya",
+      "tRelOptInMs": 27026,
+      "pageNow": 141673,
+      "transcription": "on",
+      "noticeLength": 0,
+      "sentInterim": 42,
+      "sentFinal": 1,
+      "receivedFinal": 1,
+      "receivedFinalBySpeaker": {
+        "Maya": 1
+      },
+      "engineStart": 1,
+      "engineEnd": 0,
+      "engineError": 0,
+      "engineFinal": 1
+    },
+    {
+      "tag": "phaseA",
+      "who": "Arjun",
+      "tRelOptInMs": 9927,
+      "pageNow": 142268,
+      "transcription": "on",
+      "noticeLength": 0,
+      "sentInterim": 0,
+      "sentFinal": 0,
+      "receivedFinal": 1,
+      "receivedFinalBySpeaker": {
+        "Maya": 1
+      },
+      "engineStart": 1,
+      "engineEnd": 0,
+      "engineError": 0,
+      "engineFinal": 0
+    },
+    {
+      "tag": "phaseA",
+      "who": "Maya",
+      "tRelOptInMs": 30516,
+      "pageNow": 145163,
+      "transcription": "on",
+      "noticeLength": 0,
+      "sentInterim": 72,
+      "sentFinal": 2,
+      "receivedFinal": 1,
+      "receivedFinalBySpeaker": {
+        "Maya": 1
+      },
+      "engineStart": 1,
+      "engineEnd": 0,
+      "engineError": 0,
+      "engineFinal": 2
+    },
+    {
+      "tag": "phaseA",
+      "who": "Arjun",
+      "tRelOptInMs": 17954,
+      "pageNow": 150295,
+      "transcription": "unavailable",
+      "noticeLength": 82,
+      "sentInterim": 0,
+      "sentFinal": 0,
+      "receivedFinal": 1,
+      "receivedFinalBySpeaker": {
+        "Maya": 1
+      },
+      "engineStart": 1,
+      "engineEnd": 1,
+      "engineError": 1,
+      "engineFinal": 0
+    },
+    {
+      "tag": "phaseA",
+      "who": "Maya",
+      "tRelOptInMs": 38389,
+      "pageNow": 153036,
+      "transcription": "on",
+      "noticeLength": 0,
+      "sentInterim": 99,
+      "sentFinal": 2,
+      "receivedFinal": 1,
+      "receivedFinalBySpeaker": {
+        "Maya": 1
+      },
+      "engineStart": 1,
+      "engineEnd": 0,
+      "engineError": 0,
+      "engineFinal": 2
+    },
+    {
+      "tag": "phaseA",
+      "who": "Arjun",
+      "tRelOptInMs": 21981,
+      "pageNow": 154322,
+      "transcription": "unavailable",
+      "noticeLength": 82,
+      "sentInterim": 0,
+      "sentFinal": 0,
+      "receivedFinal": 1,
+      "receivedFinalBySpeaker": {
+        "Maya": 1
+      },
+      "engineStart": 1,
+      "engineEnd": 1,
+      "engineError": 1,
+      "engineFinal": 0
+    },
+    {
+      "tag": "phaseA",
+      "who": "Maya",
+      "tRelOptInMs": 44429,
+      "pageNow": 159076,
+      "transcription": "on",
+      "noticeLength": 0,
+      "sentInterim": 110,
+      "sentFinal": 3,
+      "receivedFinal": 1,
+      "receivedFinalBySpeaker": {
+        "Maya": 1
+      },
+      "engineStart": 1,
+      "engineEnd": 0,
+      "engineError": 0,
+      "engineFinal": 3
+    },
+    {
+      "tag": "phaseA",
+      "who": "Arjun",
+      "tRelOptInMs": 29622,
+      "pageNow": 161963,
+      "transcription": "unavailable",
+      "noticeLength": 82,
+      "sentInterim": 0,
+      "sentFinal": 0,
+      "receivedFinal": 2,
+      "receivedFinalBySpeaker": {
+        "Maya": 2
+      },
+      "engineStart": 1,
+      "engineEnd": 1,
+      "engineError": 1,
+      "engineFinal": 0
+    },
+    {
+      "tag": "phaseA",
+      "who": "Maya",
+      "tRelOptInMs": 48581,
+      "pageNow": 163228,
+      "transcription": "on",
+      "noticeLength": 0,
+      "sentInterim": 111,
+      "sentFinal": 3,
+      "receivedFinal": 2,
+      "receivedFinalBySpeaker": {
+        "Maya": 2
+      },
+      "engineStart": 1,
+      "engineEnd": 0,
+      "engineError": 0,
+      "engineFinal": 3
+    },
+    {
+      "tag": "phaseA",
+      "who": "Arjun",
+      "tRelOptInMs": 31745,
+      "pageNow": 164086,
+      "transcription": "unavailable",
+      "noticeLength": 82,
+      "sentInterim": 0,
+      "sentFinal": 0,
+      "receivedFinal": 2,
+      "receivedFinalBySpeaker": {
+        "Maya": 2
+      },
+      "engineStart": 1,
+      "engineEnd": 1,
+      "engineError": 1,
+      "engineFinal": 0
+    },
+    {
+      "tag": "phaseA",
+      "who": "Maya",
+      "tRelOptInMs": 52371,
+      "pageNow": 167018,
+      "transcription": "on",
+      "noticeLength": 0,
+      "sentInterim": 136,
+      "sentFinal": 3,
+      "receivedFinal": 2,
+      "receivedFinalBySpeaker": {
+        "Maya": 2
+      },
+      "engineStart": 1,
+      "engineEnd": 0,
+      "engineError": 0,
+      "engineFinal": 3
+    },
+    {
+      "tag": "phaseA",
+      "who": "Arjun",
+      "tRelOptInMs": 38054,
+      "pageNow": 170395,
+      "transcription": "unavailable",
+      "noticeLength": 82,
+      "sentInterim": 0,
+      "sentFinal": 0,
+      "receivedFinal": 2,
+      "receivedFinalBySpeaker": {
+        "Maya": 2
+      },
+      "engineStart": 1,
+      "engineEnd": 1,
+      "engineError": 1,
+      "engineFinal": 0
+    },
+    {
+      "tag": "phaseA-end",
+      "who": "Maya",
+      "tRelOptInMs": 58226,
+      "pageNow": 172873,
+      "transcription": "on",
+      "noticeLength": 0,
+      "sentInterim": 147,
+      "sentFinal": 4,
+      "receivedFinal": 3,
+      "receivedFinalBySpeaker": {
+        "Maya": 3
+      },
+      "engineStart": 1,
+      "engineEnd": 0,
+      "engineError": 0,
+      "engineFinal": 4
+    },
+    {
+      "tag": "phaseA-end",
+      "who": "Arjun",
+      "tRelOptInMs": 41941,
+      "pageNow": 174282,
+      "transcription": "unavailable",
+      "noticeLength": 82,
+      "sentInterim": 0,
+      "sentFinal": 0,
+      "receivedFinal": 3,
+      "receivedFinalBySpeaker": {
+        "Maya": 3
+      },
+      "engineStart": 1,
+      "engineEnd": 1,
+      "engineError": 1,
+      "engineFinal": 0
+    },
+    {
+      "tag": "mute-settle",
+      "who": "Maya",
+      "tRelOptInMs": 78919,
+      "pageNow": 193566,
+      "transcription": "paused",
+      "noticeLength": 0,
+      "sentInterim": 220,
+      "sentFinal": 6,
+      "receivedFinal": 5,
+      "receivedFinalBySpeaker": {
+        "Maya": 5
+      },
+      "engineStart": 1,
+      "engineEnd": 0,
+      "engineError": 0,
+      "engineFinal": 6
+    },
+    {
+      "tag": "mute-settle",
+      "who": "Arjun",
+      "tRelOptInMs": 62537,
+      "pageNow": 194878,
+      "transcription": "unavailable",
+      "noticeLength": 82,
+      "sentInterim": 0,
+      "sentFinal": 0,
+      "receivedFinal": 5,
+      "receivedFinalBySpeaker": {
+        "Maya": 5
+      },
+      "engineStart": 1,
+      "engineEnd": 1,
+      "engineError": 1,
+      "engineFinal": 0
+    },
+    {
+      "tag": "mute-end",
+      "who": "Maya",
+      "tRelOptInMs": 94467,
+      "pageNow": 209114,
+      "transcription": "paused",
+      "noticeLength": 0,
+      "sentInterim": 220,
+      "sentFinal": 6,
+      "receivedFinal": 5,
+      "receivedFinalBySpeaker": {
+        "Maya": 5
+      },
+      "engineStart": 1,
+      "engineEnd": 1,
+      "engineError": 0,
+      "engineFinal": 6
+    },
+    {
+      "tag": "mute-end",
+      "who": "Arjun",
+      "tRelOptInMs": 78030,
+      "pageNow": 210371,
+      "transcription": "unavailable",
+      "noticeLength": 82,
+      "sentInterim": 0,
+      "sentFinal": 0,
+      "receivedFinal": 5,
+      "receivedFinalBySpeaker": {
+        "Maya": 5
+      },
+      "engineStart": 1,
+      "engineEnd": 1,
+      "engineError": 1,
+      "engineFinal": 0
+    }
+  ],
+  "meetingsPost": [
+    {
+      "by": "Maya",
+      "atMs": 325768,
+      "meetingId": "5e11b5e2-37da-4e2f-a89e-1f048c6edb10",
+      "proposedChanges": 0
+    }
+  ],
+  "saved": {
+    "meetingId": "5e11b5e2-37da-4e2f-a89e-1f048c6edb10",
+    "status": 200,
+    "totalLines": 5,
+    "bySpeaker": {
+      "Maya": 5
+    },
+    "zoneId": "project_room"
+  },
+  "dates": {
+    "before": "2026-11-15",
+    "afterEndBeforeApproval": "2026-11-15"
+  },
+  "classification": "second-speaker-missing",
+  "health": "{\"ok\":true,\"version\":\"0.1.0\",\"authMode\":\"dev\",\"llm\":\"fixture\",\"calls\":\"on\"}",
+  "elapsedMs": 338066
+}

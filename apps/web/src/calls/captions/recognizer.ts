@@ -138,6 +138,14 @@ export function createCaptionRecognizer(
     };
     recognizer.onerror = (event: { error: string }) => {
       if (stopped) return;
+      // `no-speech` is expected lifecycle in continuous mode, not a failure:
+      // Chrome fires it after ~8s of silence before any speech in the session
+      // (and ends the session right after). The `onend` restart below rebinds
+      // the same track, so a speaker whose first words come after a long
+      // pause is still captured. Forwarding it would let the caller tear
+      // capture down permanently — the missing-second-speaker failure
+      // (V2-3B.1 second-speaker investigation, sandbox-isolated 2026-12-14).
+      if (event.error === "no-speech") return;
       options.onError?.(event.error);
       // A denied microphone must not restart into a loop; the caller shows why
       // captions are off while the call itself stays usable.

@@ -19,10 +19,12 @@ export {
   CAPTIONS_MAX,
   FINALS_MAX,
   bindCaptionRoom,
+  captionStats,
   clearCaptions,
   finalSegments,
   useCaptions,
   type CaptionListenerRoom,
+  type CaptionStats,
   type ReceivedCaption,
 } from "./store.js";
 export {

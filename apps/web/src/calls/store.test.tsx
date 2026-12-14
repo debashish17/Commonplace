@@ -27,6 +27,7 @@ import {
   debugPeerScreen,
   debugRecognitionState,
   debugRemovePeer,
+  debugSentCaptionCounts,
   resetCallsForTests,
   setRoomFactory,
   setRecognizerFactory,
@@ -744,6 +745,37 @@ describe("transcription consent and fencing (V2-3B.1)", () => {
     expect(debugRecognitionState().starts).toBe(1);
     debugEmitCaption("go-live", true);
     expect(captionSpy).toHaveBeenCalledWith("go-live", true);
+  });
+
+  it("counts sent segments monotonically; fenced segments never count", async () => {
+    // Trace counters (V2-3B.1 second-speaker): segments handed to the room
+    // send path count exactly once; pre-consent, muted and paused segments
+    // are fenced before counting, so mute exclusion is provable by deltas.
+    await joinLiveTracked();
+    const base = debugSentCaptionCounts();
+    debugEmitCaption("too early", true);
+    expect(debugSentCaptionCounts()).toEqual(base);
+
+    useCalls.getState().startTranscription();
+    debugEmitCaption("moving", false);
+    debugEmitCaption("moving go-live", true);
+    const on = debugSentCaptionCounts();
+    expect(on.sentInterim - base.sentInterim).toBe(1);
+    expect(on.sentFinal - base.sentFinal).toBe(1);
+
+    await useCalls.getState().toggleMute();
+    debugEmitCaption("while muted", true);
+    expect(debugSentCaptionCounts()).toEqual(on);
+
+    await useCalls.getState().toggleMute();
+    debugEmitCaption("still paused", true);
+    expect(debugSentCaptionCounts()).toEqual(on);
+
+    useCalls.getState().resumeTranscription();
+    debugEmitCaption("resumed", true);
+    const done = debugSentCaptionCounts();
+    expect(done.sentInterim - on.sentInterim).toBe(0);
+    expect(done.sentFinal - on.sentFinal).toBe(1);
   });
 
   it("mute stops capture and fences late segments; unmute does not auto-resume", async () => {
