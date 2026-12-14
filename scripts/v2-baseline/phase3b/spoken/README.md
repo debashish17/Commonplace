@@ -154,6 +154,26 @@ rate-limited events, observed peer receipt, and both date flags saved.
 Connecting hosted scripts also now account from the first join attempt
 with a hard elapsed cutoff armed there (partial joins/crashes count).
 
+## Spoken-approval downstream proof (14 December 2026)
+
+`approval-downstream.mjs` + `approval-server.mts` complete the stages after
+captions (`docs/v2/PHASE_3B_SPOKEN_APPROVAL.md`): one meeting saved through
+the real `live:` path, Maya's suggested 2026-12-05 rejected and Arjun's
+confirmed 2026-12-12 approved in the real drawer UI, and Arjun's fresh Ask
+answering 2026-12-12 with a citation (2026-11-15 before the decisions; the
+original commitment stays 2026-11-15). Stage boundaries, disclosed in the
+result JSON: speech is not rerun (recognizer double emits the captured
+wording, numeric day + explicit year added for product date grounding);
+extraction is a labelled injected response in the isolated harness server
+(live Ember blocked — the $20 allowance is unverified and keys must not be
+transferred; zero provider calls); admission, caption transport, live-key
+save, pipeline grounding/conflict mapping, drawer, approval records and
+Ask are the real product paths. Cards are selected from rendered drawer
+DOM only, never by searching a serialized response. Evidence:
+`docs/benchmarks/v2/phase3b-approval/` (`result.json` final pass,
+`attempt-1..4.json` disclosed failures, screenshots). Report:
+`docs/reports/v2/PHASE_3B-SPOKEN-APPROVAL.md`.
+
 ## Bounds
 
 Two participants, one private room, audio only, one connected session

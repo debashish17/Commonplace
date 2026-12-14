@@ -1,0 +1,336 @@
+{
+  "startedAt": "2026-12-14T17:06:45.284Z",
+  "task": "V2-3B.1 spoken approval downstream proof (docs/v2/PHASE_3B_SPOKEN_APPROVAL.md)",
+  "stages": {
+    "speech": {
+      "mode": "NOT RERUN (proven separately)",
+      "evidence": "docs/benchmarks/v2/phase3b-second-speaker/integrated-resume-verify.json (real Chrome speech, mock media, real caption transport, live-key save)",
+      "thisRunCaptionInput": "SIMULATED recognizer double (__callsDebug.emitCaption) emitting the two speakers' captured wording from their own pages; wording adaptation: numeric day + explicit year (December 5/12, 2026) disclosed, needed for product date grounding"
+    },
+    "transportAndSave": {
+      "mode": "REAL",
+      "detail": "Real server admission (POST /calls/token, throwaway loopback LiveKit config never connected, MockRoom media adapter), real caption_send buffering, End-meeting post with the server-minted live: key and authoritative-buffer supplant"
+    },
+    "extraction": {
+      "mode": "SIMULATED (injected)",
+      "detail": "approval-server.mts InjectedExtractionLlm returns one labelled canned ExtractionResult for the harness transcript; no provider contacted. The real pipeline still Zod-validates, grounds quotes/dates, checks action support and maps conflicts.",
+      "providerCallsThisTask": 0
+    },
+    "downstream": {
+      "mode": "REAL",
+      "detail": "Real POST /meetings pipeline, real Approvals drawer UI clicks (reject suggestion, then approve confirmed milestone), real approval records, real Ask V2 (deterministic fixture planning/rendering, as on a keyless product server) in the second user's panel"
+    }
+  },
+  "budgetReconciliation": {
+    "authorizedTotalUSD": 20,
+    "onDiskSparkLedger": {
+      "model": "muse-spark-1.3-contributor",
+      "attempts": 145,
+      "reservedUSD": 14.5
+    },
+    "retrievalLedgerCumulativeUSD": 15.7,
+    "blockersLedger": {
+      "attemptsInFile": 28,
+      "reservedUSD": 2.8,
+      "cumulativeUSD": 18.5,
+      "headroomUSD": 1.5,
+      "reconciliation": "OpenCode shell log confirms 28 attempts before truncation. At least 28; not a billing total. Further paid runs disabled pending reconciliation."
+    },
+    "laterEmberAttemptsTokenOnly": {
+      "model": "muse-ember-1.1",
+      "transportAttemptsInPhase3LiveRun": 13,
+      "totalUsage": {
+        "inputTokens": 28368,
+        "outputTokens": 7424,
+        "reasoningTokens": 5283
+      },
+      "note": "Ember usage in ledgers/reports is token-counted only (owner free-week instruction); no USD price is recorded, so unspent USD cannot be inferred from missing prices."
+    },
+    "correctedCumulativeFloorUSD": 18.5,
+    "correctedFloorSource": "docs/v2/START_HERE.md spending correction + PHASE_2-5b6533f-review (at least USD18.50/20 reserved; actual billing unknown; on-disk ledger reads USD14.50 — discrepancy unresolved)",
+    "liveExtractionDecision": "BLOCKED — not attempted. Remaining allowance unverified (USD18.50 floor vs USD14.50 on-disk ledger, actual billing unknown, later Ember attempts unpriced in USD) and no secure transport may be created by transferring keys into the sandbox. Provider calls this task: 0."
+  },
+  "serverPort": 3811,
+  "webPort": 5811,
+  "checks": {
+    "originalMilestoneDate": true,
+    "tokenRequestsBeforeChoice": {
+      "maya": 0,
+      "arjun": 0
+    },
+    "tokenResponses": {
+      "maya": [
+        {
+          "hasLiveKey": true,
+          "metadataLength": 41
+        }
+      ],
+      "arjun": [
+        {
+          "hasLiveKey": true,
+          "metadataLength": 41
+        }
+      ]
+    },
+    "realAdmissionLiveKey": true,
+    "transcriptionOnBoth": true,
+    "captionStatsAtEnd": {
+      "maya": {
+        "sentInterim": 0,
+        "sentFinal": 1,
+        "acceptedInterim": 0,
+        "acceptedFinal": 1,
+        "receivedInterim": 0,
+        "receivedFinal": 2,
+        "receivedBySpeaker": {
+          "Maya": {
+            "interim": 0,
+            "final": 1
+          },
+          "Arjun": {
+            "interim": 0,
+            "final": 1
+          }
+        }
+      },
+      "arjun": {
+        "sentInterim": 0,
+        "sentFinal": 1,
+        "acceptedInterim": 0,
+        "acceptedFinal": 1,
+        "receivedInterim": 0,
+        "receivedFinal": 2,
+        "receivedBySpeaker": {
+          "Maya": {
+            "interim": 0,
+            "final": 1
+          },
+          "Arjun": {
+            "interim": 0,
+            "final": 1
+          }
+        }
+      }
+    },
+    "captionsDelivered": true,
+    "distinctMeetingsPosted": 1,
+    "exactlyOneMeeting": true,
+    "noPrematureDateChange": true,
+    "savedOneMeetingWithBothQuotes": true,
+    "askSubmitFallback": {
+      "playwrightError": "locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: 'Ask' })\n",
+      "domClick": true
+    },
+    "askBeforeShowsOriginal": true,
+    "cardSelectionFromUi": {
+      "method": "Rendered drawer cards only: kind badge + title + before/after row date + evidence quote/speaker. No serialized API response was searched for a date.",
+      "suggestionMatches": 1,
+      "confirmedMatches": 1,
+      "bothInitiallyBlocked": true
+    },
+    "suggestionRejectedInUi": true,
+    "rejectAloneMadeNoDateChange": true,
+    "confirmedApprovableAfterReject": true,
+    "receiptPollError": "timed out waiting for receipt history containing confirmed date (last: null)",
+    "receiptHistoryAfterApprove": [
+      "Go-live 15 Nov → 12 Dec · SIMULATED extraction (harness-injected, not a mo · Mayaapproved by Maya · 17:18",
+      "Go-live 15 Nov → 5 Dec · SIMULATED extraction (harness-injected, not a mo · Mayarejected by Maya"
+    ],
+    "confirmedApprovedInUi": false,
+    "recordNowConfirmedDate": true,
+    "originalCommitmentUnchanged": true,
+    "verificationStatuses": {
+      "suggestionRejected": true,
+      "confirmedApproved": true,
+      "exactlyTwoProposals": true
+    },
+    "arjunAfterAskTimeout": "timed out waiting for arjunAfter ask answer containing 2026-12-12 (last: null)",
+    "askAfterShowsConfirmed": false,
+    "askAfterHasCitations": true,
+    "citationClickError": "locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('.pan-ask-result .pan-sources button').first()\n",
+    "askAfterCitationExpanded": false,
+    "corePassCount": 17,
+    "coreTotal": 19
+  },
+  "timings": {
+    "stackReadyMs": 2103,
+    "pagesOnlineMs": 65960
+  },
+  "meetingsPost": [
+    {
+      "by": "Maya",
+      "atMs": 257380,
+      "meetingId": "50328e81-279d-4f49-9553-83fee5c567b3",
+      "proposedChangeCount": 2
+    }
+  ],
+  "cards": {
+    "beforeDecisions": [
+      {
+        "changeId": "83cf4f9d-f584-454c-addf-fe0998ec9e36",
+        "title": "Move milestone date",
+        "kindBadge": "Suggestion — not yet decided",
+        "rowsText": "Date2026-11-15 → 2026-12-05",
+        "evidenceText": "“I suggest we move the Acme go-live to December 5, 2026.” — Maya",
+        "evidenceItems": [
+          "“I suggest we move the Acme go-live to December 5, 2026.” — Maya"
+        ],
+        "clarifyText": "Needs clarification: conflicting proposal",
+        "blockedText": "Cannot approve yet: conflicts with another proposal. Reject one side or clarify it in a later meeting.",
+        "approveDisabled": true,
+        "approveFound": true,
+        "rejectFound": true
+      },
+      {
+        "changeId": "54e1c6b8-f9dc-464f-b3e3-c603d9ba2f1f",
+        "title": "Move milestone date",
+        "kindBadge": "Decision",
+        "rowsText": "Date2026-11-15 → 2026-12-12",
+        "evidenceText": "“Confirmed. The Acme go-live moves to December 12, 2026.” — Arjun",
+        "evidenceItems": [
+          "“Confirmed. The Acme go-live moves to December 12, 2026.” — Arjun"
+        ],
+        "clarifyText": "Needs clarification: conflicting proposal",
+        "blockedText": "Cannot approve yet: conflicts with another proposal. Reject one side or clarify it in a later meeting.",
+        "approveDisabled": true,
+        "approveFound": true,
+        "rejectFound": true
+      }
+    ],
+    "afterReject": [
+      {
+        "changeId": "54e1c6b8-f9dc-464f-b3e3-c603d9ba2f1f",
+        "title": "Move milestone date",
+        "kindBadge": "Decision",
+        "rowsText": "Date2026-11-15 → 2026-12-12",
+        "evidenceText": "“Confirmed. The Acme go-live moves to December 12, 2026.” — Arjun",
+        "evidenceItems": [
+          "“Confirmed. The Acme go-live moves to December 12, 2026.” — Arjun"
+        ],
+        "clarifyText": "Needs clarification: conflicting proposal",
+        "blockedText": null,
+        "approveDisabled": true,
+        "approveFound": true,
+        "rejectFound": true
+      }
+    ],
+    "confirmedAfterReject": [
+      {
+        "changeId": "54e1c6b8-f9dc-464f-b3e3-c603d9ba2f1f",
+        "title": "Move milestone date",
+        "kindBadge": "Decision",
+        "rowsText": "Date2026-11-15 → 2026-12-12",
+        "evidenceText": "“Confirmed. The Acme go-live moves to December 12, 2026.” — Arjun",
+        "evidenceItems": [
+          "“Confirmed. The Acme go-live moves to December 12, 2026.” — Arjun"
+        ],
+        "clarifyText": "Needs clarification: conflicting proposal",
+        "blockedText": null,
+        "approveDisabled": false,
+        "approveFound": true,
+        "rejectFound": true
+      }
+    ]
+  },
+  "ask": {
+    "beforeApproval": {
+      "question": "What's the status of the Acme integration?",
+      "answerText": "Acme Payments Integration Go-live is 2026-11-15",
+      "foundWantedDate": true,
+      "sources": [
+        "Acme Payments Integration Go-live is 2026-11-15"
+      ]
+    },
+    "afterApproval": {
+      "question": "What's the status of the Acme integration?",
+      "answerText": "Acme Payments Integration Go-live is 2026-11-15",
+      "foundWantedDate": true,
+      "sources": [
+        "Acme Payments Integration Go-live is 2026-11-15"
+      ],
+      "expandedCitation": []
+    }
+  },
+  "classification": "downstream-partial",
+  "health": "{\"ok\":true,\"version\":\"0.1.0\",\"authMode\":\"dev\",\"llm\":\"fixture\",\"calls\":\"on\"}",
+  "datesBefore": {
+    "milestoneDate": "2026-11-15",
+    "commitmentDue": null
+  },
+  "datesAfterEndBeforeDecisions": {
+    "milestoneDate": "2026-11-15",
+    "commitmentDue": null
+  },
+  "savedMeeting": {
+    "meetingId": "50328e81-279d-4f49-9553-83fee5c567b3",
+    "status": 200,
+    "zoneId": "project_room",
+    "totalLines": 2,
+    "bySpeaker": {
+      "Maya": 1,
+      "Arjun": 1
+    },
+    "flags": {
+      "mayaSuggestedDateSaved": true,
+      "arjunConfirmedDateSaved": true
+    }
+  },
+  "askSubmitMethod": {
+    "arjunBefore": "dom-click",
+    "arjunAfter": "dom-click"
+  },
+  "askRaw": {
+    "arjunBefore": {
+      "answerText": "Acme Payments Integration Go-live is 2026-11-15",
+      "sources": [
+        "Acme Payments Integration Go-live is 2026-11-15"
+      ],
+      "expanded": [],
+      "fullText": "Acme Payments Integration Go-live is 2026-11-15Acme Payments Integration Go-live is 2026-11-15"
+    },
+    "arjunAfter": {
+      "answerText": "Acme Payments Integration Go-live is 2026-11-15",
+      "sources": [
+        "Acme Payments Integration Go-live is 2026-11-15"
+      ],
+      "expanded": [],
+      "fullText": "Acme Payments Integration Go-live is 2026-11-15Acme Payments Integration Go-live is 2026-11-15"
+    }
+  },
+  "cardIds": {
+    "suggestion": "83cf4f9d-f584-454c-addf-fe0998ec9e36",
+    "confirmed": "54e1c6b8-f9dc-464f-b3e3-c603d9ba2f1f"
+  },
+  "datesAfterReject": {
+    "milestoneDate": "2026-11-15",
+    "commitmentDue": null
+  },
+  "datesAfterApproval": {
+    "milestoneDate": "2026-12-12",
+    "commitmentDue": null
+  },
+  "commitmentAfterApproval": {
+    "title": "Go-live by 15 Nov",
+    "dueDate": "2026-11-15",
+    "kind": "followup"
+  },
+  "verificationProposals": [
+    {
+      "id": "83cf4f9d-f584-454c-addf-fe0998ec9e36",
+      "type": "milestone_date",
+      "status": "rejected",
+      "kind": "suggestion",
+      "afterTargetDate": "2026-12-05",
+      "evidenceSpeaker": "Maya"
+    },
+    {
+      "id": "54e1c6b8-f9dc-464f-b3e3-c603d9ba2f1f",
+      "type": "milestone_date",
+      "status": "approved",
+      "kind": "decision",
+      "afterTargetDate": "2026-12-12",
+      "evidenceSpeaker": "Arjun"
+    }
+  ],
+  "elapsedMs": 1826480
+}
