@@ -68,6 +68,19 @@ export class ApprovalBlockedError extends Error {
   }
 }
 
+/** Apply the same approval error semantics before either repository mutates a record. */
+export function assertApprovable(change: ProposedChange, pendingIds?: ReadonlySet<string>): void {
+  const blockers = approvalBlockers(change, pendingIds);
+  if (blockers.length === 0) return;
+  // A legacy update with no target and no review context is a missing
+  // record (404). New creates may also lack a target but pass the guard above.
+  if (change.targetId === null && !change.needsReview &&
+      !change.unresolvedFields?.length && !change.conflictsWith?.length && !change.evidence?.length) {
+    throw new NotFoundError(`change ${change.id} matches no target`);
+  }
+  throw new ApprovalBlockedError(change.id, blockers);
+}
+
 export class StaleConflictError extends Error {
   readonly changeId: string;
   readonly currentRevision: number;
@@ -561,10 +574,7 @@ export class InMemoryRepo implements Repo {
     const pendingIds = new Set(
       [...this.changesById.values()].filter((c) => c.status === "pending").map((c) => c.id),
     );
-    const blockers = approvalBlockers(change, pendingIds);
-    if (blockers.length > 0) {
-      throw new ApprovalBlockedError(id, blockers);
-    }
+    assertApprovable(change, pendingIds);
     // V2-1B stale guard: expected revision must match the stored revision
     // before ANY mutation (rollback = no mutation, no audit).
     if (change.targetId !== null) {

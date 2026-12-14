@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { jobIdempotencyKey } from "../indexing/jobs.js";
 import { contentHash as memoryContentHash } from "../memory/documents.js";
 import {
-  approvalBlockers,
   Account,
   ChatMessage,
   Commitment,
@@ -23,7 +22,7 @@ import { insertValidatedEntityLinks } from "../memory/postgres.js";
 import type { EntityLink } from "../memory/documents.js";
 import type { Snapshot } from "../memory/history.js";
 import {
-  ApprovalBlockedError,
+  assertApprovable,
   NotFoundError,
   NotPendingError,
   StaleConflictError,
@@ -626,10 +625,7 @@ export class PostgresRepo implements Repo {
         `;
         pendingIds = new Set(pendingRows.map((r) => String(r["id"])));
       }
-      const blockers = approvalBlockers(change, pendingIds);
-      if (blockers.length > 0) {
-        throw new ApprovalBlockedError(id, blockers);
-      }
+      assertApprovable(change, pendingIds);
       // Persisted expected revision: a move away and back still conflicts
       // (revision numbers only move forward).
       const persistedExpected = (row as { expected_revision?: unknown }).expected_revision;

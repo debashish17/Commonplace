@@ -214,10 +214,10 @@ describe("Meta-assisted FTS expansion: retrieval", () => {
     const { WORKSPACE_ID } = await import("@office/shared");
     const claims: AuthClaims = { userId: "maya", name: "Maya Chen", workspaceId: WORKSPACE_ID };
     const repo = new InMemoryRepo();
-    const tasksMap = (repo as any).tasksById as Map<string, any>;
-    for (const t of tasksMap.values()) {
-      if (t.projectId === "ac0e0003-0003-4003-8003-000000000003") t.blockedReason = null;
-    }
+    const tasks = repo.tasks.bind(repo);
+    repo.tasks = async (...args) => (await tasks(...args)).map((t) =>
+      t.projectId === "ac0e0003-0003-4003-8003-000000000003" ? { ...t, blockedReason: null } : t,
+    );
     const store = createInMemoryMemoryStore();
     const meetingId = "b0eeb27a-0001-4001-8001-0000000000f1";
     // Model the production all-term constraint, rather than relying on the
@@ -259,15 +259,16 @@ describe("Meta-assisted FTS expansion: retrieval", () => {
     const llmWithout = { extractMeeting: async () => ({}), answer: async () => ({}), plan: async () => ({ intents: ["why_delayed"], operations: ["fts_transcript"], entities: [], limit: 10 }), answerV2: async () => ({ assertions: [] }) };
     const llmWith = { extractMeeting: async () => ({}), answer: async () => ({}), plan: async () => ({ intents: ["why_delayed"], operations: ["fts_transcript"], entities: [], limit: 10, searchQueries: ["Payments Integration stuck"] }), answerV2: async () => ({ assertions: [] }) };
 
-    const without = await askV2Question({ repo, store, claims, question, llm: llmWithout as any });
+    const without = await askV2Question({ repo, store, claims, question, llm: llmWithout });
     expect(without.kind).toBe("abstained");
 
     resetContexts();
-    const withExp = await askV2Question({ repo, store, claims, question, llm: llmWith as any });
+    const withExp = await askV2Question({ repo, store, claims, question, llm: llmWith });
     expect(withExp.kind).toBe("answer");
     expect(searched).toContain("stuck");
     expect(searched).not.toContain("Payments Integration stuck");
-    const claim = (withExp as any).claims[0];
+    if (withExp.kind !== "answer") throw new Error("Expected an answer with a meeting citation");
+    const claim = withExp.claims[0]!;
     expect(claim.evidence[0].sourceType).toBe("meeting");
     expect(claim.evidence[0].sourceId).toBe(meetingId);
     expect(claim.evidence[0].revision).toBe(2);
