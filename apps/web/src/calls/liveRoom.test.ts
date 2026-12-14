@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { LiveCallRoom } from "./liveRoom.js";
+import type { CallRoomEvent } from "./room.js";
 
 /**
  * Exact microphone-track selection in the real adapter (V2-3B.1): only the
@@ -127,5 +128,58 @@ describe("LiveCallRoom.localMicrophoneTrack (V2-3B.1)", () => {
       }),
     });
     expect(wrongKind.localMicrophoneTrack()).toBeNull();
+  });
+});
+
+describe("LiveCallRoom local device state (V2-3B.1 media controls)", () => {
+  function localDevicesOf(room: LiveCallRoom): { camera: boolean; sharing: boolean }[] {
+    const events: CallRoomEvent[] = [];
+    room.onEvent((event) => events.push(event));
+    return events.flatMap((event) => (event.type === "localDevices" ? [event] : []));
+  }
+
+  const videoTrack = () => ({
+    kind: VIDEO,
+    mediaStreamTrack: fakeMediaTrack({ kind: "video" }),
+  });
+
+  it("reports live camera and screen-share publications as on", () => {
+    const room = roomWith({
+      camera: publication(videoTrack()),
+      screen_share: publication(videoTrack()),
+    });
+    expect(localDevicesOf(room)).toContainEqual({ type: "localDevices", camera: true, sharing: true });
+  });
+
+  it("reports a muted or ended screen share as not sharing (browser-side stop)", () => {
+    const mutedShare = roomWith({
+      camera: publication(videoTrack()),
+      screen_share: publication(videoTrack(), { isMuted: true }),
+    });
+    expect(localDevicesOf(mutedShare)).toContainEqual({
+      type: "localDevices",
+      camera: true,
+      sharing: false,
+    });
+
+    const endedShare = roomWith({
+      screen_share: publication({
+        kind: VIDEO,
+        mediaStreamTrack: fakeMediaTrack({ kind: "video", readyState: "ended" }),
+      }),
+    });
+    expect(localDevicesOf(endedShare)).toContainEqual({
+      type: "localDevices",
+      camera: false,
+      sharing: false,
+    });
+  });
+
+  it("reports no publications as camera and sharing off", () => {
+    expect(localDevicesOf(roomWith({}))).toContainEqual({
+      type: "localDevices",
+      camera: false,
+      sharing: false,
+    });
   });
 });

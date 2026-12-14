@@ -145,6 +145,7 @@ export class MockRoom implements CallRoom {
     this.emitPeers();
     this.emitScreen();
     this.emitSelfCamera();
+    this.emitLocalDevices();
   }
 
   async connect(url: string, token: string): Promise<void> {
@@ -159,6 +160,10 @@ export class MockRoom implements CallRoom {
 
   async disconnect(): Promise<void> {
     this.connected = false;
+    this.cameraEnabled = false;
+    this.sharing = false;
+    this.selfCameraVideo = null;
+    this.localScreenVideo = null;
     for (const track of this.heldAudio) {
       try {
         track.stop();
@@ -235,12 +240,34 @@ export class MockRoom implements CallRoom {
     if (enabled && !this.selfCameraVideo) this.selfCameraVideo = new MockVideo("camera");
     if (!enabled) this.selfCameraVideo = null;
     this.emitSelfCamera();
+    this.emitLocalDevices();
   }
 
   async setScreenShareEnabled(enabled: boolean): Promise<void> {
     this.sharing = enabled;
     this.localScreenVideo = enabled ? new MockVideo("screen") : null;
     this.emitScreen();
+    this.emitLocalDevices();
+  }
+
+  /**
+   * Test/DEV seam (V2-3B.1): the browser itself stops the camera (its own
+   * "stop sharing" UI or the device going away) without the app calling a
+   * setter — the store must learn this from the room event alone.
+   */
+  stopCameraFromBrowser(): void {
+    this.cameraEnabled = false;
+    this.selfCameraVideo = null;
+    this.emitSelfCamera();
+    this.emitLocalDevices();
+  }
+
+  /** Test/DEV seam (V2-3B.1): the browser's own stop-sharing control. */
+  stopShareFromBrowser(): void {
+    this.sharing = false;
+    this.localScreenVideo = null;
+    this.emitScreen();
+    this.emitLocalDevices();
   }
 
   addPeer(identity: string, name: string, options: MockPeerOptions = {}): void {
@@ -285,6 +312,10 @@ export class MockRoom implements CallRoom {
 
   private emitSelfCamera(): void {
     this.handler?.({ type: "selfCamera", video: this.selfCameraVideo });
+  }
+
+  private emitLocalDevices(): void {
+    this.handler?.({ type: "localDevices", camera: this.cameraEnabled, sharing: this.sharing });
   }
 
   private emitScreen(): void {

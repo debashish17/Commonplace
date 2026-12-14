@@ -157,6 +157,8 @@ export class LiveCallRoom implements CallRoom {
     this.handler?.({ type: "peers", peers });
     this.handler?.({ type: "selfCamera", video: this.localCamera() });
     this.handler?.({ type: "screen", screen: this.screenShare() });
+    const devices = this.localDeviceState();
+    this.handler?.({ type: "localDevices", camera: devices.camera, sharing: devices.sharing });
     const micTrack = this.localMicrophoneTrack();
     this.handler?.({
       type: "localMic",
@@ -164,6 +166,31 @@ export class LiveCallRoom implements CallRoom {
       enabled: micTrack !== null && this.room.localParticipant.isMicrophoneEnabled,
     });
   };
+
+  /**
+   * The local camera / screen-share state from the actual publications
+   * (V2-3B.1 media controls): a publication counts only while its video
+   * track is present, unmuted and (when it exposes one) backed by a live,
+   * unmuted MediaStreamTrack — so a share the browser stops itself (track
+   * muted/ended/unpublished, all of which refresh) reads as off here.
+   */
+  private localDeviceState(): { camera: boolean; sharing: boolean } {
+    const live = (source: string): boolean => {
+      const publication = this.room.localParticipant.getTrackPublication(source as Track.Source);
+      const track = publication?.track;
+      if (!track || publication.isMuted) return false;
+      if (track.kind !== this.lk.Track.Kind.Video) return false;
+      const mediaStreamTrack = (track as { mediaStreamTrack?: MediaStreamTrack }).mediaStreamTrack;
+      if (mediaStreamTrack && (mediaStreamTrack.readyState !== "live" || mediaStreamTrack.muted)) {
+        return false;
+      }
+      return true;
+    };
+    return {
+      camera: live(this.lk.Track.Source.Camera),
+      sharing: live(this.lk.Track.Source.ScreenShare),
+    };
+  }
 
   private videoFor(track: Track): LiveKitVideo {
     let video = this.videos.get(track);

@@ -79,6 +79,10 @@ export interface CallsState {
   micOn: boolean;
   camOn: boolean;
   sharing: boolean;
+  /** A camera toggle is awaiting device consent (V2-3B.1): duplicates are refused. */
+  camPending: boolean;
+  /** A screen-share toggle is awaiting the browser picker (V2-3B.1). */
+  sharePending: boolean;
   selfCamera: CallVideo | null;
   peers: CallPeerSnapshot[];
   screen: ScreenShareSnapshot | null;
@@ -128,6 +132,8 @@ export interface CallsState {
   toggleMute(): Promise<void>;
   toggleCamera(): Promise<void>;
   toggleShare(): Promise<void>;
+  /** Explicitly stops the local screen share (no-op when not sharing). */
+  stopSharing(): Promise<void>;
   /** Leaves the call without leaving the room (re-entry rejoins). */
   leaveCall(): void;
 }
@@ -141,6 +147,8 @@ const IDLE: Pick<
   | "micOn"
   | "camOn"
   | "sharing"
+  | "camPending"
+  | "sharePending"
   | "selfCamera"
   | "peers"
   | "screen"
@@ -156,6 +164,8 @@ const IDLE: Pick<
   micOn: false,
   camOn: false,
   sharing: false,
+  camPending: false,
+  sharePending: false,
   selfCamera: null,
   peers: [],
   screen: null,
@@ -208,6 +218,7 @@ export const useCalls = create<CallsState>()((set, get) => ({
   toggleMute: () => toggleMute(),
   toggleCamera: () => toggleCamera(),
   toggleShare: () => toggleShare(),
+  stopSharing: () => stopSharing(),
   leaveCall: () => {
     const { zoneId } = get();
     cancelCall();
@@ -320,6 +331,11 @@ let debugListener: CaptionListener | null = null;
  */
 let sentInterim = 0;
 let sentFinal = 0;
+/**
+ * The armed DEV picker gate (see `debugGateNextMedia` at the bottom): the
+ * next camera/share enable on the active mock room waits on it.
+ */
+let mediaGate: { promise: Promise<void>; release: () => void } | null = null;
 
 /** Snapshot of the monotonic sent-segment counters (see above). */
 export function debugSentCaptionCounts(): { sentInterim: number; sentFinal: number } {
@@ -739,6 +755,12 @@ function handleRoomEvent(gen: number, event: CallRoomEvent): void {
     case "selfCamera":
       useCalls.setState({ selfCamera: event.video });
       break;
+    case "localDevices":
+      // Room-reported truth (V2-3B.1): also covers the browser stopping a
+      // share/camera itself, which no toggle promise ever sees. Generation
+      // fencing above keeps a stale room from touching a successor call.
+      useCalls.setState({ camOn: event.camera, sharing: event.sharing });
+      break;
     case "localMic": {
       const state = useCalls.getState();
       if (state.phase !== "live" || state.transcription !== "on") break;
@@ -873,6 +895,8 @@ export function resetCallsForTests(): void {
   debugStarts = 0;
   debugStops = 0;
   debugListener = null;
+  mediaGate?.release();
+  mediaGate = null;
   sentInterim = 0;
   sentFinal = 0;
   watcherStarted = false;
@@ -920,33 +944,89 @@ async function toggleMute(): Promise<void> {
   useCalls.setState({ micOn: true, listenOnly: false, notice: null });
 }
 
-async function toggleCamera(): Promise<void> {
+type MediaKind = "camera" | "share";
+
+/**
+ * The camera / screen-share toggles (V2-3B.1 media controls), fenced exactly
+ * like `toggleMute`: the room and generation are captured before the await,
+ * and a completion that lands after the user left, switched rooms or the
+ * call dropped writes nothing into the successor call — neither the device
+ * flag, the error notice, nor the pending flag. A late consent that did
+ * acquire media on the abandoned room is turned back off on that room only
+ * (stale-media release). While a request is pending, duplicates are refused
+ * outright; `forceOff` (stopSharing) is a no-op when not sharing.
+ */
+async function runMediaToggle(kind: MediaKind, forceOff = false): Promise<void> {
   const room = activeRoom;
   if (!room || useCalls.getState().phase !== "live") return;
-  const next = !useCalls.getState().camOn;
+  const state = useCalls.getState();
+  if (kind === "camera" ? state.camPending : state.sharePending) return;
+  const next = forceOff
+    ? false
+    : kind === "camera"
+      ? !state.camOn
+      : !state.sharing;
+  if (forceOff && kind === "share" && !state.sharing) return;
+
+  const gen = generation;
+  const obsolete = (): boolean =>
+    gen !== generation || activeRoom !== room || useCalls.getState().phase !== "live";
+  const pendingPatch = kind === "camera" ? { camPending: true } : { sharePending: true };
+  useCalls.setState(pendingPatch);
+
+  const releaseStaleMedia = async (): Promise<void> => {
+    try {
+      if (kind === "camera") await room.setCameraEnabled(false);
+      else await room.setScreenShareEnabled(false);
+    } catch {
+      // The abandoned room is already disconnected; its tracks are gone.
+    }
+  };
+
   try {
-    await room.setCameraEnabled(next);
-  } catch {
-    useCalls.setState({ notice: "Couldn't change the camera." });
+    if (kind === "camera") await room.setCameraEnabled(next);
+    else await room.setScreenShareEnabled(next);
+  } catch (err) {
+    if (obsolete()) {
+      if (next) await releaseStaleMedia();
+      return;
+    }
+    // Cancelling the browser's share picker rejects with NotAllowedError:
+    // that is a no, not a failure, so it stays silent.
+    const pickerCancelled =
+      kind === "share" && err instanceof DOMException && err.name === "NotAllowedError";
+    useCalls.setState({
+      ...(kind === "camera" ? { camPending: false } : { sharePending: false }),
+      ...(pickerCancelled
+        ? {}
+        : {
+            notice:
+              kind === "camera"
+                ? "Couldn't change the camera."
+                : "Couldn't start the screen share.",
+          }),
+    });
     return;
   }
-  useCalls.setState({ camOn: next });
+  if (obsolete()) {
+    if (next) await releaseStaleMedia();
+    return;
+  }
+  useCalls.setState(
+    kind === "camera" ? { camOn: next, camPending: false } : { sharing: next, sharePending: false },
+  );
+}
+
+async function toggleCamera(): Promise<void> {
+  return runMediaToggle("camera");
 }
 
 async function toggleShare(): Promise<void> {
-  const room = activeRoom;
-  if (!room || useCalls.getState().phase !== "live") return;
-  const next = !useCalls.getState().sharing;
-  try {
-    await room.setScreenShareEnabled(next);
-  } catch (err) {
-    // Cancelling the browser's share picker rejects with NotAllowedError: that
-    // is a no, not a failure, so it stays silent.
-    if (err instanceof DOMException && err.name === "NotAllowedError") return;
-    useCalls.setState({ notice: "Couldn't start the screen share." });
-    return;
-  }
-  useCalls.setState({ sharing: next });
+  return runMediaToggle("share");
+}
+
+async function stopSharing(): Promise<void> {
+  return runMediaToggle("share", true);
 }
 
 // --- DEV-only test doubles ----------------------------------------------------
@@ -986,4 +1066,73 @@ export function debugRemovePeer(identity: string): void {
 /** A mock peer shares its screen (null stops it); silent without a mock room. */
 export function debugPeerScreen(identity: string | null): void {
   activeMock()?.publishPeerScreen(identity);
+}
+
+// --- DEV media-controls double (V2-3B.1): a gated browser picker -------------
+
+/**
+ * The currently armed picker gate (DEV browser checks only): the next
+ * enable on the active mock room waits on it, then either proceeds
+ * ("resolve" — late consent) or rejects ("reject" — late denial), exactly
+ * as a real getDisplayMedia/camera prompt settling after a room switch
+ * would. The release is harness-controlled, so the pending UI can be
+ * screenshotted at a stable state.
+ */
+
+/** Arms the picker gate on the active mock room; silent without one. */
+export function debugGateNextMedia(
+  kind: "camera" | "share",
+  outcome: "resolve" | "reject" = "resolve",
+): void {
+  const room = activeMock();
+  if (!room) return;
+  mediaGate?.release();
+  let release!: () => void;
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  mediaGate = { promise, release };
+  const gate = mediaGate;
+  const denied = (): Error =>
+    kind === "share"
+      ? new DOMException("Permission denied", "NotAllowedError")
+      : new Error("camera permission denied (harness)");
+  if (kind === "camera") {
+    const original = room.setCameraEnabled.bind(room);
+    let armed = true;
+    room.setCameraEnabled = async (enabled: boolean) => {
+      if (enabled && armed) {
+        armed = false;
+        await gate.promise;
+        if (outcome === "reject") throw denied();
+      }
+      return original(enabled);
+    };
+  } else {
+    const original = room.setScreenShareEnabled.bind(room);
+    let armed = true;
+    room.setScreenShareEnabled = async (enabled: boolean) => {
+      if (enabled && armed) {
+        armed = false;
+        await gate.promise;
+        if (outcome === "reject") throw denied();
+      }
+      return original(enabled);
+    };
+  }
+}
+
+/** Releases the armed picker gate (late consent or denial); no-op when none. */
+export function debugReleaseMediaGate(): void {
+  mediaGate?.release();
+}
+
+/** The browser stops the camera itself on the active mock room (DEV checks). */
+export function debugBrowserStopCamera(): void {
+  activeMock()?.stopCameraFromBrowser();
+}
+
+/** The browser's own stop-sharing control on the active mock room (DEV checks). */
+export function debugBrowserStopShare(): void {
+  activeMock()?.stopShareFromBrowser();
 }

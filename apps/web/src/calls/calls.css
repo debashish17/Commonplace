@@ -237,6 +237,10 @@
   cursor: pointer;
 }
 
+/* Media controls waiting on a picker/permission (V2-3B.1): the waiting
+ * control is disabled, but Leave never is. */
+.call-btn:disabled { opacity: 0.55; cursor: default; }
+
 .call-btn.on {
   background: #c9803f;
   border-color: #c9803f;

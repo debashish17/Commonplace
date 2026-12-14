@@ -45,6 +45,7 @@ import {
   JOIN_CANCELLED_NOTICE,
   JOIN_TIMEOUT_NOTICE,
   debugAddPeer,
+  debugBrowserStopShare,
   debugPeerScreen,
   debugRemovePeer,
   resetCallsForTests,
@@ -574,5 +575,69 @@ describe("CallPanel", () => {
     // The call itself stays usable.
     expect(useCalls.getState().phase).toBe("live");
     expect((screen.getByRole("button", { name: "Mute" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("waiting for camera shows pending feedback, blocks a duplicate click, and Leave stays available (V2-3B.1)", async () => {
+    await joinLiveTracked();
+    const room = trackedRooms[0];
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const calls: boolean[] = [];
+    const original = room.setCameraEnabled.bind(room);
+    room.setCameraEnabled = async (enabled: boolean) => {
+      calls.push(enabled);
+      if (enabled) await gate;
+      return original(enabled);
+    };
+
+    fireEvent.click(screen.getByRole("button", { name: "Camera" }));
+    const cameraBtn = screen.getByRole("button", { name: /Turning camera on/ }) as HTMLButtonElement;
+    expect(cameraBtn.disabled).toBe(true);
+    expect(cameraBtn.getAttribute("aria-busy")).toBe("true");
+    const pending = screen.getByTestId("call-media-pending");
+    expect(pending.textContent).toMatch(/waiting for your camera/i);
+    expect(pending.textContent).toContain("Leave stays available");
+    expect((screen.getByRole("button", { name: "Leave" }) as HTMLButtonElement).disabled).toBe(false);
+
+    // The user leaves while the picker is still open; the late consent is
+    // then released and must not resurrect anything in the successor state.
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    await waitFor(() => expect(screen.queryByTestId("call-panel")).toBeNull());
+    expect(useCalls.getState().phase).toBe("idle");
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    const state = useCalls.getState();
+    expect(state.phase).toBe("idle");
+    expect(state.camOn).toBe(false);
+    expect(state.camPending).toBe(false);
+    expect(state.notice).toBeNull();
+    expect(room.cameraEnabled).toBe(false);
+    expect(calls).toEqual([true, false]);
+  });
+
+  it("a sharing user gets a clear Stop sharing control, and a browser-side stop flips it back (V2-3B.1)", async () => {
+    await joinLive();
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Stop sharing" })).toBeTruthy());
+    expect(screen.getByRole("button", { name: "Stop sharing" }).getAttribute("aria-pressed")).toBe("true");
+    await waitFor(() => expect(screen.queryByText("Your screen")).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop sharing" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Share" })).toBeTruthy());
+    expect(screen.queryByText("Your screen")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Stop sharing" })).toBeTruthy());
+
+    // The browser's own stop (the mock's browser-stop seam) syncs the control.
+    act(() => {
+      debugBrowserStopShare();
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Share" })).toBeTruthy());
+    expect(screen.getByRole("button", { name: "Share" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByText("Your screen")).toBeNull();
+    expect(useCalls.getState().sharing).toBe(false);
   });
 });
