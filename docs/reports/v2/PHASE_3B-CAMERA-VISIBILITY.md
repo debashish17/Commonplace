@@ -157,6 +157,8 @@ removed after) + the three follow-up file copies recorded below (`9d10204`,
   adapter's first refresh that unsubscribes them (inherent to
   `setSubscribed` after publication); from the first refresh on, the
   cap holds and snapshots never expose more than the window.
+  **Superseded by the lead-review correction addendum below** (explicit
+  selective subscription from connect removes the startup burst).
 
 Files changed (all inside "Owns"): `apps/web/src/calls/{cameraVisibility.ts,cameraVisibility.test.ts,room.ts,liveRoom.ts,liveRoom.test.ts,mockRoom.ts,store.ts,store.test.tsx,CallPanel.tsx,CallPanel.test.tsx,calls.css}`,
 `docs/benchmarks/v2/phase3b-camera-visibility/**` (harness, README,
@@ -177,3 +179,93 @@ pause trade-off above is the one decision to confirm at review; hosted
 two-person media proof remains a separate, later decision (not this brief).
 
 Next: lead review. Do not start 3B.2 or Phase 5.
+
+## Lead-review correction — selective subscription from connect (addendum)
+
+Accepted for the bounded behaviour above; one consolidated correction:
+the real SDK still connected with default auto-subscribe, so joining a
+full room first requested every camera and `refresh` then unsubscribed
+the excess. Fixed in `e3d519f` (product + tests), stopping again for lead
+review. No hosted connections, provider evaluation, keys, services,
+contracts or other phases; no repeat mock browser run (per instruction —
+the store/UI behaviour and MockRoom are unchanged).
+
+### Correction (`apps/web/src/calls/liveRoom.ts` only)
+
+- **Explicit selective subscription from connect:** `createLiveRoom` now
+  connects with `{ autoSubscribe: false }`. `refresh` (wired before
+  connect, re-run on store registration) then explicitly requests, via
+  `setSubscribed(true)`, exactly: every remote **Microphone**,
+  **ScreenShare** and **ScreenShareAudio** publication — already present
+  at join and published late alike, preserving prior auto-subscribe
+  delivery — plus only the visible-set remote cameras. Excess cameras
+  are never requested in the first place (not even an unsubscribe when
+  the SDK already undesires them; an auto-subscribed excess publication
+  from an older room/fake is still actively unsubscribed).
+- **Release-before-request paging:** refresh applies camera subscriptions
+  in two phases — all releases (`false`) first, then all requests
+  (`true`) — so the desired camera set stays ≤ the window (≤4, 0 while
+  paused) at every instant while paging in either direction, including
+  a late camera-on reshaping the default window.
+- **`TrackUnpublished` refresh:** registered (guarded like
+  `TrackPublished`); a hidden camera that disappears without any
+  `TrackUnsubscribed` now reclassifies to camera-off immediately, and
+  stale desired entries for vanished publications are pruned each
+  refresh so they cannot resurrect a subscription on republication.
+
+### Desired vs observed (reported distinctly)
+
+Desired = the adapter's requests/decisions (`decisions.subscribed`,
+request log). Observed = `isSubscribed` (track actually delivered; in
+the real SDK it lags a request until `TrackSubscribed`). The new
+controlled double starts every publication undesired/unsubscribed and
+flips observed only when the test simulates delivery, so the two are
+never conflated: at join, desired cameras = first four while observed =
+none, until the requested four are delivered (observed then equals the
+desired window; snapshots only ever expose observed tracks).
+
+### Evidence (Docker Cloud sandbox only, as before)
+
+Sandbox checkout = `git archive 0e3a22a` + the three correction files
+from `e3d519f` (`liveRoom.ts`, `liveRoom.test.ts`, `store.test.tsx`),
+`pnpm install --frozen-lockfile`, isolated from the shared demo
+(2567 health-checked before/after, `calls:"off"`); sandbox directory
+removed after.
+
+- **New selective-subscription tests** (`liveRoom.test.ts`, controlled
+  SDK double starting unsubscribed): join of 19 camera+mic peers
+  requests exactly four cameras (excess: zero requests of either kind;
+  peak desired folded from the ordered request log = 4) while every
+  microphone and both screen publications are requested once; observed
+  starts at 0 and equals the window only after simulated delivery
+  (audio element attaches, hidden peer's screen becomes the share).
+  Paging forward **and backward** releases the old window before
+  requesting the new (asserted on request-log indices; peak desired
+  ≤4 throughout, pause empties the set). A late-joining participant's
+  mic/screen are requested but its fifth camera is not; a late
+  camera-on inside the window releases the pushed-out camera first.
+  Hidden-camera `TrackUnpublished` reclassifies to off with no stale
+  request on republication, and a visible camera unpublishing slides
+  the next camera in.
+- **Connect option proven on the real factory path:** the store suite's
+  controlled `livekit-client` double now records connect options; the
+  cancel/retry test asserts `autoSubscribe === false` on both attempts.
+- **Suites:** full `vitest run src/calls/` — **15 files, 195 passed**
+  (prior 190; +5 selective + connect assertions in existing tests).
+  After a one-token lint fix (`let`→`const` in a new test), the touched
+  files re-ran **86/86 passed**; `@office/web typecheck` exit 0; eslint
+  `--max-warnings 0` on the three touched files exit 0; `@office/web
+  build` exit 0 (pre-existing chunk-size warning only). One disclosed
+  lint failure during the run (`prefer-const`) was fixed before commit.
+- **Limits:** the double models SDK desired/observed semantics
+  faithfully at the publication seam, but no hosted room was contacted:
+  real server honoring of `autoSubscribe:false` + `UpdateSubscription`,
+  and TrackSubscribed arrival timing, remain unverified here by design
+  (excluded by the brief). MockRoom/browser evidence from the main
+  slice is unchanged and stands for store/UI behaviour.
+
+Files changed outside "Owns": **none** (`liveRoom.ts`, `liveRoom.test.ts`,
+`store.test.tsx`, this report — all inside `apps/web/src/calls/**` /
+report paths).
+
+Next: lead review of the correction. Do not start 3B.2 or Phase 5.
