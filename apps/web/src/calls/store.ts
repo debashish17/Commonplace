@@ -44,6 +44,19 @@ export type TranscriptionState = "off" | "on" | "paused" | "unavailable";
 
 /** Every token or connection failure maps to this one notice. */
 export const CALLS_UNAVAILABLE = "Calls unavailable";
+/**
+ * Join recovery (V2-3B.1): a stalled token fetch or room connection stops at
+ * its bound instead of stranding the user on "Joining…", and the failure
+ * panel offers Try again back to the explicit join choice in the same room.
+ */
+export const JOIN_TOKEN_TIMEOUT_MS = 10_000;
+export const JOIN_ROOM_TIMEOUT_MS = 15_000;
+export const JOIN_TIMEOUT_NOTICE =
+  "Joining timed out — the call took too long to connect. You haven't joined and your " +
+  "microphone wasn't published. Try again to choose how to join.";
+/** Shown on the returned join prompt after the user cancels a pending join. */
+export const JOIN_CANCELLED_NOTICE =
+  "Join cancelled. Nothing was published — choose how to join when you're ready.";
 /** A failed microphone enable never blocks the call: the user listens only. */
 export const LISTEN_ONLY_NOTICE = "Microphone unavailable — you're listening only.";
 /** Track binding could not be established: fail closed, call stays usable. */
@@ -91,6 +104,19 @@ export interface CallsState {
   dismiss(): void;
   /** Explicit join choice from the prompt: publish the mic, or listen only. */
   chooseJoin(choice: "microphone" | "listen-only"): void;
+  /**
+   * Cancels a pending join (token wait, room connect, or microphone
+   * permission) and returns to the explicit choice in the same room without
+   * suppressing a later re-entry. Late completions are fenced and cleaned
+   * up; nothing is published, transcribed or rejoined after exit.
+   */
+  cancelJoin(): void;
+  /**
+   * Try again after a failed or timed-out join: back to the explicit
+   * microphone / listen-only choice in the same room. Never re-joins by
+   * itself — the next attempt needs its own explicit choice click.
+   */
+  retryJoin(): void;
   /** Explicit local opt-in: start captioning your own microphone speech. */
   startTranscription(): void;
   /** Stop the engine but keep consent; resume needs a fresh explicit click. */
@@ -163,6 +189,8 @@ export const useCalls = create<CallsState>()((set, get) => ({
     if (state.phase !== "prompt" || !state.zoneId) return;
     void joinCall(state.zoneId, { microphone: choice === "microphone" });
   },
+  cancelJoin: () => cancelJoin(),
+  retryJoin: () => retryJoin(),
   startTranscription: () => startCapture(),
   pauseTranscription: () => {
     if (get().transcription !== "on") return;
@@ -198,6 +226,63 @@ let roomFactory: RoomFactory = createLiveRoom;
 let explicitJoin = true;
 let recognizerFactory: RecognizerFactory = defaultRecognizerFactory;
 let tokenDeps: TokenFetchDeps = {};
+/** Bounds for the two waits a join can stall on (V2-3B.1); tests shorten them. */
+let joinTimeouts = { tokenMs: JOIN_TOKEN_TIMEOUT_MS, roomMs: JOIN_ROOM_TIMEOUT_MS };
+
+/** Tests shorten the join bounds; the product defaults above are restored on reset. */
+export function setJoinTimeoutsForTests(patch: Partial<typeof joinTimeouts>): void {
+  if (patch.tokenMs !== undefined && Number.isFinite(patch.tokenMs) && patch.tokenMs > 0) {
+    joinTimeouts.tokenMs = patch.tokenMs;
+  }
+  if (patch.roomMs !== undefined && Number.isFinite(patch.roomMs) && patch.roomMs > 0) {
+    joinTimeouts.roomMs = patch.roomMs;
+  }
+}
+
+/** A bounded join wait elapsed before the underlying promise settled. */
+class JoinTimeoutError extends Error {
+  constructor() {
+    super("join timed out");
+    this.name = "JoinTimeoutError";
+  }
+}
+
+/**
+ * Races `promise` against `ms`. When the timeout wins, a late resolution is
+ * handed to `onLate` (the room-connect path disconnects that stale room)
+ * and the caller sees a `JoinTimeoutError`; the generation fence in the
+ * caller additionally stops any stale continuation from touching newer
+ * state. Late rejections are always handled here, never unhandled.
+ */
+function bounded<T>(
+  promise: Promise<T>,
+  ms: number,
+  onLate: (value: T) => void,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      promise.then(onLate, () => undefined).catch(() => undefined);
+      reject(new JoinTimeoutError());
+    }, ms);
+    promise.then(
+      (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
 let watcherStarted = false;
 /** Counts join attempts; a stale continuation (leave before resolve) exits quietly. */
 let generation = 0;
@@ -462,14 +547,69 @@ function cancelCall(restore = true): void {
   useCalls.setState({ ...IDLE, collapsed: useCalls.getState().collapsed });
 }
 
-function failJoin(gen: number): void {
+function failJoin(gen: number, notice: string = CALLS_UNAVAILABLE): void {
   if (gen !== generation) return;
+  // Fence every late completion of this attempt (a token or room that
+  // settles after its timeout) before it can touch newer state.
+  generation += 1;
   disposeRecognizer();
+  const room = activeRoom;
   activeRoom = null;
   // A fresh join never sent a status, so this only clears; a carried-over
   // room-to-room status is restored, since no call is live now.
   restorePreviousStatus();
-  useCalls.setState({ phase: "unavailable", notice: CALLS_UNAVAILABLE });
+  if (room) void room.disconnect().catch(() => undefined);
+  useCalls.setState({ phase: "unavailable", notice });
+}
+
+/**
+ * Cancels a pending join and returns to the explicit choice in the same
+ * room (V2-3B.1). The generation bump fences the token wait, the room
+ * connection and a pending microphone permission alike: whichever settles
+ * late finds its generation obsolete, disconnects its room and tracks, and
+ * can neither publish a microphone, start transcription nor rejoin.
+ * Suppression is deliberately untouched — retrying here needs no walk-out.
+ */
+function cancelJoin(): void {
+  const state = useCalls.getState();
+  if (state.phase !== "joining" || !state.zoneId) return;
+  const zoneId = state.zoneId;
+  generation += 1;
+  disposeRecognizer();
+  const room = activeRoom;
+  activeRoom = null;
+  restorePreviousStatus();
+  if (room) void room.disconnect().catch(() => undefined);
+  useCalls.setState({
+    ...IDLE,
+    phase: "prompt",
+    zoneId,
+    notice: JOIN_CANCELLED_NOTICE,
+    collapsed: false,
+    suppressedZone: state.suppressedZone,
+  });
+}
+
+/**
+ * Try again from the unavailable panel: back to the explicit microphone /
+ * listen-only choice in the same room (V2-3B.1). No token is fetched and
+ * nothing joins until the user makes that choice — never a silent retry.
+ */
+function retryJoin(): void {
+  const state = useCalls.getState();
+  if (state.phase !== "unavailable" || !state.zoneId) return;
+  generation += 1;
+  disposeRecognizer();
+  const room = activeRoom;
+  activeRoom = null;
+  if (room) void room.disconnect().catch(() => undefined);
+  useCalls.setState({
+    ...IDLE,
+    phase: "prompt",
+    zoneId: state.zoneId,
+    collapsed: false,
+    suppressedZone: state.suppressedZone,
+  });
 }
 
 async function joinCall(zoneId: string, options: { microphone: boolean }): Promise<void> {
@@ -491,20 +631,28 @@ async function joinCall(zoneId: string, options: { microphone: boolean }): Promi
     suppressedZone: useCalls.getState().suppressedZone,
   });
 
+  // Both waits are bounded (V2-3B.1): a stall stops at its timeout with a
+  // Try again path instead of stranding the user on "Joining…". The status
+  // stays unrestored until a live join actually sends "in_meeting".
   let creds: { url: string; token: string };
   try {
-    creds = await fetchCallToken(zoneId, tokenDeps);
-  } catch {
-    failJoin(gen);
+    creds = await bounded(fetchCallToken(zoneId, tokenDeps), joinTimeouts.tokenMs, () => undefined);
+  } catch (err) {
+    failJoin(gen, err instanceof JoinTimeoutError ? JOIN_TIMEOUT_NOTICE : CALLS_UNAVAILABLE);
     return;
   }
   if (gen !== generation) return;
 
   let room: CallRoom;
+  const roomPromise = (async () => roomFactory(creds.url, creds.token))();
   try {
-    room = await roomFactory(creds.url, creds.token);
-  } catch {
-    failJoin(gen);
+    // A room that connects after its timeout is disconnected on arrival:
+    // it was never registered, so it cannot publish or reach newer state.
+    room = await bounded(roomPromise, joinTimeouts.roomMs, (lateRoom) => {
+      void lateRoom.disconnect().catch(() => undefined);
+    });
+  } catch (err) {
+    failJoin(gen, err instanceof JoinTimeoutError ? JOIN_TIMEOUT_NOTICE : CALLS_UNAVAILABLE);
     return;
   }
   if (gen !== generation) {
@@ -529,7 +677,14 @@ async function joinCall(zoneId: string, options: { microphone: boolean }): Promi
   } else {
     listenOnly = true;
   }
-  if (gen !== generation) return;
+  if (gen !== generation) {
+    // Cancelled or superseded while the microphone permission was pending:
+    // the late enable (and any track it acquired) is torn down here so it
+    // can never publish into a room the user has already left behind.
+    if (activeRoom === room) activeRoom = null;
+    void room.disconnect().catch(() => undefined);
+    return;
+  }
   sendStatus("in_meeting");
   useCalls.setState({
     phase: "live",
@@ -681,6 +836,7 @@ export function resetCallsForTests(): void {
   restoreStatus = null;
   lastZone = null;
   tokenDeps = {};
+  joinTimeouts = { tokenMs: JOIN_TOKEN_TIMEOUT_MS, roomMs: JOIN_ROOM_TIMEOUT_MS };
   roomFactory = createLiveRoom;
   explicitJoin = true;
   recognizerFactory = defaultRecognizerFactory;

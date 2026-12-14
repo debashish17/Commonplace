@@ -194,6 +194,13 @@
 }
 .recovery-outcome { margin: 0; font-weight: 600; color: #8c2f2f; }
 
+/* Join recovery (V2-3B.1): Cancel while joining, Try again/Dismiss when unavailable. */
+.call-join-actions, .call-unavailable-actions {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
 /* Explicit join prompt (V2-3B.1): stacked choices, camera/mic off until chosen. */
 .call-prompt-actions {
   display: flex;

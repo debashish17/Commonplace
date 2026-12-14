@@ -1,0 +1,190 @@
+{
+  "task": "V2-3B.1 recover from a stalled call (docs/v2/PHASE_3B_JOIN_RECOVERY.md)",
+  "classification": "join-recovery-pass",
+  "checks": {
+    "cancel": {
+      "wasJoiningWithCancel": true,
+      "backToPromptSameRoom": true,
+      "cancelledNotice": true,
+      "lateTokenFenced": true,
+      "retryListenOnlyLive": true
+    },
+    "timeout": {
+      "wasJoiningWithCancel": true,
+      "boundedTimeoutNotice": true,
+      "noSilentRetryAtTimeout": true,
+      "lateTokenFenced": true,
+      "tryAgainReturnsToChoice": true,
+      "retryListenOnlyLive": true
+    },
+    "corePassCount": 11,
+    "coreTotal": 11
+  },
+  "scenarios": {
+    "cancel": {
+      "stats": {
+        "tokenRequests": 2,
+        "stalledRequests": 1,
+        "prefix": "cancel"
+      },
+      "joining": {
+        "phase": "joining",
+        "zoneId": "project_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": false,
+        "camOn": false,
+        "sharing": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "afterCancel": {
+        "phase": "prompt",
+        "zoneId": "project_room",
+        "notice": "Join cancelled. Nothing was published — choose how to join when you're ready.",
+        "listenOnly": false,
+        "micOn": false,
+        "camOn": false,
+        "sharing": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "cancelNotice": "Join cancelled. Nothing was published — choose how to join when you're ready.",
+      "afterLateToken": {
+        "phase": "prompt",
+        "zoneId": "project_room",
+        "notice": "Join cancelled. Nothing was published — choose how to join when you're ready.",
+        "listenOnly": false,
+        "micOn": false,
+        "camOn": false,
+        "sharing": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "tokenRequestsAfterLate": 1,
+      "afterRetry": {
+        "phase": "live",
+        "zoneId": "project_room",
+        "notice": null,
+        "listenOnly": true,
+        "micOn": false,
+        "camOn": false,
+        "sharing": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      }
+    },
+    "timeout": {
+      "stats": {
+        "tokenRequests": 2,
+        "stalledRequests": 1,
+        "prefix": "timeout"
+      },
+      "joining": {
+        "phase": "joining",
+        "zoneId": "project_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": false,
+        "camOn": false,
+        "sharing": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "timeoutNotice": "Joining timed out — the call took too long to connect. You haven't joined and your microphone wasn't published. Try again to choose how to join.",
+      "afterTimeout": {
+        "phase": "unavailable",
+        "zoneId": "project_room",
+        "notice": "Joining timed out — the call took too long to connect. You haven't joined and your microphone wasn't published. Try again to choose how to join.",
+        "listenOnly": false,
+        "micOn": false,
+        "camOn": false,
+        "sharing": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "tokenRequestsAtTimeout": 1,
+      "afterLateToken": {
+        "phase": "unavailable",
+        "zoneId": "project_room",
+        "notice": "Joining timed out — the call took too long to connect. You haven't joined and your microphone wasn't published. Try again to choose how to join.",
+        "listenOnly": false,
+        "micOn": false,
+        "camOn": false,
+        "sharing": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "tokenRequestsAfterLate": 1,
+      "afterRetryClick": {
+        "phase": "prompt",
+        "zoneId": "project_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": false,
+        "camOn": false,
+        "sharing": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "tokenRequestsAfterRetryClick": 1,
+      "afterRetry": {
+        "phase": "live",
+        "zoneId": "project_room",
+        "notice": null,
+        "listenOnly": true,
+        "micOn": false,
+        "camOn": false,
+        "sharing": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      }
+    }
+  },
+  "timings": {
+    "stackReadyMs": 2088
+  },
+  "limits": "Browser run uses the DEV MockRoom media adapter with a real isolated server's token endpoint; the first /calls/token request per scenario is stalled by a Playwright route gate (controlled adapter). No hosted LiveKit is contacted and no microphone is ever requested (listen-only retries). The cancel scenario lengthens the join bounds to 60s through the DEV __callsDebug setter so the click lands first; the timeout scenario uses the product 10s token bound in a fresh page. Room-connect stall and pending microphone-permission cancellation are proven by controlled-adapter unit tests in apps/web/src/calls/store.test.tsx, not in this browser run. Screenshots are taken at stable recovery states only (prompt, after Cancel, timeout, live listen-only): under software rendering a mid-join screenshot can outlast the 10s bound, so the joining state itself is recorded as JSON state snapshots, not as an image.",
+  "health": {
+    "ok": true,
+    "calls": "on",
+    "authMode": "dev"
+  },
+  "elapsedMs": 387803
+}

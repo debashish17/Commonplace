@@ -42,6 +42,8 @@ function jwtWithSession(sessionId: string): string {
   return `${segment({ alg: "none" })}.${segment({ metadata: sessionId })}.signature`;
 }
 import {
+  JOIN_CANCELLED_NOTICE,
+  JOIN_TIMEOUT_NOTICE,
   debugAddPeer,
   debugPeerScreen,
   debugRemovePeer,
@@ -275,6 +277,8 @@ describe("CallPanel", () => {
     const hook = (window as unknown as { __callsDebug?: CallsDebugHook }).__callsDebug;
     expect(hook).toBeTruthy();
     expect(hook?.state().phase).toBe("idle");
+    expect(typeof hook?.setJoinTimeouts).toBe("function");
+    hook?.setJoinTimeouts({ tokenMs: 1234, roomMs: 1234 });
     unmount();
     expect(
       (window as unknown as { __callsDebug?: CallsDebugHook }).__callsDebug,
@@ -494,6 +498,68 @@ describe("CallPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stop transcription" }));
     await waitFor(() => expect(useCalls.getState().transcription).toBe("off"));
     expect(screen.getByRole("button", { name: "Start transcription" })).toBeTruthy();
+  });
+
+  it("offers Cancel while joining and returns to the explicit choices in the same room (V2-3B.1)", async () => {
+    let releaseToken!: (value: Response) => void;
+    const gate = new Promise<Response>((resolve) => {
+      releaseToken = resolve;
+    });
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: (() => gate) as unknown as typeof fetch,
+    });
+    setRoomFactory(
+      async (url, token) => {
+        const room = new MockRoom({ localIdentity: "user-maya", localName: "Maya" });
+        await room.connect(url, token);
+        return room;
+      },
+      { explicitJoin: true },
+    );
+    render(<CallPanel />);
+    goOnline(selfPlayer({ zoneId: null }));
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(screen.getByTestId("call-prompt")).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: "Join with microphone" }));
+    await waitFor(() => expect(screen.getByText("Joining the call…")).toBeTruthy());
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    expect(cancel).toBeTruthy();
+
+    fireEvent.click(cancel);
+    await waitFor(() => expect(screen.getByTestId("call-prompt")).toBeTruthy());
+    expect(screen.getByTestId("call-notice").textContent).toBe(JOIN_CANCELLED_NOTICE);
+    expect(screen.getByRole("button", { name: "Join listen-only" })).toBeTruthy();
+    expect(useCalls.getState().zoneId).toBe("acme_room");
+    expect(useCalls.getState().suppressedZone).toBeNull();
+
+    // The stalled token resolving late must not join anything.
+    releaseToken(
+      new Response(JSON.stringify({ url: "mock://livekit", token: "mock-token" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(useCalls.getState().phase).toBe("prompt");
+  });
+
+  it("offers Try again after a join timeout and returns to the explicit choices (V2-3B.1)", async () => {
+    render(<CallPanel />);
+    act(() => {
+      useCalls.setState({ phase: "unavailable", zoneId: "acme_room", notice: JOIN_TIMEOUT_NOTICE });
+    });
+    expect(screen.getByTestId("call-notice").textContent).toBe(JOIN_TIMEOUT_NOTICE);
+    expect(screen.getByRole("button", { name: "Dismiss" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(useCalls.getState().phase).toBe("prompt");
+    expect(useCalls.getState().zoneId).toBe("acme_room");
+    expect(screen.getByTestId("call-prompt")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Join with microphone" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Join listen-only" })).toBeTruthy();
   });
 
   it("shows a visible unavailable state when the browser cannot bind the track", async () => {

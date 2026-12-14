@@ -22,6 +22,9 @@ const mockApi = vi.hoisted(() => ({
 vi.mock("../api/index.js", () => ({ api: mockApi }));
 import { netSend } from "../net/connection.js";
 import {
+  CALLS_UNAVAILABLE,
+  JOIN_CANCELLED_NOTICE,
+  JOIN_TIMEOUT_NOTICE,
   debugAddPeer,
   debugEmitCaption,
   debugPeerScreen,
@@ -29,6 +32,7 @@ import {
   debugRemovePeer,
   debugSentCaptionCounts,
   resetCallsForTests,
+  setJoinTimeoutsForTests,
   setRoomFactory,
   setRecognizerFactory,
   setTokenDeps,
@@ -994,5 +998,354 @@ describe("transcription consent and fencing (V2-3B.1)", () => {
     await waitFor(() => expect(useCalls.getState().transcription).toBe("paused"));
     debugEmitCaption("after disable", true);
     expect(captionSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("join recovery: timeout, cancel and same-room retry (V2-3B.1)", () => {
+  function okTokenResponse(): Response {
+    return new Response(JSON.stringify({ url: "mock://livekit", token: "mock-token" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  function armExplicitMock(created: MockRoom[]): void {
+    setRoomFactory(
+      async (url, token) => {
+        const room = new MockRoom({ localIdentity: "user-maya", localName: "Maya" });
+        created.push(room);
+        await room.connect(url, token);
+        return room;
+      },
+      { explicitJoin: true },
+    );
+  }
+
+  async function toPrompt(zone = "acme_room"): Promise<void> {
+    goOnline(selfPlayer({ zoneId: null }));
+    moveSelfTo(zone);
+    await waitFor(() => expect(useCalls.getState().phase).toBe("prompt"));
+    expect(useCalls.getState().zoneId).toBe(zone);
+  }
+
+  it("bounds a stalled token wait, then retries in the same room into listen-only", async () => {
+    setJoinTimeoutsForTests({ tokenMs: 40, roomMs: 40 });
+    const created: MockRoom[] = [];
+    armExplicitMock(created);
+    let tokenCalls = 0;
+    let releaseFirst!: (value: Response) => void;
+    const first = new Promise<Response>((resolve) => {
+      releaseFirst = resolve;
+    });
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: (() => {
+        tokenCalls += 1;
+        return tokenCalls === 1 ? first : Promise.resolve(okTokenResponse());
+      }) as unknown as typeof fetch,
+    });
+    await toPrompt();
+    void useCalls.getState().chooseJoin("microphone");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("joining"));
+    await waitFor(() => expect(useCalls.getState().phase).toBe("unavailable"));
+    expect(useCalls.getState().notice).toBe(JOIN_TIMEOUT_NOTICE);
+    expect(tokenCalls).toBe(1);
+    expect(created).toHaveLength(0);
+    expect(statusSent).toEqual([]);
+    // No silent retry: waiting past the timeout changes nothing.
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    expect(useCalls.getState().phase).toBe("unavailable");
+    expect(tokenCalls).toBe(1);
+
+    // Try again returns to the explicit choice in the same room, fetching nothing yet.
+    useCalls.getState().retryJoin();
+    expect(useCalls.getState().phase).toBe("prompt");
+    expect(useCalls.getState().zoneId).toBe("acme_room");
+    expect(useCalls.getState().suppressedZone).toBeNull();
+    expect(tokenCalls).toBe(1);
+
+    // The stalled token finally resolves: fenced, no room, no status, no join.
+    releaseFirst(okTokenResponse());
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(useCalls.getState().phase).toBe("prompt");
+    expect(created).toHaveLength(0);
+    expect(statusSent).toEqual([]);
+    expect(tokenCalls).toBe(1);
+
+    await useCalls.getState().chooseJoin("listen-only");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    const state = useCalls.getState();
+    expect(state.listenOnly).toBe(true);
+    expect(state.micOn).toBe(false);
+    expect(state.transcription).toBe("off");
+    expect(created).toHaveLength(1);
+    expect(created[0].micEnabled).toBe(false);
+    expect(statusSent).toEqual(["in_meeting"]);
+    expect(tokenCalls).toBe(2);
+  });
+
+  it("bounds a stalled room connection and disconnects its late room without touching the retry", async () => {
+    setJoinTimeoutsForTests({ tokenMs: 40, roomMs: 40 });
+    tokenOk();
+    useTranscriptionDouble();
+    const created: MockRoom[] = [];
+    let factoryCalls = 0;
+    let releaseRoom!: () => void;
+    const roomGate = new Promise<void>((resolve) => {
+      releaseRoom = resolve;
+    });
+    setRoomFactory(
+      async (url, token) => {
+        factoryCalls += 1;
+        const room = new MockRoom({ localIdentity: "user-maya", localName: "Maya" });
+        created.push(room);
+        if (factoryCalls === 1) await roomGate;
+        await room.connect(url, token);
+        return room;
+      },
+      { explicitJoin: true },
+    );
+    await toPrompt();
+    void useCalls.getState().chooseJoin("listen-only");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("unavailable"));
+    expect(useCalls.getState().notice).toBe(JOIN_TIMEOUT_NOTICE);
+    expect(factoryCalls).toBe(1);
+    expect(statusSent).toEqual([]);
+
+    useCalls.getState().retryJoin();
+    expect(useCalls.getState().phase).toBe("prompt");
+    await useCalls.getState().chooseJoin("listen-only");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    expect(created).toHaveLength(2);
+    expect(created[1].connected).toBe(true);
+
+    // The first room connects late: it is disconnected and the live retry is untouched.
+    releaseRoom();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(created[0].connected).toBe(false);
+    expect(created[1].connected).toBe(true);
+    const state = useCalls.getState();
+    expect(state.phase).toBe("live");
+    expect(state.zoneId).toBe("acme_room");
+    expect(state.listenOnly).toBe(true);
+    expect(state.micOn).toBe(false);
+    expect(state.transcription).toBe("off");
+    expect(debugRecognitionState().starts).toBe(0);
+    expect(statusSent).toEqual(["in_meeting"]);
+  });
+
+  it("cancels a stalled join back to the choice in the same room, without suppression", async () => {
+    const created: MockRoom[] = [];
+    armExplicitMock(created);
+    let tokenCalls = 0;
+    let releaseFirst!: (value: Response) => void;
+    const first = new Promise<Response>((resolve) => {
+      releaseFirst = resolve;
+    });
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: (() => {
+        tokenCalls += 1;
+        return tokenCalls === 1 ? first : Promise.resolve(okTokenResponse());
+      }) as unknown as typeof fetch,
+    });
+    await toPrompt();
+    void useCalls.getState().chooseJoin("microphone");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("joining"));
+
+    useCalls.getState().cancelJoin();
+    const cancelled = useCalls.getState();
+    expect(cancelled.phase).toBe("prompt");
+    expect(cancelled.zoneId).toBe("acme_room");
+    expect(cancelled.notice).toBe(JOIN_CANCELLED_NOTICE);
+    expect(cancelled.suppressedZone).toBeNull();
+    expect(statusSent).toEqual([]);
+
+    releaseFirst(okTokenResponse());
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(useCalls.getState().phase).toBe("prompt");
+    expect(created).toHaveLength(0);
+    expect(tokenCalls).toBe(1);
+    expect(statusSent).toEqual([]);
+
+    await useCalls.getState().chooseJoin("listen-only");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    expect(useCalls.getState().listenOnly).toBe(true);
+    expect(created).toHaveLength(1);
+    expect(created[0].micEnabled).toBe(false);
+  });
+
+  it("keeps a pending microphone permission cancellable and cleans up its late track", async () => {
+    tokenOk();
+    useTranscriptionDouble();
+    const micTrack = fakeTrack("pending-mic");
+    let releaseMic!: () => void;
+    const micGate = new Promise<void>((resolve) => {
+      releaseMic = resolve;
+    });
+    const created: MockRoom[] = [];
+    setRoomFactory(
+      async (url, token) => {
+        const room = new MockRoom({
+          localIdentity: "user-maya",
+          localName: "Maya",
+          microphoneTrack: micTrack,
+          acquireAudio: async () => {
+            await micGate;
+          },
+        });
+        created.push(room);
+        await room.connect(url, token);
+        return room;
+      },
+      { explicitJoin: true },
+    );
+    await toPrompt();
+    void useCalls.getState().chooseJoin("microphone");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("joining"));
+    await waitFor(() => expect(created).toHaveLength(1));
+
+    useCalls.getState().cancelJoin();
+    expect(useCalls.getState().phase).toBe("prompt");
+    expect(useCalls.getState().zoneId).toBe("acme_room");
+
+    releaseMic();
+    await waitFor(() => expect(micTrack.stop).toHaveBeenCalled());
+    expect(created[0].connected).toBe(false);
+    const state = useCalls.getState();
+    expect(state.phase).toBe("prompt");
+    expect(state.micOn).toBe(false);
+    expect(state.transcription).toBe("off");
+    expect(debugRecognitionState().starts).toBe(0);
+    expect(statusSent).toEqual([]);
+
+    // Same-room retry into listen-only never publishes the late microphone.
+    await useCalls.getState().chooseJoin("listen-only");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    expect(created).toHaveLength(2);
+    expect(created[1].micEnabled).toBe(false);
+    expect(useCalls.getState().listenOnly).toBe(true);
+  });
+
+  it("fences a stale completion after a zone change and leaves the new room's prompt untouched", async () => {
+    const created: MockRoom[] = [];
+    armExplicitMock(created);
+    let tokenCalls = 0;
+    let releaseFirst!: (value: Response) => void;
+    const first = new Promise<Response>((resolve) => {
+      releaseFirst = resolve;
+    });
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: (() => {
+        tokenCalls += 1;
+        return tokenCalls === 1 ? first : Promise.resolve(okTokenResponse());
+      }) as unknown as typeof fetch,
+    });
+    await toPrompt("acme_room");
+    void useCalls.getState().chooseJoin("microphone");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("joining"));
+
+    moveSelfTo("project_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("prompt"));
+    expect(useCalls.getState().zoneId).toBe("project_room");
+
+    releaseFirst(okTokenResponse());
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(useCalls.getState().phase).toBe("prompt");
+    expect(useCalls.getState().zoneId).toBe("project_room");
+    expect(created).toHaveLength(0);
+    expect(tokenCalls).toBe(1);
+    expect(statusSent).toEqual([]);
+
+    await useCalls.getState().chooseJoin("listen-only");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    expect(useCalls.getState().zoneId).toBe("project_room");
+    expect(useCalls.getState().listenOnly).toBe(true);
+    expect(statusSent).toEqual(["in_meeting"]);
+  });
+
+  it("restores the pre-call status when a room-to-room join times out, then retries", async () => {
+    setJoinTimeoutsForTests({ tokenMs: 40, roomMs: 40 });
+    goOnline(selfPlayer({ zoneId: "acme_room", status: "away" }));
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    expect(statusSent).toEqual(["in_meeting"]);
+
+    let tokenCalls = 0;
+    let releaseFirst!: (value: Response) => void;
+    const first = new Promise<Response>((resolve) => {
+      releaseFirst = resolve;
+    });
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: (() => {
+        tokenCalls += 1;
+        return tokenCalls === 1 ? first : Promise.resolve(okTokenResponse());
+      }) as unknown as typeof fetch,
+    });
+    moveSelfTo("project_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("unavailable"));
+    expect(useCalls.getState().notice).toBe(JOIN_TIMEOUT_NOTICE);
+    expect(useCalls.getState().zoneId).toBe("project_room");
+    expect(statusSent).toEqual(["in_meeting", "away"]);
+
+    useCalls.getState().retryJoin();
+    expect(useCalls.getState().phase).toBe("prompt");
+    releaseFirst(okTokenResponse());
+    await useCalls.getState().chooseJoin("listen-only");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    expect(useCalls.getState().zoneId).toBe("project_room");
+    expect(statusSent).toEqual(["in_meeting", "away", "in_meeting"]);
+  });
+
+  it("keeps Calls unavailable for missing credentials and retries only on an explicit choice", async () => {
+    const created: MockRoom[] = [];
+    armExplicitMock(created);
+    let tokenCalls = 0;
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: (async () => {
+        tokenCalls += 1;
+        return new Response(JSON.stringify({ error: "calls_off", message: "calls are off" }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        });
+      }) as unknown as typeof fetch,
+    });
+    await toPrompt();
+    void useCalls.getState().chooseJoin("listen-only");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("unavailable"));
+    expect(useCalls.getState().notice).toBe(CALLS_UNAVAILABLE);
+    expect(created).toHaveLength(0);
+    expect(tokenCalls).toBe(1);
+
+    useCalls.getState().retryJoin();
+    expect(useCalls.getState().phase).toBe("prompt");
+    expect(tokenCalls).toBe(1);
+    void useCalls.getState().chooseJoin("listen-only");
+    await waitFor(() => expect(tokenCalls).toBe(2));
+    await waitFor(() => expect(useCalls.getState().phase).toBe("unavailable"));
+    expect(useCalls.getState().notice).toBe(CALLS_UNAVAILABLE);
+  });
+
+  it("cancelJoin is a no-op outside the joining phase", async () => {
+    const created: MockRoom[] = [];
+    armExplicitMock(created);
+    tokenOk();
+    await toPrompt();
+    useCalls.getState().cancelJoin();
+    expect(useCalls.getState().phase).toBe("prompt");
+    expect(useCalls.getState().notice).toBeNull();
+
+    await useCalls.getState().chooseJoin("listen-only");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    useCalls.getState().cancelJoin();
+    expect(useCalls.getState().phase).toBe("live");
+    expect(created[0].connected).toBe(true);
   });
 });

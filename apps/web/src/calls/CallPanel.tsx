@@ -25,6 +25,7 @@ import {
   debugRecognitionState,
   debugSentCaptionCounts,
   debugRemovePeer,
+  setJoinTimeoutsForTests,
   startCallWatcher,
   useCalls,
   useMockRoom,
@@ -53,6 +54,12 @@ export interface CallsDebugHook {
     transcriptionNotice: string | null;
   };
   useMockRoom(): void;
+  /**
+   * Shortens or lengthens the join bounds (DEV browser checks): lets a
+   * harness click Cancel inside a generous bound, while the timeout
+   * scenario still exercises the product defaults in a fresh page.
+   */
+  setJoinTimeouts(timeouts: { tokenMs?: number; roomMs?: number }): void;
   /** Arms the controlled recognizer double (browser checks, DEV only). */
   useTranscriptionDouble(): void;
   /** Emits a segment through the armed double's store listener (DEV checks). */
@@ -154,6 +161,8 @@ export default function CallPanel() {
   const toggleShare = useCalls((s) => s.toggleShare);
   const leaveCall = useCalls((s) => s.leaveCall);
   const chooseJoin = useCalls((s) => s.chooseJoin);
+  const cancelJoin = useCalls((s) => s.cancelJoin);
+  const retryJoin = useCalls((s) => s.retryJoin);
   const transcription = useCalls((s) => s.transcription);
   const transcriptionNotice = useCalls((s) => s.transcriptionNotice);
   const startTranscription = useCalls((s) => s.startTranscription);
@@ -190,6 +199,7 @@ export default function CallPanel() {
         };
       },
       useMockRoom,
+      setJoinTimeouts: (timeouts) => setJoinTimeoutsForTests(timeouts),
       useTranscriptionDouble,
       emitCaption: (text, final) => debugEmitCaption(text, final),
       recognitionState: () => debugRecognitionState(),
@@ -306,13 +316,35 @@ export default function CallPanel() {
       </header>
 
       {phase === "joining" && (
-        <p className="call-status" role="status">
-          Joining the call…
-        </p>
+        <div className="call-joining" data-testid="call-joining">
+          <p className="call-status" role="status">
+            Joining the call…
+          </p>
+          <p className="call-status">
+            If this stalls, it will stop and offer Try again. Cancelling returns you to the join
+            choice here — nothing is published yet, and a microphone permission you haven't
+            answered yet won't publish after you cancel.
+          </p>
+          <div className="call-join-actions">
+            <button
+              type="button"
+              className="call-btn"
+              data-testid="call-join-cancel"
+              onClick={cancelJoin}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
       )}
 
       {phase === "prompt" && (
         <div className="call-prompt" data-testid="call-prompt">
+          {notice && (
+            <p className="call-notice" role="status" data-testid="call-notice">
+              {notice}
+            </p>
+          )}
           <p className="call-status">
             You're in {title}. Your microphone and camera are off — nothing is published until you
             choose. Transcription also stays off until you turn it on yourself after joining.
@@ -342,9 +374,19 @@ export default function CallPanel() {
       {phase === "unavailable" && (
         <div className="call-status" role="status">
           <p data-testid="call-notice">{notice}</p>
-          <button type="button" className="call-btn" onClick={dismiss}>
-            Dismiss
-          </button>
+          <div className="call-unavailable-actions">
+            <button
+              type="button"
+              className="call-btn"
+              data-testid="call-join-retry"
+              onClick={retryJoin}
+            >
+              Try again
+            </button>
+            <button type="button" className="call-btn" onClick={dismiss}>
+              Dismiss
+            </button>
+          </div>
         </div>
       )}
 
