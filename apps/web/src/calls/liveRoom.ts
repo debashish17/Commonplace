@@ -14,6 +14,7 @@ import { VISIBLE_REMOTE_CAMERA_LIMIT } from "./cameraVisibility.js";
 /** The part of a remote publication the visibility bound drives. */
 interface SubscribablePublication {
   trackSid?: string;
+  isSubscribed?: boolean;
   setSubscribed?: (subscribed: boolean) => void;
 }
 
@@ -172,6 +173,9 @@ export class LiveCallRoom implements CallRoom {
     const previous = this.desiredSubscribed.get(key);
     if (desired && previous !== true) {
       this.desiredSubscribed.set(key, true);
+      // Already subscribed on first application (auto-subscribe delivered
+      // it): record the state without a redundant re-subscribe call.
+      if (previous === undefined && publication.isSubscribed === true) return;
       try {
         publication.setSubscribed?.(true);
       } catch {
