@@ -4,7 +4,7 @@
  * paste-a-transcript route, and the transcript panel P5-B mounts beside the call bar.
  */
 export { NO_SPEECH_NOTICE, assembleTranscript, type CaptionSegment } from "./assembly.js";
-export { sendCaption, type CaptionSenderRoom } from "./sender.js";
+export { acceptedSendCounts, sendCaption, type CaptionSenderRoom } from "./sender.js";
 export {
   NO_AUDIO_TRACK,
   RECOGNIZER_UNSUPPORTED,

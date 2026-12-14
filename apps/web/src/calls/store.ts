@@ -221,9 +221,10 @@ let debugListener: CaptionListener | null = null;
 /**
  * Monotonic sent-segment counters (V2-3B.1 second-speaker trace): every
  * segment the capture listener hands to `netSend.caption`, by finality, for
- * the page's lifetime. Fenced segments (mute/stop/leave) never reach the
- * listener body, so they never count — mute exclusion is provable by deltas.
- * Counts only — never text.
+ * the page's lifetime — including empty results the sender then drops (see
+ * `acceptedSendCounts` in captions/sender.ts for server-bound segments).
+ * Fenced segments (mute/stop/leave) never reach the listener body, so they
+ * never count — mute exclusion is provable by deltas. Counts only — never text.
  */
 let sentInterim = 0;
 let sentFinal = 0;

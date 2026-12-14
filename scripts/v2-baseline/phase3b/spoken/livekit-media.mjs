@@ -17,6 +17,7 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import process from "node:process";
+import { assertHostedRunAllowed, recordHostedUsage } from "./hosted-guard.mjs";
 
 const repoRoot = resolve(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", ".."));
 function arg(name, fallback) {
@@ -28,6 +29,12 @@ const clipsDir = resolve(arg("--clips", join(process.env.HOME ?? "", "workspace"
 const outPath = resolve(arg("--out", join(process.cwd(), "livekit-media-result.json")));
 const serverPort = Number(arg("--server-port", "3794"));
 const webPort = Number(arg("--web-port", "5794"));
+// Aggregate hosted-usage preflight: refuses BEFORE the tokens file is read.
+assertHostedRunAllowed({
+  script: "livekit-media.mjs",
+  participants: ["maya", "arjun"],
+  plannedMaxMinutesPerParticipant: 2,
+});
 if (!existsSync(tokensPath)) throw new Error(`tokens file not found: ${tokensPath}`);
 const tokens = JSON.parse(readFileSync(tokensPath, "utf8"));
 const webRequire = createRequire(join(repoRoot, "apps", "web", "package.json"));
@@ -137,6 +144,21 @@ try {
   result.harnessError = redact(err?.stack ?? err);
 } finally {
   if (connectedAt) result.connectedSec = Math.round((Date.now() - connectedAt) / 1000);
+  if (result.connectedSec > 0) {
+    try {
+      recordHostedUsage({
+        script: "livekit-media.mjs",
+        runId: tokens.runId,
+        connectedMinutesPerParticipant: {
+          maya: result.connectedSec / 60,
+          arjun: result.connectedSec / 60,
+        },
+      });
+      result.hostedUsageRecorded = true;
+    } catch (err) {
+      result.hostedUsageError = String(err?.message ?? err);
+    }
+  }
   for (const b of browsers) await b.close().catch(() => {});
   rmSync(tokensPath, { force: true });
   result.cleanup = { browsersClosed: true, tokensFileDeleted: !existsSync(tokensPath) };

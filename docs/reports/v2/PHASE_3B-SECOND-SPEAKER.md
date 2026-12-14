@@ -130,3 +130,86 @@ scripts/v2-baseline/phase3b/spoken/second-speaker-integrated.mjs --clips
 ~/workspace/spoken-clips --out int.json --shots shots --label after`.
 
 Next: lead review. Do not start 3B.2 or Phase 5.
+
+---
+
+## Lead-review follow-up (same assignment, 14 December 2026)
+
+Scoped follow-up per `PHASE_3B-SECOND-SPEAKER-review.md`. Prior artifacts
+preserved untouched; new evidence in `integrated-followup.json` +
+`*-followup.png` screenshots. One bounded cloud scenario (normal rendering,
+synthetic inputs, sandbox only). No hosted LiveKit, paid calls, credentials,
+DB/broad suites, or new phase.
+
+**Correction to the delivery report above:** the claim "explicit resume
+restored finals" was wrong. Both committed artifacts show
+`afterResumeTranscription: "paused"` and a timed-out resume poll; the
+harness had clicked Resume while the button was still disabled during the
+unmute lag, and its classification ignored that failure. Arjun's 11 saved
+lines accrued while he was never muted; Maya's saved lines were pre-mute
+finals. The resume claim is withdrawn and re-tested below.
+
+### Finding 1 — resume verified segment by segment (this run)
+
+- Unmute completed and the Resume button was observed **found and enabled**
+  (`buttonDisabledAtClick: false`, `micOn: true` at baseline) before clicking.
+- Transcription returned to **`on`**; a new Maya final was **accepted-sent**
+  after resume (acceptedFinal 7 → 8+; resumed screenshot shows
+  "Transcription on" with the mic live).
+- **Peer receipt was NOT observed**: Arjun's received-Maya-final counter
+  stayed at the pre-resume baseline (7) through the bounded 30s receipt
+  poll, so the run classification is **`resume-failed`**, not a pass.
+  Saved Maya lines (8) exceed the pre-resume accepted baseline (7) by one,
+  so at least one post-resume final reached the server buffer; whether the
+  receipt miss is main-thread starvation lag (two software-rendered pages),
+  a server drop path (rate limit / player lookup — broadcast precedes the
+  buffer fence in `transcript.ts`, but no client error telemetry was
+  captured), or timing is **unresolved** and reported as such. No rerun was
+  made (single-scenario instruction).
+
+### Finding 2 — counter layers distinguished; confirmation checked in memory
+
+New accepted-send counters (`captions/sender.ts`, exposed via
+`captionStats()`) now separate: recognizer segments handed to the send path
+(blank-inclusive), accepted sends (validated), peer receipt, saved lines.
+In this run Maya's sentFinal equalled acceptedFinal at every recorded
+transition (7→11) and Arjun's likewise — no blank recognizer finals
+occurred, so the earlier 9-sent/5-saved gap is not explained by blank
+filtering this run; Maya accepted 11 by the post-resume snapshot but 8
+lines saved, Arjun accepted ≥8 by save with 8 saved. The harness compared
+Arjun's actual saved lines **in memory** (sandbox process only) and
+persists flags only: `confirmedDateSaved: true` (December twelfth in
+Arjun's joined saved text), `suggestedDateSaved: true`,
+`controlPhraseLineCount: 4` (pre-mute loops, spoken unmuted; mute-window
+counters themselves stationary). Exactly one meeting; record date unchanged.
+
+### Finding 3 — cumulative hosted-usage guard (no connections made)
+
+- New `hosted-guard.mjs` + seeded append-only ledger
+  (`docs/benchmarks/v2/phase3b-spoken/hosted-usage-ledger.json`, seeded
+  7.4 min/participant from the pilot report). Default DENY without
+  `COMMONPLACE_HOSTED_ALLOWANCE_MINUTES_PER_PARTICIPANT` (verified
+  allowance); cumulative + planned must fit; usage never resets per attempt.
+- Preflight wired before any credential/token read in `mint-tokens.mjs`,
+  `spoken-demo.mjs`, `livekit-media.mjs`; connecting scripts record measured
+  minutes at finalize. Verified in sandbox: no-allowance deny,
+  cumulative-over-allowance deny, exact-fit allow, record-then-deny, and
+  both scripts refuse pre-credential/pre-token (exit 1, no tokens file).
+  Zero hosted connections in this follow-up.
+- No database checks were run (review scope excludes broad suites), so the
+  isolated Auth procedure was not invoked; the earlier server-suite
+  failures remain the documented demo-DB schema drift.
+
+Checks (sandbox): syntax ok ×5 scripts; calls unit suite **141 passed**
+(new accepted-send counter test); web typecheck + lint clean.
+
+Files changed in follow-up: `apps/web/src/calls/captions/{sender,index}.ts`,
+`sender.test.ts`, `apps/web/src/calls/{CallPanel.tsx,store.ts}` (comment),
+`scripts/v2-baseline/phase3b/spoken/{hosted-guard,mint-tokens,spoken-demo,livekit-media,second-speaker-integrated}.mjs`,
+seeded ledger, follow-up artifacts/screenshots, spoken README note, this
+addendum. Nothing outside "Owns".
+
+Unresolved for lead: (1) post-resume peer-receipt lag/miss in one bounded
+run — needs client-error telemetry or a less starved browser to isolate;
+(2) hosted allowance value itself (owner/lead verification) before any
+further LiveKit use. Next: lead review. Do not start 3B.2 or Phase 5.

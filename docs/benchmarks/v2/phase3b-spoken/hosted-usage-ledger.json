@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "runId": "spoken-demo-attempts-1-5-reported",
+      "script": "spoken-demo.mjs (pre-guard pilot)",
+      "recordedAt": "2026-12-14T00:00:00.000Z",
+      "connectedMinutesPerParticipant": {
+        "maya": 7.4,
+        "arjun": 7.4
+      },
+      "source": "Seeded from docs/reports/v2/PHASE_3B-SPOKEN.md cumulative estimate across attempts 1-5 plus media probe (~7.4min/participant, conservative). Pre-guard usage; never reset per attempt."
+    }
+  ]
+}

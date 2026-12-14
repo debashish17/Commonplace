@@ -5,7 +5,13 @@ import { useRecords } from "../api/records.js";
 import type { CallVideo } from "./room.js";
 import TranscriptPanel from "./captions/TranscriptPanel.js";
 import RecoveredMeetings from "./RecoveredMeetings.js";
-import { captionStats, clearCaptions, endMeeting, finalSegments } from "./captions/index.js";
+import {
+  acceptedSendCounts,
+  captionStats,
+  clearCaptions,
+  endMeeting,
+  finalSegments,
+} from "./captions/index.js";
 import {
   captureRecoveryBinding,
   isStaleBinding,
@@ -58,8 +64,12 @@ export interface CallsDebugHook {
    * speaker and finality. Counts only — never transcript text.
    */
   captionStats(): {
+    /** Recognizer segments handed to the send path (blank results included). */
     sentInterim: number;
     sentFinal: number;
+    /** Segments that passed sender validation and reached the room socket. */
+    acceptedInterim: number;
+    acceptedFinal: number;
     receivedInterim: number;
     receivedFinal: number;
     receivedBySpeaker: Record<string, { interim: number; final: number }>;
@@ -187,6 +197,7 @@ export default function CallPanel() {
         const received = captionStats();
         return {
           ...debugSentCaptionCounts(),
+          ...acceptedSendCounts(),
           receivedInterim: received.receivedInterim,
           receivedFinal: received.receivedFinal,
           receivedBySpeaker: received.bySpeaker,
