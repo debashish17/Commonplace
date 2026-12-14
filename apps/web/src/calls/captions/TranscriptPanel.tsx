@@ -25,9 +25,11 @@ export interface TranscriptPanelProps {
   sessionId?: string | null;
   deps?: EndMeetingDeps;
   onMeeting?: (meetingId: string) => void;
+  /** Fires before an End post starts, so live capture can stop/fence first (V2-3B.1). */
+  onBeforeEnd?: () => void;
 }
 
-export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onMeeting }: TranscriptPanelProps) {
+export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onMeeting, onBeforeEnd }: TranscriptPanelProps) {
   const captions = useCaptions((state) => state.captions);
   const [paste, setPaste] = useState("");
   const [pending, setPending] = useState(false);
@@ -39,6 +41,8 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
 
   async function run(kind: "end" | "paste"): Promise<void> {
     if (pending) return;
+    // End stops live capture first (V2-3B.1): no late segment joins this post.
+    if (kind === "end") onBeforeEnd?.();
     setPending(true);
     setOutcome(null);
     // Bind any recovery to this room/call/user now, at request time: the
@@ -103,7 +107,7 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
         )}
       </div>
       {!isSpeechRecognitionSupported() && (
-        <p className="cap-hint">Live captions need Chrome; pasting a transcript works everywhere.</p>
+        <p className="cap-hint">Live captions need a browser that can bind speech recognition to your microphone track; pasting a transcript works everywhere.</p>
       )}
       <button
         type="button"

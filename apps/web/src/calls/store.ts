@@ -10,6 +10,10 @@ import {
   createCaptionRecognizer,
   endMeeting,
   finalSegments,
+  NO_AUDIO_TRACK,
+  RECOGNIZER_UNSUPPORTED,
+  TRACK_BINDING_UNSUPPORTED,
+  type CaptionListener,
   type CaptionRecognizer,
 } from "./captions/index.js";
 import { captureRecoveryBinding, preserveRecovery, useRecoveries } from "./recovery.js";
@@ -26,12 +30,32 @@ import type {
 import { fetchCallToken, type TokenFetchDeps } from "./tokens.js";
 import { isCallableZone } from "./zones.js";
 
-export type CallPhase = "idle" | "joining" | "live" | "unavailable";
+export type CallPhase = "idle" | "prompt" | "joining" | "live" | "unavailable";
+
+/**
+ * The local transcription state (V2-3B.1): "off" = no consent given (or
+ * withdrawn); "on" = consent held and capture live (or suspended by a mute,
+ * shown paused by the panel via mic state); "paused" = consent held but the
+ * engine stopped by the user, a mute, or a lost track — resume requires an
+ * explicit click, never an automatic restart; "unavailable" = an attempt
+ * failed closed with a visible reason.
+ */
+export type TranscriptionState = "off" | "on" | "paused" | "unavailable";
 
 /** Every token or connection failure maps to this one notice. */
 export const CALLS_UNAVAILABLE = "Calls unavailable";
 /** A failed microphone enable never blocks the call: the user listens only. */
 export const LISTEN_ONLY_NOTICE = "Microphone unavailable — you're listening only.";
+/** Track binding could not be established: fail closed, call stays usable. */
+export const TRANSCRIPTION_UNAVAILABLE_NOTICE =
+  "Live transcription can't use your microphone track in this browser, so captions are off. " +
+  "The call still works — you can paste a transcript instead.";
+/** No live microphone track to bind to right now. */
+export const NO_MIC_TRACK_NOTICE =
+  "No live microphone track is available for transcription, so captions are off.";
+/** The browser denied speech recognition. */
+export const TRANSCRIPTION_DENIED_NOTICE =
+  "The browser denied speech recognition, so captions are off. The call still works.";
 
 export interface CallsState {
   phase: CallPhase;
@@ -53,6 +77,9 @@ export interface CallsState {
    * posts it as the meeting idempotency key; leaving alone posts nothing.
    */
   sessionId: string | null;
+  /** Local transcription state; off until the user explicitly opts in. */
+  transcription: TranscriptionState;
+  transcriptionNotice: string | null;
   collapsed: boolean;
   /**
    * The zone the user left or dismissed the call in: no auto-rejoin until the
@@ -60,8 +87,18 @@ export interface CallsState {
    */
   suppressedZone: string | null;
   setCollapsed(collapsed: boolean): void;
-  /** Hides "Calls unavailable" for this visit (re-entry retries). */
+  /** Hides "Calls unavailable" or the join prompt for this visit (re-entry retries). */
   dismiss(): void;
+  /** Explicit join choice from the prompt: publish the mic, or listen only. */
+  chooseJoin(choice: "microphone" | "listen-only"): void;
+  /** Explicit local opt-in: start captioning your own microphone speech. */
+  startTranscription(): void;
+  /** Stop the engine but keep consent; resume needs a fresh explicit click. */
+  pauseTranscription(): void;
+  /** Restart capture after a pause (explicit click only). */
+  resumeTranscription(): void;
+  /** Withdraw consent: stop capture; it never auto-restarts afterwards. */
+  stopTranscription(): void;
   toggleMute(): Promise<void>;
   toggleCamera(): Promise<void>;
   toggleShare(): Promise<void>;
@@ -83,6 +120,8 @@ const IDLE: Pick<
   | "screen"
   | "localIdentity"
   | "sessionId"
+  | "transcription"
+  | "transcriptionNotice"
 > = {
   phase: "idle",
   zoneId: null,
@@ -96,7 +135,18 @@ const IDLE: Pick<
   screen: null,
   localIdentity: null,
   sessionId: null,
+  transcription: "off",
+  transcriptionNotice: null,
 };
+
+/** How the store builds the speech recognizer (tests inject a double). */
+export type RecognizerFactory = (
+  onSegment: CaptionListener,
+  onError: (code: string) => void,
+) => CaptionRecognizer;
+
+const defaultRecognizerFactory: RecognizerFactory = (onSegment, onError) =>
+  createCaptionRecognizer(onSegment, { onError });
 
 export const useCalls = create<CallsState>()((set, get) => ({
   ...IDLE,
@@ -104,8 +154,28 @@ export const useCalls = create<CallsState>()((set, get) => ({
   suppressedZone: null,
   setCollapsed: (collapsed) => set({ collapsed }),
   dismiss: () => {
-    if (get().phase !== "unavailable") return;
+    const phase = get().phase;
+    if (phase !== "unavailable" && phase !== "prompt") return;
     set({ ...IDLE, suppressedZone: get().zoneId, collapsed: get().collapsed });
+  },
+  chooseJoin: (choice) => {
+    const state = get();
+    if (state.phase !== "prompt" || !state.zoneId) return;
+    void joinCall(state.zoneId, { microphone: choice === "microphone" });
+  },
+  startTranscription: () => startCapture(),
+  pauseTranscription: () => {
+    if (get().transcription !== "on") return;
+    disposeRecognizer();
+    set({ transcription: "paused", transcriptionNotice: null });
+  },
+  resumeTranscription: () => {
+    if (get().transcription !== "paused") return;
+    startCapture();
+  },
+  stopTranscription: () => {
+    disposeRecognizer();
+    set({ transcription: "off", transcriptionNotice: null });
   },
   toggleMute: () => toggleMute(),
   toggleCamera: () => toggleCamera(),
@@ -120,20 +190,72 @@ export const useCalls = create<CallsState>()((set, get) => ({
 // --- module state (never rendered) -------------------------------------------
 
 let roomFactory: RoomFactory = createLiveRoom;
+/**
+ * Whether zone entry joins immediately. True only for test/DEV mock rooms
+ * (the retained test-only mock flow); the real LiveKit path prompts first so
+ * walking into a room never silently publishes a microphone (V2-3B.1).
+ */
+let explicitJoin = true;
+let recognizerFactory: RecognizerFactory = defaultRecognizerFactory;
 let tokenDeps: TokenFetchDeps = {};
 let watcherStarted = false;
 /** Counts join attempts; a stale continuation (leave before resolve) exits quietly. */
 let generation = 0;
 let activeRoom: CallRoom | null = null;
-/** Our speech recognizer while live (P5-C R2); null when unsupported or idle. */
+/** Our speech recognizer while capturing; null unless transcription is on/paused. */
 let activeRecognizer: CaptionRecognizer | null = null;
+/** The track the live recognizer is bound to (fences stale segments). */
+let activeTrack: MediaStreamTrack | null = null;
+/** Fences capture callbacks: bumped whenever capture stops or rebinds. */
+let captureGeneration = 0;
+let trackCleanup: (() => void) | null = null;
 let lastZone: string | null = null;
 /** The self status to restore when the call ends (null when none was set). */
 let restoreStatus: Status | null = null;
 
+// --- DEV/test transcription double (controlled recognizer) --------------------
+
+let debugStarts = 0;
+let debugStops = 0;
+let debugListener: CaptionListener | null = null;
+
+export function setRecognizerFactory(factory: RecognizerFactory | null): void {
+  recognizerFactory = factory ?? defaultRecognizerFactory;
+}
+
+/**
+ * Arms a controlled recognizer double (DEV-only `__callsDebug` and tests):
+ * records starts/stops and lets the harness emit segments through the exact
+ * store listener, so fencing after mute/stop/leave is provable without a
+ * browser speech service.
+ */
+export function useTranscriptionDouble(): void {
+  setRecognizerFactory((onSegment) => {
+    debugListener = onSegment;
+    return {
+      supported: true,
+      start: () => {
+        debugStarts += 1;
+      },
+      stop: () => {
+        debugStops += 1;
+      },
+    };
+  });
+}
+
+export function debugEmitCaption(text: string, final: boolean): void {
+  debugListener?.(text, final);
+}
+
+export function debugRecognitionState(): { starts: number; stops: number } {
+  return { starts: debugStarts, stops: debugStops };
+}
+
 /** Tests and the DEV-only `__callsDebug` mock arm a different room factory. */
-export function setRoomFactory(factory: RoomFactory): void {
+export function setRoomFactory(factory: RoomFactory, options?: { explicitJoin?: boolean }): void {
   roomFactory = factory;
+  explicitJoin = options?.explicitJoin ?? factory === createLiveRoom;
 }
 
 /** Tests inject a stubbed token fetch; the app always uses the real one. */
@@ -162,6 +284,119 @@ function restorePreviousStatus(): void {
   if (self?.status === "in_meeting") sendStatus(next);
 }
 
+// --- capture lifecycle ---------------------------------------------------------
+
+function disposeRecognizer(): void {
+  captureGeneration += 1;
+  if (trackCleanup) {
+    try {
+      trackCleanup();
+    } catch {
+      // Listener removal is best-effort; generation fencing still applies.
+    }
+    trackCleanup = null;
+  }
+  activeTrack = null;
+  if (activeRecognizer) {
+    try {
+      activeRecognizer.stop();
+    } catch {
+      // Already stopped.
+    }
+    activeRecognizer = null;
+  }
+}
+
+function watchTrack(track: MediaStreamTrack, gen: number): void {
+  const target = track as MediaStreamTrack & {
+    addEventListener?: MediaStreamTrack["addEventListener"];
+    removeEventListener?: MediaStreamTrack["removeEventListener"];
+  };
+  if (typeof target.addEventListener !== "function") return;
+  const lost = (): void => {
+    if (gen !== captureGeneration) return;
+    disposeRecognizer();
+    const state = useCalls.getState();
+    if (state.phase === "live" && state.transcription === "on") {
+      useCalls.setState({ transcription: "paused", transcriptionNotice: NO_MIC_TRACK_NOTICE });
+    }
+  };
+  target.addEventListener("ended", lost);
+  target.addEventListener("mute", lost);
+  trackCleanup = () => {
+    try {
+      target.removeEventListener?.("ended", lost);
+      target.removeEventListener?.("mute", lost);
+    } catch {
+      // Best-effort.
+    }
+  };
+}
+
+function handleRecognitionError(code: string): void {
+  disposeRecognizer();
+  const notice =
+    code === "not-allowed" || code === "service-not-allowed"
+      ? TRANSCRIPTION_DENIED_NOTICE
+      : code === NO_AUDIO_TRACK
+        ? NO_MIC_TRACK_NOTICE
+        : code === TRACK_BINDING_UNSUPPORTED || code === RECOGNIZER_UNSUPPORTED
+          ? TRANSCRIPTION_UNAVAILABLE_NOTICE
+          : `Live transcription stopped (${code}), so captions are off. The call still works.`;
+  useCalls.setState({ transcription: "unavailable", transcriptionNotice: notice });
+}
+
+/**
+ * Starts (or restarts) capture on the room's current microphone track. Fails
+ * closed: no live enabled track, an unsupported recognizer, or a denied
+ * recognition all leave transcription off with a visible notice while the
+ * call stays usable. The segment listener is fenced by generation, call
+ * phase and transcription state, so late events from a stopped or replaced
+ * recognizer can never reach the successor call.
+ */
+function startCapture(force = false): void {
+  const room = activeRoom;
+  const state = useCalls.getState();
+  if (!room || state.phase !== "live" || (state.transcription === "on" && !force)) return;
+  if (!state.micOn || state.listenOnly) {
+    useCalls.setState({ transcription: "unavailable", transcriptionNotice: NO_MIC_TRACK_NOTICE });
+    return;
+  }
+  const track = room.localMicrophoneTrack();
+  if (!track || track.kind !== "audio" || track.readyState !== "live") {
+    useCalls.setState({ transcription: "unavailable", transcriptionNotice: NO_MIC_TRACK_NOTICE });
+    return;
+  }
+  disposeRecognizer();
+  const gen = captureGeneration;
+  const recognizer = recognizerFactory(
+    (text, final) => {
+      if (gen !== captureGeneration) return;
+      const now = useCalls.getState();
+      if (now.phase !== "live" || now.transcription !== "on") return;
+      netSend.caption(text, final);
+    },
+    (code) => {
+      if (gen !== captureGeneration) return;
+      handleRecognitionError(code);
+    },
+  );
+  activeRecognizer = recognizer;
+  if (!recognizer.supported) {
+    disposeRecognizer();
+    useCalls.setState({
+      transcription: "unavailable",
+      transcriptionNotice: TRANSCRIPTION_UNAVAILABLE_NOTICE,
+    });
+    return;
+  }
+  recognizer.start(track);
+  if (gen !== captureGeneration) return; // fenced during start (error/teardown)
+  activeTrack = track;
+  watchTrack(track, gen);
+  useCalls.setState({ transcription: "on", transcriptionNotice: null });
+}
+
 /**
  * Ends any call or attempt silently (the notice, if any, is cleared too).
  * `restore` is false only for a room-to-room walk, where the pre-call status
@@ -169,10 +404,7 @@ function restorePreviousStatus(): void {
  */
 function cancelCall(restore = true): void {
   generation += 1;
-  if (activeRecognizer) {
-    activeRecognizer.stop();
-    activeRecognizer = null;
-  }
+  disposeRecognizer();
   // Last one out posts the transcript (P5-C R3): peers remaining means the meeting
   // continues. Silent when nothing was captured — leaving a quiet call must not nag.
   const leaving = useCalls.getState();
@@ -215,6 +447,7 @@ function cancelCall(restore = true): void {
 
 function failJoin(gen: number): void {
   if (gen !== generation) return;
+  disposeRecognizer();
   activeRoom = null;
   // A fresh join never sent a status, so this only clears; a carried-over
   // room-to-room status is restored, since no call is live now.
@@ -222,9 +455,10 @@ function failJoin(gen: number): void {
   useCalls.setState({ phase: "unavailable", notice: CALLS_UNAVAILABLE });
 }
 
-async function joinCall(zoneId: string): Promise<void> {
+async function joinCall(zoneId: string, options: { microphone: boolean }): Promise<void> {
   const gen = generation + 1;
   generation = gen;
+  disposeRecognizer();
   // A room-to-room walk carries the original pre-call status over: the
   // snapshot still shows "in_meeting" until the server echo arrives, so
   // recapturing here would strand the status on "in_meeting" at leave.
@@ -263,14 +497,19 @@ async function joinCall(zoneId: string): Promise<void> {
   activeRoom = room;
   room.onEvent((event) => handleRoomEvent(gen, event));
 
-  // The first join asks for the microphone; denial (or any failure) joins
-  // listen-only with a notice, never blocked and never unavailable.
+  // The microphone is published only for an explicit microphone join. A
+  // denial there joins listen-only with a notice; listen-only joins never
+  // ask. Transcription never starts here — it needs its own explicit opt-in.
   let micOn = false;
   let listenOnly = false;
-  try {
-    await room.setMicrophoneEnabled(true);
-    micOn = true;
-  } catch {
+  if (options.microphone) {
+    try {
+      await room.setMicrophoneEnabled(true);
+      micOn = true;
+    } catch {
+      listenOnly = true;
+    }
+  } else {
     listenOnly = true;
   }
   if (gen !== generation) return;
@@ -281,12 +520,10 @@ async function joinCall(zoneId: string): Promise<void> {
     sessionId: room.sessionId,
     micOn,
     listenOnly,
-    notice: listenOnly ? LISTEN_ONLY_NOTICE : null,
+    notice: listenOnly && options.microphone ? LISTEN_ONLY_NOTICE : null,
+    transcription: "off",
+    transcriptionNotice: null,
   });
-  // Caption our own speech while live (P5-C R2): the recognizer owns its
-  // denial/unsupported paths, so this starts unconditionally.
-  activeRecognizer = createCaptionRecognizer((text, final) => netSend.caption(text, final));
-  activeRecognizer.start();
 }
 
 function handleRoomEvent(gen: number, event: CallRoomEvent): void {
@@ -301,9 +538,28 @@ function handleRoomEvent(gen: number, event: CallRoomEvent): void {
     case "selfCamera":
       useCalls.setState({ selfCamera: event.video });
       break;
+    case "localMic": {
+      const state = useCalls.getState();
+      if (state.phase !== "live" || state.transcription !== "on") break;
+      // Disabled/absent first (V2-3B.1 mute race): a muted or device-disabled
+      // publication must fence capture even when it names the bound track.
+      if (!event.track || !event.enabled || event.track.enabled === false) {
+        // Muted, unpublished, replaced-away or ended: stop and fence.
+        disposeRecognizer();
+        useCalls.setState({ transcription: "paused", transcriptionNotice: NO_MIC_TRACK_NOTICE });
+      } else if (event.track === activeTrack) {
+        // The bound track, still enabled: nothing to do.
+        break;
+      } else {
+        // A replacement track while consent is held: rebind capture to it.
+        startCapture(true);
+      }
+      break;
+    }
     case "disconnected": {
       // An unexpected drop ends the call but keeps the bar with the notice.
       generation += 1;
+      disposeRecognizer();
       const room = activeRoom;
       activeRoom = null;
       restorePreviousStatus();
@@ -321,6 +577,27 @@ function handleRoomEvent(gen: number, event: CallRoomEvent): void {
   }
 }
 
+/**
+ * Enters a callable zone (V2-3B.1): the real path shows the explicit join
+ * prompt without fetching a token, connecting, publishing a microphone or
+ * starting recognition; test/DEV mock rooms keep the automatic mock entry.
+ */
+function enterZone(zone: string): void {
+  if (explicitJoin) {
+    generation += 1;
+    disposeRecognizer();
+    useCalls.setState({
+      ...IDLE,
+      phase: "prompt",
+      zoneId: zone,
+      collapsed: false,
+      suppressedZone: useCalls.getState().suppressedZone,
+    });
+    return;
+  }
+  void joinCall(zone, { microphone: true });
+}
+
 function onZone(zone: string | null): void {
   if (zone === lastZone) {
     // Snapshots arrive constantly; only an idle watcher already inside a room
@@ -332,7 +609,7 @@ function onZone(zone: string | null): void {
       state.suppressedZone !== zone &&
       isCallableZone(zone)
     ) {
-      void joinCall(zone);
+      enterZone(zone);
     }
     return;
   }
@@ -343,25 +620,33 @@ function onZone(zone: string | null): void {
     // intermediate restore whose echo would arrive after the recapture).
     const keepStatus = !!zone && isCallableZone(zone) && state.suppressedZone !== zone;
     cancelCall(!keepStatus);
+  } else if (state.phase === "prompt") {
+    // The prompt owns no room or status; leaving just clears it.
+    useCalls.setState({
+      ...IDLE,
+      collapsed: useCalls.getState().collapsed,
+      suppressedZone: useCalls.getState().suppressedZone,
+    });
   }
   if (zone !== useCalls.getState().suppressedZone) {
     useCalls.setState({ suppressedZone: null });
   }
   if (zone && isCallableZone(zone) && useCalls.getState().suppressedZone !== zone) {
-    void joinCall(zone);
+    enterZone(zone);
   }
 }
 
 /**
- * Follows the avatar: entering a meeting-room zone joins its call, leaving
- * disconnects. Idempotent; the call panel mounts it once. Offline (or never
- * connected) the watcher stays idle, so the fixture demo is untouched.
+ * Follows the avatar: entering a meeting-room zone offers a call (explicit
+ * prompt on the real path, automatic for test mocks), leaving disconnects.
+ * Idempotent; the call panel mounts it once. Offline (or never connected)
+ * the watcher stays idle, so the fixture demo is untouched.
  */
 export function startCallWatcher(): void {
   if (watcherStarted) return;
   watcherStarted = true;
   lastZone = selfZone();
-  if (lastZone && isCallableZone(lastZone)) void joinCall(lastZone);
+  if (lastZone && isCallableZone(lastZone)) enterZone(lastZone);
   useNet.subscribe(() => onZone(selfZone()));
 }
 
@@ -372,6 +657,7 @@ function silence(room: CallRoom | null): void {
 
 export function resetCallsForTests(): void {
   generation += 1;
+  disposeRecognizer();
   useRecoveries.getState().resetRecoveries();
   silence(activeRoom);
   activeRoom = null;
@@ -379,6 +665,11 @@ export function resetCallsForTests(): void {
   lastZone = null;
   tokenDeps = {};
   roomFactory = createLiveRoom;
+  explicitJoin = true;
+  recognizerFactory = defaultRecognizerFactory;
+  debugStarts = 0;
+  debugStops = 0;
+  debugListener = null;
   watcherStarted = false;
   useCalls.setState({ ...IDLE, collapsed: false, suppressedZone: null });
 }
@@ -386,24 +677,41 @@ export function resetCallsForTests(): void {
 async function toggleMute(): Promise<void> {
   const room = activeRoom;
   if (!room || useCalls.getState().phase !== "live") return;
+  // Guard every async completion: if the user leaves, switches rooms or the
+  // call drops while the mic request is in flight, the stale completion must
+  // not resurrect mic state for a successor call (V2-3B.1 mute race).
+  const gen = generation;
+  const obsolete = (): boolean =>
+    gen !== generation || activeRoom !== room || useCalls.getState().phase !== "live";
   const { micOn, listenOnly } = useCalls.getState();
   if (micOn && !listenOnly) {
+    // Fence capture IMMEDIATELY on the mute request, before the async disable
+    // resolves: no segment may slip out between request and completion.
+    if (useCalls.getState().transcription === "on") {
+      disposeRecognizer();
+      useCalls.setState({ transcription: "paused", transcriptionNotice: null });
+    }
     try {
       await room.setMicrophoneEnabled(false);
     } catch {
+      if (obsolete()) return;
       useCalls.setState({ notice: "Couldn't mute the microphone." });
       return;
     }
+    if (obsolete()) return;
     useCalls.setState({ micOn: false });
     return;
   }
   // Unmuting (or retrying after a denial) asks for the microphone again.
+  // Capture never auto-resumes here — resume needs an explicit click.
   try {
     await room.setMicrophoneEnabled(true);
   } catch {
+    if (obsolete()) return;
     useCalls.setState({ listenOnly: true, micOn: false, notice: LISTEN_ONLY_NOTICE });
     return;
   }
+  if (obsolete()) return;
   useCalls.setState({ micOn: true, listenOnly: false, notice: null });
 }
 
@@ -452,6 +760,12 @@ export function useMockRoom(): void {
     await room.connect(url, token);
     return room;
   });
+  // A prompt already showing (real factory was armed) joins automatically
+  // once the test-only mock flow is armed — test entry stays automatic.
+  const state = useCalls.getState();
+  if (state.phase === "prompt" && state.zoneId) {
+    void joinCall(state.zoneId, { microphone: true });
+  }
 }
 
 /** Adds a remote peer to the active mock room; silent without one. */

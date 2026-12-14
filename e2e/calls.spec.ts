@@ -16,7 +16,7 @@ import { DEMO_VIEWPORT, waitOnline, waitReady, walkToAcmeRoom } from "./helpers/
 
 test.setTimeout(900_000);
 
-type CallPhase = "idle" | "joining" | "live" | "unavailable";
+type CallPhase = "idle" | "prompt" | "joining" | "live" | "unavailable";
 
 interface CallsDebugState {
   phase: CallPhase;
@@ -26,6 +26,8 @@ interface CallsDebugState {
   micOn: boolean;
   peers: string[];
   screen: string | null;
+  transcription: string;
+  transcriptionNotice: string | null;
 }
 
 interface CallsDebugHook {
@@ -128,20 +130,32 @@ async function openOffice(browser: Browser, name: string): Promise<{ page: Page;
   return { page, close: () => context.close() };
 }
 
-test("no call service: entering a meeting room shows Calls unavailable and never blocks", async () => {
+test("no call service: entering a meeting room prompts first; only the explicit choice fetches a token", async () => {
   // Each test launches its own browser: the three tests need different media
   // flags, and launchOptions cannot be scoped per test through the fixture.
   const browser = await chromium.launch();
   const { page, close } = await openOffice(browser, "Caller");
   try {
-    // The join attempt goes on the wire as the avatar enters the room.
-    const tokenRequest = page.waitForRequest(
-      (req) => req.url().endsWith("/calls/token") && req.method() === "POST",
-      { timeout: 240_000 },
-    );
+    // V2-3B.1: walking in only offers the join prompt — no token fetch, no
+    // microphone publication, no recognition — until the explicit choice.
+    const tokenRequests: string[] = [];
+    page.on("request", (req) => {
+      if (req.url().endsWith("/calls/token") && req.method() === "POST") {
+        tokenRequests.push(req.postData() ?? "");
+      }
+    });
     await walkToAcmeRoom(page);
-    const req = await tokenRequest;
-    expect(req.postDataJSON()).toEqual({ zoneId: "acme_room" });
+    await expect(page.getByTestId("call-prompt")).toBeVisible({ timeout: 120_000 });
+    expect((await callsState(page)).phase).toBe("prompt");
+    expect((await callsState(page)).transcription).toBe("off");
+    await page.waitForTimeout(3000);
+    expect(tokenRequests).toHaveLength(0);
+
+    await page.getByRole("button", { name: "Join with microphone" }).click({ force: true });
+    await expect
+      .poll(() => tokenRequests.length, { timeout: 120_000 })
+      .toBeGreaterThanOrEqual(1);
+    expect(JSON.parse(tokenRequests[0])).toEqual({ zoneId: "acme_room" });
 
     // Without P5-A merged this 404s; with P5-A and no LIVEKIT_* it 503s with
     // calls_off. Either way the bar says Calls unavailable and nothing else

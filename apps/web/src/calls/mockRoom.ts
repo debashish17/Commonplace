@@ -81,9 +81,15 @@ export interface MockRoomOptions {
    * How enabling the microphone acquires audio. The default uses the real
    * `getUserMedia` when the browser has one (so the e2e denial test exercises
    * the real permission path) and succeeds silently otherwise (jsdom); tests
-   * inject a stub to allow or deny.
+   * inject a stub to allow or deny. A stub may resolve with a MediaStream or
+   * its audio tracks, which become the room's held microphone track.
    */
-  acquireAudio?: () => Promise<unknown>;
+  acquireAudio?: () => Promise<MediaStream | MediaStreamTrack[] | void>;
+  /**
+   * A synthetic microphone track to publish on enable (V2-3B.1 tests): becomes
+   * the held audio track, so `localMicrophoneTrack()` returns exactly it.
+   */
+  microphoneTrack?: MediaStreamTrack | null;
   /** When set, `connect()` rejects with this error. */
   failConnect?: Error | null;
 }
@@ -107,7 +113,8 @@ export class MockRoom implements CallRoom {
   cameraEnabled = false;
   sharing = false;
 
-  private readonly acquireAudio: () => Promise<unknown>;
+  private readonly acquireAudio: () => Promise<MediaStream | MediaStreamTrack[] | void>;
+  private readonly syntheticTrack: MediaStreamTrack | null;
   private readonly failConnect: Error | null;
   private handler: CallRoomHandler | null = null;
   private readonly peers = new Map<string, CallPeerSnapshot>();
@@ -121,6 +128,7 @@ export class MockRoom implements CallRoom {
     this.localName = options.localName ?? options.localIdentity;
     this.sessionId = options.sessionId ?? null;
     this.failConnect = options.failConnect ?? null;
+    this.syntheticTrack = options.microphoneTrack ?? null;
     this.acquireAudio =
       options.acquireAudio ??
       (async () => {
@@ -167,10 +175,22 @@ export class MockRoom implements CallRoom {
     this.handler?.({ type: "disconnected" });
   }
 
+  /** The held microphone track (V2-3B.1): exactly what capture may bind to. */
+  localMicrophoneTrack(): MediaStreamTrack | null {
+    if (!this.micEnabled) return null;
+    const track = this.heldAudio.find((t) => t.kind === "audio") ?? null;
+    return track && track.readyState === "live" ? track : null;
+  }
+
   async setMicrophoneEnabled(enabled: boolean): Promise<void> {
     if (enabled) {
-      await this.acquireAudio();
+      const acquired = await this.acquireAudio();
+      if (typeof MediaStream !== "undefined" && acquired instanceof MediaStream)
+        this.heldAudio = acquired.getAudioTracks();
+      else if (Array.isArray(acquired)) this.heldAudio = acquired;
+      if (this.syntheticTrack) this.heldAudio = [this.syntheticTrack];
       this.micEnabled = true;
+      this.emitLocalMic();
       return;
     }
     for (const track of this.heldAudio) {
@@ -182,6 +202,32 @@ export class MockRoom implements CallRoom {
     }
     this.heldAudio = [];
     this.micEnabled = false;
+    this.emitLocalMic();
+  }
+
+  /**
+   * Test hook (V2-3B.1): replace the held microphone track (or end it with
+   * null) and notify the store exactly as a LiveKit republish would.
+   */
+  replaceMicrophoneTrack(track: MediaStreamTrack | null): void {
+    this.heldAudio = track ? [track] : [];
+    this.emitLocalMic();
+  }
+
+  /**
+   * Test hook (V2-3B.1 mute race): emit a raw localMic event without changing
+   * the held track — e.g. the bound track reported disabled/muted.
+   */
+  publishLocalMic(track: MediaStreamTrack | null, enabled: boolean): void {
+    this.handler?.({ type: "localMic", track, enabled });
+  }
+
+  private emitLocalMic(): void {
+    this.handler?.({
+      type: "localMic",
+      track: this.localMicrophoneTrack(),
+      enabled: this.micEnabled,
+    });
   }
 
   async setCameraEnabled(enabled: boolean): Promise<void> {

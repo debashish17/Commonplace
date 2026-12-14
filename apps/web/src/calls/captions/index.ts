@@ -6,6 +6,9 @@
 export { NO_SPEECH_NOTICE, assembleTranscript, type CaptionSegment } from "./assembly.js";
 export { sendCaption, type CaptionSenderRoom } from "./sender.js";
 export {
+  NO_AUDIO_TRACK,
+  RECOGNIZER_UNSUPPORTED,
+  TRACK_BINDING_UNSUPPORTED,
   createCaptionRecognizer,
   isSpeechRecognitionSupported,
   type CaptionListener,

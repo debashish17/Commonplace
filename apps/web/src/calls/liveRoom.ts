@@ -47,7 +47,7 @@ class LiveKitVideo implements CallVideo {
  * through a hidden element box, and an unexpected drop reports
  * `disconnected` (an intentional `disconnect()` never does).
  */
-class LiveCallRoom implements CallRoom {
+export class LiveCallRoom implements CallRoom {
   private handler: CallRoomHandler | null = null;
   private readonly videos = new Map<Track, LiveKitVideo>();
   private readonly audioElements = new Map<Track, HTMLElement[]>();
@@ -69,6 +69,23 @@ class LiveCallRoom implements CallRoom {
   onEvent(handler: CallRoomHandler): void {
     this.handler = handler;
     this.refresh();
+  }
+
+  /**
+   * The local microphone publication's MediaStreamTrack (V2-3B.1). Only the
+   * Microphone-source publication qualifies — remote audio and screen-share
+   * audio are never returned — and only while it is live and unmuted.
+   */
+  localMicrophoneTrack(): MediaStreamTrack | null {
+    const publication = this.room.localParticipant.getTrackPublication(this.lk.Track.Source.Microphone);
+    const track = publication?.track;
+    if (!track || track.kind !== this.lk.Track.Kind.Audio) return null;
+    if (publication?.isMuted) return null;
+    const mediaStreamTrack = (track as { mediaStreamTrack?: MediaStreamTrack }).mediaStreamTrack;
+    if (!mediaStreamTrack || mediaStreamTrack.kind !== "audio") return null;
+    if (mediaStreamTrack.readyState !== "live" || mediaStreamTrack.muted) return null;
+    if (mediaStreamTrack.enabled === false) return null;
+    return mediaStreamTrack;
   }
 
   async setMicrophoneEnabled(enabled: boolean): Promise<void> {
@@ -140,6 +157,12 @@ class LiveCallRoom implements CallRoom {
     this.handler?.({ type: "peers", peers });
     this.handler?.({ type: "selfCamera", video: this.localCamera() });
     this.handler?.({ type: "screen", screen: this.screenShare() });
+    const micTrack = this.localMicrophoneTrack();
+    this.handler?.({
+      type: "localMic",
+      track: micTrack,
+      enabled: micTrack !== null && this.room.localParticipant.isMicrophoneEnabled,
+    });
   };
 
   private videoFor(track: Track): LiveKitVideo {

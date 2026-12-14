@@ -20,16 +20,37 @@ const mockApi = vi.hoisted(() => ({
   meeting: vi.fn(async () => undefined),
 }));
 vi.mock("../api/index.js", () => ({ api: mockApi }));
+import { netSend } from "../net/connection.js";
 import {
   debugAddPeer,
+  debugEmitCaption,
   debugPeerScreen,
+  debugRecognitionState,
   debugRemovePeer,
   resetCallsForTests,
   setRoomFactory,
+  setRecognizerFactory,
   setTokenDeps,
   startCallWatcher,
   useCalls,
+  useTranscriptionDouble,
 } from "./store.js";
+import { createLiveRoom } from "./liveRoom.js";
+
+/** A synthetic live microphone track for capture tests (V2-3B.1). */
+function fakeTrack(label = "mic"): MediaStreamTrack {
+  return {
+    kind: "audio",
+    readyState: "live",
+    enabled: true,
+    muted: false,
+    label,
+    id: label,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    stop: vi.fn(),
+  } as unknown as MediaStreamTrack;
+}
 
 function selfPlayer(overrides: Partial<PlayerView> = {}): PlayerView {
   return {
@@ -589,5 +610,357 @@ describe("last-person-out recovery", () => {
     );
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(useRecoveries.getState().recoveries).toEqual([]);
+  });
+});
+
+describe("explicit join prompt (V2-3B.1 real path)", () => {
+  it("prompts on zone entry without fetching a token, connecting, or publishing", async () => {
+    const fetchFn = vi.fn(
+      (async () =>
+        new Response(JSON.stringify({ url: "mock://livekit", token: "mock-token" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })) as Mock,
+    );
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+    setRoomFactory(createLiveRoom); // the real factory: explicit join required
+    goOnline(selfPlayer({ zoneId: null }));
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("prompt"));
+    expect(useCalls.getState().zoneId).toBe("acme_room");
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(rooms).toHaveLength(0);
+    expect(statusSent).toEqual([]);
+    expect(useCalls.getState().transcription).toBe("off");
+  });
+
+  it("listen-only choice joins without enabling the microphone", async () => {
+    setRoomFactory(
+      async (url, token) => {
+        const room = new MockRoom({ localIdentity: "user-maya", localName: "Maya" });
+        rooms.push(room);
+        await room.connect(url, token);
+        return room;
+      },
+      { explicitJoin: true },
+    );
+    goOnline(selfPlayer({ zoneId: null }));
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("prompt"));
+    expect(rooms).toHaveLength(0);
+
+    await useCalls.getState().chooseJoin("listen-only");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    expect(rooms).toHaveLength(1);
+    expect(rooms[0].micEnabled).toBe(false);
+    expect(useCalls.getState().micOn).toBe(false);
+    expect(useCalls.getState().listenOnly).toBe(true);
+    expect(useCalls.getState().transcription).toBe("off");
+    expect(statusSent).toEqual(["in_meeting"]);
+  });
+
+  it("microphone choice publishes the mic but transcription stays off until opt-in", async () => {
+    const track = fakeTrack();
+    setRoomFactory(
+      async (url, token) => {
+        const room = new MockRoom({
+          localIdentity: "user-maya",
+          localName: "Maya",
+          microphoneTrack: track,
+        });
+        rooms.push(room);
+        await room.connect(url, token);
+        return room;
+      },
+      { explicitJoin: true },
+    );
+    useTranscriptionDouble();
+    goOnline(selfPlayer({ zoneId: null }));
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("prompt"));
+
+    await useCalls.getState().chooseJoin("microphone");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    expect(rooms[0].micEnabled).toBe(true);
+    expect(useCalls.getState().micOn).toBe(true);
+    expect(useCalls.getState().transcription).toBe("off");
+    expect(debugRecognitionState().starts).toBe(0);
+
+    // Dismissing the prompt suppresses it until the avatar leaves and returns.
+    useCalls.getState().leaveCall();
+    await waitFor(() => expect(useCalls.getState().phase).toBe("idle"));
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("idle"));
+    expect(rooms).toHaveLength(1);
+    moveSelfTo(null);
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("prompt"));
+  });
+});
+
+describe("transcription consent and fencing (V2-3B.1)", () => {
+  let track: MediaStreamTrack;
+  let captionSpy: ReturnType<typeof vi.spyOn>;
+
+  function armTrackedRoom(): void {
+    setRoomFactory(async (url, token) => {
+      const room = new MockRoom({
+        localIdentity: "user-maya",
+        localName: "Maya",
+        microphoneTrack: track,
+      });
+      rooms.push(room);
+      await room.connect(url, token);
+      return room;
+    });
+  }
+
+  async function joinLiveTracked(): Promise<void> {
+    useTranscriptionDouble();
+    armTrackedRoom();
+    goOnline(selfPlayer({ zoneId: "acme_room" }));
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+  }
+
+  beforeEach(() => {
+    track = fakeTrack();
+    captionSpy = vi.spyOn(netSend, "caption").mockImplementation(() => undefined);
+  });
+
+  it("is silent before consent, then sends finals on explicit opt-in", async () => {
+    await joinLiveTracked();
+    expect(useCalls.getState().micOn).toBe(true);
+    expect(useCalls.getState().transcription).toBe("off");
+    expect(debugRecognitionState().starts).toBe(0);
+    debugEmitCaption("too early", true);
+    expect(captionSpy).not.toHaveBeenCalled();
+
+    useCalls.getState().startTranscription();
+    expect(useCalls.getState().transcription).toBe("on");
+    expect(debugRecognitionState().starts).toBe(1);
+    debugEmitCaption("go-live", true);
+    expect(captionSpy).toHaveBeenCalledWith("go-live", true);
+  });
+
+  it("mute stops capture and fences late segments; unmute does not auto-resume", async () => {
+    await joinLiveTracked();
+    useCalls.getState().startTranscription();
+    debugEmitCaption("first", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
+    useCaptions.getState().pushCaption({ name: "Maya", text: "kept final", final: true, ts: 5 });
+
+    await useCalls.getState().toggleMute();
+    expect(useCalls.getState().micOn).toBe(false);
+    expect(useCalls.getState().transcription).toBe("paused");
+    expect(debugRecognitionState().stops).toBeGreaterThanOrEqual(1);
+    debugEmitCaption("while muted", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
+    // Previously accepted finals are safe across a pause.
+    expect(useCaptions.getState().finals).toHaveLength(1);
+
+    await useCalls.getState().toggleMute();
+    expect(useCalls.getState().micOn).toBe(true);
+    expect(useCalls.getState().transcription).toBe("paused");
+    expect(debugRecognitionState().starts).toBe(1);
+    debugEmitCaption("still paused", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
+
+    useCalls.getState().resumeTranscription();
+    expect(useCalls.getState().transcription).toBe("on");
+    expect(debugRecognitionState().starts).toBe(2);
+    debugEmitCaption("resumed", true);
+    expect(captionSpy).toHaveBeenCalledTimes(2);
+    expect(captionSpy).toHaveBeenLastCalledWith("resumed", true);
+  });
+
+  it("pause fences, stop withdraws consent and never auto-restarts", async () => {
+    await joinLiveTracked();
+    useCalls.getState().startTranscription();
+    useCalls.getState().pauseTranscription();
+    expect(useCalls.getState().transcription).toBe("paused");
+    debugEmitCaption("while paused", true);
+    expect(captionSpy).not.toHaveBeenCalled();
+
+    useCalls.getState().resumeTranscription();
+    expect(useCalls.getState().transcription).toBe("on");
+    useCalls.getState().stopTranscription();
+    expect(useCalls.getState().transcription).toBe("off");
+    debugEmitCaption("after stop", true);
+    expect(captionSpy).not.toHaveBeenCalled();
+
+    const starts = debugRecognitionState().starts;
+    await useCalls.getState().toggleMute();
+    await useCalls.getState().toggleMute();
+    expect(debugRecognitionState().starts).toBe(starts);
+    expect(useCalls.getState().transcription).toBe("off");
+  });
+
+  it("leave fences late segments and a new call needs fresh opt-in", async () => {
+    await joinLiveTracked();
+    useCalls.getState().startTranscription();
+    debugEmitCaption("first call", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
+
+    useCalls.getState().leaveCall();
+    await waitFor(() => expect(useCalls.getState().phase).toBe("idle"));
+    debugEmitCaption("from the left call", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
+
+    moveSelfTo(null);
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    expect(useCalls.getState().transcription).toBe("off");
+    const starts = debugRecognitionState().starts;
+    debugEmitCaption("before fresh opt-in", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
+    useCalls.getState().startTranscription();
+    expect(debugRecognitionState().starts).toBe(starts + 1);
+    debugEmitCaption("second call", true);
+    expect(captionSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("rebinds on track replacement and pauses when the track is lost", async () => {
+    await joinLiveTracked();
+    useCalls.getState().startTranscription();
+    expect(debugRecognitionState().starts).toBe(1);
+
+    const replacement = fakeTrack("mic-2");
+    rooms[0].replaceMicrophoneTrack(replacement);
+    await waitFor(() => expect(debugRecognitionState().starts).toBe(2));
+    expect(useCalls.getState().transcription).toBe("on");
+    debugEmitCaption("on the new track", true);
+    expect(captionSpy).toHaveBeenCalledWith("on the new track", true);
+
+    rooms[0].replaceMicrophoneTrack(null);
+    await waitFor(() => expect(useCalls.getState().transcription).toBe("paused"));
+    expect(useCalls.getState().transcriptionNotice).toContain("No live microphone track");
+    const sent = captionSpy.mock.calls.length;
+    debugEmitCaption("after track loss", true);
+    expect(captionSpy.mock.calls.length).toBe(sent);
+  });
+
+  it("unexpected disconnect fences capture", async () => {
+    await joinLiveTracked();
+    useCalls.getState().startTranscription();
+    debugEmitCaption("before drop", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
+    rooms[0].drop();
+    await waitFor(() => expect(useCalls.getState().phase).toBe("unavailable"));
+    expect(useCalls.getState().transcription).toBe("off");
+    debugEmitCaption("after drop", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails closed visibly when the browser recognizer is unsupported", async () => {
+    armTrackedRoom();
+    setRecognizerFactory(() => ({
+      supported: false,
+      start: () => undefined,
+      stop: () => undefined,
+    }));
+    goOnline(selfPlayer({ zoneId: "acme_room" }));
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+
+    useCalls.getState().startTranscription();
+    expect(useCalls.getState().transcription).toBe("unavailable");
+    expect(useCalls.getState().transcriptionNotice).toContain("can't use your microphone track");
+    // The call itself stays usable.
+    expect(useCalls.getState().phase).toBe("live");
+    expect(useCalls.getState().micOn).toBe(true);
+    expect(captionSpy).not.toHaveBeenCalled();
+  });
+
+  it("fails closed with no live microphone track", async () => {
+    setRoomFactory(
+      async (url, token) => {
+        const room = new MockRoom({ localIdentity: "user-maya", localName: "Maya" });
+        rooms.push(room);
+        await room.connect(url, token);
+        return room;
+      },
+      { explicitJoin: true },
+    );
+    useTranscriptionDouble();
+    goOnline(selfPlayer({ zoneId: null }));
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("prompt"));
+    await useCalls.getState().chooseJoin("listen-only");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+
+    useCalls.getState().startTranscription();
+    expect(useCalls.getState().transcription).toBe("unavailable");
+    expect(useCalls.getState().transcriptionNotice).toContain("No live microphone track");
+    expect(debugRecognitionState().starts).toBe(0);
+  });
+
+  it("mute fences capture immediately, before the async disable completes", async () => {
+    await joinLiveTracked();
+    useCalls.getState().startTranscription();
+    debugEmitCaption("before mute", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
+
+    const room = rooms[0];
+    const original = room.setMicrophoneEnabled.bind(room);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    room.setMicrophoneEnabled = async (enabled: boolean) => {
+      if (!enabled) await gate;
+      return original(enabled);
+    };
+    const pending = useCalls.getState().toggleMute();
+    // The disable is still in flight, but capture is already fenced.
+    expect(useCalls.getState().transcription).toBe("paused");
+    expect(debugRecognitionState().stops).toBeGreaterThanOrEqual(1);
+    debugEmitCaption("during mute", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
+
+    release();
+    await pending;
+    expect(useCalls.getState().micOn).toBe(false);
+    room.setMicrophoneEnabled = original;
+  });
+
+  it("a stale mute completion after leaving does not resurrect call state", async () => {
+    await joinLiveTracked();
+    useCalls.getState().startTranscription();
+    const room = rooms[0];
+    const original = room.setMicrophoneEnabled.bind(room);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    room.setMicrophoneEnabled = async (enabled: boolean) => {
+      if (!enabled) await gate;
+      return original(enabled);
+    };
+    const pending = useCalls.getState().toggleMute();
+    useCalls.getState().leaveCall();
+    expect(useCalls.getState().phase).toBe("idle");
+    release();
+    await pending;
+    // The obsolete completion changed nothing: still idle, mic flags reset.
+    const state = useCalls.getState();
+    expect(state.phase).toBe("idle");
+    expect(state.micOn).toBe(false);
+    expect(state.transcription).toBe("off");
+    room.setMicrophoneEnabled = original;
+  });
+
+  it("a disabled event naming the bound track pauses capture (no same-track bypass)", async () => {
+    await joinLiveTracked();
+    useCalls.getState().startTranscription();
+    debugEmitCaption("live words", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
+
+    rooms[0].publishLocalMic(track, false);
+    await waitFor(() => expect(useCalls.getState().transcription).toBe("paused"));
+    debugEmitCaption("after disable", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
   });
 });

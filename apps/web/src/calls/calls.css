@@ -194,6 +194,29 @@
 }
 .recovery-outcome { margin: 0; font-weight: 600; color: #8c2f2f; }
 
+/* Explicit join prompt (V2-3B.1): stacked choices, camera/mic off until chosen. */
+.call-prompt-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+/* Per-participant transcription consent + controls (V2-3B.1). */
+.transcription-panel {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #e3e6ea;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.transcription-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .call-btn {
   flex: 1;
   padding: 7px 4px;

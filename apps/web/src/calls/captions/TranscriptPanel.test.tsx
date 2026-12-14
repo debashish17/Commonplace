@@ -178,6 +178,29 @@ describe("TranscriptPanel", () => {
     expect(recoveries[0].text).toBe("Maya: acme words");
   });
 
+  it("fires onBeforeEnd before an End post (capture fence) but not for paste", async () => {
+    useCaptions.getState().pushCaption({ name: "Maya", text: "go-live moves", final: true, ts: 1 });
+    const d = deps();
+    const onBeforeEnd = vi.fn();
+    render(<TranscriptPanel zoneId="acme_room" deps={d} onBeforeEnd={onBeforeEnd} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "End meeting" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toContain("1 proposed change"),
+    );
+    expect(onBeforeEnd).toHaveBeenCalledTimes(1);
+    expect(onBeforeEnd.mock.invocationCallOrder[0]).toBeLessThan(
+      d.api.processMeeting.mock.invocationCallOrder[0],
+    );
+
+    fireEvent.change(screen.getByLabelText("Paste a transcript"), {
+      target: { value: "Maya: pasted words" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create meeting from transcript" }));
+    await waitFor(() => expect(d.api.processMeeting).toHaveBeenCalledTimes(2));
+    expect(onBeforeEnd).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the server's error instead of failing silently", async () => {
     const d = deps(vi.fn(async () => {
       throw new Error("could not reach the server");
@@ -190,4 +213,5 @@ describe("TranscriptPanel", () => {
       expect(screen.getByRole("status").textContent).toContain("could not reach the server"),
     );
   });
+
 });
