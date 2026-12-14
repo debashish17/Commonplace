@@ -36,6 +36,7 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import process from "node:process";
+import { assertHostedRunAllowed, recordHostedUsage } from "./hosted-guard.mjs";
 
 const repoRoot = resolve(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", ".."));
 function arg(name, fallback) {
@@ -50,6 +51,12 @@ const serverPort = Number(arg("--server-port", "3794"));
 const webPort = Number(arg("--web-port", "5794"));
 const skipStack = process.argv.includes("--skip-stack");
 mkdirSync(shotsDir, { recursive: true });
+// Aggregate hosted-usage preflight: refuses BEFORE the tokens file is read.
+assertHostedRunAllowed({
+  script: "spoken-demo.mjs",
+  participants: ["maya", "arjun"],
+  plannedMaxMinutesPerParticipant: 5,
+});
 if (!existsSync(tokensPath)) throw new Error(`tokens file not found: ${tokensPath}`);
 if (!existsSync(join(clipsDir, "maya.wav")) || !existsSync(join(clipsDir, "arjun.wav"))) {
   throw new Error(`speaker clips not found in ${clipsDir} (run make-clips.mjs)`);
@@ -313,6 +320,21 @@ async function finalize(reason) {
   finalized = true;
   if (reason) result.harnessError = reason;
   if (bothLiveAt) result.connectedMinutes = Math.round(((Date.now() - bothLiveAt) / 60000) * 100) / 100;
+  if (result.connectedMinutes > 0) {
+    try {
+      recordHostedUsage({
+        script: "spoken-demo.mjs",
+        runId: tokens.runId,
+        connectedMinutesPerParticipant: {
+          maya: result.connectedMinutes,
+          arjun: result.connectedMinutes,
+        },
+      });
+      result.hostedUsageRecorded = true;
+    } catch (err) {
+      result.hostedUsageError = String(err?.message ?? err);
+    }
+  }
   for (const b of browsers) await b.close().catch(() => {});
   result.cleanup.browsersClosed = true;
   rmSync(tokensPath, { force: true });

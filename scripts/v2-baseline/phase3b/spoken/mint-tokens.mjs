@@ -26,6 +26,7 @@ import { createRequire } from "node:module";
 import { parseEnv } from "node:util";
 import { pathToFileURL } from "node:url";
 import process from "node:process";
+import { assertHostedRunAllowed } from "./hosted-guard.mjs";
 
 function arg(name, fallback) {
   const i = process.argv.indexOf(name);
@@ -35,6 +36,14 @@ const outPath = arg("--out", "");
 if (!outPath) throw new Error("--out <protected temp file> is required");
 const runId = arg("--run-id", "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 20) || randomUUID().slice(0, 8);
 const ttlSec = Math.min(1200, Math.max(60, Number(arg("--ttl-sec", "900")) || 900));
+
+// Aggregate hosted-usage preflight (hosted-guard.mjs): refuses BEFORE any
+// credential file is read unless a verified cumulative allowance is set.
+assertHostedRunAllowed({
+  script: "mint-tokens.mjs",
+  participants: ["maya", "arjun"],
+  plannedMaxMinutesPerParticipant: ttlSec / 60,
+});
 
 const config = parseEnv(readFileSync(new URL("../../../../.env.local", import.meta.url), "utf8"));
 for (const key of ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"]) {

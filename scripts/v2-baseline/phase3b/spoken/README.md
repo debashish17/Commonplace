@@ -129,6 +129,21 @@ integrated before/after JSON, screenshots). Report:
 two-person LiveKit acceptance (publication/recognition on the published
 track in a real room) and the 3B.2 shared-transcript/session work.
 
+Lead-review follow-up (same day): the earlier resume claim was incorrect
+(both artifacts show paused + resume timeout; harness clicked a disabled
+button). `hosted-guard.mjs` now enforces a cumulative per-participant
+allowance across retries (seeded ledger
+`docs/benchmarks/v2/phase3b-spoken/hosted-usage-ledger.json`; default DENY
+without `COMMONPLACE_HOSTED_ALLOWANCE_MINUTES_PER_PARTICIPANT`) and is wired
+as preflight into `mint-tokens.mjs`, `spoken-demo.mjs` and
+`livekit-media.mjs` before any credential/token read. No hosted run may
+proceed until the owner/lead verifies the allowance value. The bounded
+follow-up integrated run (`integrated-followup.json`) verified enabled-
+button resume → state on → new accepted final sent, with the December
+12 confirmation present in Arjun's saved lines (in-memory check, flags
+only); peer receipt within the bounded window was not observed
+(classification `resume-failed`, unresolved — see report addendum).
+
 ## Bounds
 
 Two participants, one private room, audio only, one connected session

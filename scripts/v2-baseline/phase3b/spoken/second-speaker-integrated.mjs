@@ -316,9 +316,10 @@ async function domClick(page, scopeSelector, buttonText) {
     const scope = scopeSelector ? document.querySelector(scopeSelector) : document;
     const buttons = [...(scope?.querySelectorAll("button") ?? [])];
     const btn = buttons.find((b) => (b.textContent ?? "").trim() === buttonText);
-    if (!btn) return { clicked: false, pageNow: Math.round(performance.now()) };
+    if (!btn) return { clicked: false, disabled: null, found: false, pageNow: Math.round(performance.now()) };
+    const disabled = !!btn.disabled;
     btn.click();
-    return { clicked: true, pageNow: Math.round(performance.now()) };
+    return { clicked: true, disabled, found: true, pageNow: Math.round(performance.now()) };
   }, { scopeSelector, buttonText });
   return out;
 }
@@ -336,6 +337,8 @@ function recordSeries(tag, snaps, optInPageNowByWho) {
       transcription: s.state.transcription,
       noticeLength: s.state.transcriptionNotice?.length ?? 0,
       sentInterim: s.stats.sentInterim, sentFinal: s.stats.sentFinal,
+      acceptedInterim: s.stats.acceptedInterim ?? null,
+      acceptedFinal: s.stats.acceptedFinal ?? null,
       receivedFinal: s.stats.receivedFinal,
       receivedFinalBySpeaker: Object.fromEntries(
         Object.entries(s.stats.receivedBySpeaker).map(([k, v]) => [k, v.final]),
@@ -534,6 +537,8 @@ try {
   result.checks.mute = {
     mayaSentInterimDuringMute: (muteEnd.stats?.sentInterim ?? 0) - (muteSettle.stats?.sentInterim ?? 0),
     mayaSentFinalDuringMute: (muteEnd.stats?.sentFinal ?? 0) - (muteSettle.stats?.sentFinal ?? 0),
+    mayaAcceptedInterimDuringMute: (muteEnd.stats?.acceptedInterim ?? 0) - (muteSettle.stats?.acceptedInterim ?? 0),
+    mayaAcceptedFinalDuringMute: (muteEnd.stats?.acceptedFinal ?? 0) - (muteSettle.stats?.acceptedFinal ?? 0),
     mayaEngineFinalDuringMute: (muteEnd.engine?.engineFinal ?? 0) - (muteSettle.engine?.engineFinal ?? 0),
     arjunReceivedMayaFinalDuringMute:
       (muteEndArjun.stats?.receivedBySpeaker?.Maya?.final ?? 0) -
@@ -545,24 +550,98 @@ try {
   result.checks.mute.pass =
     result.checks.mute.mayaSentInterimDuringMute === 0 &&
     result.checks.mute.mayaSentFinalDuringMute === 0 &&
+    result.checks.mute.mayaAcceptedInterimDuringMute === 0 &&
+    result.checks.mute.mayaAcceptedFinalDuringMute === 0 &&
     result.checks.mute.arjunReceivedMayaFinalDuringMute === 0 &&
     coveredLoop !== null;
   log(`mute held ${muteHeldMs}ms, pass=${result.checks.mute.pass}`);
 
   // Unmute + explicit resume (capture never auto-resumes by design).
+  // Lead-review fix: the previous harness clicked Resume during the
+  // unmute lag, while the button was still disabled, then claimed success
+  // from a timed-out poll. Now: wait for the button to be ENABLED, record
+  // pre-resume counter baselines, click, and require (a) transcription
+  // back "on", (b) a new accepted final sent by Maya, and (c) that final
+  // received by Arjun — all before claiming recovery.
   await domClick(maya.page, PANEL, "Unmute");
-  await maya.page.waitForTimeout(1200);
-  await domClick(maya.page, PANEL, "Resume transcription");
-  const resumeSnap = await snapshot(maya.page, "Maya");
-  result.checks.afterResumeTranscription = resumeSnap.state?.transcription;
-  const mayaFinalAtMute = muteEnd.stats?.sentFinal ?? 0;
+  const resumeReady = await poll(async () => {
+    const info = await maya.page.evaluate(() => {
+      const scope = document.querySelector("[data-testid='call-panel']");
+      const btn = [...(scope?.querySelectorAll("button") ?? [])]
+        .find((b) => (b.textContent ?? "").trim() === "Resume transcription");
+      return {
+        found: !!btn,
+        disabled: btn ? !!btn.disabled : null,
+        pageNow: Math.round(performance.now()),
+      };
+    }).catch(() => null);
+    return info?.found && info.disabled === false ? info : null;
+  }, 60_000, "Resume transcription button enabled", 1000).catch((e) => {
+    result.checks.resumeButtonError = String(e?.message ?? e);
+    return null;
+  });
+  const preResumeMaya = await snapshot(maya.page, "Maya");
+  const preResumeArjun = await snapshot(arjun.page, "Arjun");
+  recordSeries("pre-resume", [preResumeMaya, preResumeArjun], optInPageNowByWho);
+  const resumeClick = resumeReady
+    ? await domClick(maya.page, PANEL, "Resume transcription")
+    : { clicked: false, disabled: null, found: false, pageNow: null };
+  result.checks.resume = {
+    buttonFoundEnabled: !!resumeReady,
+    buttonDisabledAtClick: resumeClick.disabled,
+    clickPageNow: resumeClick.pageNow,
+    baseline: {
+      mayaAcceptedFinal: preResumeMaya.stats?.acceptedFinal ?? null,
+      mayaSentFinal: preResumeMaya.stats?.sentFinal ?? null,
+      arjunReceivedMayaFinal: preResumeArjun.stats?.receivedBySpeaker?.Maya?.final ?? null,
+      mayaTranscription: preResumeMaya.state?.transcription ?? null,
+      mayaMicOn: preResumeMaya.state?.micOn ?? null,
+    },
+    stateOn: false,
+    finalSentAfterResume: false,
+    finalReceivedByArjunAfterResume: false,
+  };
   await poll(async () => {
     const s = await snapshot(maya.page, "Maya").catch(() => null);
-    return (s?.stats?.sentFinal ?? 0) > mayaFinalAtMute;
-  }, 90_000, "Maya final after resume", 1000).catch((e) => {
-    result.checks.resumeFinalError = String(e?.message ?? e);
+    if (s?.state?.transcription === "on") { result.checks.resume.stateOn = true; return true; }
+    return null;
+  }, 30_000, "Maya transcription on after resume", 1000).catch((e) => {
+    result.checks.resume.stateOnError = String(e?.message ?? e);
   });
-  log("maya final after resume observed (or timed out, see checks)");
+  await poll(async () => {
+    const s = await snapshot(maya.page, "Maya").catch(() => null);
+    const accepted = s?.stats?.acceptedFinal ?? -1;
+    if (accepted > (result.checks.resume.baseline.mayaAcceptedFinal ?? Infinity)) {
+      result.checks.resume.finalSentAfterResume = true;
+      result.checks.resume.mayaAcceptedFinalAfter = accepted;
+      return true;
+    }
+    return null;
+  }, 90_000, "Maya accepted final after resume", 1000).catch((e) => {
+    result.checks.resume.finalSentError = String(e?.message ?? e);
+  });
+  await poll(async () => {
+    const s = await snapshot(arjun.page, "Arjun").catch(() => null);
+    const received = s?.stats?.receivedBySpeaker?.Maya?.final ?? -1;
+    if (received > (result.checks.resume.baseline.arjunReceivedMayaFinal ?? Infinity)) {
+      result.checks.resume.finalReceivedByArjunAfterResume = true;
+      result.checks.resume.arjunReceivedMayaFinalAfter = received;
+      return true;
+    }
+    return null;
+  }, 30_000, "Arjun received Maya final after resume", 1000).catch((e) => {
+    result.checks.resume.finalReceivedError = String(e?.message ?? e);
+  });
+  result.checks.resume.pass =
+    !!resumeReady &&
+    resumeClick.disabled === false &&
+    result.checks.resume.stateOn &&
+    result.checks.resume.finalSentAfterResume &&
+    result.checks.resume.finalReceivedByArjunAfterResume;
+  const resumedSnap = await snapshot(maya.page, "Maya").catch(() => null);
+  if (resumedSnap) recordSeries("post-resume", [resumedSnap], optInPageNowByWho);
+  await shot(maya.page, `resumed-maya-${label}.png`);
+  log(`resume pass=${result.checks.resume.pass} stateOn=${result.checks.resume.stateOn} sent=${result.checks.resume.finalSentAfterResume} received=${result.checks.resume.finalReceivedByArjunAfterResume}`);
 
   // End once, from Maya's bar.
   const endClick = await domClick(maya.page, TOOLBAR, "End meeting");
@@ -595,15 +674,38 @@ try {
       bySpeaker,
       zoneId: meeting.json?.zoneId ?? null,
     };
+    // In-memory content verification (lead-review finding 2): compare the
+    // intended spoken confirmation against Arjun's ACTUAL saved lines here
+    // in the sandbox process, and persist ONLY outcome flags/counts — no
+    // transcript text leaves this check. Joined per-speaker text is used so
+    // ASR segmentation across lines cannot hide the date.
+    const joinedFor = (speaker) => lines
+      .filter((l) => l.split(":")[0].trim() === speaker)
+      .map((l) => l.slice(l.indexOf(":") + 1))
+      .join(" ");
+    const arjunJoined = joinedFor("Arjun");
+    const mayaJoined = joinedFor("Maya");
+    result.savedFlags = {
+      confirmedDateSaved: /december\s+(twelfth|12(th)?)\b/i.test(arjunJoined),
+      suggestedDateSaved: /december\s+(fifth|5(th)?)\b/i.test(mayaJoined),
+      controlPhraseLineCount: lines.filter((l) => /muted sentence/i.test(l)).length,
+    };
   }
 
   const bothSaved = (result.saved?.bySpeaker?.Maya ?? 0) > 0 && (result.saved?.bySpeaker?.Arjun ?? 0) > 0;
+  const resumePass = result.checks.resume?.pass === true;
+  const confirmedSaved = result.savedFlags?.confirmedDateSaved === true;
   result.classification =
-    phaseAOutcome === "both-finalled" && bothSaved && result.checks.mute.pass && distinct.length === 1
-      ? "both-speakers-saved"
-      : phaseAOutcome === "arjun-unavailable-maya-finalled"
-        ? "second-speaker-missing"
-        : "incomplete";
+    phaseAOutcome === "both-finalled" && bothSaved && confirmedSaved && resumePass &&
+    result.checks.mute.pass && distinct.length === 1
+      ? "followup-pass"
+      : !resumePass
+        ? "resume-failed"
+        : !confirmedSaved
+          ? "confirmation-not-saved"
+          : phaseAOutcome === "arjun-unavailable-maya-finalled"
+            ? "second-speaker-missing"
+            : "incomplete";
   log(`classification=${result.classification}`);
 } catch (err) {
   result.harnessError = String(err?.stack ?? err).slice(0, 1500);
