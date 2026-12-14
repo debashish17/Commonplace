@@ -82,7 +82,9 @@ function constructorOf(): RecognitionCtor | null {
 export function isChromiumChromeUserAgent(userAgent: string): boolean {
   if (!userAgent) return false;
   if (/Edg\/|OPR\/|SamsungBrowser\/|YaBrowser\//.test(userAgent)) return false;
-  return /Chrome\/\d+/.test(userAgent) || /Chromium\/\d+/.test(userAgent);
+  // Earlier Chromium versions may ignore the argument and open the default mic.
+  const version = /\b(?:HeadlessChrome|Chrome|Chromium)\/(\d+)\b/.exec(userAgent);
+  return version !== null && Number(version[1]) >= 135;
 }
 
 function hasVerifiedSupport(): boolean {
