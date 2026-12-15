@@ -6,6 +6,7 @@ import {
   postPastedTranscript,
   type EndMeetingDeps,
 } from "./endMeeting.js";
+import { assembleTranscript } from "./assembly.js";
 import { isSpeechRecognitionSupported } from "./recognizer.js";
 import { captureRecoveryBinding, preserveRecovery } from "../recovery.js";
 import { clearCaptions, finalSegments, useCaptions } from "./store.js";
@@ -27,9 +28,21 @@ export interface TranscriptPanelProps {
   onMeeting?: (meetingId: string) => void;
   /** Fires before an End post starts, so live capture can stop/fence first (V2-3B.1). */
   onBeforeEnd?: () => void;
+  /**
+   * Call-instance generation fence (CallPanel passes its calls-store
+   * generation; standalone mounts omit both props and are unfenced). The
+   * End handler snapshots `callGeneration` before awaiting and applies its
+   * UI effects (outcome, caption clear, `onMeeting`) only while
+   * `isCurrentCall(snapshot)` still holds — a delayed result from a
+   * previous call, even a same-zone re-entry, must not mutate this one.
+   * Recovery parking is not fenced by generation (it is bound to the
+   * origin call and stale-checked by identity instead).
+   */
+  callGeneration?: number;
+  isCurrentCall?: (generation: number) => boolean;
 }
 
-export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onMeeting, onBeforeEnd }: TranscriptPanelProps) {
+export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onMeeting, onBeforeEnd, callGeneration, isCurrentCall }: TranscriptPanelProps) {
   const captions = useCaptions((state) => state.captions);
   const finalsOmitted = useCaptions((state) => state.finalsOmitted);
   const [paste, setPaste] = useState("");
@@ -42,6 +55,18 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
 
   async function run(kind: "end" | "paste"): Promise<void> {
     if (pending) return;
+    // Snapshot the original segments and binding before awaiting: a delayed
+    // result must describe (and, on failure, preserve) THIS call's text even
+    // if the user has since walked into another call, and its success
+    // effects must not clear or announce into that newer call.
+    const segmentsSnapshot = kind === "end" ? [...finalSegments()] : null;
+    const generationSnapshot = callGeneration;
+    const checkCurrent = isCurrentCall;
+    const stillCurrent = (): boolean =>
+      kind !== "end" ||
+      checkCurrent === undefined ||
+      generationSnapshot === undefined ||
+      checkCurrent(generationSnapshot);
     // End stops live capture first (V2-3B.1): no late segment joins this post.
     if (kind === "end") onBeforeEnd?.();
     setPending(true);
@@ -55,7 +80,7 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
     try {
       const result =
         kind === "end"
-          ? await endMeeting(live, { zoneId, segments: finalSegments(), sessionId })
+          ? await endMeeting(live, { zoneId, segments: segmentsSnapshot ?? [], sessionId })
           : await postPastedTranscript(live, { zoneId, text: paste });
       if ("recoveryNotice" in result) {
         // The server saved nothing (session unavailable or capture incomplete).
@@ -66,13 +91,16 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
         if (binding && result.recoveredTranscript) {
           preserveRecovery(binding, result.recoveredTranscript);
         }
-        setOutcome(result.recoveryNotice);
+        if (stillCurrent()) setOutcome(result.recoveryNotice);
         return;
       }
       if ("notice" in result) {
-        setOutcome(result.notice);
+        if (stillCurrent()) setOutcome(result.notice);
         return;
       }
+      // Success effects are fenced to the originating call: a late success
+      // must not clear a newer call's captions or fire its onMeeting.
+      if (!stillCurrent()) return;
       const count = result.proposedChanges.length;
       setOutcome(
         `Meeting created with ${count} proposed change${count === 1 ? "" : "s"}.`,
@@ -84,7 +112,16 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
       }
       onMeeting?.(result.meetingId);
     } catch (err) {
-      setOutcome(err instanceof Error ? err.message : "posting the transcript failed");
+      // Plain failure: preserve the snapshot under the old binding for
+      // explicit review (never auto-retried; identity-stale parks drop in
+      // the recovery store). The outcome message stays with the old call.
+      if (binding && segmentsSnapshot) {
+        const text = assembleTranscript(segmentsSnapshot);
+        if (text.trim().length > 0) preserveRecovery(binding, text);
+      }
+      if (stillCurrent()) {
+        setOutcome(err instanceof Error ? err.message : "posting the transcript failed");
+      }
     } finally {
       setPending(false);
     }

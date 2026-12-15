@@ -4,7 +4,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { ProposedChange } from "@office/shared";
 import TranscriptPanel from "./TranscriptPanel.js";
 import { NO_SPEECH_NOTICE } from "./assembly.js";
-import { LIVE_SESSION_EXPIRED_CODE, LIVE_SESSION_RECOVERY_NOTICE } from "./endMeeting.js";
+import {
+  LIVE_SESSION_EXPIRED_CODE,
+  LIVE_SESSION_RECOVERY_NOTICE,
+  SESSION_ONLY_TRANSCRIPT,
+} from "./endMeeting.js";
 import { useCaptions } from "./store.js";
 import { preserveRecovery, useRecoveries } from "../recovery.js";
 
@@ -229,6 +233,147 @@ describe("TranscriptPanel", () => {
     expect(onBeforeEnd).toHaveBeenCalledTimes(1);
   });
 
+  it("fences a delayed End success to its originating call after a same-zone re-entry", async () => {
+    let liveGeneration = 1;
+    let resolvePost!: (value: { meetingId: string; proposedChanges: ProposedChange[] }) => void;
+    const pending = new Promise<{ meetingId: string; proposedChanges: ProposedChange[] }>(
+      (resolve) => {
+        resolvePost = resolve;
+      },
+    );
+    const processMeeting = vi.fn(() => pending);
+    const onMeeting = vi.fn();
+    useCaptions.getState().pushCaption({ name: "Maya", text: "old call words", final: true, ts: 1 });
+    const isCurrentCall = (gen: number): boolean => gen === liveGeneration;
+    const view = render(
+      <TranscriptPanel
+        zoneId="acme_room"
+        sessionId="live:old-call"
+        callGeneration={1}
+        isCurrentCall={isCurrentCall}
+        deps={deps(processMeeting)}
+        onMeeting={onMeeting}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "End meeting" }));
+    expect(processMeeting).toHaveBeenCalledTimes(1);
+    expect(processMeeting).toHaveBeenLastCalledWith({
+      zoneId: "acme_room",
+      transcript: "Maya: old call words",
+      idempotencyKey: "live:old-call",
+    });
+
+    // Same zone, new call: generation moves on and new captions arrive.
+    liveGeneration = 2;
+    view.rerender(
+      <TranscriptPanel
+        zoneId="acme_room"
+        sessionId="live:new-call"
+        callGeneration={2}
+        isCurrentCall={isCurrentCall}
+        deps={deps(processMeeting)}
+        onMeeting={onMeeting}
+      />,
+    );
+    useCaptions.getState().clearCaptions();
+    useCaptions.getState().pushCaption({ name: "Arjun", text: "new call words", final: true, ts: 5 });
+
+    resolvePost({ meetingId: CHANGE.sourceMeetingId, proposedChanges: [CHANGE] });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    // The late success belongs to the old call: no clear, no onMeeting, no outcome here.
+    expect(onMeeting).not.toHaveBeenCalled();
+    expect(useCaptions.getState().finals).toEqual([
+      { name: "Arjun", text: "new call words", ts: 5 },
+    ]);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("fences a delayed End notice to its originating call", async () => {
+    let liveGeneration = 1;
+    let rejectPost!: (error: unknown) => void;
+    const pending = new Promise<never>((_resolve, reject) => {
+      rejectPost = reject;
+    });
+    const processMeeting = vi.fn(() => pending);
+    const isCurrentCall = (gen: number): boolean => gen === liveGeneration;
+    const view = render(
+      <TranscriptPanel
+        zoneId="acme_room"
+        sessionId="live:old-notice"
+        callGeneration={1}
+        isCurrentCall={isCurrentCall}
+        deps={deps(processMeeting)}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "End meeting" }));
+    expect(processMeeting).toHaveBeenLastCalledWith({
+      zoneId: "acme_room",
+      transcript: SESSION_ONLY_TRANSCRIPT,
+      idempotencyKey: "live:old-notice",
+    });
+    liveGeneration = 2;
+    view.rerender(
+      <TranscriptPanel
+        zoneId="acme_room"
+        sessionId="live:new-notice"
+        callGeneration={2}
+        isCurrentCall={isCurrentCall}
+        deps={deps(processMeeting)}
+      />,
+    );
+    rejectPost(Object.assign(new Error(NO_SPEECH_NOTICE), { status: 400 }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("parks a delayed plain End failure under the old binding without disturbing the new call", async () => {
+    let liveGeneration = 1;
+    let rejectPost!: (error: unknown) => void;
+    const pending = new Promise<never>((_resolve, reject) => {
+      rejectPost = reject;
+    });
+    const processMeeting = vi.fn(() => pending);
+    useCaptions.getState().pushCaption({ name: "Maya", text: "old call words", final: true, ts: 1 });
+    const isCurrentCall = (gen: number): boolean => gen === liveGeneration;
+    const view = render(
+      <TranscriptPanel
+        zoneId="acme_room"
+        sessionId="live:old-fail"
+        callGeneration={1}
+        isCurrentCall={isCurrentCall}
+        deps={deps(processMeeting)}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "End meeting" }));
+    expect(processMeeting).toHaveBeenCalledTimes(1);
+
+    liveGeneration = 2;
+    view.rerender(
+      <TranscriptPanel
+        zoneId="acme_room"
+        sessionId="live:new-fail"
+        callGeneration={2}
+        isCurrentCall={isCurrentCall}
+        deps={deps(processMeeting)}
+      />,
+    );
+    useCaptions.getState().clearCaptions();
+    useCaptions.getState().pushCaption({ name: "Arjun", text: "new call words", final: true, ts: 9 });
+
+    rejectPost(new Error("could not reach the server"));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const parked = useRecoveries.getState().recoveries.find((e) => e.sessionId === "live:old-fail");
+    expect(parked).toMatchObject({ zoneId: "acme_room", text: "Maya: old call words" });
+    expect(useCaptions.getState().finals).toEqual([
+      { name: "Arjun", text: "new call words", ts: 9 },
+    ]);
+    expect(screen.queryByRole("status")).toBeNull();
+    // Parked for explicit review only: no automatic retry was issued.
+    expect(processMeeting).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the server's error instead of failing silently", async () => {
     const d = deps(vi.fn(async () => {
       throw new Error("could not reach the server");
@@ -240,6 +385,10 @@ describe("TranscriptPanel", () => {
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toContain("could not reach the server"),
     );
+    // A plain explicit-End failure also preserves the attempted text for
+    // explicit review under its binding (never auto-retried).
+    const parked = useRecoveries.getState().recoveries.find((e) => e.text === "Maya: hi");
+    expect(parked).toMatchObject({ zoneId: "acme_room" });
   });
 
 });

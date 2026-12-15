@@ -105,6 +105,15 @@ export interface CallsState {
    * posts it as the meeting idempotency key; leaving alone posts nothing.
    */
   sessionId: string | null;
+  /**
+   * Monotonic call-instance generation, bumped at every live join and
+   * preserved across idle resets (deliberately not part of IDLE). Explicit
+   * End handlers snapshot it before awaiting and fence their UI effects
+   * (clear captions, leave, notices, onMeeting) to it, so a delayed result
+   * from a previous call — including a same-zone re-entry with a null or
+   * reused session id — can never mutate the current call.
+   */
+  callGeneration: number;
   /** Local transcription state; off until the user explicitly opts in. */
   transcription: TranscriptionState;
   transcriptionNotice: string | null;
@@ -209,6 +218,7 @@ const defaultRecognizerFactory: RecognizerFactory = (onSegment, onError) =>
 
 export const useCalls = create<CallsState>()((set, get) => ({
   ...IDLE,
+  callGeneration: 0,
   collapsed: false,
   pageHidden: false,
   suppressedZone: null,
@@ -832,6 +842,9 @@ async function joinCall(zoneId: string, options: { microphone: boolean }): Promi
   sendStatus("in_meeting");
   useCalls.setState({
     phase: "live",
+    // A new live call instance (even a same-zone re-entry): delayed results
+    // from the previous instance are fenced by this generation.
+    callGeneration: useCalls.getState().callGeneration + 1,
     localIdentity: room.localIdentity,
     sessionId: room.sessionId,
     micOn,

@@ -416,6 +416,147 @@ describe("CallPanel", () => {
     expect(useRecoveries.getState().recoveries).toEqual([]);
   });
 
+  it("fences a delayed bar-End success after leaving and re-entering the same zone", async () => {
+    const sessions = ["live:session-a", "live:session-b"];
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: (async () =>
+        new Response(
+          JSON.stringify({
+            url: "mock://livekit",
+            token: jwtWithSession(sessions.shift() ?? "live:session-b"),
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        )) as typeof fetch,
+    });
+    let resolvePost!: (value: { meetingId: string; proposedChanges: never[] }) => void;
+    const pending = new Promise<{ meetingId: string; proposedChanges: never[] }>((resolve) => {
+      resolvePost = resolve;
+    });
+    mockApi.processMeeting.mockReset();
+    mockApi.processMeeting
+      .mockImplementationOnce(() => pending)
+      .mockResolvedValue({ meetingId: SAVED_ID, proposedChanges: [] });
+
+    render(<CallPanel />);
+    goOnline(selfPlayer({ zoneId: null }));
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    await waitFor(() => expect(useCalls.getState().sessionId).toBe("live:session-a"));
+    useCaptions.getState().pushCaption({ name: "Maya", text: "old acme words", final: true, ts: 1 });
+
+    // Bar End goes out and stays in flight...
+    fireEvent.click(screen.getAllByRole("button", { name: "End meeting" })[0]);
+    await waitFor(() => expect(mockApi.processMeeting).toHaveBeenCalledTimes(1));
+
+    // ...the user walks out (last-out posts again, resolved here) and back
+    // into the SAME zone as a new call, whose captions start arriving.
+    moveSelfTo(null);
+    await waitFor(() => expect(useCalls.getState().phase).toBe("idle"));
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    await waitFor(() => expect(useCalls.getState().sessionId).toBe("live:session-b"));
+    useCaptions.getState().pushCaption({ name: "Arjun", text: "new acme words", final: true, ts: 7 });
+
+    // The old bar-End success lands late: it must not clear the new call's
+    // captions or leave the new meeting.
+    resolvePost({ meetingId: SAVED_ID, proposedChanges: [] });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(useCalls.getState().phase).toBe("live");
+    expect(useCalls.getState().sessionId).toBe("live:session-b");
+    expect(useCaptions.getState().finals).toEqual([
+      { name: "Arjun", text: "new acme words", ts: 7 },
+    ]);
+  });
+
+  it("parks a delayed plain bar-End failure under the old room without disturbing the new call", async () => {
+    const sessions = ["live:session-a", "live:session-b"];
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: (async () =>
+        new Response(
+          JSON.stringify({
+            url: "mock://livekit",
+            token: jwtWithSession(sessions.shift() ?? "live:session-b"),
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        )) as typeof fetch,
+    });
+    let rejectPost!: (error: unknown) => void;
+    const pending = new Promise<never>((_resolve, reject) => {
+      rejectPost = reject;
+    });
+    mockApi.processMeeting.mockReset();
+    mockApi.processMeeting
+      .mockImplementationOnce(() => pending)
+      .mockResolvedValue({ meetingId: SAVED_ID, proposedChanges: [] });
+
+    render(<CallPanel />);
+    goOnline(selfPlayer({ zoneId: null }));
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    await waitFor(() => expect(useCalls.getState().sessionId).toBe("live:session-a"));
+    useCaptions.getState().pushCaption({ name: "Maya", text: "acme words", final: true, ts: 1 });
+
+    fireEvent.click(screen.getAllByRole("button", { name: "End meeting" })[0]);
+    await waitFor(() => expect(mockApi.processMeeting).toHaveBeenCalledTimes(1));
+
+    // Walk A -> B while the bar End is in flight (last-out resolves here).
+    moveSelfTo("project_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    await waitFor(() => expect(useCalls.getState().sessionId).toBe("live:session-b"));
+    useCaptions.getState().pushCaption({ name: "Arjun", text: "project words", final: true, ts: 3 });
+
+    rejectPost(new Error("could not reach the server"));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const parked = useRecoveries.getState().recoveries.find((e) => e.sessionId === "live:session-a");
+    expect(parked).toMatchObject({ zoneId: "acme_room", text: "Maya: acme words" });
+    expect(useCalls.getState().phase).toBe("live");
+    expect(useCalls.getState().sessionId).toBe("live:session-b");
+    expect(useCalls.getState().notice).toBeNull();
+    expect(useCaptions.getState().finals).toEqual([
+      { name: "Arjun", text: "project words", ts: 3 },
+    ]);
+  });
+
+  it("does not park a delayed bar-End failure after an identity change", async () => {
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: (async () =>
+        new Response(
+          JSON.stringify({ url: "mock://livekit", token: jwtWithSession("live:session-a") }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        )) as typeof fetch,
+    });
+    let rejectPost!: (error: unknown) => void;
+    const pending = new Promise<never>((_resolve, reject) => {
+      rejectPost = reject;
+    });
+    mockApi.processMeeting.mockReset();
+    mockApi.processMeeting.mockImplementationOnce(() => pending);
+
+    render(<CallPanel />);
+    goOnline(selfPlayer({ zoneId: null }));
+    moveSelfTo("acme_room");
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    await waitFor(() => expect(useCalls.getState().sessionId).toBe("live:session-a"));
+    useCaptions.getState().pushCaption({ name: "Maya", text: "private words", final: true, ts: 1 });
+
+    fireEvent.click(screen.getAllByRole("button", { name: "End meeting" })[0]);
+    await waitFor(() => expect(mockApi.processMeeting).toHaveBeenCalledTimes(1));
+
+    const net = useNet.getState();
+    const self = net.players[net.selfId!];
+    useNet.setState({ players: { self: { ...self, userId: "user-arjun" } } });
+    rejectPost(new Error("could not reach the server"));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(useRecoveries.getState().recoveries).toEqual([]);
+  });
+
   it("offers explicit join choices in a prompt and publishes nothing before a choice (V2-3B.1)", async () => {
     const prompted: MockRoom[] = [];
     setRoomFactory(

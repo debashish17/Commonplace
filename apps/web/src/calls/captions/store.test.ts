@@ -164,6 +164,24 @@ describe("caption store", () => {
     }
   });
 
+  it("once omitted, counts further finals without appending a shorter line until reset", () => {
+    const state = useCaptions.getState();
+    // One line too long on its own: the prefix is empty and already omitted.
+    state.pushCaption({ name: "M", text: "x".repeat(FINALS_MAX_CHARS), final: true, ts: 1 });
+    expect(finalSegments()).toEqual([]);
+    expect(useCaptions.getState().finalsOmitted).toBe(1);
+    // A short later line would fit the character bound, but the kept copy
+    // must stay a true prefix: it is counted, not appended.
+    state.pushCaption({ name: "Maya", text: "short", final: true, ts: 2 });
+    expect(finalSegments()).toEqual([]);
+    expect(useCaptions.getState().finalsOmitted).toBe(2);
+    // Reset (a new call) allows appending again.
+    state.clearCaptions();
+    state.pushCaption({ name: "Maya", text: "short", final: true, ts: 3 });
+    expect(finalSegments()).toEqual([{ name: "Maya", text: "short", ts: 3 }]);
+    expect(useCaptions.getState().finalsOmitted).toBe(0);
+  });
+
   it("bounds multibyte finals by assembled characters (the server unit), keeping whole lines", () => {
     const state = useCaptions.getState();
     state.pushCaption({ name: "M", text: "é".repeat(99_996), final: true, ts: 1 });
