@@ -1,0 +1,139 @@
+{
+  "phase": "phase2",
+  "sessionId": "live:1500fd3e-22a1-48c5-84e6-8229559fb400",
+  "successorId": "live:f39f8e84-cc6d-4ec8-b79b-6bbc9763c56e",
+  "meetingId": "db279209-da3a-4093-a0ba-6621783a7dc4",
+  "meeting2Id": "4ec28f48-7435-4ff5-909a-66e476217581",
+  "checks": [
+    {
+      "name": "session reopened after restart with the same id",
+      "pass": true
+    },
+    {
+      "name": "pre-restart + post-restart speech in one ordered session",
+      "pass": true,
+      "detail": "serverSeq=5"
+    },
+    {
+      "name": "named live end by second participant saves (201)",
+      "pass": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "fixture extraction produced proposals",
+      "pass": true,
+      "detail": "count=4"
+    },
+    {
+      "name": "saved transcript is the exact ordered fixture transcript",
+      "pass": true
+    },
+    {
+      "name": "participant approves milestone proposal",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "approved date applied (2026-11-22)",
+      "pass": true,
+      "detail": "date=2026-11-22"
+    },
+    {
+      "name": "same-workspace non-participant cannot read saved live meeting (404)",
+      "pass": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "proposal evidence quotes participant-only (zed 0, maya >0)",
+      "pass": true,
+      "detail": "zed=0 maya=4"
+    },
+    {
+      "name": "live-end retry replays original meeting (200, same id)",
+      "pass": true
+    },
+    {
+      "name": "non-participant named end refused without leak (403)",
+      "pass": true,
+      "detail": "status=403 error=live_session_forbidden"
+    },
+    {
+      "name": "closed announcement reached remaining participant",
+      "pass": true
+    },
+    {
+      "name": "successor session differs after close (room reuse)",
+      "pass": true
+    },
+    {
+      "name": "stale-session packet rejected after reuse",
+      "pass": true,
+      "detail": "status=rejected reason=session_not_active"
+    },
+    {
+      "name": "successor meeting saves (201)",
+      "pass": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "successor transcript contains only its own words",
+      "pass": true
+    },
+    {
+      "name": "abandoned draft expired and segments deleted on sweep",
+      "pass": true,
+      "detail": "state=expired segs=0"
+    },
+    {
+      "name": "saved meeting indexed after end (poller)",
+      "pass": true,
+      "detail": "documents=12"
+    },
+    {
+      "name": "evidence RLS: non-participant sees 0, participant sees docs",
+      "pass": true,
+      "detail": "zed=0 maya=12"
+    },
+    {
+      "name": "membership revoked: participant read denied (404)",
+      "pass": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "membership restored: participant read returns (200)",
+      "pass": true
+    },
+    {
+      "name": "meeting deletion cascades live rows",
+      "pass": true
+    },
+    {
+      "name": "derived evidence purged on deletion (raw rows gone)",
+      "pass": true,
+      "detail": "rows=0"
+    },
+    {
+      "name": "indexing fence tombstoned on deletion",
+      "pass": true
+    },
+    {
+      "name": "after deletion both participant and non-participant see zero raw/FTS evidence",
+      "pass": true,
+      "detail": "maya={\"rows\":0,\"fts\":0} zed={\"rows\":0,\"fts\":0}"
+    },
+    {
+      "name": "late indexing publish cannot resurrect deleted evidence",
+      "pass": true,
+      "detail": "rows=0"
+    },
+    {
+      "name": "successor meeting unaffected by deletion",
+      "pass": true
+    },
+    {
+      "name": "successor evidence indexed and intact",
+      "pass": true,
+      "detail": "documents=2"
+    }
+  ]
+}
