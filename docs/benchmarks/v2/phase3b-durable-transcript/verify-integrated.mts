@@ -36,6 +36,8 @@ import {
   zoneAt,
 } from "@office/shared";
 import postgres from "postgres";
+import { createPostgresRepo } from "./src/db/postgres.js";
+import { createPostgresMemoryStore } from "./src/memory/postgres.js";
 
 const PORT = process.env.PORT ?? "2599";
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -200,6 +202,8 @@ async function phase1(): Promise<void> {
   await arjun.room.leave();
   await sleep(1_000); // let the drain commit before the orchestrator kills the process
   console.log(JSON.stringify({ phase: "phase1", sessionId, checks }, null, 2));
+  await sql.end().catch(() => undefined);
+  process.exit(checks.some((c) => !c.pass) ? 1 : 0);
 }
 
 async function phase2(): Promise<void> {
@@ -346,16 +350,118 @@ async function phase2(): Promise<void> {
   });
   check("evidence RLS: non-participant sees 0, participant sees docs", rls.zed === 0 && rls.maya > 0, `zed=${rls.zed} maya=${rls.maya}`);
 
-  // Deletion cascade: deleting the meeting removes session + segments.
+  // Ongoing membership is required as well as participation: revoking
+  // Maya's membership hides even her own successor meeting; restoring
+  // it brings the participant read back.
+  await sql`DELETE FROM memberships WHERE workspace_id = ${WORKSPACE_ID} AND user_id = ${MAYA_UUID}`;
+  const revoked = await http("Maya", "GET", `/meetings/${meeting2Id}`);
+  check("membership revoked: participant read denied (404)", revoked.status === 404, `status=${revoked.status}`);
+  await sql`
+    INSERT INTO memberships (workspace_id, user_id, role)
+    VALUES (${WORKSPACE_ID}, ${MAYA_UUID}, 'member')
+  `;
+  const restored = await http("Maya", "GET", `/meetings/${meeting2Id}`);
+  check("membership restored: participant read returns (200)", restored.status === 200);
+
+  // Deletion cascade: deleting the meeting removes session + segments,
+  // purges derived evidence atomically, and fences re-indexing.
   await sql`DELETE FROM meetings WHERE id = ${meetingId}`;
   const goneSessions = await sql`SELECT count(*)::int AS n FROM meeting_sessions WHERE session_id = ${sessionId}`;
   const goneSegs = await sql`SELECT count(*)::int AS n FROM meeting_transcript_segments WHERE session_id = ${sessionId}`;
   check("meeting deletion cascades live rows", goneSessions[0].n === 0 && goneSegs[0].n === 0);
-  const survivor = await sql`SELECT count(*)::int AS n FROM meetings WHERE id = ${meeting2Id}`;
-  check("successor meeting unaffected by deletion", survivor[0].n === 1);
+  const rawDocs = await sql`
+    SELECT count(*)::int AS n FROM evidence_documents
+    WHERE source_type = 'meeting' AND source_id::text = ${meetingId}
+  `;
+  check("derived evidence purged on deletion (raw rows gone)", rawDocs[0].n === 0, `rows=${rawDocs[0].n}`);
+  const fence = await sql`
+    SELECT deleted FROM indexing_sources
+    WHERE workspace_id = ${WORKSPACE_ID} AND source_id = ${meetingId}
+  `;
+  check("indexing fence tombstoned on deletion", fence[0]?.["deleted"] === true);
+  const afterDeleteRls = await sql.begin(async (tx) => {
+    const read = async (sub: string) => {
+      await tx`SELECT set_config('request.jwt.claims', ${JSON.stringify({ sub })}, true)`;
+      const rows = await tx`
+        SELECT count(*)::int AS n FROM evidence_documents
+        WHERE source_type = 'meeting' AND source_id::text = ${meetingId}
+      `;
+      const fts = await tx`
+        SELECT count(*)::int AS n FROM evidence_documents
+        WHERE deleted = FALSE AND tsv @@ plainto_tsquery('english', 'go-live')
+          AND source_type = 'meeting' AND source_id::text = ${meetingId}
+      `;
+      return { rows: rows[0].n, fts: fts[0].n };
+    };
+    await tx`SET LOCAL ROLE authenticated`;
+    const maya = await read(MAYA_UUID);
+    const zed = await read(ZED_UUID);
+    return { maya, zed };
+  });
+  check(
+    "after deletion both participant and non-participant see zero raw/FTS evidence",
+    afterDeleteRls.maya.rows === 0 && afterDeleteRls.maya.fts === 0 &&
+      afterDeleteRls.zed.rows === 0 && afterDeleteRls.zed.fts === 0,
+    `maya=${JSON.stringify(afterDeleteRls.maya)} zed=${JSON.stringify(afterDeleteRls.zed)}`,
+  );
 
+  // A late worker publish cannot resurrect the deleted source (fence).
+  const repo2 = createPostgresRepo(process.env.DATABASE_URL ?? "");
+  try {
+    const memory = createPostgresMemoryStore(repo2);
+    await memory.upsertDocuments(
+      { userId: MAYA_UUID, name: "Maya", workspaceId: WORKSPACE_ID },
+      [{
+        id: `${meetingId}:0`,
+        workspaceId: WORKSPACE_ID,
+        sourceType: "meeting",
+        sourceId: meetingId,
+        revision: 2,
+        authority: "statement",
+        text: "resurrected go-live words",
+        speaker: "Maya",
+        startOffset: 0,
+        endOffset: 25,
+        occurredAt: Date.now(),
+        contentHash: "resurrect-1",
+      }],
+    );
+  } finally {
+    await repo2.close().catch(() => undefined);
+  }
+  const afterResurrect = await sql`
+    SELECT count(*)::int AS n FROM evidence_documents
+    WHERE source_type = 'meeting' AND source_id::text = ${meetingId}
+  `;
+  check("late indexing publish cannot resurrect deleted evidence", afterResurrect[0].n === 0, `rows=${afterResurrect[0].n}`);
+
+  // Successor intact: row, transcript read, segments, and its own evidence.
+  const survivor = await sql`SELECT count(*)::int AS n FROM meetings WHERE id = ${meeting2Id}`;
+  const survivorSegs = await sql`
+    SELECT count(*)::int AS n FROM meeting_transcript_segments WHERE session_id = ${successorId}
+  `;
+  const got2After = await http("Maya", "GET", `/meetings/${meeting2Id}`);
+  check(
+    "successor meeting unaffected by deletion",
+    survivor[0].n === 1 && survivorSegs[0].n >= 1 && got2After.status === 200 &&
+      got2After.body["transcript"] === "Maya: successor words",
+  );
+  let successorDocs = 0;
+  for (let i = 0; i < 15 && successorDocs === 0; i += 1) {
+    const rows = await sql`
+      SELECT count(*)::int AS n FROM evidence_documents
+      WHERE source_type = 'meeting' AND source_id::text = ${meeting2Id} AND deleted = FALSE
+    `;
+    successorDocs = rows[0].n;
+    if (successorDocs === 0) await sleep(1_000);
+  }
+  check("successor evidence indexed and intact", successorDocs > 0, `documents=${successorDocs}`);
+
+  await maya.room.leave().catch(() => undefined);
+  await arjun.room.leave().catch(() => undefined);
   console.log(JSON.stringify({ phase: "phase2", sessionId, successorId, meetingId, meeting2Id, checks }, null, 2));
-  if (checks.some((c) => !c.pass)) process.exit(1);
+  await sql.end().catch(() => undefined);
+  process.exit(checks.some((c) => !c.pass) ? 1 : 0);
 }
 
 const phase = process.argv[2];
