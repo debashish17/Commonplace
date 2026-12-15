@@ -1,0 +1,17 @@
+# V2-3B.3 automatic meeting handoff
+
+Owner authorised Phase 3B.3 and sequential delegation on 15 December. Start from aa293d3. Read AGENTS.md, START_HERE.md, PHASE_3B_LIVE_MEETINGS.md, CLOUD_WORKFLOW.md, ONE_OFFICE_100.md, architecture §12.5 and §12.9, PHASE_3-MEETINGS.md and the durable transcript, recovery and spoken approval reports and reviews.
+
+## Product outcome
+
+Deliver one integrated workflow. Two admitted people speak, one ends the meeting, both can see processing status, and the authorised reviewer can open the meeting summary and its proposed changes directly. Reuse the existing extraction, review, approval, audit, indexing and Ask paths. Preserve the exact fixture demo, paste, consent, participant-only access, listen-only access and origin-bound recovery. No autonomous record changes.
+
+1. Inspect both End controls and last-out handling. Distinguish leaving from ending for everyone. Apply current server authorisation. Stop new capture and drain pending final segments from the meeting with a bounded wait before taking the authoritative snapshot. Handle a disconnected participant, retry, racing ends and room reuse. Keep the original server session key. No cross-session UI updates or stalled controls.
+2. Coordinate finalisation on the server so concurrent requests and retries converge on one meeting and one set of proposals. Avoid repeated inference on duplicate requests. Preserve recoverability across disconnects and process restart using existing durable state. Never save empty speech or silently accept an incomplete transcript. Report gaps, timeouts and failed extraction accurately, with explicit review or recovery action and no automatic submission of a partial copy.
+3. Show progress, outcome and direct access to the correct review drawer with cited speaker excerpts. Preserve participant and workspace checks for every read, retry and notification. Rejection leaves records unchanged. After approval a second authorised participant must see the fresh cited value.
+
+## Scope and proof
+
+Own the handoff portions of apps/web/src/calls, related web meeting/review UI and transport wiring, apps/server/src/{calls,room,http,db,meetings}, directly adjacent tests, scripts/v2-baseline/phase3b/handoff/**, docs/benchmarks/v2/phase3b-handoff/** and docs/reports/v2/PHASE_3B-AUTOMATIC-HANDOFF.md. Build on the approved 3B.2 contracts and migration. If an additional shared contract or migration is genuinely necessary, document the exact request for review and complete the independent work. No new services, dependencies, public deployment or unrelated changes.
+
+Prioritise the real end-to-review interaction over test expansion. Use existing Docker Cloud sbx_001m8gx71gkcpwdnhzr24mn3ezg exclusively for heavy work, builds, app, browser and tests. Use isolated ports and disposable Postgres there. Exercise two participants, a pending final, simultaneous ends, retry, one saved meeting and proposal set, rejection, approval, fresh cited Ask and a denied outsider. Exercise empty and incomplete recovery. Capture redacted browser evidence of processing and review, timings and actual persisted results. Use synthetic speech, controlled media and fixture extraction. Clearly label every simulation. No hosted LiveKit, personal devices, provider evaluation spend, secret transfer, hosted DB changes or new machines. Preserve existing checks, clean up own processes, commit scoped work and report limitations. Stop for lead review. No Phase 5.
