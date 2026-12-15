@@ -12,7 +12,9 @@ import { createPostgresBoardStore } from "./board/postgres.js";
 import { createInMemoryBoardStore, type BoardStore } from "./board/store.js";
 import { createPostgresBookingStore } from "./bookings/postgres.js";
 import { createInMemoryBookingStore, type BookingStore } from "./bookings/store.js";
+import { createPostgresLiveTranscriptStore } from "./db/liveTranscript.js";
 import { createPostgresRepo, PostgresRepo } from "./db/postgres.js";
+import type { LiveTranscriptStore } from "./calls/liveTranscript.js";
 import type { Env } from "./env.js";
 import { DatabaseChatStore } from "./http/chatStore.js";
 import { createLlm } from "./llm/factory.js";
@@ -55,6 +57,8 @@ export interface Deps {
    * the flag so routes can answer `503 v2_disabled` without env access.
    */
   v2Enabled?: boolean;
+  /** Durable live transcripts (V2-3B.2); present only with Postgres. */
+  liveTranscripts?: LiveTranscriptStore;
 }
 
 function packageVersion(): string {
@@ -145,6 +149,7 @@ export function buildDeps(env: Env): Deps {
       : undefined,
     indexing: { backend: repo instanceof PostgresRepo ? new SqlJobBackend(repo) : memoryJobs },
     v2Enabled: env.V2_ENABLED,
+    liveTranscripts: repo instanceof PostgresRepo ? createPostgresLiveTranscriptStore(repo) : undefined,
   };
 }
 

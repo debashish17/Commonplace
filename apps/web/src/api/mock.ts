@@ -161,6 +161,23 @@ export class MockOfficeApi implements OfficeApi {
 
   async processMeeting(input: MeetingCreate): Promise<MeetingProcessResult> {
     const created = MeetingCreate.parse(input);
+    // V2-3B.2 named live end: offline there is no server session to
+    // supplant from, so this can never fabricate a meeting — it answers
+    // like the server's no-speech rejection and the caller's local copy
+    // survives as explicit-review recovery text.
+    if ("liveEnd" in created) {
+      const originalId = this.requestKeys.get(created.liveEnd.sessionId);
+      if (originalId !== undefined) {
+        return {
+          meetingId: originalId,
+          proposedChanges: structuredClone(this.changes.filter((c) => c.sourceMeetingId === originalId)),
+        };
+      }
+      throw Object.assign(new Error("no speech was captured"), {
+        status: 400,
+        code: "bad_request",
+      });
+    }
     if (created.idempotencyKey !== undefined) {
       const originalId = this.requestKeys.get(created.idempotencyKey);
       if (originalId !== undefined) {

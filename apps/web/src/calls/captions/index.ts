@@ -4,7 +4,21 @@
  * paste-a-transcript route, and the transcript panel P5-B mounts beside the call bar.
  */
 export { NO_SPEECH_NOTICE, assembleTranscript, type CaptionSegment } from "./assembly.js";
-export { acceptedSendCounts, sendCaption, type CaptionSenderRoom } from "./sender.js";
+export {
+  CAPTION_MAX_ATTEMPTS,
+  CAPTION_PENDING_MAX,
+  acceptedSendCounts,
+  announceCaptionSession,
+  captionSessionClosed,
+  handleCaptionAck,
+  pendingCaptionCounts,
+  resetCaptionSenderForTests,
+  retryPendingCaptions,
+  sendCaption,
+  setCaptionSessionContext,
+  type CaptionSenderRoom,
+  type CaptionSessionContext,
+} from "./sender.js";
 export {
   NO_AUDIO_TRACK,
   RECOGNIZER_UNSUPPORTED,
@@ -23,6 +37,8 @@ export {
   captionStats,
   clearCaptions,
   finalSegments,
+  handleCallSessionMessage,
+  subscribeCallSession,
   useCaptions,
   type CaptionListenerRoom,
   type CaptionStats,
@@ -31,11 +47,14 @@ export {
 export {
   LIVE_SESSION_EXPIRED_CODE,
   LIVE_SESSION_RECOVERY_NOTICE,
+  LIVE_TRANSCRIPT_INCOMPLETE_CODE,
+  LIVE_TRANSCRIPT_INCOMPLETE_NOTICE,
   MEETING_JSON_MAX_BYTES,
   SERVER_LIVE_SESSION_RECOVERY_NOTICE,
   SESSION_ONLY_TRANSCRIPT,
   endMeeting,
   isLiveSessionKey,
+  postLiveEndMeeting,
   postPastedTranscript,
   postTranscriptAsMeeting,
   serializedMeetingBytes,

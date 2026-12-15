@@ -132,6 +132,34 @@ export interface RoutedFinal {
   serverTs: number;
 }
 
+/** One scoped caption (V2-3B.2) as routed to the session owner. */
+export interface ScopedCaptionInput extends RoutedFinal {
+  sessionId: string;
+  segmentId: string;
+  trackId: string;
+  clientSeq: number;
+  startMs?: number;
+  endMs?: number;
+}
+
+/**
+ * Outcome of the session owner's scoped decision. `accepted` finals are
+ * committed (or exact duplicates); `overflow` finals are refused for
+ * size but still broadcast live to bound participants; everything else
+ * is neither stored nor broadcast. Acknowledgements are sent by the
+ * handler for finals only, after this decision (i.e. after commit).
+ */
+export interface ScopedCaptionOutcome {
+  accepted: boolean;
+  status: "stored" | "duplicate" | "overflow" | "conflict" | "rejected";
+  reason?: string;
+  serverSeq?: number;
+  gap?: boolean;
+  incomplete?: boolean;
+  keptSegments?: number;
+  overflowSegments?: number;
+}
+
 export interface CaptionHandlerOptions {
   /**
    * Session fence for finals (Phase 4A.3): return false to keep a final
@@ -150,6 +178,24 @@ export interface CaptionHandlerOptions {
    * segment still broadcasts live in every case.
    */
   appendFinal?: (final: RoutedFinal) => "session" | "legacy" | "dropped";
+  /**
+   * V2-3B.2 scoped path (takes precedence over `appendFinal` for sends
+   * carrying the session identity group): the room validates session,
+   * zone, participant and track binding before accepting or
+   * broadcasting, commits durable finals transactionally, and the
+   * handler acknowledges only after that commit. Scoped sends are
+   * serialized per room in receipt order.
+   */
+  onScopedCaption?: (input: ScopedCaptionInput) => Promise<ScopedCaptionOutcome>;
+  /** True for callable (meeting/customer/project) zones. */
+  isCallableZone?: (zoneId: string) => boolean;
+  /**
+   * Bound-participant predicate for scoped broadcasts in callable
+   * zones: recipients must be bound to the session (the sender always
+   * receives their own caption). Legacy/unscoped and non-call-zone
+   * broadcasts keep the old zone-wide behaviour.
+   */
+  isBoundParticipant?: (zoneId: string, userId: string) => boolean;
 }
 
 /**
@@ -163,6 +209,12 @@ export function registerCaptionHandlers(
   options: CaptionHandlerOptions = {},
 ): TranscriptBuffer {
   const hits = new Map<string, number[]>();
+  // Scoped captions serialize here, in receipt order, so concurrent
+  // finals (and retries) decide durably one at a time per room.
+  let scopedChain: Promise<void> = Promise.resolve();
+  const enqueueScoped = (run: () => Promise<void>): void => {
+    scopedChain = scopedChain.then(run, run).catch(() => undefined);
+  };
   room.onMessage(CLIENT_MESSAGE.captionSend, (client, message) => {
     const parsed = CaptionSend.safeParse(message);
     if (!parsed.success) {
@@ -173,6 +225,104 @@ export function registerCaptionHandlers(
     if (!player) return;
     if (!allow(hits, client.sessionId, Date.now())) {
       client.send(SERVER_MESSAGE.error, { code: "rate_limited", message: "too many captions" });
+      return;
+    }
+    // Authenticated identity from the server player record, never from
+    // the caption payload or the connection: it stays stable across
+    // this speaker's socket changes. The session-id fallback only
+    // fires for bare test stubs whose players carry no userId; real
+    // room players always carry the authenticated id.
+    const userId = player.userId ?? client.sessionId;
+    const routed: RoutedFinal = {
+      zoneId: player.zoneId,
+      userId,
+      name: player.name,
+      text: parsed.data.text,
+      clientTs: parsed.data.ts,
+      serverTs: Date.now(),
+    };
+    const scoped =
+      parsed.data.sessionId !== undefined &&
+      parsed.data.segmentId !== undefined &&
+      parsed.data.trackId !== undefined &&
+      parsed.data.clientSeq !== undefined;
+    if (scoped && options.onScopedCaption) {
+      const input: ScopedCaptionInput = {
+        ...routed,
+        sessionId: parsed.data.sessionId!,
+        segmentId: parsed.data.segmentId!,
+        trackId: parsed.data.trackId!,
+        clientSeq: parsed.data.clientSeq!,
+        ...(parsed.data.startMs !== undefined ? { startMs: parsed.data.startMs } : {}),
+        ...(parsed.data.endMs !== undefined ? { endMs: parsed.data.endMs } : {}),
+      };
+      enqueueScoped(async () => {
+        let outcome: ScopedCaptionOutcome;
+        try {
+          outcome = await options.onScopedCaption!(input);
+        } catch {
+          if (input.final) {
+            client.send(SERVER_MESSAGE.captionAck, {
+              sessionId: input.sessionId,
+              segmentId: input.segmentId,
+              trackId: input.trackId,
+              clientSeq: input.clientSeq,
+              status: "rejected",
+              reason: "store_error",
+            });
+          }
+          return;
+        }
+        const broadcastable = outcome.accepted || outcome.status === "overflow";
+        const isDuplicate = outcome.status === "duplicate";
+        if (broadcastable && !isDuplicate) {
+          const caption = Caption.parse({
+            name: player.name,
+            text: parsed.data.text,
+            final: parsed.data.final,
+            ts: parsed.data.ts,
+            userId,
+            sessionId: input.sessionId,
+            segmentId: input.segmentId,
+            trackId: input.trackId,
+            clientSeq: input.clientSeq,
+            ...(outcome.serverSeq !== undefined ? { serverSeq: outcome.serverSeq } : {}),
+          });
+          for (const other of room.clients) {
+            const otherPlayer = room.state.players.get(other.sessionId);
+            if (!otherPlayer || otherPlayer.zoneId !== player.zoneId) continue;
+            const otherUserId = otherPlayer.userId ?? other.sessionId;
+            if (
+              other.sessionId !== client.sessionId &&
+              options.isBoundParticipant &&
+              !options.isBoundParticipant(player.zoneId, otherUserId)
+            ) {
+              continue;
+            }
+            other.send(SERVER_MESSAGE.caption, caption);
+          }
+        }
+        if (input.final) {
+          client.send(
+            SERVER_MESSAGE.captionAck,
+            CaptionAck.parse({
+              sessionId: input.sessionId,
+              segmentId: input.segmentId,
+              trackId: input.trackId,
+              clientSeq: input.clientSeq,
+              ...(outcome.serverSeq !== undefined ? { serverSeq: outcome.serverSeq } : {}),
+              status: outcome.status,
+              ...(outcome.reason !== undefined ? { reason: outcome.reason } : {}),
+              ...(outcome.incomplete !== undefined ? { incomplete: outcome.incomplete } : {}),
+              ...(outcome.gap !== undefined ? { gap: outcome.gap } : {}),
+              ...(outcome.keptSegments !== undefined ? { keptSegments: outcome.keptSegments } : {}),
+              ...(outcome.overflowSegments !== undefined
+                ? { overflowSegments: outcome.overflowSegments }
+                : {}),
+            }),
+          );
+        }
+      });
       return;
     }
     const caption = Caption.parse({
@@ -186,31 +336,27 @@ export function registerCaptionHandlers(
         other.send(SERVER_MESSAGE.caption, caption);
       }
     }
-    if (parsed.data.final) {
-      const routed = options.appendFinal?.({
-        zoneId: player.zoneId,
-        // Authenticated identity from the server player record, never
-        // from the caption payload or the connection: it stays stable
-        // across this speaker's socket changes. The session-id fallback
-        // only fires for bare test stubs whose players carry no userId;
-        // real room players always carry the authenticated id.
-        userId: player.userId ?? client.sessionId,
+    if (!parsed.data.final) return;
+    if (options.onScopedCaption && options.isCallableZone?.(player.zoneId)) {
+      // Legacy-compatible live broadcast above, but an unscoped final
+      // in a callable zone is never stored and never satisfies a live
+      // session check: older clients keep flowing live, durable
+      // storage requires the scoped identity group. (No ack can be
+      // formed without a segment identity; scoped senders retry on
+      // their own bounded schedule when no ack arrives.)
+      return;
+    }
+    const routedKind = options.appendFinal?.(routed);
+    if (routedKind === "legacy" || (routedKind === undefined && options.fenceFinal?.(player.zoneId) !== false)) {
+      buffers.addFinal(player.zoneId, {
         name: player.name,
         text: parsed.data.text,
-        clientTs: parsed.data.ts,
-        serverTs: Date.now(),
+        ts: parsed.data.ts,
       });
-      if (routed === "legacy" || (routed === undefined && options.fenceFinal?.(player.zoneId) !== false)) {
-        buffers.addFinal(player.zoneId, {
-          name: player.name,
-          text: parsed.data.text,
-          ts: parsed.data.ts,
-        });
-      }
-      // "session" (stored or size-refused) and "dropped" (fenced) never
-      // enter the legacy buffer: callable-zone finals belong only to
-      // their logical session's transcript.
     }
+    // "session" (stored or size-refused) and "dropped" (fenced) never
+    // enter the legacy buffer: callable-zone finals belong only to
+    // their logical session's transcript.
   });
   return buffers;
 }

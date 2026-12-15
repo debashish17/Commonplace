@@ -130,6 +130,21 @@ describe("caption store", () => {
     expect(captions[captions.length - 1].text).toBe("line 519");
   });
 
+  it("deduplicates scoped finals by segment id but keeps genuine repeats (V2-3B.2)", () => {
+    useCaptions.getState().clearCaptions();
+    const state = useCaptions.getState();
+    const scoped = { userId: "dev-maya", sessionId: "live:s1", trackId: "track-a" };
+    state.pushCaption({ name: "Maya", text: "same words", final: true, ts: 1, ...scoped, segmentId: "seg-1", clientSeq: 1 });
+    // Retry broadcast of the same segment: live list grows, record does not.
+    state.pushCaption({ name: "Maya", text: "same words", final: true, ts: 2, ...scoped, segmentId: "seg-1", clientSeq: 1 });
+    // Genuine repeat (new segment): stored as its own line.
+    state.pushCaption({ name: "Maya", text: "same words", final: true, ts: 3, ...scoped, segmentId: "seg-2", clientSeq: 2 });
+
+    expect(finalSegments()).toHaveLength(2);
+    expect(finalSegments().map((f) => f.segmentId)).toEqual(["seg-1", "seg-2"]);
+    expect(useCaptions.getState().captions).toHaveLength(3);
+  });
+
   it("preserves the bounded prefix at the segment bound and counts omitted finals", () => {
     const state = useCaptions.getState();
     for (let i = 0; i < FINALS_MAX + 1; i += 1) {

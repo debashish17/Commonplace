@@ -79,7 +79,11 @@ export interface CallTokenArgs {
 }
 
 /** Resolves the server-issued logical call session id for a workspace zone. */
-export type CallSessionIdLookup = (workspaceId: string, zoneId: string) => string;
+export type CallSessionIdLookup = (
+  workspaceId: string,
+  zoneId: string,
+  claims: AuthClaims,
+) => string | Promise<string>;
 
 /**
  * The active call session for the zone from the live office room: every
@@ -108,7 +112,7 @@ export async function issueCallToken({
   zoneId,
   playerZone = livePlayerZone,
   sessionIdFor,
-}: CallTokenArgs): Promise<{ url: string; token: string }> {
+}: CallTokenArgs): Promise<{ url: string; token: string; sessionId: string }> {
   if (!callsEnabled(env)) {
     throw new CallsOffError();
   }
@@ -119,10 +123,15 @@ export async function issueCallToken({
   if (playerZone(claims.workspaceId, claims.userId) !== zoneId) {
     throw new CallForbiddenError(`caller is not in zone ${zoneId}`);
   }
-  // The logical call session id travels in the token's existing `metadata`
-  // claim (no contract change): the client reads it back from its own token
-  // and posts it as the meeting idempotency key. Never log token or metadata.
-  const sessionId = (sessionIdFor ?? liveCallSessionId)(claims.workspaceId, zoneId);
+  // The logical call session id is surfaced explicitly in the response
+  // (V2-3B.2) and still travels in the token's `metadata` claim for
+  // older clients that read it back from their own token. Never log
+  // the token or metadata.
+  const sessionId = await (sessionIdFor ?? liveCallSessionId)(
+    claims.workspaceId,
+    zoneId,
+    claims,
+  );
   const access = new AccessToken(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET, {
     identity: claims.userId,
     name: claims.name,
@@ -135,5 +144,9 @@ export async function issueCallToken({
     canPublish: true,
     canSubscribe: true,
   });
-  return CallTokenResponse.parse({ url: env.LIVEKIT_URL, token: await access.toJwt() });
+  return CallTokenResponse.parse({
+    url: env.LIVEKIT_URL,
+    token: await access.toJwt(),
+    sessionId,
+  });
 }

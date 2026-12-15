@@ -145,6 +145,14 @@ export interface MeetingInput {
    * pass no links and stay unlinked.
    */
   entityLinks?: EntityLink[];
+  /**
+   * V2-3B.2: the durable live session this meeting was saved from.
+   * Live-origin meetings are participant-readable only; fixture/paste/
+   * legacy meetings (no session) keep workspace-member reads.
+   */
+  liveSessionId?: string;
+  /** In-memory parity for the Postgres participant bindings. */
+  liveParticipantUserIds?: string[];
 }
 
 /** Mirror for meeting links when the in-memory memory store is wired (deps). */
@@ -247,6 +255,8 @@ export class InMemoryRepo implements Repo {
   private readonly jobModelKey: string;
   /** Meeting→entity links saved with their meeting (Phase 4 repair). */
   private readonly meetingLinks = new Map<string, EntityLink>();
+  /** Live-origin meetings (V2-3B.2): participant-only reads, keyed by meeting id. */
+  private readonly liveAccess = new Map<string, { sessionId: string; participants: Set<string> }>();
   private readonly linkSink?: MeetingLinkSink;
 
   constructor(opts?: { jobs?: JobBackend; modelKey?: string; linkSink?: MeetingLinkSink }) {
@@ -268,6 +278,19 @@ export class InMemoryRepo implements Repo {
 
   private allowed(claims: AuthClaims): boolean {
     return claims.workspaceId === WORKSPACE_ID;
+  }
+
+  /** Live-origin meetings are visible only to their session participants. */
+  private visibleLiveMeeting(claims: AuthClaims, meetingId: string): boolean {
+    const entry = this.liveAccess.get(meetingId);
+    return entry === undefined || entry.participants.has(claims.userId);
+  }
+
+  private recordLiveAccess(claims: AuthClaims, meeting: Meeting, input: MeetingInput): void {
+    if (input.liveSessionId === undefined) return;
+    const participants = new Set(input.liveParticipantUserIds ?? []);
+    participants.add(claims.userId);
+    this.liveAccess.set(meeting.id, { sessionId: input.liveSessionId, participants });
   }
 
   private checkMember(claims: AuthClaims): void {
@@ -452,6 +475,7 @@ export class InMemoryRepo implements Repo {
       ...(input.clientRequestId !== undefined ? { clientRequestId: input.clientRequestId } : {}),
     };
     this.meetingsById.set(meeting.id, meeting);
+    this.recordLiveAccess(claims, meeting, input);
     await this.persistMeetingLinks(claims, meeting, input.entityLinks);
     void this.jobs.enqueue(claims.workspaceId, {
       id: meeting.id,
@@ -492,6 +516,7 @@ export class InMemoryRepo implements Repo {
       ...(input.clientRequestId !== undefined ? { clientRequestId: input.clientRequestId } : {}),
     };
     this.meetingsById.set(meeting.id, meeting);
+    this.recordLiveAccess(claims, meeting, input);
     // Publish the proposals synchronously before yielding to the link sink.
     // A concurrent keyed replay can already see the meeting at that point.
     await this.saveChanges(claims, changes);
@@ -511,6 +536,9 @@ export class InMemoryRepo implements Repo {
     if (!this.allowed(claims)) {
       return null;
     }
+    if (!this.visibleLiveMeeting(claims, id)) {
+      return null;
+    }
     return structuredClone(this.meetingsById.get(id) ?? null);
   }
 
@@ -518,7 +546,9 @@ export class InMemoryRepo implements Repo {
     if (!this.allowed(claims)) {
       return [];
     }
-    return structuredClone([...this.meetingsById.values()]);
+    return structuredClone(
+      [...this.meetingsById.values()].filter((m) => this.visibleLiveMeeting(claims, m.id)),
+    );
   }
 
   async saveChanges(claims: AuthClaims, changes: ProposedChange[]): Promise<void> {

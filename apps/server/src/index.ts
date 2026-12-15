@@ -14,6 +14,13 @@ try {
   }
   OfficeRoom.verifier = deps.auth;
   OfficeRoom.chatPersist = deps.chat;
+  OfficeRoom.liveTranscripts = deps.liveTranscripts ?? null;
+  if (deps.liveTranscripts) {
+    // Startup sweep: expired abandoned drafts (segments deleted).
+    // Counts only — never transcript text.
+    const expired = await deps.liveTranscripts.sweepExpired().catch(() => 0);
+    if (expired > 0) console.log(`[server] expired ${expired} abandoned live session(s)`);
+  }
   const gameServer = createServer(deps);
   await gameServer.listen(env.PORT);
   // Durable indexing: bounded in-process worker, only under the V2 flag

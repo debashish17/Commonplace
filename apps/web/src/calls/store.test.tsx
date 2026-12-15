@@ -117,9 +117,11 @@ vi.mock("livekit-client", () => {
   };
 });
 import { netSend } from "../net/connection.js";
+import { handleCallSessionMessage } from "./captions/index.js";
 import {
   CALLS_UNAVAILABLE,
   JOIN_CANCELLED_NOTICE,
+  LIVE_SESSION_ENDED_NOTICE,
   JOIN_TIMEOUT_NOTICE,
   debugAddPeer,
   debugCameraVisibility,
@@ -943,6 +945,26 @@ describe("transcription consent and fencing (V2-3B.1)", () => {
     debugEmitCaption("resumed", true);
     expect(captionSpy).toHaveBeenCalledTimes(2);
     expect(captionSpy).toHaveBeenLastCalledWith("resumed", true);
+  });
+
+  it("a closed-session announcement stops capture immediately and fences late segments (V2-3B.2)", async () => {
+    await joinLiveTracked();
+    useCalls.setState({ sessionId: "live:closed-1" });
+    useCalls.getState().startTranscription();
+    debugEmitCaption("before close", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
+
+    handleCallSessionMessage({
+      zoneId: "acme_room",
+      sessionId: "live:closed-1",
+      state: "closed",
+    });
+    expect(useCalls.getState().transcription).toBe("paused");
+    expect(useCalls.getState().transcriptionNotice).toBe(LIVE_SESSION_ENDED_NOTICE);
+    expect(debugRecognitionState().stops).toBeGreaterThanOrEqual(1);
+
+    debugEmitCaption("after close", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
   });
 
   it("pause fences, stop withdraws consent and never auto-restarts", async () => {

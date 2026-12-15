@@ -67,6 +67,18 @@ export interface CallSession {
   state: CallSessionState;
 }
 
+/** A session lookup for the live-end path: transcript plus safe counts only. */
+export interface CallSessionLookup {
+  session: CallSession;
+  transcript: string;
+  incomplete?: boolean;
+  segmentCount?: number;
+  overflowCount?: number;
+  gapCount?: number;
+  /** Bound/segment participant user ids when the store knows them. */
+  participantUserIds?: readonly string[];
+}
+
 const CALLABLE_ZONE_TYPES: ReadonlySet<ZoneType> = new Set([
   "meeting_room",
   "customer_room",
@@ -95,8 +107,17 @@ export interface CallSessionRoom {
   callSessionForKey(
     zoneId: string,
     sessionId: string,
-  ): { session: CallSession; transcript: string; incomplete?: boolean } | undefined;
+  ): CallSessionLookup | undefined;
   closeCallSession(zoneId: string, sessionId: string): boolean;
+  /** Optional (V2-3B.2): bind a token holder to the active session. */
+  bindCallParticipant?(zoneId: string, userId: string, name: string): void;
+  /** Optional (V2-3B.2): announce session state to the zone's clients. */
+  announceCallSession?(
+    zoneId: string,
+    sessionId: string,
+    state: "active" | "drained" | "closed",
+    onlyClientSessionId?: string,
+  ): void;
 }
 
 export function roomCallSessions(room: unknown): CallSessionRoom | null {
@@ -229,25 +250,52 @@ export class CallSessionRegistry {
   lookupWithTranscript(
     zoneId: string,
     sessionId: string,
-  ): { session: CallSession; transcript: string; incomplete?: boolean } | undefined {
+  ): CallSessionLookup | undefined {
+    const withCounts = (
+      session: CallSession,
+      view: ReturnType<NonNullable<typeof this.store>["view"]>,
+      fallback: string,
+    ): CallSessionLookup =>
+      view
+        ? {
+            session,
+            transcript: view.transcript,
+            incomplete: view.incomplete,
+            segmentCount: view.segmentCount,
+            overflowCount: view.overflowCount,
+            gapCount: view.gapCount,
+            participantUserIds: view.participantUserIds,
+          }
+        : { session, transcript: fallback };
     const active = this.active.get(zoneId);
     if (active && active.id === sessionId) {
-      const view = this.store?.view(this.scopeOf(active));
-      if (view) {
-        return { session: active, transcript: view.transcript, incomplete: view.incomplete };
-      }
-      return { session: active, transcript: this.transcriptOf(zoneId) };
+      return withCounts(active, this.store?.view(this.scopeOf(active)), this.transcriptOf(zoneId));
     }
     this.prune(zoneId);
     const snapshot = (this.drained.get(zoneId) ?? []).find(
       (entry) => entry.session.id === sessionId,
     );
     if (!snapshot) return undefined;
-    const view = this.store?.view(this.scopeOf(snapshot.session));
-    if (view) {
-      return { session: snapshot.session, transcript: view.transcript, incomplete: view.incomplete };
-    }
-    return { session: snapshot.session, transcript: snapshot.transcript };
+    return withCounts(
+      snapshot.session,
+      this.store?.view(this.scopeOf(snapshot.session)),
+      snapshot.transcript,
+    );
+  }
+
+  /**
+   * Adopt a persisted active session as this registry's active one
+   * (V2-3B.2 restart reopen): the durable store owns the state, the
+   * registry only mirrors which session is issuable in this process.
+   * No-op when another session is already active here (never replaces
+   * a live in-process session with a stale persisted one).
+   */
+  adopt(session: CallSession): boolean {
+    if (session.state !== "active") return false;
+    if (this.active.has(session.zoneId)) return false;
+    this.active.set(session.zoneId, session);
+    this.store?.begin(this.scopeOf(session));
+    return true;
   }
 
   /**

@@ -4,6 +4,8 @@ import { NO_SPEECH_NOTICE } from "./assembly.js";
 import {
   LIVE_SESSION_EXPIRED_CODE,
   LIVE_SESSION_RECOVERY_NOTICE,
+  LIVE_TRANSCRIPT_INCOMPLETE_CODE,
+  LIVE_TRANSCRIPT_INCOMPLETE_NOTICE,
   MEETING_JSON_MAX_BYTES,
   SESSION_ONLY_TRANSCRIPT,
   endMeeting,
@@ -132,7 +134,7 @@ describe("endMeeting", () => {
     expect(d.refetch).not.toHaveBeenCalled();
   });
 
-  it("posts a newly minted live-prefixed session id verbatim as the key", async () => {
+  it("posts a newly minted live-prefixed session as the named live end (no transcript text)", async () => {
     const d = deps();
     const sessionId = "live:11111111-1111-4111-8111-111111111111";
     await endMeeting(d, {
@@ -142,9 +144,29 @@ describe("endMeeting", () => {
     });
     expect(d.api.processMeeting).toHaveBeenCalledWith({
       zoneId: "acme_room",
-      transcript: "Maya: hi",
-      idempotencyKey: sessionId,
+      liveEnd: { sessionId },
     });
+  });
+
+  it("maps the distinct incomplete rejection to its own notice with the local copy preserved", async () => {
+    const error = Object.assign(
+      new Error(`${LIVE_TRANSCRIPT_INCOMPLETE_NOTICE} (kept 2 segments, 1 refused for size, 0 missing sequence gaps).`),
+      { status: 409, code: LIVE_TRANSCRIPT_INCOMPLETE_CODE },
+    );
+    const d = {
+      api: { processMeeting: vi.fn(async () => { throw error; }) },
+      refetch: vi.fn(async () => undefined),
+    };
+    const posted = await endMeeting(d, {
+      zoneId: "acme_room",
+      segments: [{ name: "Maya", text: "hi", ts: 1 }],
+      sessionId: "live:99999999-9999-4999-8999-999999999999",
+    });
+    expect(posted).toEqual({
+      recoveryNotice: LIVE_TRANSCRIPT_INCOMPLETE_NOTICE,
+      recoveredTranscript: "Maya: hi",
+    });
+    expect(d.refetch).not.toHaveBeenCalled();
   });
 
   it("maps a live-session recovery rejection back with the attempted text preserved", async () => {
@@ -247,7 +269,7 @@ describe("endMeeting", () => {
     ).toBeGreaterThan(MEETING_JSON_MAX_BYTES);
   });
 
-  it("posts the sentinel instead of an oversized multibyte live transcript the server can supplant", async () => {
+  it("posts the named live end instead of an oversized multibyte live transcript", async () => {
     const d = deps();
     const sessionId = "live:66666666-6666-4666-8666-666666666666";
     const posted = await endMeeting(d, {
@@ -256,14 +278,14 @@ describe("endMeeting", () => {
       sessionId,
     });
     expect(posted).toEqual({ meetingId: CHANGE.sourceMeetingId, proposedChanges: [CHANGE] });
+    // The named end carries no transcript text, so body-size bounds never apply.
     expect(d.api.processMeeting).toHaveBeenCalledWith({
       zoneId: "acme_room",
-      transcript: SESSION_ONLY_TRANSCRIPT,
-      idempotencyKey: sessionId,
+      liveEnd: { sessionId },
     });
   });
 
-  it("retains the original copy separately when an oversized live sentinel end is rejected recoverably", async () => {
+  it("retains the original copy separately when an oversized live end is rejected recoverably", async () => {
     const error = Object.assign(new Error(SERVER_LIVE_RECOVERY_NOTICE), {
       status: 409,
       code: LIVE_SESSION_EXPIRED_CODE,
@@ -280,8 +302,7 @@ describe("endMeeting", () => {
     });
     expect(d.api.processMeeting).toHaveBeenCalledWith({
       zoneId: "acme_room",
-      transcript: SESSION_ONLY_TRANSCRIPT,
-      idempotencyKey: "live:77777777-7777-4777-8777-777777777777",
+      liveEnd: { sessionId: "live:77777777-7777-4777-8777-777777777777" },
     });
     expect(posted).toEqual({
       recoveryNotice: LIVE_SESSION_RECOVERY_NOTICE,
@@ -290,7 +311,7 @@ describe("endMeeting", () => {
     expect(d.refetch).not.toHaveBeenCalled();
   });
 
-  it("retains the original copy when the server answers a sentinel oversized end as no-speech", async () => {
+  it("retains the original copy when the server answers an oversized live end as no-speech", async () => {
     // An unknown/empty live session answers the sentinel with the no-speech
     // rejection, but this browser did capture speech: the original copy is
     // kept for explicit review instead of being reported as an empty meeting.

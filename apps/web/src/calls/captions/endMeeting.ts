@@ -1,4 +1,5 @@
 import {
+  MeetingCreateLiveEnd,
   MeetingCreateTranscript,
   MeetingProcessResult,
   type ProposedChange,
@@ -85,6 +86,17 @@ export const LIVE_SESSION_RECOVERY_NOTICE =
   "or its capture may have been incomplete — the server's reply does not say which. " +
   "Review the preserved copy and submit it explicitly only if you are satisfied it is complete.";
 
+/**
+ * Distinct incomplete-capture rejection (V2-3B.2, mirrored in server
+ * `http/routes.ts`): the session is known and the caller participates,
+ * but capture is provably incomplete (size overflow / sequence gaps).
+ * Unlike the ambiguous expired 409, this one says which case happened.
+ */
+export const LIVE_TRANSCRIPT_INCOMPLETE_CODE = "live_transcript_incomplete";
+export const LIVE_TRANSCRIPT_INCOMPLETE_NOTICE =
+  "This live meeting was not saved because its capture is incomplete. " +
+  "Review the preserved transcript and submit it explicitly if it is complete.";
+
 /** Newly minted live session keys (mirrors server `calls/session.ts`). */
 export const LIVE_SESSION_KEY_PREFIX = "live:";
 
@@ -132,11 +144,24 @@ function isLiveSessionRecovery(error: unknown): boolean {
   );
 }
 
+function isLiveTranscriptIncomplete(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { status?: unknown; code?: unknown; message?: unknown };
+  if (candidate.status !== 409) return false;
+  return (
+    candidate.code === LIVE_TRANSCRIPT_INCOMPLETE_CODE ||
+    (typeof candidate.message === "string" &&
+      candidate.message.startsWith(LIVE_TRANSCRIPT_INCOMPLETE_NOTICE))
+  );
+}
+
 export type TranscriptPostResult =
   | { meetingId: string; proposedChanges: ProposedChange[] }
   | { notice: typeof NO_SPEECH_NOTICE }
   | {
-      recoveryNotice: typeof LIVE_SESSION_RECOVERY_NOTICE;
+      recoveryNotice:
+        | typeof LIVE_SESSION_RECOVERY_NOTICE
+        | typeof LIVE_TRANSCRIPT_INCOMPLETE_NOTICE;
       /**
        * The text the client tried to post (empty for a genuine zero-finals
        * sentinel end, which carries no words; the original local copy for
@@ -186,6 +211,18 @@ export async function postTranscriptAsMeeting(
       }
       return { notice: NO_SPEECH_NOTICE };
     }
+    // Distinct incomplete capture (V2-3B.2): the server says capture
+    // itself was incomplete — a different, certain notice than the
+    // ambiguous expired 409. Same preserve-for-review handling.
+    if (isLiveTranscriptIncomplete(error)) {
+      return {
+        recoveryNotice: LIVE_TRANSCRIPT_INCOMPLETE_NOTICE,
+        recoveredTranscript:
+          created.transcript === SESSION_ONLY_TRANSCRIPT
+            ? (input.recoveryTranscript ?? "")
+            : created.transcript,
+      };
+    }
     // Live recovery: the server saved nothing (its session/finals are
     // gone, or its capture was incomplete). Hand the attempted text back
     // so the caller can preserve it for explicit review instead of losing
@@ -197,6 +234,52 @@ export async function postTranscriptAsMeeting(
           created.transcript === SESSION_ONLY_TRANSCRIPT
             ? (input.recoveryTranscript ?? "")
             : created.transcript,
+      };
+    }
+    throw error;
+  }
+  await deps.refetch?.(["proposed_changes", "meetings"]);
+  return { meetingId: result.meetingId, proposedChanges: result.proposedChanges };
+}
+
+/**
+ * Named live end (V2-3B.2): post `{zoneId, liveEnd:{sessionId}}` with no
+ * transcript text, so the server saves its own committed finals (or
+ * answers no-speech / recoverable-expired / distinct-incomplete). The
+ * local copy is retained only as the recovery text for explicit review
+ * when the server saves nothing.
+ */
+export async function postLiveEndMeeting(
+  deps: EndMeetingDeps,
+  input: { zoneId: string; sessionId: string; recoveryTranscript?: string },
+): Promise<TranscriptPostResult> {
+  const created = MeetingCreateLiveEnd.parse({
+    zoneId: input.zoneId,
+    liveEnd: { sessionId: input.sessionId },
+  });
+  let result: MeetingProcessResult;
+  try {
+    result = MeetingProcessResult.parse(await deps.api.processMeeting(created));
+  } catch (error) {
+    if (isNoSpeechRejection(error)) {
+      if (input.recoveryTranscript && input.recoveryTranscript.trim().length > 0) {
+        return {
+          recoveryNotice: LIVE_SESSION_RECOVERY_NOTICE,
+          recoveredTranscript: input.recoveryTranscript,
+        };
+      }
+      return { notice: NO_SPEECH_NOTICE };
+    }
+    if (isLiveTranscriptIncomplete(error)) {
+      return {
+        recoveryNotice: LIVE_TRANSCRIPT_INCOMPLETE_NOTICE,
+        recoveredTranscript: input.recoveryTranscript ?? "",
+      };
+    }
+    if (isLiveSessionRecovery(error)) {
+      return {
+        recoveryNotice: LIVE_SESSION_RECOVERY_NOTICE,
+        recoveredTranscript: input.recoveryTranscript ?? "",
       };
     }
     throw error;
@@ -224,6 +307,19 @@ export async function endMeeting(
   input: { zoneId: string; segments: readonly CaptionSegment[]; sessionId?: string | null },
 ): Promise<TranscriptPostResult> {
   const assembled = assembleTranscript(input.segments);
+  // Server-issued live sessions (the `live:` prefix minted in
+  // `calls/session.ts`) end by name: the tiny payload carries no
+  // transcript, so body-size bounds and partial-copy risks vanish, and
+  // the server saves its committed finals. Legacy/ephemeral session
+  // ids (mock tokens, pre-fix mints) keep the transcript+key path and
+  // its sentinel/oversized handling exactly as before.
+  if (input.sessionId && isLiveSessionKey(input.sessionId)) {
+    return postLiveEndMeeting(deps, {
+      zoneId: input.zoneId,
+      sessionId: input.sessionId,
+      recoveryTranscript: assembled,
+    });
+  }
   // With a live session, an empty local buffer still ends the meeting:
   // the sentinel asks the server to save from its buffered finals (or
   // answer no-speech). Without a session there is nothing to supplant.

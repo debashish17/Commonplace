@@ -408,10 +408,11 @@ export class PostgresRepo implements Repo {
       await this.requireMember(tx, claims);
       const rows = await tx`
         INSERT INTO meetings (id, workspace_id, zone_id, started_at, transcript, summary, decisions,
-          agenda, booking_id, client_request_id)
+          agenda, booking_id, client_request_id, live_session_id)
         VALUES (${input.id ?? randomUUID()}, ${claims.workspaceId}, ${input.zoneId}, ${Date.now()},
           ${input.transcript}, ${input.summary}, ${asJson(tx, input.decisions)},
-          ${input.agenda ?? null}, ${input.bookingId ?? null}, ${input.clientRequestId ?? null})
+          ${input.agenda ?? null}, ${input.bookingId ?? null}, ${input.clientRequestId ?? null},
+          ${input.liveSessionId ?? null})
         ON CONFLICT (workspace_id, client_request_id) WHERE client_request_id IS NOT NULL DO NOTHING
         RETURNING *
       `;
@@ -429,6 +430,21 @@ export class PostgresRepo implements Repo {
       await insertValidatedEntityLinks(tx, claims.workspaceId, String(rows[0]!["id"]), input.entityLinks ?? []);
       await this.enqueueJob(tx, claims.workspaceId, "meetings", String(rows[0]!["id"]), 1, memoryContentHash(input.transcript));
       return mapMeeting(rows[0]);
+    });
+  }
+
+  /**
+   * Service read for the indexing worker (V2-3B.2): the worker claims
+   * are a workspace member, not necessarily a live-session participant,
+   * so participant RLS would wrongly hide live-origin meetings from
+   * indexing. User-facing reads keep the participant policy.
+   */
+  async meetingByIdInternal(workspaceId: string, id: string): Promise<MeetingType | null> {
+    return this.withService(async (tx) => {
+      const rows = await tx`
+        SELECT * FROM meetings WHERE workspace_id = ${workspaceId} AND id = ${id}
+      `;
+      return rows[0] ? mapMeeting(rows[0]) : null;
     });
   }
 
@@ -540,10 +556,11 @@ export class PostgresRepo implements Repo {
       await this.requireMember(tx, claims);
       const rows = await tx`
         INSERT INTO meetings (id, workspace_id, zone_id, started_at, transcript, summary, decisions,
-          agenda, booking_id, client_request_id)
+          agenda, booking_id, client_request_id, live_session_id)
         VALUES (${input.id ?? randomUUID()}, ${claims.workspaceId}, ${input.zoneId}, ${Date.now()},
           ${input.transcript}, ${input.summary}, ${asJson(tx, input.decisions)},
-          ${input.agenda ?? null}, ${input.bookingId ?? null}, ${input.clientRequestId ?? null})
+          ${input.agenda ?? null}, ${input.bookingId ?? null}, ${input.clientRequestId ?? null},
+          ${input.liveSessionId ?? null})
         ON CONFLICT (workspace_id, client_request_id) WHERE client_request_id IS NOT NULL DO NOTHING
         RETURNING *
       `;

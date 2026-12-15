@@ -1,4 +1,4 @@
-import { CaptionSend, CLIENT_MESSAGE } from "@office/shared";
+import { CaptionAck, CaptionSend, CLIENT_MESSAGE, type CaptionAck as CaptionAckView } from "@office/shared";
 
 /** The room surface captions need; the office room satisfies it structurally. */
 export interface CaptionSenderRoom {
@@ -23,11 +23,11 @@ export function acceptedSendCounts(): { acceptedInterim: number; acceptedFinal: 
 
 /**
  * Interim throttle (V2-3B resume diagnosis): the server rate-limits
- * `caption_send` per client (30/s shared across interims and finals) and
- * DROPS over-budget segments — including finals unlucky enough to land in
- * an interim flood at a burst end (sandbox-instrumented, 14 Dec 2026:
- * `rateLimitedFinal` observed twice, each after a run of dropped interims).
- * Finals are the record and must never starve: they always send
+ * `caption_send` over the office room per client (30/s shared across interims
+ * and finals) and DROPS over-budget segments — including finals unlucky
+ * enough to land in an interim flood at a burst end (sandbox-instrumented,
+ * 14 Dec 2026: `rateLimitedFinal` observed twice, each after a run of dropped
+ * interims). Finals are the record and must never starve: they always send
  * immediately. Interims are ephemeral hypotheses, so they are spaced to at
  * most one per 125ms (8/s) and excess ones are dropped here instead of
  * consuming the budget the final needs. Dropped interims do not count as
@@ -37,19 +37,227 @@ export const INTERIM_MIN_INTERVAL_MS = 125;
 let lastInterimSentAt = Number.NEGATIVE_INFINITY;
 
 /**
+ * Durable scoped sending (V2-3B.2). When a session context is set (the
+ * server-issued session id from the token response or a `call_session`
+ * announcement, plus the bound microphone track id), sends carry the
+ * stable identity group: one `segmentId` per utterance (interims and
+ * the final share it), a per-(session, track) `clientSeq` assigned at
+ * utterance start, and the track id. Finals stay pending until the
+ * server's post-commit `caption_ack`; unacknowledged finals retry the
+ * identical payload a bounded number of times (on reconnect). Without a
+ * context, sends are the exact legacy payload — older flows unchanged.
+ */
+export interface CaptionSessionContext {
+  sessionId: string;
+  trackId?: string;
+}
+
+/** Bounded retry: total sends per pending final, including the first. */
+export const CAPTION_MAX_ATTEMPTS = 3;
+/** Pending finals retained for retry (mirrors the finals mirror bound). */
+export const CAPTION_PENDING_MAX = 1000;
+
+let context: CaptionSessionContext | null = null;
+const closedSessions = new Set<string>();
+const seqByTrack = new Map<string, number>();
+let openSegment: { segmentId: string; trackId: string; clientSeq: number } | null = null;
+let segmentCounter = 0;
+
+interface PendingFinal {
+  payload: CaptionSend;
+  room: CaptionSenderRoom;
+  attempts: number;
+  sessionId: string;
+}
+const pending = new Map<string, PendingFinal>();
+
+let ackedFinals = 0;
+let droppedPending = 0;
+
+function makeSegmentId(): string {
+  segmentCounter += 1;
+  const random =
+    typeof globalThis.crypto?.randomUUID === "function"
+      ? globalThis.crypto.randomUUID()
+      : `${Date.now().toString(36)}-${segmentCounter}`;
+  return `seg-${random}`.slice(0, 120);
+}
+
+function newSegment(trackId: string): { segmentId: string; trackId: string; clientSeq: number } {
+  const clientSeq = (seqByTrack.get(trackId) ?? 0) + 1;
+  seqByTrack.set(trackId, clientSeq);
+  return { segmentId: makeSegmentId(), trackId, clientSeq };
+}
+
+function clearPendingForSession(sessionId: string): void {
+  for (const [segmentId, entry] of pending) {
+    if (entry.sessionId === sessionId) pending.delete(segmentId);
+  }
+}
+
+/**
+ * Replace the sending context (join/start-capture). Switching session
+ * or track discards stale pending finals and the open utterance, so a
+ * previous call's packets can never ride into the next session.
+ */
+export function setCaptionSessionContext(next: CaptionSessionContext | null): void {
+  const previous = context;
+  context = next;
+  if (previous?.sessionId !== next?.sessionId) {
+    if (previous) clearPendingForSession(previous.sessionId);
+    seqByTrack.clear();
+    openSegment = null;
+    if (next) closedSessions.delete(next.sessionId);
+  } else if (previous?.trackId !== next?.trackId) {
+    openSegment = null;
+  }
+  if (next === null) {
+    pending.clear();
+    openSegment = null;
+    seqByTrack.clear();
+  }
+}
+
+/**
+ * A `call_session` announcement for an existing context: adopt its
+ * session id (keeping the bound track) or fence a closed/drained one.
+ * Closing stops all further sends for that session at the sender.
+ */
+export function announceCaptionSession(sessionId: string, state: "active" | "drained" | "closed"): void {
+  if (state === "closed" || state === "drained") {
+    closedSessions.add(sessionId);
+    clearPendingForSession(sessionId);
+    if (context?.sessionId === sessionId) openSegment = null;
+    return;
+  }
+  closedSessions.delete(sessionId);
+  if (context?.sessionId !== sessionId) {
+    if (context) clearPendingForSession(context.sessionId);
+    seqByTrack.clear();
+    openSegment = null;
+    context = { sessionId, trackId: context?.trackId };
+  }
+}
+
+/** Mark a session closed without a full announcement (defensive fence). */
+export function captionSessionClosed(sessionId: string): void {
+  announceCaptionSession(sessionId, "closed");
+}
+
+/** Consume one post-commit acknowledgement (parsed by the caller). */
+export function handleCaptionAck(ack: CaptionAckView): void {
+  const parsed = CaptionAck.safeParse(ack);
+  if (!parsed.success) return;
+  if (pending.delete(parsed.data.segmentId)) {
+    ackedFinals += 1;
+  }
+}
+
+/**
+ * Resend unacknowledged finals once each, bounded by
+ * `CAPTION_MAX_ATTEMPTS` total sends. Called on (re)connect with the
+ * current room; exhausted entries drop (counted, never text).
+ */
+export function retryPendingCaptions(room?: CaptionSenderRoom): number {
+  let resent = 0;
+  for (const [segmentId, entry] of [...pending]) {
+    if (entry.attempts >= CAPTION_MAX_ATTEMPTS) {
+      pending.delete(segmentId);
+      droppedPending += 1;
+      continue;
+    }
+    const target = room ?? entry.room;
+    entry.room = target;
+    entry.attempts += 1;
+    target.send(CLIENT_MESSAGE.captionSend, entry.payload);
+    resent += 1;
+  }
+  return resent;
+}
+
+/** Counts only — never text. */
+export function pendingCaptionCounts(): {
+  pending: number;
+  ackedFinals: number;
+  droppedPending: number;
+} {
+  return { pending: pending.size, ackedFinals, droppedPending };
+}
+
+/** Test seam: reset sender session state (counters stay monotonic). */
+export function resetCaptionSenderForTests(): void {
+  context = null;
+  closedSessions.clear();
+  seqByTrack.clear();
+  openSegment = null;
+  pending.clear();
+  lastInterimSentAt = Number.NEGATIVE_INFINITY;
+}
+
+/**
  * Send one recognizer segment over the office room as `caption_send`. Blank text is
  * dropped (false) so interim cleanups never reach the server; anything else is parsed
- * with the shared schema before it goes on the wire.
+ * with the shared schema before it goes on the wire. With a session context the
+ * payload is scoped (see above); a closed context drops every send.
  */
-export function sendCaption(room: CaptionSenderRoom, text: string, final: boolean): boolean {
+export function sendCaption(
+  room: CaptionSenderRoom,
+  text: string,
+  final: boolean,
+  offsets?: { startMs?: number; endMs?: number },
+): boolean {
   const trimmed = text.trim();
   if (trimmed.length === 0) return false;
   const now = Date.now();
+  const ctx = context;
+  if (ctx && closedSessions.has(ctx.sessionId)) return false;
   if (!final) {
     if (now - lastInterimSentAt < INTERIM_MIN_INTERVAL_MS) return false;
     lastInterimSentAt = now;
   }
-  const payload = CaptionSend.parse({ text: trimmed, final, ts: now });
+  let payload: CaptionSend;
+  if (ctx?.trackId) {
+    let segment: { segmentId: string; trackId: string; clientSeq: number };
+    if (!final) {
+      if (!openSegment || openSegment.trackId !== ctx.trackId) {
+        openSegment = newSegment(ctx.trackId);
+      }
+      segment = openSegment;
+    } else {
+      segment =
+        openSegment && openSegment.trackId === ctx.trackId
+          ? openSegment
+          : newSegment(ctx.trackId);
+    }
+    payload = CaptionSend.parse({
+      text: trimmed,
+      final,
+      ts: now,
+      sessionId: ctx.sessionId,
+      segmentId: segment.segmentId,
+      trackId: ctx.trackId,
+      clientSeq: segment.clientSeq,
+      ...(offsets?.startMs !== undefined ? { startMs: offsets.startMs } : {}),
+      ...(offsets?.endMs !== undefined ? { endMs: offsets.endMs } : {}),
+    });
+    room.send(CLIENT_MESSAGE.captionSend, payload);
+    if (final) {
+      if (pending.size >= CAPTION_PENDING_MAX) {
+        const oldest = pending.keys().next().value;
+        if (oldest !== undefined) {
+          pending.delete(oldest);
+          droppedPending += 1;
+        }
+      }
+      pending.set(segment.segmentId, { payload, room, attempts: 1, sessionId: ctx.sessionId });
+      openSegment = null;
+      acceptedFinal += 1;
+    } else {
+      acceptedInterim += 1;
+    }
+    return true;
+  }
+  payload = CaptionSend.parse({ text: trimmed, final, ts: now });
   room.send(CLIENT_MESSAGE.captionSend, payload);
   if (final) acceptedFinal += 1;
   else acceptedInterim += 1;
