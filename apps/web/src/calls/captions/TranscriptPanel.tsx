@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../../api/index.js";
 import { useRecords } from "../../api/records.js";
 import {
+  END_FLUSH_UNCONFIRMED_NOTICE,
   endMeeting,
   postPastedTranscript,
   type EndMeetingDeps,
@@ -32,7 +33,7 @@ export interface TranscriptPanelProps {
    * pending finals drain first (V2-3B.1 stop; V2-3B.3 bounded drain).
    * Awaited by the End handler before posting.
    */
-  onBeforeEnd?: () => void | Promise<void>;
+  onBeforeEnd?: () => void | Promise<{ remaining: number } | void>;
   /**
    * Call-instance generation fence (CallPanel passes its calls-store
    * generation; standalone mounts omit both props and are unfenced). The
@@ -77,19 +78,35 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
     setPending(true);
     setOutcome(null);
     setSavedMeetingId(null);
-    // End stops live capture and drains pending finals first (V2-3B.1
-    // stop; V2-3B.3 bounded drain): no late segment joins this post,
-    // and finals captured just before End commit before the snapshot.
-    if (kind === "end") await Promise.resolve(onBeforeEnd?.()).catch(() => undefined);
-    // Re-snapshot while still this call so the recovery copy includes
-    // finals that echoed back during the drain.
-    if (kind === "end" && stillCurrent()) segmentsSnapshot = [...finalSegments()];
-    // Bind any recovery to this room/call/user now, at request time: the
-    // rejection may land after the user has walked into another room.
+    // Bind any recovery to this room/call/user BEFORE any wait: the
+    // rejection (or an unconfirmed drain) may land after the user has
+    // walked into another room, and the copy must stay origin-bound.
     const binding =
       kind === "end"
         ? captureRecoveryBinding(zoneId, sessionId ?? null, useCaptions.getState().finalsOmitted)
         : null;
+    // End stops live capture and drains pending finals first (V2-3B.1
+    // stop; V2-3B.3 bounded drain): no late segment joins this post,
+    // and finals captured just before End commit before the snapshot.
+    const drain =
+      kind === "end"
+        ? await Promise.resolve(onBeforeEnd?.()).catch(() => undefined)
+        : undefined;
+    if (kind === "end" && drain && typeof drain.remaining === "number" && drain.remaining > 0) {
+      // Unconfirmed delivery (lead correction): do not post a partial
+      // copy as the complete record. Park the snapshot under the
+      // origin binding (captured before the wait) for explicit
+      // review; captions stay, and End can be pressed again to retry.
+      if (binding && segmentsSnapshot) {
+        const text = assembleTranscript(segmentsSnapshot);
+        if (text.trim().length > 0) preserveRecovery(binding, text);
+      }
+      if (stillCurrent()) setOutcome(END_FLUSH_UNCONFIRMED_NOTICE);
+      return;
+    }
+    // Re-snapshot while still this call so the recovery copy includes
+    // finals that echoed back during the drain.
+    if (kind === "end" && stillCurrent()) segmentsSnapshot = [...finalSegments()];
     try {
       const result =
         kind === "end"
@@ -187,7 +204,7 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
           type="button"
           className="pan-btn pan-btn-primary"
           data-testid="review-meeting"
-          onClick={openApprovalsDrawer}
+          onClick={() => openApprovalsDrawer({ meetingId: savedMeetingId })}
         >
           Review proposed changes
         </button>

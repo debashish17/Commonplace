@@ -198,6 +198,52 @@ describe("V2-3B.3 handoff: bounded drain before the snapshot", () => {
   });
 });
 
+describe("V2-3B.3 lead correction: never-stabilised drain is explicit incomplete", () => {
+  it("durable path: counts still changing at the bound refuse recoverably, no inference", async () => {
+    sessionRoom();
+    const counting = countingLlm();
+    const { deps, base } = await boot(counting, { pollMs: 10, maxMs: 45, stablePolls: 2 });
+    const views = Array.from({ length: 24 }, (_, i) =>
+      okView(
+        Array.from({ length: i + 1 }, (_v, k) => `Maya: line ${k + 1}`).join("\n"),
+        i + 1,
+      ),
+    );
+    deps.liveTranscripts = fakeDurableStore(views);
+    const ended = await postMeeting(base, {
+      zoneId: "acme_room",
+      liveEnd: { sessionId: "live:durable-unstable" },
+    });
+    expect(ended.status).toBe(409);
+    expect(ended.body["error"]).toBe("live_transcript_incomplete");
+    expect(counting.calls).toBe(0);
+  });
+
+  it("in-memory path: finals still landing at the bound refuse recoverably, no meeting", async () => {
+    const holder: { stub?: SessionStub; sessionId?: string } = {};
+    let seq = 0;
+    const stub = sessionRoom((poll) => {
+      if (poll > 1) {
+        seq += 1;
+        holder.stub!.say("acme_room", holder.sessionId!, MAYA_ID, `still arriving ${seq}`, 100 + seq);
+      }
+    });
+    holder.stub = stub;
+    const counting = countingLlm();
+    const { deps, base } = await boot(counting, { pollMs: 10, maxMs: 55, stablePolls: 2 });
+    const sessionId = stub.registry.ensure("acme_room").id;
+    holder.sessionId = sessionId;
+    stub.say("acme_room", sessionId, MAYA_ID, "first line", 10);
+
+    const ended = await postMeeting(base, { zoneId: "acme_room", liveEnd: { sessionId } });
+    expect(ended.status).toBe(409);
+    expect(ended.body["error"]).toBe("live_transcript_incomplete");
+    expect(counting.calls).toBe(0);
+    const claims = await deps.auth.verify("dev:Maya");
+    expect((await deps.repo.meetings(claims)).length).toBe(0);
+  });
+});
+
 describe("V2-3B.3 handoff: concurrent ends converge on one extraction", () => {
   it("two simultaneous ends extract once, save one meeting, and agree on the result", async () => {
     const stub = sessionRoom();

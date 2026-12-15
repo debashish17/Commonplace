@@ -1,5 +1,11 @@
-import { useState } from "react";
-import { approvalBlockers, type ProposedChange, type UnresolvedField } from "@office/shared";
+import { useEffect, useState } from "react";
+import {
+  approvalBlockers,
+  type Meeting,
+  type ProposedChange,
+  type UnresolvedField,
+} from "@office/shared";
+import type { ApprovalsTarget } from "../calls/reviewAccess.js";
 import { api } from "../api/index.js";
 import { useRecords } from "../api/records.js";
 import MeetingAgenda from "../bookings/MeetingAgenda.js";
@@ -194,12 +200,81 @@ function PasteTranscriptForm() {
  * decided history (P6-R) keeps every decision's receipt line — including
  * rejections, which never show as receipts anywhere else.
  */
-export default function ApprovalsPanel() {
-  const pending = useRecords((s) => s.pending);
-  const meeting = useRecords((s) => s.meeting);
+export interface ApprovalsPanelProps {
+  /**
+   * Saved meeting a review action targeted (V2-3B.3 lead correction):
+   * by meeting id when known, else by live session id (resolved via
+   * the meeting's clientRequestId over participant-readable pending
+   * meetings). Absent/null = the generic newest-first view.
+   */
+  target?: ApprovalsTarget | null;
+  onClearTarget?: () => void;
+}
+
+export default function ApprovalsPanel({ target = null, onClearTarget }: ApprovalsPanelProps = {}) {
+  const pendingAll = useRecords((s) => s.pending);
+  const latestMeeting = useRecords((s) => s.meeting);
   const receipts = useReceipts({});
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const targetMeetingId = target?.meetingId;
+  const targetSessionId = target?.sessionId;
+  const focused = targetMeetingId !== undefined || targetSessionId !== undefined;
+  const [focusedMeeting, setFocusedMeeting] = useState<Meeting | null>(null);
+  const [focusState, setFocusState] = useState<"idle" | "resolving" | "resolved" | "failed">("idle");
+
+  // Resolve the targeted meeting through the usual authorised reads
+  // only (api.meeting is participant/workspace-filtered server-side):
+  // a target the caller cannot read resolves to the failed state,
+  // never to some other meeting.
+  useEffect(() => {
+    if (!focused) {
+      setFocusedMeeting(null);
+      setFocusState("idle");
+      return;
+    }
+    let live = true;
+    setFocusedMeeting(null);
+    setFocusState("resolving");
+    void (async () => {
+      let found: Meeting | null = null;
+      try {
+        if (targetMeetingId !== undefined) {
+          found = await api.meeting(targetMeetingId);
+        } else if (targetSessionId !== undefined) {
+          const list = await api.listPending().catch(() => [] as ProposedChange[]);
+          for (const id of [...new Set(list.map((c) => c.sourceMeetingId))]) {
+            const candidate = await api.meeting(id).catch(() => null);
+            if (candidate && candidate.clientRequestId === targetSessionId) {
+              found = candidate;
+              break;
+            }
+          }
+        }
+      } catch {
+        found = null;
+      }
+      if (!live) return;
+      if (found) {
+        setFocusedMeeting(found);
+        setFocusState("resolved");
+      } else {
+        setFocusState("failed");
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [focused, targetMeetingId, targetSessionId]);
+
+  const summaryMeeting = focused ? focusedMeeting : latestMeeting;
+  const pending =
+    focused && focusState === "resolved" && focusedMeeting
+      ? pendingAll.filter((c) => c.sourceMeetingId === focusedMeeting.id)
+      : focused
+        ? []
+        : pendingAll;
+  const allPendingIds = new Set(pendingAll.map((c) => c.id));
 
   async function decide(id: string, decision: "approve" | "reject") {
     if (busy) return;
@@ -224,17 +299,36 @@ export default function ApprovalsPanel() {
   return (
     <div>
       <PasteTranscriptForm />
-      {meeting && (
+      {focused && (
+        <div className="pan-target" data-testid="approvals-target">
+          <p role="status">
+            {focusState === "resolving" && "Opening that meeting…"}
+            {focusState === "failed" &&
+              "That saved meeting is not available here — you may not have access to it, or it has not loaded. " +
+                "Showing nothing instead of a different meeting."}
+            {focusState === "resolved" && "Showing the meeting you just saved."}
+          </p>
+          <button type="button" className="pan-btn" onClick={() => onClearTarget?.()}>
+            Show all pending changes
+          </button>
+        </div>
+      )}
+      {summaryMeeting && (
         <section className="pan-meeting-summary" aria-label="Meeting summary">
-          <MeetingAgenda meetingId={meeting.id} />
+          <MeetingAgenda meetingId={summaryMeeting.id} />
           <h3>Meeting summary</h3>
-          <p>{meeting.summary}</p>
-          {meeting.decisions.length > 0 && (
+          <p>{summaryMeeting.summary}</p>
+          {summaryMeeting.decisions.length > 0 && (
             <ul>
-              {meeting.decisions.map((d, i) => (
+              {summaryMeeting.decisions.map((d, i) => (
                 <li key={i}>{d.text}</li>
               ))}
             </ul>
+          )}
+          {focused && focusState === "resolved" && pending.length === 0 && (
+            <p className="pan-notice" role="status" data-testid="approvals-target-empty">
+              No proposed changes are waiting for this meeting.
+            </p>
           )}
         </section>
       )}
@@ -249,7 +343,7 @@ export default function ApprovalsPanel() {
             key={change.id}
             change={change}
             busy={busy !== null}
-            pendingIds={new Set(pending.map((c) => c.id))}
+            pendingIds={allPendingIds}
             onDecide={(id, d) => void decide(id, d)}
           />
         ))}

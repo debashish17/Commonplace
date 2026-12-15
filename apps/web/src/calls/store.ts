@@ -10,9 +10,11 @@ import {
   clearCaptionSession,
   clearCaptions,
   createCaptionRecognizer,
+  END_FLUSH_TIMEOUT_MS,
   endMeeting,
   finalSegments,
   flushPendingCaptions,
+  pendingFinalPayloads,
   setCaptionSessionContext,
   subscribeCallSession,
   useCaptions,
@@ -102,6 +104,8 @@ export const MEETING_ENDING_NOTICE =
  */
 export const MEETING_SAVED_NOTICE =
   "Meeting saved. Open Approvals to review the proposed changes with their speaker evidence — nothing changes until someone approves.";
+/* END_FLUSH_UNCONFIRMED_NOTICE lives in captions/endMeeting.ts (leaf
+ * module, so the transcript panel can import it without a cycle). */
 
 export interface CallsState {
   phase: CallPhase;
@@ -145,6 +149,13 @@ export interface CallsState {
    * every call (part of IDLE) — no state crosses rooms.
    */
   meetingEnded: boolean;
+  /**
+   * Session id of the meeting that just saved under this call
+   * (V2-3B.3 lead correction): lets the review action target THAT
+   * meeting (resolved via its clientRequestId) instead of whichever
+   * meeting is newest. Reset with every call (part of IDLE).
+   */
+  endedSessionId: string | null;
   /**
    * Remote-camera paging (V2-3B.1): index into the camera-on peers of the
    * page currently delivered (VISIBLE_REMOTE_CAMERA_LIMIT at a time).
@@ -223,6 +234,7 @@ const IDLE: Pick<
   | "transcriptionNotice"
   | "cameraPage"
   | "meetingEnded"
+  | "endedSessionId"
 > = {
   phase: "idle",
   zoneId: null,
@@ -242,6 +254,7 @@ const IDLE: Pick<
   transcriptionNotice: null,
   cameraPage: 0,
   meetingEnded: false,
+  endedSessionId: null,
 };
 
 /** How the store builds the speech recognizer (tests inject a double). */
@@ -578,6 +591,13 @@ function clearCaptionContext(): void {
  * finals captured just before End are in the server's authoritative
  * snapshot instead of racing it. Never throws.
  */
+/** Tests shorten the end-flush bound; the product default is restored on reset. */
+let endFlushTimeoutMs = END_FLUSH_TIMEOUT_MS;
+
+export function setEndFlushTimeoutForTests(timeoutMs: number): void {
+  if (Number.isFinite(timeoutMs) && timeoutMs >= 0) endFlushTimeoutMs = timeoutMs;
+}
+
 async function drainCaptionsForEnd(): Promise<{ remaining: number }> {
   const sessionId = useCalls.getState().sessionId;
   disposeRecognizer();
@@ -586,7 +606,7 @@ async function drainCaptionsForEnd(): Promise<{ remaining: number }> {
     useCalls.setState({ transcription: "off", transcriptionNotice: null });
   }
   const { remaining } = await flushPendingCaptions(
-    sessionId ? { sessionId } : {},
+    sessionId ? { sessionId, timeoutMs: endFlushTimeoutMs } : { timeoutMs: endFlushTimeoutMs },
   ).catch(() => ({ flushed: 0, remaining: 0 }));
   return { remaining };
 }
@@ -737,7 +757,9 @@ function cancelCall(restore = true): void {
     finalSegments().length > 0;
   const lastOutFlush: Promise<{ flushed: number; remaining: number }> | null = willPostLastOut
     ? flushPendingCaptions(
-        departingEarly.sessionId ? { sessionId: departingEarly.sessionId } : {},
+        departingEarly.sessionId
+          ? { sessionId: departingEarly.sessionId, timeoutMs: endFlushTimeoutMs }
+          : { timeoutMs: endFlushTimeoutMs },
       ).catch(() => ({ flushed: 0, remaining: 0 }))
     : null;
   // Leaving the call (or switching rooms) revokes live admission for
@@ -767,19 +789,28 @@ function cancelCall(restore = true): void {
     // it presents the same session key as any participant's explicit end.
     // The post waits for the bounded pending-final flush started above.
     void (lastOutFlush ?? Promise.resolve({ flushed: 0, remaining: 0 }))
-      .then(() =>
-        endMeeting(
+      .then((flush) => {
+        // Unconfirmed delivery (lead correction): never post a partial
+        // copy as the complete record. Park the snapshot under its
+        // origin binding for explicit review instead — the meeting is
+        // recoverable, and no partial meeting is silently saved.
+        if (flush.remaining > 0) {
+          const text = assembleTranscript(segments);
+          if (text.trim().length > 0) preserveRecovery(binding, text);
+          return null;
+        }
+        return endMeeting(
           { api, refetch: (kinds) => useRecords.getState().refetch(kinds) },
           { zoneId, segments, sessionId: leaving.sessionId },
-        ),
-      )
+        );
+      })
       .then((result) => {
         // Live recovery: the server saved nothing (session unavailable or
         // capture incomplete) and this path has already left the call, so
         // park the attempted text in the recovery store under its origin
         // binding. The call panel shows it for explicit review while
         // idle — never in another room's paste box and never auto-submitted.
-        if ("recoveryNotice" in result && result.recoveredTranscript) {
+        if (result && "recoveryNotice" in result && result.recoveredTranscript) {
           preserveRecovery(binding, result.recoveredTranscript);
         }
       })
@@ -1140,13 +1171,48 @@ export function startCallWatcher(): void {
       const patch: Partial<CallsState> =
         message.state === "drained"
           ? { notice: MEETING_ENDING_NOTICE }
-          : { notice: MEETING_SAVED_NOTICE, meetingEnded: true };
+          : { notice: MEETING_SAVED_NOTICE, meetingEnded: true, endedSessionId: message.sessionId };
       if (state.transcription === "on") {
         disposeRecognizer();
         patch.transcription = "paused";
         patch.transcriptionNotice = LIVE_SESSION_ENDED_NOTICE;
       }
       useCalls.setState(patch);
+      if (message.state === "drained") {
+        // Peer drain (V2-3B.3 lead correction): new capture stopped
+        // above, but pending finals are RETAINED (sender no longer
+        // clears them on drained) — flush them now so they land in
+        // the ending snapshot instead of silently disappearing. The
+        // recovery binding is captured BEFORE the wait, under this
+        // call's origin; if delivery stays unconfirmed, the preserved
+        // copy (finals + unacked payloads) is parked for explicit
+        // review rather than lost.
+        const binding = captureRecoveryBinding(
+          message.zoneId,
+          message.sessionId,
+          useCaptions.getState().finalsOmitted,
+        );
+        void flushPendingCaptions({
+          sessionId: message.sessionId,
+          timeoutMs: endFlushTimeoutMs,
+        })
+          .then(({ remaining }) => {
+            if (remaining <= 0) return;
+            const finals = finalSegments();
+            const known = new Set(
+              finals.flatMap((f) => (f.segmentId !== undefined ? [f.segmentId] : [])),
+            );
+            const net = useNet.getState();
+            const selfName = (net.selfId ? net.players[net.selfId]?.name : undefined) ?? "You";
+            const extra = pendingFinalPayloads(message.sessionId)
+              .filter((p) => !known.has(p.segmentId))
+              .map((p) => `${selfName}: ${p.text}`);
+            const parts = [...finals.map((f) => `${f.name}: ${f.text}`), ...extra];
+            const text = parts.join("\n");
+            if (text.trim().length > 0) preserveRecovery(binding, text);
+          })
+          .catch(() => undefined);
+      }
     });
   }
   ensurePageVisibilityListener();
@@ -1179,6 +1245,7 @@ export function resetCallsForTests(): void {
   lastZone = null;
   tokenDeps = {};
   joinTimeouts = { tokenMs: JOIN_TOKEN_TIMEOUT_MS, roomMs: JOIN_ROOM_TIMEOUT_MS };
+  endFlushTimeoutMs = END_FLUSH_TIMEOUT_MS;
   roomFactory = createLiveRoom;
   explicitJoin = true;
   recognizerFactory = defaultRecognizerFactory;

@@ -10,6 +10,7 @@ import {
   assembleTranscript,
   captionStats,
   clearCaptions,
+  END_FLUSH_UNCONFIRMED_NOTICE,
   endMeeting,
   finalSegments,
   useCaptions,
@@ -198,6 +199,7 @@ export default function CallPanel() {
   const localIdentity = useCalls((s) => s.localIdentity);
   const sessionId = useCalls((s) => s.sessionId);
   const meetingEnded = useCalls((s) => s.meetingEnded);
+  const endedSessionId = useCalls((s) => s.endedSessionId);
   const callGeneration = useCalls((s) => s.callGeneration);
   /** This panel's bar End is in flight (drain + post); disables a second click. */
   const [endingMeeting, setEndingMeeting] = useState(false);
@@ -336,7 +338,23 @@ export default function CallPanel() {
     // End stops capture and drains pending finals first (V2-3B.3): no
     // late segment joins after the stop, and finals captured just
     // before End are committed server-side before the post snapshots.
-    await useCalls.getState().drainCaptionsForEnd().catch(() => undefined);
+    const drain = await useCalls
+      .getState()
+      .drainCaptionsForEnd()
+      .catch(() => ({ remaining: 0 }));
+    if (drain.remaining > 0) {
+      // Unconfirmed delivery (lead correction): never post a partial
+      // copy as the complete record. Park the snapshot under its
+      // origin binding and stay in the call; pressing End again
+      // retries the flush (pending finals are retained).
+      const text = assembleTranscript(segments);
+      if (text.trim().length > 0) preserveRecovery(binding, text);
+      setEndingMeeting(false);
+      if (stillCurrent()) {
+        useCalls.setState({ notice: END_FLUSH_UNCONFIRMED_NOTICE });
+      }
+      return;
+    }
     // Re-snapshot while still this call so the recovery copy includes
     // finals that echoed back during the drain; a changed call keeps
     // the original snapshot (fencing below decides what may apply).
@@ -382,9 +400,10 @@ export default function CallPanel() {
     clearCaptions();
     leaveCall();
     // Direct access to human review (V2-3B.3): open the approvals
-    // drawer on this meeting's summary and proposed changes now,
+    // drawer on THIS meeting's summary and proposed changes now
+    // (targeted by meeting id, even if another meeting is newest),
     // instead of relying on the user finding pending proposals.
-    openApprovalsDrawer();
+    openApprovalsDrawer({ meetingId: result.meetingId });
   }
 
   // Idle renders nothing — except recovered transcripts awaiting review,
@@ -530,7 +549,11 @@ export default function CallPanel() {
               type="button"
               className="call-btn"
               data-testid="review-meeting"
-              onClick={openApprovalsDrawer}
+              onClick={() =>
+                openApprovalsDrawer(
+                  endedSessionId ? { sessionId: endedSessionId } : undefined,
+                )
+              }
             >
               Review proposed changes
             </button>
@@ -766,9 +789,9 @@ export default function CallPanel() {
                   now.sessionId === sessionId
                 );
               }}
-              onBeforeEnd={async () => {
-                await useCalls.getState().drainCaptionsForEnd().catch(() => undefined);
-              }}
+              onBeforeEnd={async () =>
+                useCalls.getState().drainCaptionsForEnd().catch(() => undefined)
+              }
             />
           ) : null}
         </>

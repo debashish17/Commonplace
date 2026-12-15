@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { OPEN_APPROVALS_EVENT } from "../calls/reviewAccess.js";
+import { OPEN_APPROVALS_EVENT, type ApprovalsTarget } from "../calls/reviewAccess.js";
 import { useRecords } from "../api/records.js";
 import NotesPanel from "../notes/NotesPanel.js";
 import ApprovalsPanel from "./ApprovalsPanel.js";
@@ -16,6 +16,8 @@ export default function RightDrawer() {
   const pending = useRecords((s) => s.pending);
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState<DrawerTab>(() => pending.length > 0 ? "approvals" : "myday");
+  /** Saved meeting a review action targeted (V2-3B.3 lead correction). */
+  const [target, setTarget] = useState<ApprovalsTarget | null>(null);
   const hasPending = pending.length > 0;
   useEffect(() => {
     if (hasPending) setTab("approvals");
@@ -25,9 +27,11 @@ export default function RightDrawer() {
   // "Review proposed changes" opens the drawer on Approvals even when it
   // was collapsed or the meeting produced no pending proposals.
   useEffect(() => {
-    const open = (): void => {
+    const open = (event: Event): void => {
       setOpen(true);
       setTab("approvals");
+      const detail = (event as CustomEvent<ApprovalsTarget | undefined>).detail;
+      setTarget(detail ?? null);
     };
     window.addEventListener(OPEN_APPROVALS_EVENT, open);
     return () => window.removeEventListener(OPEN_APPROVALS_EVENT, open);
@@ -87,7 +91,13 @@ export default function RightDrawer() {
         </button>
       </div>
       <div className="pan-body">
-        {showApprovals ? <ApprovalsPanel /> : showNotes ? <NotesPanel /> : <MyDayPanel />}
+        {showApprovals ? (
+          <ApprovalsPanel target={target} onClearTarget={() => setTarget(null)} />
+        ) : showNotes ? (
+          <NotesPanel />
+        ) : (
+          <MyDayPanel />
+        )}
       </div>
     </aside>
   );

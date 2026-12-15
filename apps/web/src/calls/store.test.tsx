@@ -138,6 +138,7 @@ import {
   debugRemovePeer,
   debugSentCaptionCounts,
   resetCallsForTests,
+  setEndFlushTimeoutForTests,
   setJoinTimeoutsForTests,
   setRoomFactory,
   setRecognizerFactory,
@@ -795,6 +796,38 @@ describe("last-person-out recovery", () => {
       liveEnd: { sessionId: "live:session-flush" },
     });
   });
+
+  it("does not post the last-out end when the flush stays unconfirmed (lead correction)", async () => {
+    setEndFlushTimeoutForTests(30);
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: (async () =>
+        new Response(
+          JSON.stringify({ url: "mock://livekit", token: jwtWithSession("live:session-unconfirmed") }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        )) as typeof fetch,
+    });
+
+    goOnline(selfPlayer({ zoneId: "acme_room" }));
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    await waitFor(() => expect(useCalls.getState().sessionId).toBe("live:session-unconfirmed"));
+    useCaptions.getState().pushCaption({ name: "Maya", text: "spoken words", final: true, ts: 1 });
+
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:session-unconfirmed", trackId: "track-a" });
+    expect(sendCaption(room, "unconfirmed words", true)).toBe(true);
+
+    moveSelfTo("project_room");
+    // No partial save: the post never happens; the copy is parked
+    // under its origin binding for explicit review instead.
+    await waitFor(() => expect(useRecoveries.getState().recoveries).toHaveLength(1));
+    expect(mockApi.processMeeting).not.toHaveBeenCalled();
+    const [entry] = useRecoveries.getState().recoveries;
+    expect(entry.zoneId).toBe("acme_room");
+    expect(entry.sessionId).toBe("live:session-unconfirmed");
+    expect(entry.text).toBe("Maya: spoken words");
+  });
 });
 
 describe("explicit join prompt (V2-3B.1 real path)", () => {
@@ -1038,6 +1071,51 @@ describe("transcription consent and fencing (V2-3B.1)", () => {
     });
     expect(useCalls.getState().notice).toBe(MEETING_SAVED_NOTICE);
     expect(useCalls.getState().meetingEnded).toBe(true);
+    expect(useCalls.getState().endedSessionId).toBe("live:handoff-1");
+  });
+
+  it("a drained announcement flushes retained peer pending finals (lead correction)", async () => {
+    await joinLiveTracked();
+    useCalls.setState({ sessionId: "live:peer-drain" });
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:peer-drain", trackId: "track-a" });
+    expect(sendCaption(room, "peer last words", true)).toBe(true);
+    const segmentId = (room.send.mock.calls[0][1] as { segmentId: string }).segmentId;
+
+    handleCallSessionMessage({
+      zoneId: "acme_room",
+      sessionId: "live:peer-drain",
+      state: "drained",
+    });
+    // The handler flushes the retained pending final (identical resend)…
+    await waitFor(() => expect(room.send).toHaveBeenCalledTimes(2));
+    expect(room.send.mock.calls[1][1]).toEqual(room.send.mock.calls[0][1]);
+    // …and a confirmed ack leaves nothing parked for review.
+    handleCaptionAck({ sessionId: "live:peer-drain", segmentId, status: "stored", serverSeq: 1 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(useRecoveries.getState().recoveries).toEqual([]);
+  });
+
+  it("an unconfirmed peer final after drained is parked for explicit review (lead correction)", async () => {
+    setEndFlushTimeoutForTests(30);
+    await joinLiveTracked();
+    useCalls.setState({ sessionId: "live:peer-drop" });
+    useCaptions.getState().pushCaption({ name: "Maya", text: "earlier words", final: true, ts: 1 });
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:peer-drop", trackId: "track-a" });
+    expect(sendCaption(room, "dropped last line", true)).toBe(true);
+
+    handleCallSessionMessage({
+      zoneId: "acme_room",
+      sessionId: "live:peer-drop",
+      state: "drained",
+    });
+    await waitFor(() => expect(useRecoveries.getState().recoveries).toHaveLength(1));
+    const [entry] = useRecoveries.getState().recoveries;
+    expect(entry.zoneId).toBe("acme_room");
+    expect(entry.sessionId).toBe("live:peer-drop");
+    expect(entry.text).toContain("earlier words");
+    expect(entry.text).toContain("dropped last line");
   });
 
   it("pause fences, stop withdraws consent and never auto-restarts", async () => {

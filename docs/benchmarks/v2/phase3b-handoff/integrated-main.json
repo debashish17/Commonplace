@@ -1,10 +1,10 @@
 {
   "phase": "main",
-  "sessionId": "live:26195ba2-6656-44a4-8720-1f9c5e341e4f",
-  "meetingId": "07794bf1-49a5-4d90-b347-ac386e86547d",
-  "session2": "live:c97cca62-a453-4e41-94a4-12446927ec57",
-  "session3": "live:d674da9b-7ce9-4f51-a45b-a2dac4256cff",
-  "drainingMs": 1107,
+  "sessionId": "live:be6fe4c0-d83f-4f93-878a-eef9211750cd",
+  "meetingId": "3f6bc503-4301-4f28-a8d8-328441932def",
+  "session2": "live:98dba24f-12b6-40a3-9dc2-1dc2c7a2fcbf",
+  "session3": "live:abc1c950-8d58-4477-87eb-512d236e5b7a",
+  "drainingMs": 1153,
   "checks": [
     {
       "name": "both participants announced the same session",
@@ -17,7 +17,7 @@
     {
       "name": "named end saved (201)",
       "pass": true,
-      "detail": "status=201 {\"meetingId\":\"07794bf1-49a5-4d90-b347-ac386e86547d\",\"proposedChanges\":[{\"id\":\"2bec3f47-1f86-4e5f-bf60-ae882d107513\",\"type\":\"milestone_date\",\"status\":\"pending\",\"targetId\":\"ac0e0004-0004-4004-8004-00000"
+      "detail": "status=201 {\"meetingId\":\"3f6bc503-4301-4f28-a8d8-328441932def\",\"proposedChanges\":[{\"id\":\"d79fafa6-0c06-4166-b660-a0bb3600bd8b\",\"type\":\"milestone_date\",\"status\":\"pending\",\"targetId\":\"ac0e0004-0004-4004-8004-00000"
     },
     {
       "name": "drained announcement reached the ending participant",
@@ -106,6 +106,24 @@
     {
       "name": "no meeting saved for the incomplete capture",
       "pass": true
+    },
+    {
+      "name": "peer delayed-final session is shared",
+      "pass": true
+    },
+    {
+      "name": "non-ending peer received the drained announcement",
+      "pass": true
+    },
+    {
+      "name": "peer delayed-final end saved (201)",
+      "pass": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "delayed peer final landed inside the drain snapshot",
+      "pass": true,
+      "detail": "Maya: boardroom first line\nArjun: boardroom second line\nArjun: boardroom delayed peer line"
     }
   ]
 }

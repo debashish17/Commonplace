@@ -339,6 +339,47 @@ async function main(): Promise<void> {
   const countG = await sql`SELECT count(*)::int AS n FROM meetings WHERE live_session_id = ${session3}`;
   check("no meeting saved for the incomplete capture", countG[0].n === 0);
 
+  // Peer delayed final during the drain (lead correction): Arjun's
+  // last line is sent AFTER Maya's end POST begins and AFTER he
+  // receives the drained announcement; the bounded server drain must
+  // still include it (client-side retention/flush is unit-proven;
+  // here the raw socket send proves the server snapshot timing).
+  const arjun2 = await join("Arjun");
+  const session4 = await enterZone(maya2, "boardroom");
+  const arjunSession4 = await enterZone(arjun2, "boardroom");
+  check("peer delayed-final session is shared", arjunSession4 === session4);
+  await admit(maya2, "boardroom", session4);
+  await admit(arjun2, "boardroom", session4);
+  await speakAndAck(maya2, session4, "d-1", "track-maya", 1, "boardroom first line");
+  await speakAndAck(arjun2, session4, "d-a1", "track-arjun", 1, "boardroom second line");
+  const endPromise4 = http("Maya", "POST", "/meetings", {
+    zoneId: "boardroom",
+    liveEnd: { sessionId: session4 },
+  });
+  await waitFor(
+    () => arjun2.announcements.some((a) => a["sessionId"] === session4 && a["state"] === "drained"),
+    "arjun drained announcement",
+  );
+  check("non-ending peer received the drained announcement", true);
+  scoped(arjun2, {
+    sessionId: session4,
+    segmentId: "d-a2",
+    trackId: "track-arjun",
+    clientSeq: 2,
+    text: "boardroom delayed peer line",
+  });
+  const ended4 = await endPromise4;
+  check("peer delayed-final end saved (201)", ended4.status === 201, `status=${ended4.status}`);
+  const saved4 = await http("Maya", "GET", `/meetings/${String(ended4.body["meetingId"])}`);
+  const transcript4 = String((saved4.body as { transcript?: string })["transcript"] ?? "");
+  check(
+    "delayed peer final landed inside the drain snapshot",
+    transcript4 ===
+      "Maya: boardroom first line\nArjun: boardroom second line\nArjun: boardroom delayed peer line",
+    transcript4.slice(0, 200),
+  );
+  await arjun2.room.leave();
+
   writeFileSync(STATE, JSON.stringify({ sessionId, meetingId, session2, session3, drainingMs }));
   await maya2.room.leave();
   await sleep(500);

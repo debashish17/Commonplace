@@ -92,6 +92,16 @@ export const LIVE_SESSION_RECOVERY_NOTICE =
  * but capture is provably incomplete (size overflow / sequence gaps).
  * Unlike the ambiguous expired 409, this one says which case happened.
  */
+/**
+ * End refused locally because final captions could not be confirmed
+ * delivered (V2-3B.3 lead correction): nothing was posted, so no
+ * partial copy can silently become the record. The preserved copy is
+ * parked for explicit review; pressing End again retries the flush.
+ */
+export const END_FLUSH_UNCONFIRMED_NOTICE =
+  "The meeting was not ended: some final captions could not be confirmed delivered to the server, so saving now could lose your last words. " +
+  "Review the preserved copy, or press End meeting again to retry sending them.";
+
 export const LIVE_TRANSCRIPT_INCOMPLETE_CODE = "live_transcript_incomplete";
 export const LIVE_TRANSCRIPT_INCOMPLETE_NOTICE =
   "This live meeting was not saved because its capture is incomplete. " +

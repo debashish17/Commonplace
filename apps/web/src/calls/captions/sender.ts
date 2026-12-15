@@ -108,8 +108,15 @@ export function setCaptionSessionContext(next: CaptionSessionContext | null): vo
     seqByTrack.clear();
     openSegment = null;
     if (next) closedSessions.delete(next.sessionId);
-  } else if (previous?.trackId !== next?.trackId) {
-    openSegment = null;
+  } else {
+    // Same session, explicit (re)start of capture (join/resume): lift a
+    // prior drained fence for THIS session — the user explicitly
+    // resumed after an ending was announced (lead correction: a failed
+    // end must not strand the call's capture until rejoin).
+    if (next) closedSessions.delete(next.sessionId);
+    if (previous?.trackId !== next?.trackId) {
+      openSegment = null;
+    }
   }
   if (next === null) {
     pending.clear();
@@ -124,7 +131,17 @@ export function setCaptionSessionContext(next: CaptionSessionContext | null): vo
  * Closing stops all further sends for that session at the sender.
  */
 export function announceCaptionSession(sessionId: string, state: "active" | "drained" | "closed"): void {
-  if (state === "closed" || state === "drained") {
+  if (state === "drained") {
+    // Draining is not closed (V2-3B.3 lead correction): fence NEW
+    // sends and discard the open utterance, but RETAIN pending finals
+    // so the store can flush them to the server before its snapshot.
+    // Clearing them here silently dropped a peer's just-spoken last
+    // line when another participant ended the meeting.
+    closedSessions.add(sessionId);
+    if (context?.sessionId === sessionId) openSegment = null;
+    return;
+  }
+  if (state === "closed") {
     closedSessions.add(sessionId);
     clearPendingForSession(sessionId);
     if (context?.sessionId === sessionId) openSegment = null;
@@ -253,6 +270,24 @@ export function retryPendingCaptions(room?: CaptionSenderRoom): number {
     resent += 1;
   }
   return resent;
+}
+
+/**
+ * Pending finals for one session (V2-3B.3 lead correction): identity +
+ * text, for building an explicit recovery copy when a flush could not
+ * confirm delivery. Callers must apply the same origin binding and
+ * never-auto-submit rules as any recovered transcript.
+ */
+export function pendingFinalPayloads(
+  sessionId?: string | null,
+): { segmentId: string; text: string }[] {
+  return [...pending.values()]
+    .filter((entry) => sessionId == null || entry.sessionId === sessionId)
+    .flatMap((entry) =>
+      typeof entry.payload.segmentId === "string"
+        ? [{ segmentId: entry.payload.segmentId, text: entry.payload.text }]
+        : [],
+    );
 }
 
 /** Counts only — never text. */
