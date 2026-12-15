@@ -1,10 +1,14 @@
 # V2-3B.3 automatic handoff review
 
-Partial through 54e234d. The saved integration results cover 26 main and five restart checks. They include a delayed peer final, concurrent ends converging on one meeting, approval, restricted access and gap recovery. The browser demonstration used simulated speech, media and extraction. The report records an intermittent citation expansion timeout.
+Accepted for the approved 3B.3 application scope through 4262441. The owner approved the confirmation contract in c7862ad. The final Postgres artifacts record 38 main and five restart checks passing. Unresolved and entirely missing confirmations returned 409 with no meeting. Retrying recovered the missing line exactly once and saved a single meeting. Concurrent ends, replay, restricted access and restart recovery passed.
+
+The browser run at 315a222 used simulated speech, media and extraction. It showed processing, review, rejection retaining November 15, approval moving the milestone to December 12, and a fresh cited answer with the citation expanded. The final capability correction was checked through scripted clients and focused suites, without repeating the browser run. Current browsers explicitly opt into confirmation at admission. Older clients lack this guarantee and use the compatibility path. Hosted audio and live model quality remain unverified. No later phase started.
+
+## Earlier review through 54e234d
 
 Accepted the meeting-specific review drawer and local recovery changes. The latest correction captures the original session's words before waiting, retains failed sends, and checks acknowledgements against pending identities. The report records 266 focused web checks. The integrated results predate the last browser-side correction.
 
-## Decision needed
+## Confirmation request resolved on 16 December
 
 The server cannot distinguish a quiet participant from one whose last caption never arrived. A local recovery copy cannot prevent a different participant from saving an incomplete meeting. The repository requires approval for a shared message change.
 
