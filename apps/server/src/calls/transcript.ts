@@ -4,9 +4,11 @@ import { Caption, CaptionSend, CLIENT_MESSAGE, SERVER_MESSAGE } from "@office/sh
  * Live-call captions on the server (P5-C, ARCHITECTURE.md 12.9): each browser captions its
  * own speaker with the Web Speech API and sends the segments as `caption_send` over the
  * office room. This module broadcasts each segment as `caption` to the people in the
- * speaker's zone and appends the final ones, with the speaker's name, to a per-zone
- * transcript buffer that "End meeting" feeds to `POST /meetings` exactly as a pasted
- * transcript.
+ * speaker's zone and appends the final ones, with the speaker's name, to a buffer:
+ * callable zones route into the logical session's bounded transcript
+ * (`sessionTranscript.ts`, V2-3B.2 — no silent truncation; overflow is
+ * explicit), while non-call zones keep the legacy per-zone buffer below
+ * with its pre-existing behaviour intact.
  *
  * Wiring (one line in `OfficeRoom.onCreate`, owned by the lead — see report R1):
  * `this.captions = registerCaptionHandlers(this);`
@@ -20,7 +22,12 @@ export const NO_SPEECH_NOTICE = "no speech was captured";
 export const CAPTION_RATE_MAX = 30;
 export const CAPTION_RATE_WINDOW_MS = 1000;
 
-/** Oldest segments drop off past this per zone; a meeting never grows the buffer unboundedly. */
+/**
+ * Legacy per-zone buffer cap (non-call zones only since V2-3B.2):
+ * oldest segments drop off past this per zone. Callable-zone session
+ * transcripts use `SESSION_TRANSCRIPT_MAX_*` instead and never drop
+ * silently — see `sessionTranscript.ts`.
+ */
 export const TRANSCRIPT_SEGMENTS_MAX = 500;
 
 export interface TranscriptSegment {
@@ -84,7 +91,13 @@ export interface CaptionRoom {
   readonly clients: readonly CaptionRoomClient[];
   readonly state: {
     players: {
-      get(sessionId: string): { name: string; zoneId: string } | undefined;
+      /**
+       * `userId` is the authenticated server identity (V2-3B.2); real
+       * room players always carry it. Optional only so bare test stubs
+       * without it keep working — the handler then falls back to the
+       * connection session id as the stored user id.
+       */
+      get(sessionId: string): { name: string; zoneId: string; userId?: string } | undefined;
     };
   };
 }
@@ -106,6 +119,19 @@ function allow(hits: Map<string, number[]>, sessionId: string, now: number): boo
   return true;
 }
 
+/** One final segment as routed by the caption handler (V2-3B.2). */
+export interface RoutedFinal {
+  zoneId: string;
+  /** Authenticated server user id of the speaker (see `CaptionRoom`). */
+  userId: string;
+  name: string;
+  text: string;
+  /** Client-supplied caption ts, retained but never used for order. */
+  clientTs: number;
+  /** Server wall-clock receipt time (ms). */
+  serverTs: number;
+}
+
 export interface CaptionHandlerOptions {
   /**
    * Session fence for finals (Phase 4A.3): return false to keep a final
@@ -115,6 +141,15 @@ export interface CaptionHandlerOptions {
    * Omitted means buffer everything, as before.
    */
   fenceFinal?: (zoneId: string) => boolean;
+  /**
+   * Session-scoped routing for finals (V2-3B.2), taking precedence over
+   * `fenceFinal` when it returns a verdict: `"session"` = stored (or
+   * refused for size) in the logical session's bounded transcript,
+   * `"legacy"` = buffer it in the per-zone `TranscriptBuffer` as before
+   * (non-call zones), `"dropped"` = fenced out of every buffer. The
+   * segment still broadcasts live in every case.
+   */
+  appendFinal?: (final: RoutedFinal) => "session" | "legacy" | "dropped";
 }
 
 /**
@@ -151,12 +186,30 @@ export function registerCaptionHandlers(
         other.send(SERVER_MESSAGE.caption, caption);
       }
     }
-    if (parsed.data.final && options.fenceFinal?.(player.zoneId) !== false) {
-      buffers.addFinal(player.zoneId, {
+    if (parsed.data.final) {
+      const routed = options.appendFinal?.({
+        zoneId: player.zoneId,
+        // Authenticated identity from the server player record, never
+        // from the caption payload or the connection: it stays stable
+        // across this speaker's socket changes. The session-id fallback
+        // only fires for bare test stubs whose players carry no userId;
+        // real room players always carry the authenticated id.
+        userId: player.userId ?? client.sessionId,
         name: player.name,
         text: parsed.data.text,
-        ts: parsed.data.ts,
+        clientTs: parsed.data.ts,
+        serverTs: Date.now(),
       });
+      if (routed === "legacy" || (routed === undefined && options.fenceFinal?.(player.zoneId) !== false)) {
+        buffers.addFinal(player.zoneId, {
+          name: player.name,
+          text: parsed.data.text,
+          ts: parsed.data.ts,
+        });
+      }
+      // "session" (stored or size-refused) and "dropped" (fenced) never
+      // enter the legacy buffer: callable-zone finals belong only to
+      // their logical session's transcript.
     }
   });
   return buffers;

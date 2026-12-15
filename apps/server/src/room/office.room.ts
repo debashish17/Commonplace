@@ -58,6 +58,10 @@ import {
   isCallSessionZone,
   type CallSession,
 } from "../calls/session.js";
+import {
+  SessionTranscriptStore,
+  type SessionTranscriptView,
+} from "../calls/sessionTranscript.js";
 import { NpcDirector } from "./npcs.js";
 import { registerRoom, unregisterRoom } from "./rooms.js";
 import { OfficeState, PlayerState } from "./schema.js";
@@ -177,10 +181,17 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
 
   private chat = new InMemoryChatStore();
   private captions = new TranscriptBuffer();
+  /** Bounded per-logical-session transcripts for callable zones (V2-3B.2). */
+  private readonly sessionTranscripts = new SessionTranscriptStore();
   /** Logical call sessions per callable zone (see calls/session.ts). */
   private readonly callSessions = new CallSessionRegistry(
     (zoneId) => this.captions.clear(zoneId),
-    (zoneId) => this.captions.transcript(zoneId),
+    (zoneId) => this.sessionTranscriptText(zoneId),
+    () => Date.now(),
+    {
+      store: this.sessionTranscripts,
+      workspaceId: () => this.workspaceId ?? "",
+    },
   );
   private readonly npcs = new NpcDirector();
   private readonly recs = new Map<string, SessionRecord>();
@@ -247,13 +258,41 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     );
     this.onMessage(CLIENT_MESSAGE.lookSet, (client, message) => this.onLookSet(client, message));
     this.onMessage(CLIENT_MESSAGE.goTo, (client, message) => this.onGoTo(client, message));
-    // Fence finals to active call sessions: after a session closes (or
-    // drains), late captions still broadcast live but no longer enter
-    // any meeting buffer, so a following meeting starts clean. Zones
-    // that cannot hold a call keep the pre-existing open-floor buffering.
+    // Route finals by zone kind (V2-3B.2): callable zones append to the
+    // active logical session's bounded transcript (fenced out entirely
+    // when no session is active, so late captions after a close still
+    // broadcast live but cannot contaminate the next meeting); other
+    // zones keep the pre-existing open-floor buffering untouched. The
+    // caption payload carries no session id (locked shared contract),
+    // so the fence is the zone's active session at receipt — a speaker
+    // still holding a closed session id is indistinguishable from a
+    // successor-session speaker server-side (see the 3B.2 report).
     this.captions = registerCaptionHandlers(this, this.captions, {
-      fenceFinal: (zoneId) =>
-        !isCallSessionZone(zoneId) || this.callSessions.activeSession(zoneId) !== undefined,
+      appendFinal: (final) => {
+        if (!isCallSessionZone(final.zoneId)) return "legacy";
+        const session = this.callSessions.activeSession(final.zoneId);
+        if (!session) return "dropped";
+        const scope = {
+          workspaceId: this.workspaceId ?? "",
+          zoneId: final.zoneId,
+          sessionId: session.id,
+        };
+        const input = {
+          userId: final.userId,
+          name: final.name,
+          text: final.text,
+          clientTs: final.clientTs,
+        };
+        if (
+          this.sessionTranscripts.append(scope, input, final.serverTs) === "unknown"
+        ) {
+          // Registry minting always begins the store entry; this only
+          // covers a session minted before the store was attached.
+          this.sessionTranscripts.begin(scope);
+          this.sessionTranscripts.append(scope, input, final.serverTs);
+        }
+        return "session";
+      },
     });
     this.npcs.sync(this.state, this.taken, []);
   }
@@ -353,6 +392,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   override onDispose(): void {
+    this.sessionTranscripts.releaseAll();
     unregisterRoom(this.workspaceId, this);
   }
 
@@ -370,7 +410,33 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   callTranscript(zoneId: string): string {
-    return this.captions.transcript(zoneId);
+    return this.sessionTranscriptText(zoneId);
+  }
+
+  /**
+   * The kept transcript view of one logical session (V2-3B.2), scoped to
+   * this room's workspace. Test seam alongside `reservations`.
+   */
+  callSessionView(zoneId: string, sessionId: string): SessionTranscriptView | undefined {
+    return this.sessionTranscripts.view({
+      workspaceId: this.workspaceId ?? "",
+      zoneId,
+      sessionId,
+    });
+  }
+
+  /** Active-session transcript for callable zones; legacy buffer elsewhere. */
+  private sessionTranscriptText(zoneId: string): string {
+    if (!isCallSessionZone(zoneId)) return this.captions.transcript(zoneId);
+    const session = this.callSessions.activeSession(zoneId);
+    if (!session) return "";
+    return (
+      this.sessionTranscripts.view({
+        workspaceId: this.workspaceId ?? "",
+        zoneId,
+        sessionId: session.id,
+      })?.transcript ?? ""
+    );
   }
 
   callSessionForKey(
