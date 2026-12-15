@@ -264,7 +264,10 @@ describe("shared transcript: overflow is explicit, never a silent partial save",
     expect(((await successorRead.json()) as { transcript: string }).transcript).toBe(
       "Arjun: successor words",
     );
-    expect(await meetingCount(deps)).toBe(1);
+    // Maya (non-participant of the successor) sees no meetings; Arjun sees his one.
+    expect(await meetingCount(deps)).toBe(0);
+    const arjunClaims = await deps.auth.verify("dev:Arjun");
+    expect((await deps.repo.meetings(arjunClaims)).length).toBe(1);
 
     // Release happens on expiry: past the drain TTL the evicted
     // session's kept lines are dropped, not held forever.
