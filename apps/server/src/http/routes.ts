@@ -722,6 +722,7 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
             maybeAnnounce(lookup);
             const deadline = Date.now() + drainMaxMs;
             let stable = 0;
+            let stabilized = false;
             let signature = viewSignature(lookup);
             while (Date.now() < deadline) {
               await sleepMs(drainPollMs);
@@ -739,7 +740,26 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
               stable = nextSignature === signature ? stable + 1 : 0;
               signature = nextSignature;
               lookup = next;
-              if (stable >= drainStablePolls) break;
+              if (stable >= drainStablePolls) {
+                stabilized = true;
+                break;
+              }
+            }
+            // Never settled within the bound (lead correction): an
+            // explicit recoverable incomplete outcome — never a
+            // partial snapshot silently saved as the complete record.
+            // The session stays active; a later retry may stabilise.
+            if (!stabilized && lookup.kind === "ok" && lookup.view.segmentCount > 0) {
+              const raced = await findReplay();
+              if (raced !== undefined) {
+                res.status(200).json(raced);
+                return;
+              }
+              throw new LiveTranscriptIncompleteError({
+                keptSegments: lookup.view.segmentCount,
+                overflowSegments: lookup.view.overflowCount,
+                gapSegments: lookup.view.gapCount,
+              });
             }
           }
           if (lookup.kind === "forbidden") {
@@ -838,6 +858,7 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
                     ].join(":");
               const deadline = Date.now() + drainMaxMs;
               let stable = 0;
+              let stabilized = false;
               let signature = memSignature(found);
               while (Date.now() < deadline) {
                 await sleepMs(drainPollMs);
@@ -851,7 +872,10 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
                 stable = nextSignature === signature ? stable + 1 : 0;
                 signature = nextSignature;
                 found = next;
-                if (stable >= drainStablePolls) break;
+                if (stable >= drainStablePolls) {
+                  stabilized = true;
+                  break;
+                }
               }
               if (found === undefined) {
                 const raced = await findReplay();
@@ -867,6 +891,21 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
                 !found.participantUserIds.includes(claims.userId)
               ) {
                 throw new LiveSessionForbiddenError();
+              }
+              // Never settled within the bound (lead correction):
+              // explicit recoverable incomplete, never a partial save.
+              // The session stays unclosed; a retry may stabilise.
+              if (!stabilized && (found.segmentCount ?? 0) > 0) {
+                const raced = await findReplay();
+                if (raced !== undefined) {
+                  res.status(200).json(raced);
+                  return;
+                }
+                throw new LiveTranscriptIncompleteError({
+                  keptSegments: found.segmentCount ?? 0,
+                  overflowSegments: found.overflowCount ?? 0,
+                  gapSegments: found.gapCount ?? 0,
+                });
               }
             }
             if (found.incomplete) {

@@ -40,7 +40,8 @@ the process on the same DB, runs `restart`, and cleans up its own
 process and the `apps/server/verify-handoff.mts` copy.
 
 Covered: in-flight final included by the bounded drain after a peer
-disconnect; drained+closed announcements; exact fixture save;
+disconnect; a non-ending peer's delayed final sent after the drained
+announcement still lands in the snapshot; drained+closed announcements; exact fixture save;
 reject-leaves-records-unchanged + approve-applies (seen by the second
 participant); outsider denial; simultaneous ends + retry converge on
 one meeting (SQL count); empty end saves nothing; gapped capture

@@ -16,6 +16,7 @@ export {
   handleCaptionAck,
   isCaptionSessionClosed,
   pendingCaptionCounts,
+  pendingFinalPayloads,
   resetCaptionSenderForTests,
   retryPendingCaptions,
   sendCaption,
@@ -51,6 +52,7 @@ export {
   type ReceivedCaption,
 } from "./store.js";
 export {
+  END_FLUSH_UNCONFIRMED_NOTICE,
   LIVE_SESSION_EXPIRED_CODE,
   LIVE_SESSION_RECOVERY_NOTICE,
   LIVE_TRANSCRIPT_INCOMPLETE_CODE,

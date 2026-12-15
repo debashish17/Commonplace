@@ -7,6 +7,7 @@ import CallPanel, { type CallsDebugHook } from "./CallPanel.js";
 import { MockRoom } from "./mockRoom.js";
 import { useCaptions } from "./captions/store.js";
 import { LIVE_SESSION_EXPIRED_CODE, LIVE_SESSION_RECOVERY_NOTICE } from "./captions/endMeeting.js";
+import { sendCaption, setCaptionSessionContext } from "./captions/index.js";
 import { preserveRecovery, useRecoveries } from "./recovery.js";
 
 // The meeting post behind the bar/panel End buttons and the recovered-meeting
@@ -49,6 +50,7 @@ import {
   debugPeerScreen,
   debugRemovePeer,
   resetCallsForTests,
+  setEndFlushTimeoutForTests,
   setRoomFactory,
   setTokenDeps,
   startCallWatcher,
@@ -367,6 +369,30 @@ describe("CallPanel", () => {
     } finally {
       window.removeEventListener("commonplace:open-approvals", onOpen);
     }
+  });
+
+  it("refuses the bar End while final-caption delivery is unconfirmed (lead correction)", async () => {
+    setEndFlushTimeoutForTests(30);
+    await joinLive();
+    act(() => {
+      useCalls.setState({ sessionId: "live:bar-unconfirmed" });
+    });
+    useCaptions.getState().pushCaption({ name: "Maya", text: "bar words", final: true, ts: 1 });
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:bar-unconfirmed", trackId: "track-a" });
+    expect(sendCaption(room, "unconfirmed bar words", true)).toBe(true);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "End meeting" })[0]);
+    await waitFor(() =>
+      expect(screen.getByTestId("call-notice").textContent).toContain("could not be confirmed"),
+    );
+    // No partial post; the call and its captions stay put, and the
+    // snapshot is parked under its origin room for explicit review.
+    expect(mockApi.processMeeting).not.toHaveBeenCalled();
+    expect(useCalls.getState().phase).toBe("live");
+    expect(useCaptions.getState().finals).toHaveLength(1);
+    const parked = useRecoveries.getState().recoveries.find((e) => e.sessionId === "live:bar-unconfirmed");
+    expect(parked).toMatchObject({ zoneId: "acme_room", text: "Maya: bar words" });
   });
 
   it("keeps a delayed last-out recovery under its origin room after walking A to B", async () => {

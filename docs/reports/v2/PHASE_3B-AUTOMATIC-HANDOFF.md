@@ -34,7 +34,7 @@ All heavy work ran in Docker Cloud `sbx_001m8gx71gkcpwdnhzr24mn3ezg` only, in a 
 
 ## Files changed outside "Owns"
 
-- `apps/web/src/ui/RightDrawer.tsx` + `apps/web/src/ui/panels.test.tsx`: the approvals-drawer listener for the review-access event — justified as related review UI transport wiring in the brief's ownership; no other UI files touched.
+- `apps/web/src/ui/RightDrawer.tsx`, `apps/web/src/ui/ApprovalsPanel.tsx` + their tests: the approvals-drawer listener for the review-access event and the targeted-meeting resolution — justified as related review UI transport wiring in the brief's ownership; no other UI files touched.
 - Everything else is inside the brief's owned scope (`apps/web/src/calls`, server `http` (routes only), adjacent tests, `scripts/v2-baseline/phase3b/handoff/**`, `docs/benchmarks/v2/phase3b-handoff/**`, this report). No shared contract, migration, dependency or service change; **no contract/migration request is needed** (the existing `call_session` drained/closed vocabulary and session views sufficed).
 
 ## Requests
@@ -59,3 +59,39 @@ pnpm --filter @office/web exec vitest run src/calls src/ui/panels.test.tsx
 ## Open questions
 
 - None blocking. Hosted media + live extraction remain separate owner decisions (Phase 5 scope), untouched here.
+
+---
+
+## Lead-review correction addendum (commit after `94b5627`)
+
+Accepted base: integrated 22+5 and the simulated browser 27/27 stand. Two consolidated corrections, within the same brief and ownership; no shared contract, migration, dependency or service change; no broad benchmark rerun (focused suites + the transport integrated proof only; browser harness not rerun — its generic flow is unchanged except the review-event detail, unit-proven below).
+
+### 1. Drained no longer drops peer pending finals; unconfirmed delivery cannot silently save
+
+- **Stop-capture separated from drain (sender):** `announceCaptionSession("drained")` now fences NEW sends and discards the open utterance but RETAINS pending finals (previously it cleared them like `closed`). Explicit capture restart for the same session (resume) lifts the fence, so a failed end no longer strands capture until rejoin.
+- **Peer flush on drained (store):** the calls-store watcher stops the recognizer as before, then flushes the session's retained pending finals (identical resends, bounded by the same seam-able timeout). The recovery binding is captured before the wait; if delivery stays unconfirmed, the preserved copy — local finals plus unacked payload texts not yet echoed — is parked under that origin binding for explicit review. Nothing is auto-submitted.
+- **Ender refusal (both End controls + last-out):** `drainCaptionsForEnd`'s `remaining` is no longer ignored. When > 0, nothing is posted: the bar shows `END_FLUSH_UNCONFIRMED_NOTICE` and stays in the call, the panel shows the same outcome with captions intact, and last-out parks the snapshot instead of posting. Pressing End again retries the flush (pending retained; server dedupes by segment id). Origin bindings were already captured before waits (panel binding moved explicitly before its drain await in this correction).
+- **Server never-stabilised ⇒ incomplete:** if the drain bound elapses without two stable polls and the view is non-empty, both paths answer the existing distinct `409 live_transcript_incomplete` with safe counts and save nothing (replay still first; session stays active for a retry). Quiet sessions stabilise in ~200ms and are unaffected.
+- **Residual (documented, needs a contract — see Requests):** a non-ending peer's final lost in transit AFTER its flush reported ready cannot happen (ready = acked = stored); a peer flush that stays unresolved parks a recovery copy but cannot stop the ender's save, so that one line can still miss the record while remaining recoverable. Only the sender knows its unacked set — hence the drain-acknowledgement proposal below.
+
+### 2. Review action targets the saved meeting
+
+- `openApprovalsDrawer` now carries a target: `{meetingId}` from whoever ended (bar/panel success), or `{sessionId}` from the peer button (store now records `endedSessionId` on `closed`). `RightDrawer` holds the target and passes it to `ApprovalsPanel`.
+- The panel resolves the target through existing authorised reads only: `api.meeting(meetingId)`, or for a session id, `api.listPending()` + `api.meeting(id)` matching `clientRequestId === sessionId`. Resolved ⇒ that meeting's summary and ONLY its pending proposals render (even if a newer meeting exists); conflict blockers are still computed against ALL pending ids, and approve/reject remain server-checked. Resolving/unresolvable ⇒ explicit resolving/failed states ("not available here… Showing nothing instead of a different meeting") with a Show-all escape — never another meeting's proposals. Resolved with none waiting ⇒ "No proposed changes are waiting for this meeting." Receipt history stays global (ReceiptQuery has no meeting filter).
+- Access checks unchanged: every read is the existing participant/workspace-filtered server path; an outsider's target resolves to the failed state (and the API reads themselves 404/403 as before).
+
+### Focused evidence for the correction (sandbox only)
+
+- Typecheck 3/3; lint clean on all touched files.
+- New/updated tests: sender drained-retention/flush-after-drained/resume-unfence (3) + fenced-ack test updated; store peer-flush-on-drained, peer-drop parks recovery, last-out-unconfirmed posts nothing (3); CallPanel bar refusal and TranscriptPanel refusal (2); server durable + in-memory never-stabilised incomplete (2); ApprovalsPanel-target suite (5: older meeting by id with a newer present, session-id resolution, failed state hides everything, resolved-empty state, generic view unchanged). Suites: server meetings batch **40/40**, web calls + panels/approvals/target **262/262**.
+- Integrated transport rerun on the corrected code (fresh disposable DB): **26/26 main + 5/5 restart** — new boardroom scenario proves a non-ending peer's final sent after the drained announcement lands inside the drain snapshot, and the peer receives `drained`. Artifacts refreshed in `docs/benchmarks/v2/phase3b-handoff/`.
+
+### Requests (contract proposal — NOT implemented, per the no-shared-contract-change constraint)
+
+Exact small proposal for a future approved package, if the lead wants the residual above closed:
+
+1. New client→server office-room message `call_drain` (shared `net` contract, additive): `{ zoneId, sessionId, status: "ready" | "unresolved", pendingCount }`, Zod-validated like `call_admit`/`call_leave`; sent once per admitted participant after stop+flush settles (`ready` iff `remaining === 0`), and again on any retry.
+2. Server: a live end records the admitted-participant set at end start, waits boundedly (e.g. the existing 2s) for `ready` from each (disconnect/leave counts as settled-by-departure only if that connection provably sent no final after its last ack... simplest: left = settled); all-ready ⇒ snapshot immediately (no stability inference); any `unresolved`/missing at the bound ⇒ existing `409 live_transcript_incomplete` with safe counts (kept/overflow/gaps + unresolved participants count). The stability poll remains as a backstop.
+3. `PROTOCOL_VERSION` bump handled per shared-contract rules; old clients simply never send `call_drain`, so their ends fall back to today's stability path (documented degradation, no silent change).
+
+Until/unless that lands, the implemented client refusal + peer flush/park + server never-stabilised refusal bound the loss to the single documented residual.

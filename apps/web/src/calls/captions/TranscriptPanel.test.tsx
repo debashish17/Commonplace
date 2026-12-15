@@ -76,6 +76,33 @@ describe("TranscriptPanel", () => {
     }
   });
 
+  it("does not post when the pre-End drain reports unconfirmed finals (lead correction)", async () => {
+    useCaptions.getState().pushCaption({ name: "Maya", text: "panel words", final: true, ts: 1 });
+    const processMeeting = vi.fn(async () => ({
+      meetingId: CHANGE.sourceMeetingId,
+      proposedChanges: [CHANGE],
+    }));
+    render(
+      <TranscriptPanel
+        zoneId="acme_room"
+        sessionId="live:panel-unconfirmed"
+        deps={deps(processMeeting)}
+        onBeforeEnd={async () => ({ remaining: 1 })}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "End meeting" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toContain("could not be confirmed"),
+    );
+    expect(processMeeting).not.toHaveBeenCalled();
+    expect(useCaptions.getState().finals).toHaveLength(1);
+    const parked = useRecoveries.getState().recoveries.find(
+      (e) => e.sessionId === "live:panel-unconfirmed",
+    );
+    expect(parked).toMatchObject({ zoneId: "acme_room", text: "Maya: panel words" });
+  });
+
   it("posts the session id as the idempotency key when given one, and keeps pasting keyless", async () => {
     useCaptions.getState().pushCaption({ name: "Maya", text: "go-live moves", final: true, ts: 1 });
     const d = deps();

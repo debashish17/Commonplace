@@ -192,13 +192,44 @@ describe("scoped durable sending (V2-3B.2)", () => {
     sendCaption(room, "fenced mid-flush", true);
     const segmentId = payloads(room)[0]["segmentId"] as string;
     const flushing = flushPendingCaptions({ sessionId: "live:s1", timeoutMs: 1000 });
-    // The drained announcement clears pending entries; the commit ack
-    // for the already-sent final must still resolve the waiter instead
-    // of leaving End waiting for the full bound.
+    // The drained announcement fences new sends; the commit ack for
+    // the already-sent final must still resolve the waiter instead of
+    // leaving End waiting for the full bound.
     announceCaptionSession("live:s1", "drained");
-    expect(pendingCaptionCounts().pending).toBe(0);
     handleCaptionAck({ sessionId: "live:s1", segmentId, status: "duplicate", serverSeq: 2 });
     await expect(flushing).resolves.toEqual({ flushed: 1, remaining: 0 });
+  });
+
+  it("drained retains pending finals for flushing but fences new sends (lead correction)", async () => {
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });
+    sendCaption(room, "peer last line", true);
+    const segmentId = payloads(room)[0]["segmentId"] as string;
+
+    announceCaptionSession("live:s1", "drained");
+    // Pending retained (not cleared), new sends fenced.
+    expect(pendingCaptionCounts().pending).toBe(1);
+    expect(sendCaption(room, "too late", true)).toBe(false);
+
+    // The peer drain flush resends the identical payload after drained…
+    const flushing = flushPendingCaptions({ sessionId: "live:s1", timeoutMs: 1000 });
+    expect(room.send).toHaveBeenCalledTimes(2);
+    expect(payloads(room)[1]).toEqual(payloads(room)[0]);
+    // …and its ack completes the flush with nothing remaining.
+    handleCaptionAck({ sessionId: "live:s1", segmentId, status: "stored", serverSeq: 3 });
+    await expect(flushing).resolves.toEqual({ flushed: 1, remaining: 0 });
+    expect(pendingCaptionCounts().pending).toBe(0);
+  });
+
+  it("explicit capture restart for the same session lifts a drained fence (lead correction)", () => {
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });
+    sendCaption(room, "before drain", true);
+    announceCaptionSession("live:s1", "drained");
+    expect(sendCaption(room, "fenced", true)).toBe(false);
+    // User resumes capture explicitly (same session): fence lifted.
+    setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });
+    expect(sendCaption(room, "after resume", true)).toBe(true);
   });
 
   it("drops every send once its session is announced closed", () => {
