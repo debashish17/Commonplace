@@ -256,7 +256,12 @@ describe("shared transcript: overflow is explicit, never a silent partial save",
       { ...ARJUN, "Content-Type": "application/json" },
     );
     expect(saved.status).toBe(201);
-    expect(await savedTranscript(base, String(saved.body["meetingId"]))).toBe(
+    // Read back as the successor's participant (Maya is not one: 404).
+    const successorRead = await fetch(`${base}/meetings/${String(saved.body["meetingId"])}`, {
+      headers: ARJUN,
+    });
+    expect(successorRead.status).toBe(200);
+    expect(((await successorRead.json()) as { transcript: string }).transcript).toBe(
       "Arjun: successor words",
     );
     expect(await meetingCount(deps)).toBe(1);
