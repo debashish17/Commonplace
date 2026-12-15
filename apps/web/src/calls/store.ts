@@ -820,7 +820,7 @@ async function joinCall(zoneId: string, options: { microphone: boolean }): Promi
   // Both waits are bounded (V2-3B.1): a stall stops at its timeout with a
   // Try again path instead of stranding the user on "Joining…". The status
   // stays unrestored until a live join actually sends "in_meeting".
-  let creds: { url: string; token: string };
+  let creds: Awaited<ReturnType<typeof fetchCallToken>>;
   try {
     creds = await bounded(fetchCallToken(zoneId, tokenDeps), joinTimeouts.tokenMs, () => undefined);
   } catch (err) {
