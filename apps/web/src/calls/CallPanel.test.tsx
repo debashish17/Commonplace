@@ -324,7 +324,7 @@ describe("CallPanel", () => {
     await waitFor(() => expect(screen.getByText("Recovered from Acme room")).toBeTruthy());
 
     expect(useCalls.getState().phase).toBe("live");
-    expect(screen.getByTestId("call-notice").textContent).toContain("session expired");
+    expect(screen.getByTestId("call-notice").textContent).toContain("was not saved by the server");
     // Separate from ordinary paste: the paste box stays empty, captions stay.
     expect((screen.getByLabelText("Paste a transcript") as HTMLTextAreaElement).value).toBe("");
     expect(useCaptions.getState().finals).toHaveLength(1);

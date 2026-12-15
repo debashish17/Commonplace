@@ -713,6 +713,41 @@ describe("last-person-out recovery", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(useRecoveries.getState().recoveries).toEqual([]);
   });
+
+  it("parks the last-out text under its origin room when the post fails outright", async () => {
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: (async () =>
+        new Response(
+          JSON.stringify({ url: "mock://livekit", token: jwtWithSession("live:session-b") }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        )) as typeof fetch,
+    });
+    let rejectPost!: (error: unknown) => void;
+    const pending = new Promise<never>((_resolve, reject) => {
+      rejectPost = reject;
+    });
+    mockApi.processMeeting.mockReset();
+    mockApi.processMeeting.mockImplementationOnce(() => pending);
+
+    goOnline(selfPlayer({ zoneId: "acme_room" }));
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    useCaptions.getState().pushCaption({ name: "Maya", text: "acme words", final: true, ts: 1 });
+
+    // Last person out: captions clear for the post, which then fails outright
+    // (not the recoverable 409) — the text must not vanish with the call.
+    moveSelfTo("project_room");
+    await waitFor(() => expect(mockApi.processMeeting).toHaveBeenCalledTimes(1));
+    rejectPost(new Error("could not reach the server"));
+    await waitFor(() => expect(useRecoveries.getState().recoveries).toHaveLength(1));
+    const [entry] = useRecoveries.getState().recoveries;
+    expect(entry.zoneId).toBe("acme_room");
+    expect(entry.sessionId).toBe("live:session-b");
+    expect(entry.text).toBe("Maya: acme words");
+    // Nothing was auto-submitted beyond the one failed attempt.
+    expect(mockApi.processMeeting).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("explicit join prompt (V2-3B.1 real path)", () => {

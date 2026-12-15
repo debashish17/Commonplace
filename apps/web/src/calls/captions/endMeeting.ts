@@ -24,12 +24,23 @@ import { NO_SPEECH_NOTICE, assembleTranscript, type CaptionSegment } from "./ass
  *
  * Live-recovery fix: newly minted session ids carry a `live:` prefix
  * (minted server-side, carried verbatim here). If that session is gone
- * server-side (restart, expiry, wrong room, no buffered finals) the
- * server rejects the post recoverable (409 `live_session_expired`)
- * instead of saving a possibly partial client copy. This module maps
- * that rejection to a recovery result carrying the text the client
- * tried to post, so callers can preserve it for explicit review —
- * nothing is auto-submitted as a pasted transcript.
+ * server-side (restart, expiry, wrong room, no buffered finals) — or its
+ * capture was incomplete (V2-3B.2 server bound) — the server rejects the
+ * post recoverable (409 `live_session_expired`) instead of saving a
+ * possibly partial client copy. That one 409 is ambiguous: it does not
+ * prove expiry, so the client presents it neutrally. This module maps
+ * that rejection to a recovery result carrying the text the client tried
+ * to post, so callers can preserve it for explicit review — nothing is
+ * auto-submitted as a pasted transcript.
+ *
+ * Long-meeting recovery (V2-3B.2): a live transcript can fit the server's
+ * 100000-character bound yet exceed the HTTP body's serialized byte bound
+ * once multibyte text is encoded. Where the key is a live session key the
+ * server is authoritative (it supplants the client's copy with its own
+ * finals, or rejects recoverably/no-speech — it never saves the sentinel
+ * as a transcript), so `endMeeting` posts the session-only sentinel and
+ * retains the original local copy separately in the recovery result.
+ * Non-live keys and pasted text are posted exactly as before.
  */
 
 export interface EndMeetingDeps {
@@ -58,15 +69,57 @@ function isNoSpeechRejection(error: unknown): boolean {
 
 /**
  * The live-recovery rejection (mirrored in server `http/routes.ts`, the
- * shared contract being locked): 409 `live_session_expired` with this
- * notice when a live session's authoritative finals are gone. The code
- * is matched when the API error carries one (the HTTP api does); the
- * notice text is the fallback for errors that only surface the message.
+ * shared contract being locked): 409 `live_session_expired` when a live
+ * session's authoritative finals are gone OR its capture was incomplete.
+ * The code is matched when the API error carries one (the HTTP api does);
+ * either notice text is the fallback for errors that only surface the
+ * message. The server's own wording (kept below for recognition only)
+ * must not be shown as proof of expiry — the reason is ambiguous.
  */
 export const LIVE_SESSION_EXPIRED_CODE = "live_session_expired";
-export const LIVE_SESSION_RECOVERY_NOTICE =
+export const SERVER_LIVE_SESSION_RECOVERY_NOTICE =
   "This live meeting was not saved because its session expired or is no longer available. " +
   "Review the preserved transcript and submit it explicitly if it is complete.";
+export const LIVE_SESSION_RECOVERY_NOTICE =
+  "This live meeting was not saved by the server. Its session may be unavailable " +
+  "or its capture may have been incomplete — the server's reply does not say which. " +
+  "Review the preserved copy and submit it explicitly only if you are satisfied it is complete.";
+
+/** Newly minted live session keys (mirrors server `calls/session.ts`). */
+export const LIVE_SESSION_KEY_PREFIX = "live:";
+
+export function isLiveSessionKey(key: string): boolean {
+  return key.startsWith(LIVE_SESSION_KEY_PREFIX);
+}
+
+/**
+ * Serialized JSON body bound (bytes) the server accepts: `express.json()`
+ * runs with its 100kb default in `apps/server/src/server.ts` (100 * 1024).
+ * A transcript under the 100000-character server bound can still exceed
+ * this once multibyte characters are encoded as UTF-8.
+ */
+export const MEETING_JSON_MAX_BYTES = 100 * 1024;
+
+/** UTF-8 byte length of a string (TextEncoder where available). */
+export function utf8ByteLength(text: string): number {
+  const encoder = (globalThis as { TextEncoder?: typeof TextEncoder }).TextEncoder;
+  if (encoder) return new encoder().encode(text).length;
+  let bytes = 0;
+  for (const ch of text) {
+    const cp = ch.codePointAt(0) ?? 0;
+    bytes += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
+
+/** Bytes `JSON.stringify` would put on the wire for a meeting payload. */
+export function serializedMeetingBytes(payload: {
+  zoneId: string;
+  transcript: string;
+  idempotencyKey?: string;
+}): number {
+  return utf8ByteLength(JSON.stringify(payload));
+}
 
 function isLiveSessionRecovery(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
@@ -74,7 +127,8 @@ function isLiveSessionRecovery(error: unknown): boolean {
   if (candidate.status !== 409) return false;
   return (
     candidate.code === LIVE_SESSION_EXPIRED_CODE ||
-    candidate.message === LIVE_SESSION_RECOVERY_NOTICE
+    candidate.message === LIVE_SESSION_RECOVERY_NOTICE ||
+    candidate.message === SERVER_LIVE_SESSION_RECOVERY_NOTICE
   );
 }
 
@@ -84,16 +138,29 @@ export type TranscriptPostResult =
   | {
       recoveryNotice: typeof LIVE_SESSION_RECOVERY_NOTICE;
       /**
-       * The text the client tried to post (empty for a session-only
-       * sentinel end, which carries no words). Preserved by callers
-       * for explicit review; never auto-submitted.
+       * The text the client tried to post (empty for a genuine zero-finals
+       * sentinel end, which carries no words; the original local copy for
+       * an oversized sentinel end). Preserved by callers for explicit
+       * review; never auto-submitted.
        */
       recoveredTranscript: string;
     };
 
 export async function postTranscriptAsMeeting(
   deps: EndMeetingDeps,
-  input: { zoneId: string; transcript: string; idempotencyKey?: string },
+  input: {
+    zoneId: string;
+    transcript: string;
+    idempotencyKey?: string;
+    /**
+     * Original local copy retained separately when `transcript` is the
+     * session-only sentinel posted in its place for an oversized live end
+     * (see `endMeeting`). On a recovery/no-speech rejection this — never
+     * the sentinel — is handed back for explicit review. Pasted and
+     * ordinary posts never set it.
+     */
+    recoveryTranscript?: string;
+  },
 ): Promise<TranscriptPostResult> {
   if (input.transcript.trim().length === 0) return { notice: NO_SPEECH_NOTICE };
   const created = MeetingCreateTranscript.parse({
@@ -106,19 +173,30 @@ export async function postTranscriptAsMeeting(
     result = MeetingProcessResult.parse(await deps.api.processMeeting(created));
   } catch (error) {
     // A session-only end the server could not supplant (no finals were
-    // captured by anyone) is the no-speech case, not a posting failure.
+    // captured by anyone) is the no-speech case, not a posting failure —
+    // unless this browser did capture speech and posted the sentinel only
+    // because its copy was oversized: then the original copy (retained
+    // separately) is recoverable text, not an empty meeting.
     if (input.transcript === SESSION_ONLY_TRANSCRIPT && isNoSpeechRejection(error)) {
+      if (input.recoveryTranscript && input.recoveryTranscript.trim().length > 0) {
+        return {
+          recoveryNotice: LIVE_SESSION_RECOVERY_NOTICE,
+          recoveredTranscript: input.recoveryTranscript,
+        };
+      }
       return { notice: NO_SPEECH_NOTICE };
     }
-    // Live recovery: the server's authoritative session/finals are gone
-    // and it saved nothing. Hand the attempted text back so the caller
-    // can preserve it for explicit review instead of losing it — or
-    // silently saving a partial copy as the complete record.
+    // Live recovery: the server saved nothing (its session/finals are
+    // gone, or its capture was incomplete). Hand the attempted text back
+    // so the caller can preserve it for explicit review instead of losing
+    // it — or silently saving a partial copy as the complete record.
     if (isLiveSessionRecovery(error)) {
       return {
         recoveryNotice: LIVE_SESSION_RECOVERY_NOTICE,
         recoveredTranscript:
-          created.transcript === SESSION_ONLY_TRANSCRIPT ? "" : created.transcript,
+          created.transcript === SESSION_ONLY_TRANSCRIPT
+            ? (input.recoveryTranscript ?? "")
+            : created.transcript,
       };
     }
     throw error;
@@ -149,11 +227,33 @@ export async function endMeeting(
   // With a live session, an empty local buffer still ends the meeting:
   // the sentinel asks the server to save from its buffered finals (or
   // answer no-speech). Without a session there is nothing to supplant.
-  const transcript =
-    assembled.trim().length === 0 && input.sessionId ? SESSION_ONLY_TRANSCRIPT : assembled;
+  let transcript = assembled;
+  let recoveryTranscript: string | undefined;
+  if (assembled.trim().length === 0 && input.sessionId) {
+    transcript = SESSION_ONLY_TRANSCRIPT;
+  } else if (
+    input.sessionId &&
+    isLiveSessionKey(input.sessionId) &&
+    serializedMeetingBytes({
+      zoneId: input.zoneId,
+      transcript: assembled,
+      idempotencyKey: input.sessionId,
+    }) > MEETING_JSON_MAX_BYTES
+  ) {
+    // Oversized serialized UTF-8: the full copy would be refused by the
+    // body bound before the server could supplant it. A live key is the
+    // server-authoritative path — it supplants with its own finals,
+    // rejects recoverably, or answers no-speech, never saving the
+    // sentinel — so post the sentinel and keep the original copy
+    // separate for recovery if the server saves nothing. Legacy/absent
+    // keys keep posting in full, exactly as before.
+    transcript = SESSION_ONLY_TRANSCRIPT;
+    recoveryTranscript = assembled;
+  }
   return postTranscriptAsMeeting(deps, {
     zoneId: input.zoneId,
     transcript,
     ...(input.sessionId ? { idempotencyKey: input.sessionId } : {}),
+    ...(recoveryTranscript !== undefined ? { recoveryTranscript } : {}),
   });
 }

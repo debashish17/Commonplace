@@ -156,6 +156,34 @@ describe("TranscriptPanel", () => {
     expect(useCaptions.getState().finals).toHaveLength(1);
   });
 
+  it("warns when finals were omitted at the bound and carries the count into the parked recovery", async () => {
+    const error = Object.assign(new Error(LIVE_SESSION_RECOVERY_NOTICE), {
+      status: 409,
+      code: LIVE_SESSION_EXPIRED_CODE,
+    });
+    const processMeeting = vi.fn().mockRejectedValueOnce(error);
+    for (let i = 0; i <= 1000; i += 1) {
+      useCaptions.getState().pushCaption({ name: "Maya", text: `line ${i}`, final: true, ts: i });
+    }
+    render(
+      <TranscriptPanel zoneId="acme_room" sessionId="live:session-panel-overflow" deps={deps(processMeeting)} />,
+    );
+    const warning = screen.getByTestId("captions-omitted-warning");
+    expect(warning.textContent).toContain("not kept");
+    // The live list still shows only the newest captions.
+    expect(screen.getByLabelText("Live captions").textContent).toContain("line 1000");
+
+    fireEvent.click(screen.getByRole("button", { name: "End meeting" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toContain(LIVE_SESSION_RECOVERY_NOTICE),
+    );
+    const [entry] = useRecoveries.getState().recoveries;
+    expect(entry.omittedFinals).toBe(1);
+    expect(entry.text).toContain("Maya: line 0");
+    expect(entry.text).toContain("Maya: line 999");
+    expect(entry.text).not.toContain("Maya: line 1000");
+  });
+
   it("never consumes another room's recovery into its paste box", async () => {
     // Regression (Phase 4A.3 room recovery): a recovery parked for the Acme
     // room must stay there when the Project room panel mounts, even with an

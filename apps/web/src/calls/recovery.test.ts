@@ -78,6 +78,7 @@ describe("recovery binding", () => {
       userId: "user-maya",
       zoneId: "acme_room",
       sessionId: "live:session-a",
+      omittedFinals: 0,
     });
   });
 
@@ -107,6 +108,21 @@ describe("preserveRecovery", () => {
       originalText: "Maya: go-live moves",
     });
     expect(entry.id).toBe(recoveryIdFor(binding()));
+  });
+
+  it("carries the omitted-final count captured at request time into the parked entry", () => {
+    expect(captureRecoveryBinding("acme_room", "live:session-a", 3)).toMatchObject({
+      omittedFinals: 3,
+    });
+    preserveRecovery(binding({ omittedFinals: 2 }), "Maya: prefix");
+    expect(useRecoveries.getState().recoveries[0].omittedFinals).toBe(2);
+    // A repeat failure reports the largest omission seen for this session.
+    preserveRecovery(binding({ omittedFinals: 5 }), "Maya: prefix plus");
+    expect(useRecoveries.getState().recoveries).toHaveLength(1);
+    expect(useRecoveries.getState().recoveries[0].omittedFinals).toBe(5);
+    // Entries parked by older callers without a count default to none omitted.
+    preserveRecovery(binding({ sessionId: "live:session-c", omittedFinals: undefined }), "Maya: other");
+    expect(useRecoveries.getState().recoveries[1].omittedFinals).toBe(0);
   });
 
   it("deduplicates repeat failures for one session, preserving edits", () => {

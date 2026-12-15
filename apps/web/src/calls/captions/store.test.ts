@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   CAPTIONS_MAX,
+  FINALS_MAX,
+  FINALS_MAX_CHARS,
   bindCaptionRoom,
   captionStats,
   finalSegments,
@@ -106,6 +108,84 @@ describe("caption store", () => {
     const later = captionStats();
     expect(later.receivedFinal - after.receivedFinal).toBe(1);
     expect(later.bySpeaker.Arjun.final - after.bySpeaker.Arjun.final).toBe(1);
+  });
+
+  it("keeps the start of a long meeting past the old 500-final drop point", () => {
+    const room = { handlers: new Map<string, (message: unknown) => void>() };
+    bindCaptionRoom({ onMessage: (type, cb) => void room.handlers.set(type, cb) });
+
+    for (let i = 0; i < 520; i += 1) {
+      feed(room, { name: i % 2 === 0 ? "Maya" : "Arjun", text: `line ${i}`, final: true, ts: i });
+    }
+
+    const finals = finalSegments();
+    expect(finals).toHaveLength(520);
+    expect(finals[0]).toEqual({ name: "Maya", text: "line 0", ts: 0 });
+    expect(finals[519]).toEqual({ name: "Arjun", text: "line 519", ts: 519 });
+    expect(useCaptions.getState().finalsOmitted).toBe(0);
+    // The short scrolling view stays independent: newest 50 only.
+    const captions = useCaptions.getState().captions;
+    expect(captions).toHaveLength(CAPTIONS_MAX);
+    expect(captions[0].text).toBe("line 470");
+    expect(captions[captions.length - 1].text).toBe("line 519");
+  });
+
+  it("preserves the bounded prefix at the segment bound and counts omitted finals", () => {
+    const state = useCaptions.getState();
+    for (let i = 0; i < FINALS_MAX + 1; i += 1) {
+      state.pushCaption({ name: "Maya", text: `line ${i}`, final: true, ts: i });
+    }
+    expect(FINALS_MAX).toBe(1000);
+    expect(finalSegments()).toHaveLength(FINALS_MAX);
+    expect(finalSegments()[0].text).toBe("line 0");
+    expect(finalSegments()[FINALS_MAX - 1].text).toBe(`line ${FINALS_MAX - 1}`);
+    expect(useCaptions.getState().finalsOmitted).toBe(1);
+
+    // Later finals are refused whole: the prefix never changes and the count grows.
+    state.pushCaption({ name: "Arjun", text: "one too many", final: true, ts: 9999 });
+    expect(finalSegments()).toHaveLength(FINALS_MAX);
+    expect(finalSegments()[FINALS_MAX - 1].text).toBe(`line ${FINALS_MAX - 1}`);
+    expect(useCaptions.getState().finalsOmitted).toBe(2);
+  });
+
+  it("preserves the bounded prefix at the assembled-character bound without partial lines", () => {
+    const state = useCaptions.getState();
+    for (let i = 0; i < 120; i += 1) {
+      state.pushCaption({ name: "Maya", text: `line ${i} ${"x".repeat(1000)}`, final: true, ts: i });
+    }
+    const finals = finalSegments();
+    const assembled = finals.map((s) => `${s.name}: ${s.text}`).join("\n");
+    expect(assembled.length).toBeLessThanOrEqual(FINALS_MAX_CHARS);
+    expect(FINALS_MAX_CHARS).toBe(100_000);
+    expect(useCaptions.getState().finalsOmitted).toBeGreaterThan(0);
+    expect(finals[0].text).toContain("line 0 ");
+    for (const segment of finals) {
+      expect(segment.text.match(/x/g)).toHaveLength(1000);
+    }
+  });
+
+  it("bounds multibyte finals by assembled characters (the server unit), keeping whole lines", () => {
+    const state = useCaptions.getState();
+    state.pushCaption({ name: "M", text: "é".repeat(99_996), final: true, ts: 1 });
+    state.pushCaption({ name: "M", text: "é", final: true, ts: 2 });
+    const finals = finalSegments();
+    expect(finals).toHaveLength(1);
+    expect(finals[0].text).toHaveLength(99_996);
+    expect(useCaptions.getState().finalsOmitted).toBe(1);
+  });
+
+  it("resets the finals bounds when captions clear", () => {
+    const state = useCaptions.getState();
+    for (let i = 0; i < FINALS_MAX + 1; i += 1) {
+      state.pushCaption({ name: "Maya", text: `line ${i}`, final: true, ts: i });
+    }
+    expect(useCaptions.getState().finalsOmitted).toBe(1);
+    state.clearCaptions();
+    expect(useCaptions.getState().finalsOmitted).toBe(0);
+    expect(finalSegments()).toEqual([]);
+    state.pushCaption({ name: "Arjun", text: "fresh start", final: true, ts: 2000 });
+    expect(finalSegments()).toEqual([{ name: "Arjun", text: "fresh start", ts: 2000 }]);
+    expect(useCaptions.getState().finalsOmitted).toBe(0);
   });
 
   it("clears everything on demand", () => {

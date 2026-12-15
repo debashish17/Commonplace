@@ -31,6 +31,7 @@ export interface TranscriptPanelProps {
 
 export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onMeeting, onBeforeEnd }: TranscriptPanelProps) {
   const captions = useCaptions((state) => state.captions);
+  const finalsOmitted = useCaptions((state) => state.finalsOmitted);
   const [paste, setPaste] = useState("");
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<string | null>(null);
@@ -47,14 +48,17 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
     setOutcome(null);
     // Bind any recovery to this room/call/user now, at request time: the
     // rejection may land after the user has walked into another room.
-    const binding = kind === "end" ? captureRecoveryBinding(zoneId, sessionId ?? null) : null;
+    const binding =
+      kind === "end"
+        ? captureRecoveryBinding(zoneId, sessionId ?? null, useCaptions.getState().finalsOmitted)
+        : null;
     try {
       const result =
         kind === "end"
           ? await endMeeting(live, { zoneId, segments: finalSegments(), sessionId })
           : await postPastedTranscript(live, { zoneId, text: paste });
       if ("recoveryNotice" in result) {
-        // The server saved nothing (its live session/finals are gone).
+        // The server saved nothing (session unavailable or capture incomplete).
         // Park the attempted text in the recovery store under its origin
         // binding for explicit review in the recovered-meetings card;
         // captions and any paste draft here stay exactly as they are, and
@@ -106,6 +110,16 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
           </ol>
         )}
       </div>
+      {finalsOmitted > 0 && (
+        <p className="cap-hint" data-testid="captions-omitted-warning">
+          Some later speech was not kept for the end-of-meeting copy: this browser keeps the first
+          1,000 final captions / 100,000 characters, and {finalsOmitted} later final caption
+          {finalsOmitted === 1 ? "" : "s"} arrived after that limit and{" "}
+          {finalsOmitted === 1 ? "was" : "were"} not kept. A recovered copy starts at the beginning
+          but may be missing later speech — it is not the whole meeting. The list above only shows
+          recent captions.
+        </p>
+      )}
       {!isSpeechRecognitionSupported() && (
         <p className="cap-hint">Live captions need a browser that can bind speech recognition to your microphone track; pasting a transcript works everywhere.</p>
       )}

@@ -70,6 +70,21 @@ describe("RecoveredMeetings", () => {
     expect(area.value).toBe("Maya: go-live moves");
   });
 
+  it("warns clearly when later finals were omitted from the bounded local copy", () => {
+    preserveRecovery(binding({ omittedFinals: 4 }), "Maya: first kept line");
+    render(<RecoveredMeetings deps={deps()} />);
+    const warning = screen.getByTestId("recovery-omitted-warning");
+    expect(warning.textContent).toContain("4");
+    expect(warning.textContent).toContain("not kept");
+    expect(warning.textContent).toContain("whole meeting");
+  });
+
+  it("shows no omitted-final warning for a complete local copy", () => {
+    preserveRecovery(binding(), "Maya: complete copy");
+    render(<RecoveredMeetings deps={deps()} />);
+    expect(screen.queryByTestId("recovery-omitted-warning")).toBeNull();
+  });
+
   it("saves only on explicit confirmation, under the original room, then clears", async () => {
     const processMeeting = vi.fn(async () => ({ meetingId: SAVED_ID, proposedChanges: [] }));
     preserveRecovery(binding(), "Maya: go-live moves");
@@ -113,7 +128,7 @@ describe("RecoveredMeetings", () => {
     render(<RecoveredMeetings deps={deps(processMeeting)} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Save recovered meeting" }));
-    await waitFor(() => expect(screen.getByTestId("recovered-outcome").textContent).toContain("session expired"));
+    await waitFor(() => expect(screen.getByTestId("recovered-outcome").textContent).toContain("was not saved by the server"));
     expect(useRecoveries.getState().recoveries).toHaveLength(1);
   });
 
