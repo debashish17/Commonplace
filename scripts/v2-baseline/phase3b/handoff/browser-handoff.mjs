@@ -607,6 +607,10 @@ try {
   // (stop capture, resend pending, bounded ack wait) and the server
   // drain own the race, and the flushed final must be in the save.
   await maya.page.evaluate((text) => window.__callsDebug.emitCaption(text, true), "One more thing before we wrap up.");
+  // The non-ending participant's just-sent final races the end too:
+  // his confirmation must wait for its ack, and the line must land
+  // in the saved meeting exactly once (completion contract).
+  await arjun.page.evaluate((text) => window.__callsDebug.emitCaption(text, true), "Adding this at the last moment.");
   const endClickedAt = elapsed();
   await maya.page.locator(TOOLBAR).getByRole("button", { name: "End meeting" }).click({ force: true, timeout: 60_000 });
 
@@ -707,6 +711,7 @@ try {
         mayaSuggestedDateSaved: joinedFor("Maya").includes("December 5, 2026"),
         arjunConfirmedDateSaved: joinedFor("Arjun").includes("December 12, 2026"),
         mayaFlushLineSaved: transcript.includes("One more thing before we wrap up."),
+        peerFlushLineSaved: transcript.includes("Adding this at the last moment."),
       },
     };
   }
@@ -718,6 +723,7 @@ try {
   // The final emitted in the same instant as End survived the
   // client flush + server drain into the authoritative snapshot.
   result.checks.flushLineSaved = result.savedMeeting?.flags?.mayaFlushLineSaved === true;
+  result.checks.peerFlushLineSaved = result.savedMeeting?.flags?.peerFlushLineSaved === true;
   // Both End controls posted; both converged on the one meeting.
   result.checks.simultaneousEndsConverged =
     result.meetingsPost.length >= 2 && result.checks.exactlyOneMeeting === true;
@@ -912,6 +918,7 @@ try {
     result.checks.exactlyOneMeeting === true,
     result.checks.simultaneousEndsConverged === true,
     result.checks.flushLineSaved === true,
+    result.checks.peerFlushLineSaved === true,
     result.checks.mayaSawEnding === true,
     result.checks.arjunSawEndingNotice === true,
     result.checks.arjunReviewButton === true,

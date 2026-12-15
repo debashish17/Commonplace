@@ -35,6 +35,7 @@ import {
 } from "../calls/tokens.js";
 import { isLiveSessionKey, roomCallSessions, type CallSessionRoom } from "../calls/session.js";
 import type { LiveEndLookup } from "../calls/liveTranscript.js";
+import type { CallEndAttemptOutcome } from "../calls/endAttempt.js";
 import { NO_SPEECH_NOTICE } from "../calls/transcript.js";
 import { getRoom } from "../room/rooms.js";
 import type { Deps } from "../deps.js";
@@ -119,17 +120,27 @@ export class LiveTranscriptIncompleteError extends Error {
   readonly keptSegments: number;
   readonly overflowSegments: number;
   readonly gapSegments: number;
+  /** Finals participants reported unconfirmed at end time (V2-3B.3 completion). */
+  readonly unresolvedPending: number;
 
-  constructor(counts: { keptSegments: number; overflowSegments: number; gapSegments: number }) {
+  constructor(counts: {
+    keptSegments: number;
+    overflowSegments: number;
+    gapSegments: number;
+    unresolvedPending?: number;
+  }) {
+    const unresolvedPending = counts.unresolvedPending ?? 0;
     super(
       `${LIVE_TRANSCRIPT_INCOMPLETE_NOTICE} ` +
         `(kept ${counts.keptSegments} segments, ${counts.overflowSegments} refused for size, ` +
-        `${counts.gapSegments} missing sequence gaps).`,
+        `${counts.gapSegments} missing sequence gaps` +
+        `${unresolvedPending > 0 ? `, ${unresolvedPending} finals unconfirmed by participants` : ""}).`,
     );
     this.name = "LiveTranscriptIncompleteError";
     this.keptSegments = counts.keptSegments;
     this.overflowSegments = counts.overflowSegments;
     this.gapSegments = counts.gapSegments;
+    this.unresolvedPending = unresolvedPending;
   }
 }
 
@@ -156,6 +167,12 @@ export interface HttpRoutesOptions {
   liveEndDrain?: { pollMs?: number; maxMs?: number; stablePolls?: number };
   /** Max time a duplicate live end waits for the in-flight winner (ms). */
   liveEndSlotWaitMs?: number;
+  /**
+   * Bound on collecting participant end confirmations (V2-3B.3
+   * completion; clients flush within their own 2s bound, so this
+   * leaves network margin). Tests shorten it.
+   */
+  liveEndConfirmWaitMs?: number;
 }
 
 /** Default live-end drain poll interval (V2-3B.3). */
@@ -166,6 +183,8 @@ export const LIVE_END_DRAIN_MAX_MS = 2000;
 export const LIVE_END_DRAIN_STABLE_POLLS = 2;
 /** Default bound on waiting for a concurrent duplicate live end. */
 export const LIVE_END_SLOT_WAIT_MS = 60_000;
+/** Default bound on waiting for participant end confirmations. */
+export const LIVE_END_CONFIRM_WAIT_MS = 5000;
 
 function sleepMs(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -469,6 +488,7 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
   const drainMaxMs = options.liveEndDrain?.maxMs ?? LIVE_END_DRAIN_MAX_MS;
   const drainStablePolls = options.liveEndDrain?.stablePolls ?? LIVE_END_DRAIN_STABLE_POLLS;
   const slotWaitMs = options.liveEndSlotWaitMs ?? LIVE_END_SLOT_WAIT_MS;
+  const confirmWaitMs = options.liveEndConfirmWaitMs ?? LIVE_END_CONFIRM_WAIT_MS;
 
   /**
    * One in-flight live end per (workspace, session key) (V2-3B.3):
@@ -670,6 +690,23 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
             liveSessionRoom.closeCallSession(body.zoneId, liveSessionId);
           }
         };
+        /**
+         * Participant confirmation attempt (V2-3B.3 completion): ask
+         * every admitted connection to stop capture, flush pending
+         * finals, and reply ready/unresolved for THIS attempt.
+         * Simultaneous posts join the same attempt (room-side). Null
+         * when no room/admitted connection can be asked — the caller
+         * then uses the legacy stability drain unchanged.
+         */
+        const runEndAttempt = async (
+          zoneId: string,
+          endSessionId: string,
+        ): Promise<CallEndAttemptOutcome | null> => {
+          const room = roomCallSessions(getRoom(claims.workspaceId));
+          const attempt = room?.beginCallEndAttempt?.(zoneId, endSessionId, confirmWaitMs) ?? null;
+          if (!attempt) return null;
+          return attempt.outcome.catch(() => null);
+        };
         const wantsLive =
           namedSessionId !== undefined ||
           ("transcript" in body && legacyKey !== undefined);
@@ -720,6 +757,41 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
               );
             };
             maybeAnnounce(lookup);
+            // Participant confirmations (V2-3B.3 completion): ask every
+            // admitted connection to stop + flush + reply. Any valid
+            // reply binds the outcome: unresolved/missing ⇒ explicit
+            // incomplete (never a partial save); all-ready ⇒ fresh
+            // authoritative read below. NO valid reply at all (legacy
+            // clients / nobody admitted) falls back to the stability
+            // drain loop unchanged.
+            const attemptOutcome = await runEndAttempt(body.zoneId, sessionId);
+            if (
+              attemptOutcome?.responded &&
+              (attemptOutcome.unresolved > 0 || attemptOutcome.missing > 0)
+            ) {
+              const fresh = await deps.liveTranscripts.viewForEnd(
+                claims,
+                body.zoneId,
+                sessionId,
+              );
+              const raced = await findReplay();
+              if (raced !== undefined) {
+                res.status(200).json(raced);
+                return;
+              }
+              throw new LiveTranscriptIncompleteError({
+                keptSegments:
+                  fresh.kind === "ok" ? fresh.view.segmentCount : lookup.view.segmentCount,
+                overflowSegments:
+                  fresh.kind === "ok" ? fresh.view.overflowCount : lookup.view.overflowCount,
+                gapSegments:
+                  fresh.kind === "ok" ? fresh.view.gapCount : lookup.view.gapCount,
+                unresolvedPending: attemptOutcome.unresolvedPending,
+              });
+            }
+            if (attemptOutcome?.responded) {
+              lookup = await deps.liveTranscripts.viewForEnd(claims, body.zoneId, sessionId);
+            } else {
             const deadline = Date.now() + drainMaxMs;
             let stable = 0;
             let stabilized = false;
@@ -760,6 +832,7 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
                 overflowSegments: lookup.view.overflowCount,
                 gapSegments: lookup.view.gapCount,
               });
+            }
             }
           }
           if (lookup.kind === "forbidden") {
@@ -846,6 +919,30 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
                 room?.announceCallSession?.(body.zoneId, key, "drained");
               };
               maybeAnnounce(found);
+              // Participant confirmations (completion): same gating as
+              // the durable path — any valid reply binds the outcome;
+              // no reply at all falls back to the stability loop.
+              const attemptOutcome = await runEndAttempt(body.zoneId, key);
+              if (
+                attemptOutcome?.responded &&
+                (attemptOutcome.unresolved > 0 || attemptOutcome.missing > 0)
+              ) {
+                const fresh = room?.callSessionForKey(body.zoneId, key) ?? found;
+                const raced = await findReplay();
+                if (raced !== undefined) {
+                  res.status(200).json(raced);
+                  return;
+                }
+                throw new LiveTranscriptIncompleteError({
+                  keptSegments: fresh.segmentCount ?? 0,
+                  overflowSegments: fresh.overflowCount ?? 0,
+                  gapSegments: fresh.gapCount ?? 0,
+                  unresolvedPending: attemptOutcome.unresolvedPending,
+                });
+              }
+              if (attemptOutcome?.responded) {
+                found = room?.callSessionForKey(body.zoneId, key) ?? found;
+              } else {
               const memSignature = (candidate: typeof found): string =>
                 candidate === undefined
                   ? "unknown"
@@ -885,13 +982,6 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
                 }
                 throw new LiveSessionExpiredError();
               }
-              if (
-                found.participantUserIds !== undefined &&
-                found.participantUserIds.length > 0 &&
-                !found.participantUserIds.includes(claims.userId)
-              ) {
-                throw new LiveSessionForbiddenError();
-              }
               // Never settled within the bound (lead correction):
               // explicit recoverable incomplete, never a partial save.
               // The session stays unclosed; a retry may stabilise.
@@ -906,6 +996,14 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
                   overflowSegments: found.overflowCount ?? 0,
                   gapSegments: found.gapCount ?? 0,
                 });
+              }
+              }
+              if (
+                found.participantUserIds !== undefined &&
+                found.participantUserIds.length > 0 &&
+                !found.participantUserIds.includes(claims.userId)
+              ) {
+                throw new LiveSessionForbiddenError();
               }
             }
             if (found.incomplete) {

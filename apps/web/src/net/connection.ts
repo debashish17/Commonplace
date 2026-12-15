@@ -13,6 +13,7 @@ import {
   WORKSPACE_ID,
   ZoneEvent,
   type AvatarLook,
+  type CallEndConfirm as CallEndConfirmView,
   type ChatMessage as ChatMessageView,
   type GoToPlace,
   type MeetingInvite as MeetingInviteView,
@@ -161,6 +162,10 @@ export const netSend = {
   /** Revoke this connection's call admission (leave call/room). */
   callLeave(zoneId: string, sessionId: string): void {
     room?.send(CLIENT_MESSAGE.callLeave, { zoneId, sessionId });
+  },
+  /** Participant end confirmation for one server end attempt (counts only, never speech). */
+  callEndConfirm(message: CallEndConfirmView): void {
+    room?.send(CLIENT_MESSAGE.callEndConfirm, message);
   },
   teleport(x: number, z: number): void {
     room?.send(CLIENT_MESSAGE.teleportAdmin, { x, z });

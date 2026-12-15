@@ -8,7 +8,7 @@
     {
       "name": "completed-after-restart end saves (201)",
       "pass": true,
-      "detail": "status=201 {\"meetingId\":\"de430d2c-afab-40e4-8211-6123eac435bf\",\"proposedChanges\":[]}"
+      "detail": "status=201 {\"meetingId\":\"fbeca1c2-b8cd-426a-825d-dba80659d3f1\",\"proposedChanges\":[]}"
     },
     {
       "name": "recovered transcript has all three lines in server (arrival) order",

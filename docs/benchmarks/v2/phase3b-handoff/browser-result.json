@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-15T17:45:09.838Z",
+  "startedAt": "2026-12-15T19:25:56.122Z",
   "task": "V2-3B.3 automatic meeting handoff browser proof (docs/v2/PHASE_3B_AUTOMATIC_HANDOFF.md)",
   "stages": {
     "speech": {
@@ -125,6 +125,7 @@
     "noPrematureDateChange": true,
     "savedOneMeetingWithBothQuotes": true,
     "flushLineSaved": true,
+    "peerFlushLineSaved": true,
     "simultaneousEndsConverged": true,
     "askBeforeShowsOriginal": true,
     "cardSelectionFromUi": {
@@ -137,7 +138,7 @@
     "rejectAloneMadeNoDateChange": true,
     "confirmedApprovableAfterReject": true,
     "receiptHistoryAfterApprove": [
-      "Go-live 15 Nov → 12 Dec · SIMULATED extraction (harness-injected, not a mo · Mayaapproved by Maya · 17:51",
+      "Go-live 15 Nov → 12 Dec · SIMULATED extraction (harness-injected, not a mo · Mayaapproved by Maya · 19:31",
       "Go-live 15 Nov → 5 Dec · SIMULATED extraction (harness-injected, not a mo · Mayarejected by Maya"
     ],
     "confirmedApprovedInUi": true,
@@ -150,36 +151,35 @@
     },
     "askAfterShowsConfirmed": true,
     "askAfterHasCitations": true,
-    "citationClickError": "locator.click: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('.pan-ask-result .pan-sources button').first()\n    - locator resolved to <button type=\"button\" class=\"pan-btn\" aria-expanded=",
-    "askAfterCitationExpanded": false,
+    "askAfterCitationExpanded": true,
     "outsiderDeniedMeeting": true,
     "outsiderDeniedEnd": true,
-    "corePassCount": 27,
-    "coreTotal": 27
+    "corePassCount": 28,
+    "coreTotal": 28
   },
   "timings": {
-    "stackReadyMs": 2104,
-    "pagesOnlineMs": 53174,
-    "endClickToPostResponseMs": 54981
+    "stackReadyMs": 2129,
+    "pagesOnlineMs": 48977,
+    "endClickToPostResponseMs": 39227
   },
   "meetingsPost": [
     {
       "by": "Maya",
-      "atMs": 201780,
-      "meetingId": "d95f9a81-ab5f-4e9f-b379-18a28867ae8d",
+      "atMs": 178525,
+      "meetingId": "8f083cb6-7b75-4f67-816f-2e7cf0e5b369",
       "proposedChangeCount": 2
     },
     {
       "by": "Arjun",
-      "atMs": 226227,
-      "meetingId": "d95f9a81-ab5f-4e9f-b379-18a28867ae8d",
+      "atMs": 191288,
+      "meetingId": "8f083cb6-7b75-4f67-816f-2e7cf0e5b369",
       "proposedChangeCount": 2
     }
   ],
   "cards": {
     "beforeDecisions": [
       {
-        "changeId": "e2139dcc-2beb-463e-a089-ed0868064027",
+        "changeId": "1b079dd7-d063-4856-80b5-789b5975f7fc",
         "title": "Move milestone date",
         "kindBadge": "Suggestion — not yet decided",
         "rowsText": "Date2026-11-15 → 2026-12-05",
@@ -194,7 +194,7 @@
         "rejectFound": true
       },
       {
-        "changeId": "a2dfd537-8fc8-4b87-b759-2c72204dfb19",
+        "changeId": "027244b7-9501-42d3-831c-f356a47d5c58",
         "title": "Move milestone date",
         "kindBadge": "Decision",
         "rowsText": "Date2026-11-15 → 2026-12-12",
@@ -211,7 +211,7 @@
     ],
     "afterReject": [
       {
-        "changeId": "a2dfd537-8fc8-4b87-b759-2c72204dfb19",
+        "changeId": "027244b7-9501-42d3-831c-f356a47d5c58",
         "title": "Move milestone date",
         "kindBadge": "Decision",
         "rowsText": "Date2026-11-15 → 2026-12-12",
@@ -228,7 +228,7 @@
     ],
     "confirmedAfterReject": [
       {
-        "changeId": "a2dfd537-8fc8-4b87-b759-2c72204dfb19",
+        "changeId": "027244b7-9501-42d3-831c-f356a47d5c58",
         "title": "Move milestone date",
         "kindBadge": "Decision",
         "rowsText": "Date2026-11-15 → 2026-12-12",
@@ -260,7 +260,9 @@
       "sources": [
         "Acme Payments Integration Go-live is 2026-12-12"
       ],
-      "expandedCitation": []
+      "expandedCitation": [
+        "current Acme Payments Integration\ncurrent Go-live"
+      ]
     }
   },
   "classification": "handoff-pass-simulated-extraction",
@@ -274,18 +276,19 @@
     "commitmentDue": null
   },
   "savedMeeting": {
-    "meetingId": "d95f9a81-ab5f-4e9f-b379-18a28867ae8d",
+    "meetingId": "8f083cb6-7b75-4f67-816f-2e7cf0e5b369",
     "status": 200,
     "zoneId": "project_room",
-    "totalLines": 3,
+    "totalLines": 4,
     "bySpeaker": {
       "Maya": 2,
-      "Arjun": 1
+      "Arjun": 2
     },
     "flags": {
       "mayaSuggestedDateSaved": true,
       "arjunConfirmedDateSaved": true,
-      "mayaFlushLineSaved": true
+      "mayaFlushLineSaved": true,
+      "peerFlushLineSaved": true
     }
   },
   "askSubmitMethod": {
@@ -311,8 +314,8 @@
     }
   },
   "cardIds": {
-    "suggestion": "e2139dcc-2beb-463e-a089-ed0868064027",
-    "confirmed": "a2dfd537-8fc8-4b87-b759-2c72204dfb19"
+    "suggestion": "1b079dd7-d063-4856-80b5-789b5975f7fc",
+    "confirmed": "027244b7-9501-42d3-831c-f356a47d5c58"
   },
   "datesAfterReject": {
     "milestoneDate": "2026-11-15",
@@ -329,7 +332,7 @@
   },
   "verificationProposals": [
     {
-      "id": "e2139dcc-2beb-463e-a089-ed0868064027",
+      "id": "1b079dd7-d063-4856-80b5-789b5975f7fc",
       "type": "milestone_date",
       "status": "rejected",
       "kind": "suggestion",
@@ -337,7 +340,7 @@
       "evidenceSpeaker": "Maya"
     },
     {
-      "id": "a2dfd537-8fc8-4b87-b759-2c72204dfb19",
+      "id": "027244b7-9501-42d3-831c-f356a47d5c58",
       "type": "milestone_date",
       "status": "approved",
       "kind": "decision",
@@ -347,7 +350,7 @@
   ],
   "askNetworkArjun": [
     {
-      "atMs": 331384,
+      "atMs": 290852,
       "kind": "answer",
       "answer": "Acme Payments Integration Go-live is 2026-11-15",
       "claims": [
@@ -355,7 +358,7 @@
       ]
     },
     {
-      "atMs": 386652,
+      "atMs": 341973,
       "kind": "answer",
       "answer": "Acme Payments Integration Go-live is 2026-12-12",
       "claims": [
@@ -363,5 +366,5 @@
       ]
     }
   ],
-  "elapsedMs": 431827
+  "elapsedMs": 379018
 }

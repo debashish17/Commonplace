@@ -2,8 +2,10 @@ import { create } from "zustand";
 import {
   Caption,
   CaptionAck,
+  CallEndRequest,
   CallSessionMessage,
   SERVER_MESSAGE,
+  type CallEndRequest as CallEndRequestView,
   type CallSessionMessage as CallSessionMessageView,
 } from "@office/shared";
 import type { CaptionSegment } from "./assembly.js";
@@ -169,6 +171,30 @@ export function subscribeCallSession(fn: CallSessionListener): () => void {
   };
 }
 
+/** Subscribers notified of every parsed `call_end_request` (V2-3B.3 completion). */
+type CallEndRequestListener = (message: CallEndRequestView) => void;
+const callEndRequestListeners = new Set<CallEndRequestListener>();
+
+export function subscribeCallEndRequest(fn: CallEndRequestListener): () => void {
+  callEndRequestListeners.add(fn);
+  return () => {
+    callEndRequestListeners.delete(fn);
+  };
+}
+
+/**
+ * Apply one `call_end_request`: parse and notify subscribers (the
+ * calls store validates it against the current live call before
+ * draining + confirming). Returns the parsed message, or null when
+ * malformed.
+ */
+export function handleCallEndRequestMessage(message: unknown): CallEndRequestView | null {
+  const parsed = CallEndRequest.safeParse(message);
+  if (!parsed.success) return null;
+  for (const fn of callEndRequestListeners) fn(parsed.data);
+  return parsed.data;
+}
+
 /** The session scoped captions must belong to right now, if any is known. */
 export function knownCaptionSessionId(): string | null {
   const stored = useCaptions.getState().sessionId;
@@ -239,6 +265,9 @@ export function bindCaptionRoom(room: CaptionListenerRoom): void {
   });
   room.onMessage(SERVER_MESSAGE.callSession, (message: unknown) => {
     handleCallSessionMessage(message);
+  });
+  room.onMessage(SERVER_MESSAGE.callEndRequest, (message: unknown) => {
+    handleCallEndRequestMessage(message);
   });
   const send = (room as { send?: unknown }).send;
   if (typeof send === "function") {
