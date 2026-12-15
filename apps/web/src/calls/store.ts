@@ -7,6 +7,7 @@ import { useNet } from "../net/store.js";
 import { useMe } from "../office/me.js";
 import {
   assembleTranscript,
+  clearCaptionSession,
   clearCaptions,
   createCaptionRecognizer,
   endMeeting,
@@ -534,6 +535,7 @@ function syncCaptionContext(trackId?: string | null): void {
 
 function clearCaptionContext(): void {
   setCaptionSessionContext(null);
+  clearCaptionSession();
 }
 
 function disposeRecognizer(): void {

@@ -1,13 +1,18 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   CAPTIONS_MAX,
   FINALS_MAX,
   FINALS_MAX_CHARS,
   bindCaptionRoom,
   captionStats,
+  clearCaptionSession,
   finalSegments,
+  handleCallSessionMessage,
+  knownCaptionSessionId,
+  subscribeCallSession,
   useCaptions,
 } from "./store.js";
+import { resetCaptionSenderForTests, sendCaption, setCaptionSessionContext } from "./sender.js";
 import { preserveRecovery, useRecoveries } from "../recovery.js";
 
 function feed(room: { handlers: Map<string, (message: unknown) => void> }, message: unknown): void {
@@ -226,5 +231,88 @@ describe("caption store", () => {
     useCaptions.getState().clearCaptions();
     expect(useCaptions.getState().captions).toEqual([]);
     expect(finalSegments()).toEqual([]);
+  });
+});
+
+describe("scoped session guard at the room binding (lead review)", () => {
+  beforeEach(() => {
+    useCaptions.getState().clearCaptions();
+    clearCaptionSession();
+    resetCaptionSenderForTests();
+  });
+  afterEach(() => {
+    clearCaptionSession();
+    resetCaptionSenderForTests();
+    useCaptions.getState().clearCaptions();
+  });
+
+  function boundRoom() {
+    const room = { handlers: new Map<string, (message: unknown) => void>() };
+    bindCaptionRoom({ onMessage: (type, cb) => void room.handlers.set(type, cb) });
+    return room;
+  }
+  const scopedCaption = (sessionId: string, text: string, segmentId = "seg-1") => ({
+    name: "Maya", text, final: true, ts: 1,
+    userId: "dev-maya", sessionId, segmentId, trackId: "track-a", clientSeq: 1,
+  });
+
+  it("accepts only captions naming the current session; legacy still flows", () => {
+    const room = boundRoom();
+    // No session known yet: scoped captions fail closed.
+    feed(room, scopedCaption("live:a", "too early"));
+    expect(finalSegments()).toEqual([]);
+
+    expect(handleCallSessionMessage({ zoneId: "acme_room", sessionId: "live:a", state: "active" }))
+      .not.toBeNull();
+    feed(room, scopedCaption("live:a", "current words"));
+    feed(room, scopedCaption("live:old", "stale words", "seg-old"));
+    feed(room, { name: "Arjun", text: "legacy words", final: true, ts: 3 });
+    expect(finalSegments().map((f) => f.text)).toEqual(["current words", "legacy words"]);
+  });
+
+  it("ignores delayed announcements for foreign or already-closed sessions", () => {
+    const room = boundRoom();
+    const notified: string[] = [];
+    const unsub = subscribeCallSession((m) => { notified.push(`${m.sessionId}:${m.state}`); });
+    try {
+      handleCallSessionMessage({ zoneId: "acme_room", sessionId: "live:a", state: "active" });
+      // Delayed foreign events must not switch or fence the current call.
+      expect(handleCallSessionMessage({ zoneId: "acme_room", sessionId: "live:other", state: "active" })).toBeNull();
+      expect(handleCallSessionMessage({ zoneId: "acme_room", sessionId: "live:other", state: "closed" })).toBeNull();
+      expect(knownCaptionSessionId()).toBe("live:a");
+      feed(room, scopedCaption("live:a", "still current"));
+      expect(finalSegments().map((f) => f.text)).toEqual(["still current"]);
+      expect(notified).toEqual(["live:a:active"]);
+
+      // Closing the current session clears knowledge and fences sends.
+      handleCallSessionMessage({ zoneId: "acme_room", sessionId: "live:a", state: "closed" });
+      expect(knownCaptionSessionId()).toBeNull();
+      feed(room, scopedCaption("live:a", "after close", "seg-2"));
+      expect(finalSegments().map((f) => f.text)).toEqual(["still current"]);
+      // A delayed active for the closed session cannot resurrect it.
+      expect(handleCallSessionMessage({ zoneId: "acme_room", sessionId: "live:a", state: "active" })).toBeNull();
+    } finally {
+      unsub();
+    }
+  });
+
+  it("sender fence survives a delayed active announcement (no resurrection)", () => {
+    setCaptionSessionContext({ sessionId: "live:a", trackId: "track-a" });
+    handleCallSessionMessage({ zoneId: "acme_room", sessionId: "live:a", state: "closed" });
+    const room = { send: vi.fn() };
+    expect(sendCaption(room, "fenced", true)).toBe(false);
+    expect(handleCallSessionMessage({ zoneId: "acme_room", sessionId: "live:a", state: "active" })).toBeNull();
+    expect(sendCaption(room, "still fenced", true)).toBe(false);
+    expect(room.send).not.toHaveBeenCalled();
+  });
+
+  it("dedupe keys on session+segment identity, not segment alone", () => {
+    const state = useCaptions.getState();
+    const base = { name: "Maya", text: "same words", final: true, ts: 1, trackId: "track-a", clientSeq: 1 };
+    state.pushCaption({ ...base, sessionId: "live:a", segmentId: "seg-1" });
+    state.pushCaption({ ...base, ts: 2, sessionId: "live:a", segmentId: "seg-1" }); // duplicate
+    state.pushCaption({ ...base, ts: 3, sessionId: "live:b", segmentId: "seg-1" }); // other session
+    expect(finalSegments()).toHaveLength(2);
+    expect(finalSegments().map((f) => f.sessionId)).toEqual(["live:a", "live:b"]);
   });
 });

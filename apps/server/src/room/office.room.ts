@@ -281,11 +281,18 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     // the authenticated player record) before anything is stored or
     // broadcast. With Postgres wired, decisions commit through the
     // durable store; otherwise the in-memory registry/store decide.
-    // Unscoped legacy sends keep flowing live (and buffer in non-call
-    // zones) but never store in callable zones.
+    // Unscoped legacy sends in callable zones fail closed (no
+    // broadcast, no storage); non-call zones keep legacy behaviour.
+    // Dispatch after the durable commit revalidates the exact session
+    // and the sender's current zone/identity (see transcript.ts).
     this.captions = registerCaptionHandlers(this, this.captions, {
       isCallableZone: (zoneId) => isCallSessionZone(zoneId),
-      isBoundParticipant: (zoneId, userId) => this.isBoundParticipant(zoneId, userId),
+      isBoundToSession: (zoneId, sessionId, userId) =>
+        this.isBoundToSession(zoneId, sessionId, userId),
+      isExactActiveSession: (zoneId, sessionId, userId) =>
+        this.isExactActiveSession(zoneId, sessionId, userId),
+      isScopedSenderCurrent: (input, clientSessionId) =>
+        this.isScopedSenderCurrent(input, clientSessionId),
       onScopedCaption: (input) => this.handleScopedCaption(input),
     });
     this.npcs.sync(this.state, this.taken, []);
@@ -433,16 +440,56 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     }
   }
 
-  private isBoundParticipant(zoneId: string, userId: string): boolean {
+  private boundKey(zoneId: string, sessionId: string, userId: string): string {
+    return `${zoneId}:${sessionId}:${userId}`;
+  }
+
+  /** Bound to this exact session (never merely present in its zone now). */
+  private isBoundToSession(zoneId: string, sessionId: string, userId: string): boolean {
     if (OfficeRoom.liveTranscripts) {
-      return this.boundUsers.has(`${zoneId}:${userId}`);
+      return this.boundUsers.has(this.boundKey(zoneId, sessionId, userId));
     }
-    const session = this.callSessions.activeSession(zoneId);
-    if (!session) return false;
     return this.sessionTranscripts.isParticipant(
-      { workspaceId: this.workspaceId ?? "", zoneId, sessionId: session.id },
+      { workspaceId: this.workspaceId ?? "", zoneId, sessionId },
       userId,
     );
+  }
+
+  /** The named session is still the exact active one for the zone. */
+  private async isExactActiveSession(
+    zoneId: string,
+    sessionId: string,
+    userId: string,
+  ): Promise<boolean> {
+    const durable = OfficeRoom.liveTranscripts;
+    if (durable) {
+      try {
+        const info = await durable.resolveActiveSession(
+          { userId, name: userId, workspaceId: this.workspaceId ?? "" },
+          zoneId,
+        );
+        return info?.sessionId === sessionId;
+      } catch {
+        return false;
+      }
+    }
+    return this.callSessions.activeSession(zoneId)?.id === sessionId;
+  }
+
+  /**
+   * The sending connection is still the same authenticated player in
+   * the immutable input zone, and the input session is still exact
+   * active — at storage-gate and dispatch time alike.
+   */
+  private async isScopedSenderCurrent(
+    input: ScopedCaptionInput,
+    clientSessionId: string,
+  ): Promise<boolean> {
+    const player = this.state.players.get(clientSessionId);
+    if (!player) return false;
+    if (player.zoneId !== input.zoneId) return false;
+    if ((player.userId ?? clientSessionId) !== input.userId) return false;
+    return this.isExactActiveSession(input.zoneId, input.sessionId, input.userId);
   }
 
   private async handleScopedCaption(input: ScopedCaptionInput): Promise<ScopedCaptionOutcome> {
@@ -481,7 +528,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
             };
       }
       if (outcome.accepted || outcome.status === "overflow") {
-        this.boundUsers.add(`${input.zoneId}:${input.userId}`);
+        this.boundUsers.add(this.boundKey(input.zoneId, input.sessionId, input.userId));
       }
       return outcome;
     }
@@ -625,7 +672,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
           try {
             const info = await durable.ensureSession(claims, zoneId);
             this.callSessions.adopt({ id: info.sessionId, zoneId, state: "active" });
-            this.boundUsers.add(`${zoneId}:${entrant.userId}`);
+            this.boundUsers.add(this.boundKey(zoneId, info.sessionId, entrant.userId));
             this.announceCallSession(zoneId, info.sessionId, "active", clientSessionId);
           } catch {
             // Hydration failure (e.g. membership lost): captions for this
