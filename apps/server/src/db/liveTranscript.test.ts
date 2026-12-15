@@ -83,8 +83,8 @@ describe.runIf(DATABASE_URL !== null)("PostgresLiveTranscriptStore (V2-3B.2)", (
   });
 
   it("adopts one active session per zone for every participant and commits ordered finals", async () => {
-    const mine = await store.ensureSession(MAYA, "acme_room");
-    const theirs = await store.ensureSession(ARJUN, "acme_room");
+    const mine = await store.ensureSession(MAYA, "acme_room", { admitParticipant: true });
+    const theirs = await store.ensureSession(ARJUN, "acme_room", { admitParticipant: true });
     expect(theirs.sessionId).toBe(mine.sessionId);
     expect(mine.sessionId.startsWith("live:")).toBe(true);
 
@@ -109,10 +109,40 @@ describe.runIf(DATABASE_URL !== null)("PostgresLiveTranscriptStore (V2-3B.2)", (
     expect(
       (await store.viewForEnd(MAYA, "acme_room", `live:${randomUUID()}`)).kind,
     ).toBe("unknown");
+
+    // Knowing the session id never admits a stranger: appends and track
+    // binds reject until explicit admission binds this connection.
+    const forged = await store.appendFinal(
+      ZED,
+      seg({ sessionId: mine.sessionId, segmentId: "seg-zed", trackId: "track-zed", text: "forged" }),
+      1_030,
+    );
+    expect(forged).toMatchObject({ status: "rejected", reason: "not_participant" });
+    expect(
+      await store.bindTrack(ZED, { zoneId: "acme_room", sessionId: mine.sessionId, trackId: "track-zed" }, 1_031),
+    ).toEqual({ ok: false, reason: "not_participant" });
+    const admitted = await store.admit(ZED, {
+      zoneId: "acme_room", sessionId: mine.sessionId, connectionId: "conn-zed-1",
+    });
+    expect(admitted.ok).toBe(true);
+    expect(await store.isAdmitted(ZED, {
+      zoneId: "acme_room", sessionId: mine.sessionId, connectionId: "conn-zed-1",
+    })).toBe(true);
+    // Participant history now exists (saved-record reads), and revoking
+    // the admission ends live delivery without erasing that history.
+    expect((await store.viewForEnd(ZED, "acme_room", mine.sessionId)).kind).toBe("ok");
+    await store.revokeAdmission(ZED, {
+      zoneId: "acme_room", sessionId: mine.sessionId, connectionId: "conn-zed-1",
+    });
+    expect(await store.isAdmitted(ZED, {
+      zoneId: "acme_room", sessionId: mine.sessionId, connectionId: "conn-zed-1",
+    })).toBe(false);
+    expect((await store.viewForEnd(ZED, "acme_room", mine.sessionId)).kind).toBe("ok");
   });
 
   it("deduplicates exact retries, repeats genuinely, and rejects conflicting reuse", async () => {
-    const session = await store.ensureSession(MAYA, "project_room");
+    const session = await store.ensureSession(MAYA, "project_room", { admitParticipant: true });
+    await store.ensureSession(ARJUN, "project_room", { admitParticipant: true });
     const base = seg({ zoneId: "project_room", sessionId: session.sessionId });
     expect((await store.appendFinal(MAYA, base, 2_000)).status).toBe("stored");
     const retry = await store.appendFinal(MAYA, { ...base }, 2_010);
@@ -154,7 +184,8 @@ describe.runIf(DATABASE_URL !== null)("PostgresLiveTranscriptStore (V2-3B.2)", (
   });
 
   it("flags gaps, binds tracks for interims, and refuses stale sessions", async () => {
-    const session = await store.ensureSession(MAYA, "meeting_a");
+    const session = await store.ensureSession(MAYA, "meeting_a", { admitParticipant: true });
+    await store.ensureSession(ARJUN, "meeting_a", { admitParticipant: true });
     const at = (seq: number) =>
       seg({ zoneId: "meeting_a", sessionId: session.sessionId, segmentId: `seg-${seq}`, clientSeq: seq, text: `line ${seq}` });
     await store.appendFinal(MAYA, at(1), 3_000);
@@ -186,7 +217,7 @@ describe.runIf(DATABASE_URL !== null)("PostgresLiveTranscriptStore (V2-3B.2)", (
 
   it("bounds overflow with safe counts and still acks stored duplicates", async () => {
     const small = new PostgresLiveTranscriptStore(repo, { maxSegments: 2, maxChars: 100_000 });
-    const session = await small.ensureSession(MAYA, "customer_room");
+    const session = await small.ensureSession(MAYA, "customer_room", { admitParticipant: true });
     const at = (seq: number, text: string) =>
       seg({ zoneId: "customer_room", sessionId: session.sessionId, segmentId: `seg-${seq}`, clientSeq: seq, text });
     expect((await small.appendFinal(MAYA, at(1, "one"), 4_000)).status).toBe("stored");
@@ -206,7 +237,7 @@ describe.runIf(DATABASE_URL !== null)("PostgresLiveTranscriptStore (V2-3B.2)", (
   });
 
   it("reopens a drained session for its participant after drain, and expires abandoned drafts", async () => {
-    const session = await store.ensureSession(MAYA, "library_room");
+    const session = await store.ensureSession(MAYA, "library_room", { admitParticipant: true });
     await store.appendFinal(
       MAYA,
       seg({ zoneId: "library_room", sessionId: session.sessionId, segmentId: "seg-1", text: "before drain" }),
@@ -225,7 +256,7 @@ describe.runIf(DATABASE_URL !== null)("PostgresLiveTranscriptStore (V2-3B.2)", (
     expect(reopened.state).toBe("active");
 
     // Abandoned active draft: backdate activity, sweep deletes its segments.
-    const abandoned = await store.ensureSession(MAYA, "team_a_room");
+    const abandoned = await store.ensureSession(MAYA, "team_a_room", { admitParticipant: true });
     await store.appendFinal(
       MAYA,
       seg({ zoneId: "team_a_room", sessionId: abandoned.sessionId, segmentId: "seg-1", text: "abandoned words" }),
@@ -251,7 +282,7 @@ describe.runIf(DATABASE_URL !== null)("PostgresLiveTranscriptStore (V2-3B.2)", (
   });
 
   it("closes under its meeting and cascades with meeting deletion", async () => {
-    const session = await store.ensureSession(MAYA, "ops_room");
+    const session = await store.ensureSession(MAYA, "ops_room", { admitParticipant: true });
     await store.appendFinal(
       MAYA,
       seg({ zoneId: "ops_room", sessionId: session.sessionId, segmentId: "seg-1", text: "to be saved" }),

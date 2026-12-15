@@ -670,6 +670,12 @@ function cancelCall(restore = true): void {
   abortActiveJoin();
   forgetCameraSync();
   disposeRecognizer();
+  // Leaving the call (or switching rooms) revokes live admission for
+  // this connection; participant history for saved records remains.
+  const departing = useCalls.getState();
+  if (departing.phase === "live" && departing.zoneId && departing.sessionId) {
+    netSend.callLeave(departing.zoneId, departing.sessionId);
+  }
   clearCaptionContext();
   // Last one out posts the transcript (P5-C R3): peers remaining means the meeting
   // continues. Silent when nothing was captured — leaving a quiet call must not nag.
@@ -895,6 +901,9 @@ async function joinCall(zoneId: string, options: { microphone: boolean }): Promi
     transcriptionNotice: null,
   });
   syncCaptionContext(room.localMicrophoneTrack()?.id ?? null);
+  // Explicit admission, bound to this office connection (listen-only
+  // included): movement/token alone never grants live delivery.
+  if (effectiveSessionId) netSend.callAdmit(zoneId, effectiveSessionId);
   // Bound remote cameras from the first live moment (V2-3B.1): page one
   // delivers, everything beyond the visible set is unsubscribed upstream.
   syncCameraVisibility();
@@ -953,6 +962,10 @@ function handleRoomEvent(gen: number, event: CallRoomEvent): void {
       generation += 1;
       forgetCameraSync();
       disposeRecognizer();
+      const dropped = useCalls.getState();
+      if (dropped.zoneId && dropped.sessionId) {
+        netSend.callLeave(dropped.zoneId, dropped.sessionId);
+      }
       clearCaptionContext();
       const room = activeRoom;
       activeRoom = null;

@@ -312,6 +312,9 @@ describe("caption transport", () => {
     const sessionId = room.sessionIdForZone("acme_room");
     const mayaUserId = room.state.players.get(maya.sessionId)!.userId;
     const arjunUserId = room.state.players.get(arjun.sessionId)!.userId;
+    // Explicit admission per connection (movement alone grants nothing).
+    maya.send("call_admit", { zoneId: "acme_room", sessionId });
+    arjun.send("call_admit", { zoneId: "acme_room", sessionId });
     const before = Date.now();
 
     // Scoped sends (V2-3B.2): session/segment/track identity + per-track
@@ -348,6 +351,8 @@ describe("caption transport", () => {
     expect(room.state.players.get(mayaBack.sessionId)?.userId).toBe(mayaUserId);
     mayaBack.send("teleport_admin", { x: point.x, z: point.z });
     await waitFor(() => serverZone(mayaBack.sessionId) === "acme_room", 5000, "maya back in zone");
+    // Reconnecting on a fresh connection needs explicit admission again.
+    mayaBack.send("call_admit", { zoneId: "acme_room", sessionId });
     // The same logical session is still active: the zone never emptied.
     expect(room.sessionIdForZone("acme_room")).toBe(sessionId);
 
@@ -483,6 +488,7 @@ describe("durable scoped captions (V2-3B.2)", () => {
     await inAcme("Arjun");
     const room = getRoom(WORKSPACE_ID)!;
     const sessionId = room.sessionIdForZone("acme_room");
+    maya.send("call_admit", { zoneId: "acme_room", sessionId });
     const acks: Record<string, unknown>[] = [];
     maya.onMessage("caption_ack", (m: unknown) => acks.push(m as Record<string, unknown>));
     const seg = (text: string, segmentId: string, clientSeq: number) => ({
@@ -525,6 +531,8 @@ describe("durable scoped captions (V2-3B.2)", () => {
     const announcements: Record<string, unknown>[] = [];
     maya.onMessage("call_session", (m: unknown) => announcements.push(m as Record<string, unknown>));
     const first = room.sessionIdForZone("acme_room");
+    maya.send("call_admit", { zoneId: "acme_room", sessionId: first });
+    arjun.send("call_admit", { zoneId: "acme_room", sessionId: first });
     maya.send("caption_send", {
       text: "first meeting words", final: true, ts: 1,
       sessionId: first, segmentId: "m-1", trackId: "track-maya", clientSeq: 1,
@@ -556,6 +564,7 @@ describe("durable scoped captions (V2-3B.2)", () => {
     // Room reuse: a successor session mints; old packets still cannot enter.
     const successor = room.sessionIdForZone("acme_room");
     expect(successor).not.toBe(first);
+    maya.send("call_admit", { zoneId: "acme_room", sessionId: successor });
     maya.send("caption_send", {
       text: "successor words", final: true, ts: 3,
       sessionId: successor, segmentId: "m-1", trackId: "track-maya", clientSeq: 1,
@@ -614,9 +623,9 @@ describe("scoped dispatch fencing (lead review: immutable routing)", () => {
       state: { players },
     };
     const activeByZone = new Map([["acme_room", "live:a"], ["project_room", "live:b"]]);
-    const bindings = new Map<string, Set<string>>([
-      ["live:a", new Set(["dev-maya", "dev-arjun"])],
-      ["live:b", new Set(["dev-zed", "dev-maya"])],
+    // Admissions are per connection: maya+arjun admitted to A, zed (+maya) to B.
+    const admitted = new Set<string>([
+      "live:a:c-maya", "live:a:c-arjun", "live:b:c-zed", "live:b:c-maya",
     ]);
     const gates = { sender: deferred(), exact: deferred() };
     const entered = { sender: deferred(), exact: deferred(), append: deferred() };
@@ -625,7 +634,8 @@ describe("scoped dispatch fencing (lead review: immutable routing)", () => {
     const buffers = new TranscriptBuffer();
     registerCaptionHandlers(room as never, buffers, {
       isCallableZone: (zoneId) => zoneId === "acme_room" || zoneId === "project_room",
-      isBoundToSession: (_zone, sessionId, userId) => bindings.get(sessionId)?.has(userId) ?? false,
+      isBoundToSession: (_zone, sessionId, _userId, connectionId) =>
+        admitted.has(`${sessionId}:${connectionId}`),
       isExactActiveSession: async (zoneId, sessionId) => {
         entered.exact.release();
         await gates.exact.promise;
@@ -640,6 +650,7 @@ describe("scoped dispatch fencing (lead review: immutable routing)", () => {
         const player = players.get(clientSessionId);
         return !!player && player.zoneId === input.zoneId &&
           player.userId === input.userId &&
+          admitted.has(`${input.sessionId}:${clientSessionId}`) &&
           activeByZone.get(input.zoneId) === input.sessionId;
       },
       onScopedCaption: async (input: ScopedCaptionInput): Promise<ScopedCaptionOutcome> => {
@@ -659,7 +670,7 @@ describe("scoped dispatch fencing (lead review: immutable routing)", () => {
     const acksTo = (clientId: string) =>
       sent.filter((s) => s.to === clientId && s.type === "caption_ack")
         .map((s) => s.message as Record<string, unknown>);
-    return { players, sent, buffers, activeByZone, gates, entered, appendCalls, handler, maya, scopedFinal, captionsTo, acksTo };
+    return { players, sent, buffers, activeByZone, admitted, gates, entered, appendCalls, handler, maya, scopedFinal, captionsTo, acksTo };
   }
 
   it("delivers to bound same-session recipients including sender echo", async () => {
@@ -716,6 +727,21 @@ describe("scoped dispatch fencing (lead review: immutable routing)", () => {
     await waitFor(() => w.acksTo("c-maya").length === 1, 5000, "stored ack");
     expect(w.acksTo("c-maya")[0]).toMatchObject({ status: "stored", sessionId: "live:a", serverSeq: 1 });
     expect(w.sent.filter((s) => s.type === "caption")).toHaveLength(0); // no leak to A or successor
+  });
+
+  it("a bystander who knows the session id but never admitted stores and broadcasts nothing", async () => {
+    const w = makeWorld();
+    const outsider = { sessionId: "c-out", send: (type: string, message: unknown) => { w.sent.push({ to: "c-out", type, message }); } };
+    w.handler(outsider as never, {
+      ...w.scopedFinal, text: "forged words", segmentId: "z-1", trackId: "track-out",
+    });
+    await w.entered.sender.promise;
+    w.gates.sender.release();
+    await waitFor(() => w.acksTo("c-out").length === 1, 5000, "forged rejected ack");
+    expect(w.appendCalls).toHaveLength(0);
+    expect(w.acksTo("c-out")[0]).toMatchObject({ status: "rejected" });
+    expect(w.sent.filter((s) => s.type === "caption")).toHaveLength(0);
+    void w.maya;
   });
 
   it("unscoped legacy in a callable zone reaches nobody and stores nothing; non-call legacy unchanged", async () => {

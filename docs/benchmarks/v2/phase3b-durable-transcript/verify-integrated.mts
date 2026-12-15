@@ -139,6 +139,20 @@ async function waitAck(
   return member.acks.find(pred)!;
 }
 
+/** Explicit call admission for this connection; the server confirms with an active announcement to this client. */
+async function admit(member: Member, zoneId: string, sessionId: string): Promise<void> {
+  const before = member.announcements.filter((a) => a["sessionId"] === sessionId && a["state"] === "active").length;
+  member.room.send("call_admit", { zoneId, sessionId });
+  await waitFor(
+    () => member.announcements.filter((a) => a["sessionId"] === sessionId && a["state"] === "active").length > before,
+    `${member.name} admission confirmation`,
+  );
+}
+
+function leaveCall(member: Member, zoneId: string, sessionId: string): void {
+  member.room.send("call_leave", { zoneId, sessionId });
+}
+
 async function http(name: string, method: string, path: string, body?: unknown) {
   const res = await fetch(`${BASE}${path}`, {
     method,
@@ -168,6 +182,9 @@ async function phase1(): Promise<void> {
   await waitFor(() => arjun.announcements.some((a) => a["state"] === "active"), "arjun announcement");
   const sessionId = String(maya.announcements.find((a) => a["state"] === "active")!["sessionId"]);
   check("same session announced to both participants", arjun.announcements.some((a) => a["sessionId"] === sessionId));
+  // Movement/announcement alone grants nothing: explicit admission next.
+  await admit(maya, "acme_room", sessionId);
+  await admit(arjun, "acme_room", sessionId);
 
   scoped(maya, { sessionId, segmentId: "m-1", trackId: "track-maya", clientSeq: 1, text: FIXTURE_LINES[0].text, final: false });
   scoped(maya, { sessionId, segmentId: "m-1", trackId: "track-maya", clientSeq: 1, text: FIXTURE_LINES[0].text });
@@ -223,11 +240,46 @@ async function phase2(): Promise<void> {
     () => arjun.announcements.some((a) => a["sessionId"] === sessionId && a["state"] === "active"),
     "arjun reopened announcement",
   );
+  // Genuine participants explicitly admit on their new connections.
+  await admit(maya, "acme_room", sessionId);
+  await admit(arjun, "acme_room", sessionId);
+  // Bystander: same zone, knows the session id, never admits (declines).
+  const zed = await join("Zed");
+  await teleport(zed, point.x, point.z, "acme_room");
+  await waitFor(
+    () => zed.announcements.some((a) => a["sessionId"] === sessionId && a["state"] === "active"),
+    "zed knows session id from announcement",
+  );
 
   scoped(maya, { sessionId, segmentId: "m-2", trackId: "track-maya", clientSeq: 2, text: FIXTURE_LINES[2].text });
   await waitAck(maya, (a) => a["segmentId"] === "m-2" && a["status"] === "stored", "stored m-2");
+  check("declined bystander receives no live captions", zed.captions.length === 0, `zedCaptions=${zed.captions.length}`);
+  // Forged send with the known session id but no admission: rejected, never stored.
+  scoped(zed, { sessionId, segmentId: "z-1", trackId: "track-zed", clientSeq: 1, text: "forged bystander words" });
+  const forgedAck = await waitAck(zed, (a) => a["segmentId"] === "z-1", "forged ack");
+  check(
+    "bystander forged scoped send rejected without admission",
+    forgedAck["status"] === "rejected",
+    `status=${String(forgedAck["status"])} reason=${String(forgedAck["reason"])}`,
+  );
   scoped(arjun, { sessionId, segmentId: "a-2", trackId: "track-arjun", clientSeq: 2, text: FIXTURE_LINES[3].text });
-  await waitAck(arjun, (a) => a["segmentId"] === "a-2" && a["status"] === "stored", "stored a-2");
+  const ackA2 = await waitAck(arjun, (a) => a["segmentId"] === "a-2" && a["status"] === "stored", "stored a-2");
+  check("forged send stored nothing (next serverSeq is 4)", ackA2["serverSeq"] === 4, `serverSeq=${String(ackA2["serverSeq"])}`);
+
+  // Leave stops live delivery; re-admission restores it (history kept).
+  const arjunCaptionsBefore = arjun.captions.length;
+  leaveCall(arjun, "acme_room", sessionId);
+  await sleep(300);
+  scoped(maya, { sessionId, segmentId: "m-3", trackId: "track-maya", clientSeq: 3, text: FIXTURE_LINES[4].text.slice(0, 24), final: false });
+  await sleep(700);
+  check("after call_leave no live delivery to the leaver", arjun.captions.length === arjunCaptionsBefore);
+  await admit(arjun, "acme_room", sessionId);
+  scoped(maya, { sessionId, segmentId: "m-3", trackId: "track-maya", clientSeq: 3, text: FIXTURE_LINES[4].text.slice(0, 48), final: false });
+  await waitFor(
+    () => arjun.captions.some((c) => c["segmentId"] === "m-3"),
+    "arjun receives interim after re-admission",
+  );
+  check("re-admission restores live delivery", true);
   scoped(maya, { sessionId, segmentId: "m-3", trackId: "track-maya", clientSeq: 3, text: FIXTURE_LINES[4].text });
   const last = await waitAck(maya, (a) => a["segmentId"] === "m-3" && a["status"] === "stored", "stored m-3");
   check("pre-restart + post-restart speech in one ordered session", last["serverSeq"] === 5, `serverSeq=${String(last["serverSeq"])}`);
@@ -292,6 +344,7 @@ async function phase2(): Promise<void> {
   scoped(maya, { sessionId, segmentId: "m-old", trackId: "track-maya", clientSeq: 9, text: "stale packet" });
   const staleAck = await waitAck(maya, (a) => a["segmentId"] === "m-old", "stale ack");
   check("stale-session packet rejected after reuse", staleAck["status"] === "rejected", `status=${String(staleAck["status"])} reason=${String(staleAck["reason"])}`);
+  await admit(maya, "acme_room", successorId);
   scoped(maya, { sessionId: successorId, segmentId: "s-1", trackId: "track-maya", clientSeq: 1, text: "successor words" });
   await waitAck(maya, (a) => a["segmentId"] === "s-1" && a["status"] === "stored", "stored successor");
   const ended2 = await http("Maya", "POST", "/meetings", { zoneId: "acme_room", liveEnd: { sessionId: successorId } });
@@ -299,6 +352,7 @@ async function phase2(): Promise<void> {
   const meeting2Id = String(ended2.body["meetingId"] ?? "");
   const got2 = await http("Maya", "GET", `/meetings/${meeting2Id}`);
   check("successor transcript contains only its own words", got2.body["transcript"] === "Maya: successor words");
+  check("bystander received no captions for the whole meeting", zed.captions.length === 0, `zedCaptions=${zed.captions.length}`);
 
   // Abandoned draft expiry: backdate, then a zone entry sweeps it.
   const projPoint = zonePoint("project_room");
@@ -307,6 +361,7 @@ async function phase2(): Promise<void> {
   const abandonedId = String(
     maya.announcements.filter((a) => a["zoneId"] === "project_room" && a["state"] === "active").at(-1)!["sessionId"],
   );
+  await admit(maya, "project_room", abandonedId);
   scoped(maya, { sessionId: abandonedId, segmentId: "x-1", trackId: "track-maya", clientSeq: 1, text: "abandoned draft words" });
   await waitAck(maya, (a) => a["segmentId"] === "x-1" && a["status"] === "stored", "stored abandoned");
   await sql`

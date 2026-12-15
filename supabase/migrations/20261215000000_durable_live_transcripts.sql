@@ -69,6 +69,28 @@ CREATE TABLE IF NOT EXISTS public.meeting_session_tracks (
 CREATE INDEX IF NOT EXISTS meeting_session_tracks_user_idx
   ON public.meeting_session_tracks (workspace_id, session_id, user_id);
 
+-- Explicit admissions (lead correction): live delivery and caption
+-- acceptance require an admission bound to the current connection.
+-- Movement into a room, knowledge of the session id, or a first
+-- caption never creates one. Revoked on leave/close; participant
+-- history (above) persists independently for saved-record reads.
+CREATE TABLE IF NOT EXISTS public.meeting_session_admissions (
+  workspace_id TEXT NOT NULL,
+  session_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  connection_id TEXT NOT NULL,
+  zone_id TEXT NOT NULL,
+  admitted_at BIGINT NOT NULL,
+  revoked_at BIGINT,
+  PRIMARY KEY (workspace_id, session_id, connection_id),
+  FOREIGN KEY (workspace_id, session_id)
+    REFERENCES public.meeting_sessions (workspace_id, session_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS meeting_session_admissions_conn_idx
+  ON public.meeting_session_admissions (workspace_id, connection_id);
+CREATE INDEX IF NOT EXISTS meeting_session_admissions_user_idx
+  ON public.meeting_session_admissions (workspace_id, session_id, user_id);
+
 -- Ordered final segments, committed before acknowledgement. Identity is
 -- (session, segment) with a per-(session, server_seq) order and a
 -- per-(session, track, client_seq) sender sequence; conflicting reuse of
@@ -111,7 +133,13 @@ CREATE INDEX IF NOT EXISTS meetings_live_session_idx
 ALTER TABLE public.meeting_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.meeting_session_participants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.meeting_session_tracks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.meeting_session_admissions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.meeting_transcript_segments ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS meeting_session_admissions_self_select ON public.meeting_session_admissions;
+CREATE POLICY meeting_session_admissions_self_select ON public.meeting_session_admissions
+  FOR SELECT TO authenticated
+  USING (user_id = public.request_user_id() AND public.is_workspace_member(workspace_id));
 
 DROP POLICY IF EXISTS meeting_sessions_participant_select ON public.meeting_sessions;
 DROP POLICY IF EXISTS meeting_session_participants_self_select ON public.meeting_session_participants;
@@ -147,10 +175,12 @@ CREATE POLICY meeting_transcript_segments_participant_select ON public.meeting_t
     )
   );
 
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.meeting_session_admissions FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.meeting_sessions FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.meeting_session_participants FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.meeting_session_tracks FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.meeting_transcript_segments FROM anon, authenticated;
+GRANT SELECT ON public.meeting_session_admissions TO authenticated;
 GRANT SELECT ON public.meeting_sessions TO authenticated;
 GRANT SELECT ON public.meeting_session_participants TO authenticated;
 GRANT SELECT ON public.meeting_session_tracks TO authenticated;
