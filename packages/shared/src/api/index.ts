@@ -698,7 +698,27 @@ export const MeetingCreateFixture = z.object({
 }).strict();
 export type MeetingCreateFixture = z.infer<typeof MeetingCreateFixture>;
 
-export const MeetingCreate = z.union([MeetingCreateTranscript, MeetingCreateFixture]);
+/**
+ * Named live end (V2-3B.2 durable transcripts): end the server-issued
+ * logical session named by `liveEnd.sessionId` and save the server's
+ * own ordered finals for it. Carries no transcript text — a client
+ * copy can never be saved as the record instead. The session id is
+ * also the submission key (single-winner replay exactly like a legacy
+ * `live:` idempotency key). Older clients keep posting the legacy
+ * transcript + sentinel/idempotency-key shape, which the server still
+ * resolves through the same session checks.
+ */
+export const MeetingCreateLiveEnd = z.object({
+  zoneId: z.string().min(1),
+  liveEnd: z.object({
+    sessionId: z.string().trim().min(1).max(120),
+  }).strict(),
+  /** Phase 6 (P6-B): the booking this meeting was processed from, if any. */
+  bookingId: RecordId.optional(),
+}).strict();
+export type MeetingCreateLiveEnd = z.infer<typeof MeetingCreateLiveEnd>;
+
+export const MeetingCreate = z.union([MeetingCreateTranscript, MeetingCreateFixture, MeetingCreateLiveEnd]);
 export type MeetingCreate = z.infer<typeof MeetingCreate>;
 
 /** `POST /meetings` answers with the meeting and what extraction proposed. */
@@ -734,10 +754,16 @@ export const CallTokenRequest = z.object({
 }).strict();
 export type CallTokenRequest = z.infer<typeof CallTokenRequest>;
 
-/** `POST /calls/token` answers with the LiveKit URL and a scoped token. */
+/**
+ * `POST /calls/token` answers with the LiveKit URL and a scoped token.
+ * `sessionId` is the server-issued logical call session for the zone,
+ * surfaced explicitly (V2-3B.2) instead of only inside the token's
+ * metadata claim; optional so pre-3B.2 stub responses still parse.
+ */
 export const CallTokenResponse = z.object({
   url: z.string().min(1),
   token: z.string().min(1),
+  sessionId: z.string().min(1).max(120).optional(),
 }).strict();
 export type CallTokenResponse = z.infer<typeof CallTokenResponse>;
 

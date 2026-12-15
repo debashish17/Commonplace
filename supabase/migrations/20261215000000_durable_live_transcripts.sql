@@ -1,0 +1,198 @@
+-- V2-3B.2 durable live meeting transcripts (owner-approved 2026-12-15).
+-- Additive only: new tables for live sessions/participants/tracks/ordered
+-- final segments, one nullable column on meetings, and participant-scoped
+-- RLS/read policies for live-origin rows. Draft (unsaved) speech is never
+-- indexed: evidence_documents rows are created only by the existing
+-- meeting-save indexing job, never from these tables directly.
+
+-- One logical call session per (workspace, session id). The session id is
+-- the server-issued `live:<uuid>` already used as the live-end key, so
+-- committed replays keep working unchanged.
+CREATE TABLE IF NOT EXISTS public.meeting_sessions (
+  workspace_id TEXT NOT NULL REFERENCES public.workspaces (id) ON DELETE CASCADE,
+  session_id TEXT NOT NULL,
+  zone_id TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'active'
+    CHECK (state IN ('active', 'drained', 'closed', 'expired')),
+  started_at BIGINT NOT NULL,
+  last_activity_at BIGINT NOT NULL,
+  drained_at BIGINT,
+  closed_at BIGINT,
+  expires_at BIGINT NOT NULL,
+  meeting_id UUID REFERENCES public.meetings (id) ON DELETE CASCADE,
+  incomplete BOOLEAN NOT NULL DEFAULT FALSE,
+  segment_count INTEGER NOT NULL DEFAULT 0,
+  overflow_count INTEGER NOT NULL DEFAULT 0,
+  gap_count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (workspace_id, session_id)
+);
+CREATE INDEX IF NOT EXISTS meeting_sessions_zone_idx
+  ON public.meeting_sessions (workspace_id, zone_id, state);
+CREATE INDEX IF NOT EXISTS meeting_sessions_sweep_idx
+  ON public.meeting_sessions (workspace_id, state, last_activity_at);
+CREATE INDEX IF NOT EXISTS meeting_sessions_meeting_idx
+  ON public.meeting_sessions (meeting_id);
+-- At most one active session per workspace zone; rotation/drain frees the slot.
+CREATE UNIQUE INDEX IF NOT EXISTS meeting_sessions_one_active_idx
+  ON public.meeting_sessions (workspace_id, zone_id)
+  WHERE state = 'active';
+
+-- Authenticated participants of a session (bound at token issuance,
+-- session adoption, or their first scoped caption from the office room).
+CREATE TABLE IF NOT EXISTS public.meeting_session_participants (
+  workspace_id TEXT NOT NULL,
+  session_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  bound_at BIGINT NOT NULL,
+  last_seen_at BIGINT NOT NULL,
+  PRIMARY KEY (workspace_id, session_id, user_id),
+  FOREIGN KEY (workspace_id, session_id)
+    REFERENCES public.meeting_sessions (workspace_id, session_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS meeting_session_participants_user_idx
+  ON public.meeting_session_participants (workspace_id, user_id);
+
+-- Track bindings: one authenticated user per (session, track). A track id
+-- is a consistency binding only — never proof of LiveKit media origin.
+CREATE TABLE IF NOT EXISTS public.meeting_session_tracks (
+  workspace_id TEXT NOT NULL,
+  session_id TEXT NOT NULL,
+  track_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  bound_at BIGINT NOT NULL,
+  last_seen_at BIGINT NOT NULL,
+  PRIMARY KEY (workspace_id, session_id, track_id),
+  FOREIGN KEY (workspace_id, session_id)
+    REFERENCES public.meeting_sessions (workspace_id, session_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS meeting_session_tracks_user_idx
+  ON public.meeting_session_tracks (workspace_id, session_id, user_id);
+
+-- Ordered final segments, committed before acknowledgement. Identity is
+-- (session, segment) with a per-(session, server_seq) order and a
+-- per-(session, track, client_seq) sender sequence; conflicting reuse of
+-- any of them is rejected by the server transaction, duplicates ack.
+CREATE TABLE IF NOT EXISTS public.meeting_transcript_segments (
+  workspace_id TEXT NOT NULL,
+  session_id TEXT NOT NULL,
+  segment_id TEXT NOT NULL,
+  track_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  client_seq INTEGER NOT NULL,
+  server_seq INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  client_ts BIGINT NOT NULL,
+  server_ts BIGINT NOT NULL,
+  start_ms BIGINT,
+  end_ms BIGINT,
+  gap_before BOOLEAN NOT NULL DEFAULT FALSE,
+  PRIMARY KEY (workspace_id, session_id, segment_id),
+  UNIQUE (workspace_id, session_id, server_seq),
+  UNIQUE (workspace_id, session_id, track_id, client_seq),
+  FOREIGN KEY (workspace_id, session_id)
+    REFERENCES public.meeting_sessions (workspace_id, session_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS meeting_transcript_segments_order_idx
+  ON public.meeting_transcript_segments (workspace_id, session_id, server_seq);
+
+-- A saved meeting remembers the live session it came from (null for
+-- fixture/paste/legacy meetings, whose access rules stay unchanged).
+ALTER TABLE public.meetings
+  ADD COLUMN IF NOT EXISTS live_session_id TEXT;
+CREATE INDEX IF NOT EXISTS meetings_live_session_idx
+  ON public.meetings (workspace_id, live_session_id)
+  WHERE live_session_id IS NOT NULL;
+
+-- Participant-only reads for live rows: a same-workspace non-participant
+-- gets nothing through direct database reads. Helpers/object scans run
+-- as the table owner (the server connection) after its own checks.
+ALTER TABLE public.meeting_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.meeting_session_participants ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.meeting_session_tracks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.meeting_transcript_segments ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS meeting_sessions_participant_select ON public.meeting_sessions;
+DROP POLICY IF EXISTS meeting_session_participants_self_select ON public.meeting_session_participants;
+DROP POLICY IF EXISTS meeting_session_tracks_self_select ON public.meeting_session_tracks;
+DROP POLICY IF EXISTS meeting_transcript_segments_participant_select ON public.meeting_transcript_segments;
+
+CREATE POLICY meeting_sessions_participant_select ON public.meeting_sessions
+  FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.meeting_session_participants p
+      WHERE p.workspace_id = meeting_sessions.workspace_id
+        AND p.session_id = meeting_sessions.session_id
+        AND p.user_id = public.request_user_id()
+    )
+  );
+CREATE POLICY meeting_session_participants_self_select ON public.meeting_session_participants
+  FOR SELECT TO authenticated
+  USING (user_id = public.request_user_id() AND public.is_workspace_member(workspace_id));
+CREATE POLICY meeting_session_tracks_self_select ON public.meeting_session_tracks
+  FOR SELECT TO authenticated
+  USING (user_id = public.request_user_id() AND public.is_workspace_member(workspace_id));
+CREATE POLICY meeting_transcript_segments_participant_select ON public.meeting_transcript_segments
+  FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.meeting_session_participants p
+      WHERE p.workspace_id = meeting_transcript_segments.workspace_id
+        AND p.session_id = meeting_transcript_segments.session_id
+        AND p.user_id = public.request_user_id()
+    )
+  );
+
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.meeting_sessions FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.meeting_session_participants FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.meeting_session_tracks FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.meeting_transcript_segments FROM anon, authenticated;
+GRANT SELECT ON public.meeting_sessions TO authenticated;
+GRANT SELECT ON public.meeting_session_participants TO authenticated;
+GRANT SELECT ON public.meeting_session_tracks TO authenticated;
+GRANT SELECT ON public.meeting_transcript_segments TO authenticated;
+
+-- Meetings from live sessions: participants only (direct reads included).
+-- Fixture/paste/legacy meetings keep the exact pre-existing member read.
+DROP POLICY IF EXISTS meetings_member_select ON public.meetings;
+CREATE POLICY meetings_member_select ON public.meetings
+  FOR SELECT TO authenticated
+  USING (
+    CASE
+      WHEN live_session_id IS NULL THEN public.is_workspace_member(workspace_id)
+      ELSE EXISTS (
+        SELECT 1 FROM public.meeting_session_participants p
+        WHERE p.workspace_id = meetings.workspace_id
+          AND p.session_id = meetings.live_session_id
+          AND p.user_id = public.request_user_id()
+      )
+    END
+  );
+
+-- Evidence derived from a live-origin meeting is participant-only too;
+-- all other evidence keeps the workspace-member read.
+DROP POLICY IF EXISTS evidence_documents_member_select ON public.evidence_documents;
+CREATE POLICY evidence_documents_member_select ON public.evidence_documents
+  FOR SELECT TO authenticated
+  USING (
+    CASE
+      WHEN source_type <> 'meeting' THEN public.is_workspace_member(workspace_id)
+      ELSE COALESCE(
+        (SELECT CASE
+          WHEN m.live_session_id IS NULL THEN public.is_workspace_member(workspace_id)
+          ELSE EXISTS (
+            SELECT 1 FROM public.meeting_session_participants p
+            WHERE p.workspace_id = evidence_documents.workspace_id
+              AND p.session_id = m.live_session_id
+              AND p.user_id = public.request_user_id()
+          )
+        END
+        FROM public.meetings m
+        WHERE m.workspace_id = evidence_documents.workspace_id
+          AND m.id::text = evidence_documents.source_id::text),
+        public.is_workspace_member(workspace_id)
+      )
+    END
+  );

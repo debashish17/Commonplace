@@ -31,6 +31,7 @@ import {
   CallsOffError,
   callsEnabled,
   issueCallToken,
+  liveCallSessionId,
 } from "../calls/tokens.js";
 import { isLiveSessionKey, roomCallSessions, type CallSessionRoom } from "../calls/session.js";
 import { NO_SPEECH_NOTICE } from "../calls/transcript.js";
@@ -98,6 +99,46 @@ export class LiveSessionExpiredError extends Error {
   constructor() {
     super(LIVE_SESSION_RECOVERY_NOTICE);
     this.name = "LiveSessionExpiredError";
+  }
+}
+
+/**
+ * Distinct incomplete-capture rejection (V2-3B.2): the named session is
+ * known and the caller is a participant, but its capture is provably
+ * incomplete (size overflow and/or per-track sequence gaps). Carries
+ * safe counts only — never transcript text. No meeting is created and
+ * no inference runs; the client preserves its copy for explicit review.
+ */
+export const LIVE_TRANSCRIPT_INCOMPLETE_CODE = "live_transcript_incomplete";
+export const LIVE_TRANSCRIPT_INCOMPLETE_NOTICE =
+  "This live meeting was not saved because its capture is incomplete. " +
+  "Review the preserved transcript and submit it explicitly if it is complete.";
+
+export class LiveTranscriptIncompleteError extends Error {
+  readonly keptSegments: number;
+  readonly overflowSegments: number;
+  readonly gapSegments: number;
+
+  constructor(counts: { keptSegments: number; overflowSegments: number; gapSegments: number }) {
+    super(
+      `${LIVE_TRANSCRIPT_INCOMPLETE_NOTICE} ` +
+        `(kept ${counts.keptSegments} segments, ${counts.overflowSegments} refused for size, ` +
+        `${counts.gapSegments} missing sequence gaps).`,
+    );
+    this.name = "LiveTranscriptIncompleteError";
+    this.keptSegments = counts.keptSegments;
+    this.overflowSegments = counts.overflowSegments;
+    this.gapSegments = counts.gapSegments;
+  }
+}
+
+/** The caller is not a bound participant of the named live session. */
+export const LIVE_SESSION_FORBIDDEN_CODE = "live_session_forbidden";
+
+export class LiveSessionForbiddenError extends Error {
+  constructor() {
+    super("You are not a participant of this live meeting session.");
+    this.name = "LiveSessionForbiddenError";
   }
 }
 
@@ -170,6 +211,20 @@ function sendError(res: Response, error: unknown): void {
     res.status(409).json({ error: LIVE_SESSION_EXPIRED_CODE, message: error.message });
     return;
   }
+  if (error instanceof LiveTranscriptIncompleteError) {
+    res.status(409).json({
+      error: LIVE_TRANSCRIPT_INCOMPLETE_CODE,
+      message: error.message,
+      keptSegments: error.keptSegments,
+      overflowSegments: error.overflowSegments,
+      gapSegments: error.gapSegments,
+    });
+    return;
+  }
+  if (error instanceof LiveSessionForbiddenError) {
+    res.status(403).json({ error: LIVE_SESSION_FORBIDDEN_CODE, message: error.message });
+    return;
+  }
   if (error instanceof CallsOffError) {
     res.status(503).json({ error: "calls_off", message: error.message });
     return;
@@ -189,6 +244,8 @@ async function handle(req: Request, res: Response, run: () => Promise<unknown>):
       !(error instanceof NotFoundError) && !(error instanceof NotPendingError) &&
       !(error instanceof StaleConflictError) && !(error instanceof ApprovalBlockedError) &&
       !(error instanceof LiveSessionExpiredError) &&
+      !(error instanceof LiveTranscriptIncompleteError) &&
+      !(error instanceof LiveSessionForbiddenError) &&
       !(error instanceof CallsOffError) && !(error instanceof CallForbiddenError)) {
       console.error(
         `[http] ${req.method} ${req.path} failed: ${error instanceof Error ? error.message : "unknown error"}`,
@@ -442,7 +499,16 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
           throw new BadRequestError(`bad meeting: ${issuesText(parsed.error.issues)}`);
         }
         const body = parsed.data;
-        let transcript = "fixture" in body ? FIXTURE_TRANSCRIPTS[body.fixture] : body.transcript;
+        const namedSessionId = "liveEnd" in body ? body.liveEnd.sessionId : undefined;
+        const isLiveEnd = namedSessionId !== undefined;
+        const legacyKey = "transcript" in body ? body.idempotencyKey : undefined;
+        const submissionKey = namedSessionId ?? legacyKey;
+        let transcript =
+          "fixture" in body
+            ? FIXTURE_TRANSCRIPTS[body.fixture]
+            : "transcript" in body
+              ? body.transcript
+              : "";
         const claims = claimsOf(req);
         // P6-B: a booked meeting stores the booking's agenda with the meeting, and the
         // extraction sees it. No bookingId: exactly the unbooked path as before.
@@ -469,9 +535,9 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
         // concurrent winner may have committed (and closed the session)
         // between this lookup and the session lookup.
         const findReplay = async (): Promise<MeetingProcessResult | undefined> => {
-          if (body.idempotencyKey === undefined) return undefined;
+          if (submissionKey === undefined) return undefined;
           const replay = (await deps.repo.meetings(claims)).find(
-            (meeting) => meeting.clientRequestId === body.idempotencyKey,
+            (meeting) => meeting.clientRequestId === submissionKey,
           );
           if (replay === undefined) return undefined;
           const existing = await deps.repo.changes(claims, { meetingId: replay.id });
@@ -524,19 +590,46 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
         // returns first, as above.
         let liveSessionRoom: CallSessionRoom | null = null;
         let liveSessionId: string | null = null;
-        if ("transcript" in body && body.idempotencyKey !== undefined) {
-          const key = body.idempotencyKey;
-          const room = roomCallSessions(getRoom(claims.workspaceId));
-          const found = room?.callSessionForKey(body.zoneId, key);
-          const sentinel = body.transcript === SESSION_ONLY_TRANSCRIPT;
-          if (found) {
-            if (found.incomplete) {
-              // Incomplete capture (size bound refused finals): never
-              // save the kept lines as a complete record. Same
-              // recoverable 409 as an expired session — the client
-              // preserves its attempted text for explicit review, no
-              // meeting/inference happens, and the session (with its
-              // kept lines) is left unclosed for expiry/eviction.
+        let durableSessionId: string | null = null;
+        let liveMeetingSessionId: string | undefined;
+        let liveParticipants: string[] | undefined;
+        const completeLiveClose = async (savedMeetingId: string): Promise<void> => {
+          if (durableSessionId) {
+            await deps.liveTranscripts
+              ?.closeSession(claims, body.zoneId, durableSessionId, savedMeetingId)
+              .catch(() => false);
+            const room = roomCallSessions(getRoom(claims.workspaceId));
+            const mirrored = room?.closeCallSession(body.zoneId, durableSessionId) ?? false;
+            if (!mirrored) {
+              room?.announceCallSession?.(body.zoneId, durableSessionId, "closed");
+            }
+          } else if (liveSessionRoom && liveSessionId) {
+            liveSessionRoom.closeCallSession(body.zoneId, liveSessionId);
+          }
+        };
+        const wantsLive =
+          namedSessionId !== undefined ||
+          ("transcript" in body && legacyKey !== undefined);
+        if (wantsLive && deps.liveTranscripts) {
+          // Durable path (V2-3B.2): participant-checked view over the
+          // committed segments; unknown/forbidden/incomplete/empty are
+          // distinct outcomes and none of them creates a meeting.
+          const sessionId = namedSessionId ?? legacyKey!;
+          const sentinel =
+            "transcript" in body && body.transcript === SESSION_ONLY_TRANSCRIPT;
+          const lookup = await deps.liveTranscripts.viewForEnd(
+            claims,
+            body.zoneId,
+            sessionId,
+          );
+          if (lookup.kind === "forbidden") {
+            throw new LiveSessionForbiddenError();
+          }
+          if (lookup.kind === "unknown") {
+            if (sentinel) {
+              throw new BadRequestError(NO_SPEECH_NOTICE);
+            }
+            if (namedSessionId !== undefined || isLiveSessionKey(sessionId)) {
               const raced = await findReplay();
               if (raced !== undefined) {
                 res.status(200).json(raced);
@@ -544,9 +637,77 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
               }
               throw new LiveSessionExpiredError();
             }
+            // Legacy unprefixed unknown key: ordinary submission, as before.
+          } else {
+            const view = lookup.view;
+            if (view.incomplete) {
+              const raced = await findReplay();
+              if (raced !== undefined) {
+                res.status(200).json(raced);
+                return;
+              }
+              throw new LiveTranscriptIncompleteError({
+                keptSegments: view.segmentCount,
+                overflowSegments: view.overflowCount,
+                gapSegments: view.gapCount,
+              });
+            }
+            if (view.transcript.trim().length > 0) {
+              transcript = view.transcript;
+              durableSessionId = sessionId;
+              liveMeetingSessionId = sessionId;
+              liveParticipants = view.participantUserIds;
+            } else if (namedSessionId !== undefined || sentinel) {
+              throw new BadRequestError(NO_SPEECH_NOTICE);
+            } else if (isLiveSessionKey(sessionId)) {
+              const raced = await findReplay();
+              if (raced !== undefined) {
+                res.status(200).json(raced);
+                return;
+              }
+              throw new LiveSessionExpiredError();
+            } else {
+              // Legacy unprefixed known-but-empty: client copy saves, as before.
+              durableSessionId = sessionId;
+              liveMeetingSessionId = sessionId;
+              liveParticipants = view.participantUserIds;
+            }
+          }
+        } else if (
+          namedSessionId !== undefined ||
+          ("transcript" in body && body.idempotencyKey !== undefined)
+        ) {
+          const key = namedSessionId ?? legacyKey!;
+          const room = roomCallSessions(getRoom(claims.workspaceId));
+          const found = room?.callSessionForKey(body.zoneId, key);
+          const sentinel =
+            "transcript" in body && body.transcript === SESSION_ONLY_TRANSCRIPT;
+          if (found) {
+            if (
+              found.participantUserIds !== undefined &&
+              found.participantUserIds.length > 0 &&
+              !found.participantUserIds.includes(claims.userId)
+            ) {
+              throw new LiveSessionForbiddenError();
+            }
+            if (found.incomplete) {
+              // Incomplete capture (size bound/gaps): never save kept
+              // lines as complete. Distinct 409 with safe counts; the
+              // session stays unclosed for expiry/eviction.
+              const raced = await findReplay();
+              if (raced !== undefined) {
+                res.status(200).json(raced);
+                return;
+              }
+              throw new LiveTranscriptIncompleteError({
+                keptSegments: found.segmentCount ?? 0,
+                overflowSegments: found.overflowCount ?? 0,
+                gapSegments: found.gapCount ?? 0,
+              });
+            }
             if (found.transcript.trim().length > 0) {
               transcript = found.transcript;
-            } else if (sentinel) {
+            } else if (sentinel || namedSessionId !== undefined) {
               throw new BadRequestError(NO_SPEECH_NOTICE);
             } else if (isLiveSessionKey(key)) {
               // Known live session, but its authoritative finals are
@@ -563,9 +724,13 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
             // before the live prefix existed.
             liveSessionRoom = room;
             liveSessionId = found.session.id;
+            liveMeetingSessionId = found.session.id;
+            liveParticipants = found.participantUserIds
+              ? [...found.participantUserIds]
+              : undefined;
           } else if (sentinel) {
             throw new BadRequestError(NO_SPEECH_NOTICE);
-          } else if (isLiveSessionKey(key)) {
+          } else if (namedSessionId !== undefined || isLiveSessionKey(key)) {
             // Unknown live key for this room: restart, expiry/eviction
             // or mismatched room. Reject recoverable — create nothing,
             // run no inference — unless a concurrent winner has just
@@ -579,6 +744,16 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
           }
           // Unknown unprefixed key: an ordinary keyed submission
           // (pasted attempt or pre-fix mint), saved as before.
+        }
+        if (isLiveEnd && durableSessionId === null && liveSessionId === null) {
+          // A named live end no store/room resolved (no capable room in
+          // this process): recoverable, exactly like an unknown key.
+          const raced = await findReplay();
+          if (raced !== undefined) {
+            res.status(200).json(raced);
+            return;
+          }
+          throw new LiveSessionExpiredError();
         }
         const snapshot = await readSnapshot(deps.repo, claims);
         const existingPending = await deps.repo.changes(claims, { status: "pending" });
@@ -615,7 +790,11 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
           decisions: extraction.decisions,
           agenda,
           bookingId,
-          clientRequestId: body.idempotencyKey,
+          clientRequestId: submissionKey,
+          ...(liveMeetingSessionId !== undefined ? { liveSessionId: liveMeetingSessionId } : {}),
+          ...(liveParticipants !== undefined
+            ? { liveParticipantUserIds: liveParticipants }
+            : {}),
           ...(entityLinks.length > 0 ? { entityLinks } : {}),
         };
         const tagged: ProposedChange[] = changes.map((change) => ({
@@ -635,9 +814,7 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
             meetingId: saved.meeting.id,
             proposedChanges: tagged,
           });
-          if (liveSessionRoom && liveSessionId) {
-            liveSessionRoom.closeCallSession(body.zoneId, liveSessionId);
-          }
+          await completeLiveClose(saved.meeting.id);
           deps.bus.recordsChanged(claims.workspaceId, ["meetings", "proposed_changes"]);
           res.status(201).json(result);
           return;
@@ -657,9 +834,7 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
           proposedChanges: tagged,
         });
         await deps.repo.saveChanges(claims, result.proposedChanges);
-        if (liveSessionRoom && liveSessionId) {
-          liveSessionRoom.closeCallSession(body.zoneId, liveSessionId);
-        }
+        await completeLiveClose(meeting.id);
         deps.bus.recordsChanged(claims.workspaceId, ["meetings", "proposed_changes"]);
         res.status(201).json(result);
       } catch (error) {
@@ -729,7 +904,28 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
       if (!parsed.success) {
         throw new BadRequestError(`bad call token request: ${issuesText(parsed.error.issues)}`);
       }
-      return issueCallToken({ env: deps.env, claims: claimsOf(req), zoneId: parsed.data.zoneId });
+      const claims = claimsOf(req);
+      return issueCallToken({
+        env: deps.env,
+        claims,
+        zoneId: parsed.data.zoneId,
+        sessionIdFor: async (workspaceId, zoneId) => {
+          if (deps.liveTranscripts) {
+            // Durable ensure binds the caller as a participant and
+            // adopts/reopens the persisted session for this zone.
+            const info = await deps.liveTranscripts.ensureSession(claims, zoneId);
+            const room = roomCallSessions(getRoom(workspaceId));
+            room?.announceCallSession?.(zoneId, info.sessionId, "active");
+            return info.sessionId;
+          }
+          const room = roomCallSessions(getRoom(workspaceId));
+          const sessionId = liveCallSessionId(workspaceId, zoneId);
+          // In-memory binding so scoped broadcasts reach token holders
+          // who have not sent a caption yet.
+          room?.bindCallParticipant?.(zoneId, claims.userId, claims.name);
+          return sessionId;
+        },
+      });
     });
   });
 

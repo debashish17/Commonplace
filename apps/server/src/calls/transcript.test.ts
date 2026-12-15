@@ -312,12 +312,23 @@ describe("caption transport", () => {
     const arjunUserId = room.state.players.get(arjun.sessionId)!.userId;
     const before = Date.now();
 
+    // Scoped sends (V2-3B.2): session/segment/track identity + per-track
+    // sequence. Unscoped finals in a callable zone broadcast live but
+    // are never stored (proven in the durable describe below).
+    const scoped = (
+      text: string,
+      final: boolean,
+      ts: number,
+      segmentId: string,
+      trackId: string,
+      clientSeq: number,
+    ) => ({ text, final, ts, sessionId, segmentId, trackId, clientSeq });
     // Interim hypotheses broadcast but never enter the session record.
-    maya.send("caption_send", { text: "a half-formed thought", final: false, ts: 1 });
-    maya.send("caption_send", { text: "before the drop", final: true, ts: 2 });
+    maya.send("caption_send", scoped("a half-formed thought", false, 1, "m-seg-1", "track-maya", 1));
+    maya.send("caption_send", scoped("before the drop", true, 2, "m-seg-1", "track-maya", 1));
     // A genuine repeated utterance is a second segment, not a duplicate.
-    maya.send("caption_send", { text: "before the drop", final: true, ts: 3 });
-    arjun.send("caption_send", { text: "heard you", final: true, ts: 4 });
+    maya.send("caption_send", scoped("before the drop", true, 3, "m-seg-2", "track-maya", 2));
+    arjun.send("caption_send", scoped("heard you", true, 4, "a-seg-1", "track-arjun", 1));
     await waitFor(
       () => room.callSessionView("acme_room", sessionId)?.segmentCount === 3,
       5000,
@@ -338,8 +349,9 @@ describe("caption transport", () => {
     // The same logical session is still active: the zone never emptied.
     expect(room.sessionIdForZone("acme_room")).toBe(sessionId);
 
-    mayaBack.send("caption_send", { text: "after the return", final: true, ts: 5 });
-    arjun.send("caption_send", { text: "closing words", final: true, ts: 6 });
+    // Same track + continuing sequence across the socket change.
+    mayaBack.send("caption_send", scoped("after the return", true, 5, "m-seg-3", "track-maya", 3));
+    arjun.send("caption_send", scoped("closing words", true, 6, "a-seg-2", "track-arjun", 2));
     await waitFor(
       () => room.callSessionView("acme_room", sessionId)?.segmentCount === 5,
       5000,
@@ -438,6 +450,133 @@ describe("caption transport", () => {
     handler?.(maya as never, { text: "interim still flows", final: false, ts: 6 });
     expect(sent.filter((s) => s.type === "caption")).toHaveLength(4);
     expect(buffers.isEmpty("acme_room")).toBe(true);
+  });
+});
+
+describe("durable scoped captions (V2-3B.2)", () => {
+  let gameServer: Server | null = null;
+  let testServer: ColyseusTestServer | null = null;
+  afterEach(async () => {
+    if (testServer) {
+      await testServer.cleanup().catch(() => undefined);
+      testServer = null;
+    }
+    if (gameServer) {
+      await gameServer.gracefullyShutdown(false).catch(() => undefined);
+      gameServer = null;
+    }
+  });
+
+  async function inAcme(name: string): Promise<TestRoom> {
+    const client = await join(testServer!, name);
+    const point = callableZoneTarget("acme_room");
+    client.send("teleport_admin", { x: point.x, z: point.z });
+    await waitFor(() => serverZone(client.sessionId) === "acme_room", 5000, `${name} in acme_room`);
+    return client;
+  }
+
+  it("acks duplicate retries once, rejects conflicts, keeps genuine repeats", { timeout: 30000 }, async () => {
+    ({ gameServer, testServer } = await boot());
+    const maya = await inAcme("Maya");
+    const arjun = await inAcme("Arjun");
+    const room = getRoom(WORKSPACE_ID)!;
+    const sessionId = room.sessionIdForZone("acme_room");
+    const acks: Record<string, unknown>[] = [];
+    maya.onMessage("caption_ack", (m: unknown) => acks.push(m as Record<string, unknown>));
+    const seg = (text: string, segmentId: string, clientSeq: number) => ({
+      text, final: true, ts: clientSeq, sessionId, segmentId, trackId: "track-maya", clientSeq,
+    });
+
+    maya.send("caption_send", seg("deadline moves", "m-1", 1));
+    await waitFor(() => acks.some((a) => a["status"] === "stored"), 5000, "stored ack");
+    expect(acks[0]).toMatchObject({ status: "stored", segmentId: "m-1", serverSeq: 1 });
+
+    // Retry of the exact same segment: duplicate ack, still one segment.
+    maya.send("caption_send", seg("deadline moves", "m-1", 1));
+    await waitFor(() => acks.some((a) => a["status"] === "duplicate"), 5000, "duplicate ack");
+    await sleep(200);
+    expect(room.callSessionView("acme_room", sessionId)?.segmentCount).toBe(1);
+
+    // Same segment id with different words: conflict, nothing stored.
+    maya.send("caption_send", seg("tampered words", "m-1", 1));
+    await waitFor(() => acks.some((a) => a["status"] === "conflict"), 5000, "conflict ack");
+    expect(room.callSessionView("acme_room", sessionId)?.segmentCount).toBe(1);
+
+    // Same words, new segment id + next seq: genuine repeat, stored.
+    maya.send("caption_send", seg("deadline moves", "m-2", 2));
+    await waitFor(
+      () => room.callSessionView("acme_room", sessionId)?.segmentCount === 2,
+      5000,
+      "repeat stored",
+    );
+    expect(room.callSessionView("acme_room", sessionId)?.transcript).toBe(
+      "Maya: deadline moves\nMaya: deadline moves",
+    );
+  });
+
+  it("fences stale-session packets and unscoped legacy finals out of durable storage", { timeout: 30000 }, async () => {
+    ({ gameServer, testServer } = await boot());
+    const maya = await inAcme("Maya");
+    const arjun = await inAcme("Arjun");
+    const room = getRoom(WORKSPACE_ID)!;
+    const heardArjun = listen(arjun);
+    const announcements: Record<string, unknown>[] = [];
+    maya.onMessage("call_session", (m: unknown) => announcements.push(m as Record<string, unknown>));
+    const first = room.sessionIdForZone("acme_room");
+    maya.send("caption_send", {
+      text: "first meeting words", final: true, ts: 1,
+      sessionId: first, segmentId: "m-1", trackId: "track-maya", clientSeq: 1,
+    });
+    await waitFor(
+      () => room.callSessionView("acme_room", first)?.segmentCount === 1,
+      5000,
+      "first segment stored",
+    );
+
+    // Close the session (the live-end path): clients are told to stop.
+    expect(room.closeCallSession("acme_room", first)).toBe(true);
+    await waitFor(
+      () => announcements.some((a) => a["sessionId"] === first && a["state"] === "closed"),
+      5000,
+      "closed announcement",
+    );
+    const heardBefore = heardArjun.captions.length;
+
+    // A late packet from the closed session: not stored, not broadcast.
+    maya.send("caption_send", {
+      text: "late words from closed session", final: true, ts: 2,
+      sessionId: first, segmentId: "m-2", trackId: "track-maya", clientSeq: 2,
+    });
+    await sleep(400);
+    expect(heardArjun.captions.length).toBe(heardBefore);
+    expect(room.callSessionView("acme_room", first)).toBeUndefined();
+
+    // Room reuse: a successor session mints; old packets still cannot enter.
+    const successor = room.sessionIdForZone("acme_room");
+    expect(successor).not.toBe(first);
+    maya.send("caption_send", {
+      text: "successor words", final: true, ts: 3,
+      sessionId: successor, segmentId: "m-1", trackId: "track-maya", clientSeq: 1,
+    });
+    await waitFor(
+      () => room.callSessionView("acme_room", successor)?.segmentCount === 1,
+      5000,
+      "successor segment stored",
+    );
+    maya.send("caption_send", {
+      text: "stale packet for successor", final: true, ts: 4,
+      sessionId: first, segmentId: "m-9", trackId: "track-maya", clientSeq: 9,
+    });
+    await sleep(400);
+    expect(room.callSessionView("acme_room", successor)?.segmentCount).toBe(1);
+
+    // Legacy unscoped final: broadcasts live to the zone, stores nothing.
+    const heardNow = heardArjun.captions.length;
+    maya.send("caption_send", { text: "legacy live words", final: true, ts: 5 });
+    await waitFor(() => heardArjun.captions.length > heardNow, 5000, "legacy broadcast");
+    await sleep(300);
+    expect(room.callSessionView("acme_room", successor)?.segmentCount).toBe(1);
+    expect(buffers()?.transcript("acme_room")).toBe("");
   });
 });
 

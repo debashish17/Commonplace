@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { acceptedSendCounts, sendCaption } from "./sender.js";
+import {
+  acceptedSendCounts,
+  announceCaptionSession,
+  handleCaptionAck,
+  pendingCaptionCounts,
+  resetCaptionSenderForTests,
+  retryPendingCaptions,
+  sendCaption,
+  setCaptionSessionContext,
+} from "./sender.js";
 
 describe("sendCaption", () => {
   afterEach(() => {
@@ -57,7 +66,7 @@ describe("sendCaption", () => {
     expect(room.send).not.toHaveBeenCalled();
   });
 
-  it("counts accepted sends monotonically and never counts dropped blanks", () => {
+  it("counts accepted sends monotonically and never counts dropped blanks (scoped suite follows)", () => {
     // Follow-up distinction (lead review of d978327): recognizer segments
     // handed to the send path include empty results; only validated,
     // socket-bound segments may count as accepted (server-bound).
@@ -74,5 +83,76 @@ describe("sendCaption", () => {
     const after = acceptedSendCounts();
     expect(after.acceptedInterim - base.acceptedInterim).toBe(1);
     expect(after.acceptedFinal - base.acceptedFinal).toBe(1);
+  });
+});
+
+describe("scoped durable sending (V2-3B.2)", () => {
+  afterEach(() => {
+    resetCaptionSenderForTests();
+    vi.restoreAllMocks();
+  });
+
+  function payloads(room: { send: ReturnType<typeof vi.fn> }): Record<string, unknown>[] {
+    return room.send.mock.calls.map((c) => c[1] as Record<string, unknown>);
+  }
+
+  it("shares one segment id across interim->final and increments clientSeq per utterance", () => {
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });
+    expect(sendCaption(room, "moving go-", false)).toBe(true);
+    expect(sendCaption(room, "moving go-live", true)).toBe(true);
+    // Genuine repeat: same words, new segment + next seq.
+    expect(sendCaption(room, "moving go-live", true)).toBe(true);
+    const [interim, final1, repeat] = payloads(room);
+    expect(interim).toMatchObject({
+      final: false, sessionId: "live:s1", trackId: "track-a", clientSeq: 1,
+    });
+    expect(final1["segmentId"]).toBe(interim["segmentId"]);
+    expect(final1).toMatchObject({ final: true, clientSeq: 1 });
+    expect(repeat).toMatchObject({ final: true, clientSeq: 2 });
+    expect(repeat["segmentId"]).not.toBe(final1["segmentId"]);
+  });
+
+  it("retries an unacknowledged final with the identical payload, bounded, then drops", () => {
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });
+    expect(sendCaption(room, "durable words", true)).toBe(true);
+    expect(pendingCaptionCounts().pending).toBe(1);
+    const firstPayload = payloads(room)[0];
+
+    expect(retryPendingCaptions(room)).toBe(1); // attempt 2
+    expect(retryPendingCaptions(room)).toBe(1); // attempt 3 (max)
+    expect(payloads(room)[1]).toEqual(firstPayload);
+    expect(payloads(room)[2]).toEqual(firstPayload);
+    expect(retryPendingCaptions(room)).toBe(0); // exhausted: dropped
+    expect(pendingCaptionCounts()).toMatchObject({ pending: 0, droppedPending: 1 });
+  });
+
+  it("an ack clears the pending retry; a session switch discards stale pending", () => {
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });
+    sendCaption(room, "words", true);
+    const segmentId = payloads(room)[0]["segmentId"] as string;
+    handleCaptionAck({ sessionId: "live:s1", segmentId, status: "stored", serverSeq: 4 });
+    expect(pendingCaptionCounts().pending).toBe(0);
+    expect(retryPendingCaptions(room)).toBe(0);
+
+    sendCaption(room, "stale words", true);
+    expect(pendingCaptionCounts().pending).toBe(1);
+    setCaptionSessionContext({ sessionId: "live:s2", trackId: "track-a" });
+    expect(pendingCaptionCounts().pending).toBe(0);
+    expect(sendCaption(room, "fresh words", true)).toBe(true);
+    expect(payloads(room).at(-1)).toMatchObject({ sessionId: "live:s2", clientSeq: 1 });
+  });
+
+  it("drops every send once its session is announced closed", () => {
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });
+    expect(sendCaption(room, "before close", true)).toBe(true);
+    announceCaptionSession("live:s1", "closed");
+    expect(sendCaption(room, "after close", true)).toBe(false);
+    expect(sendCaption(room, "after close interim", false)).toBe(false);
+    expect(room.send).toHaveBeenCalledTimes(1);
+    expect(pendingCaptionCounts().pending).toBe(0);
   });
 });

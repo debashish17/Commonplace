@@ -71,7 +71,8 @@ export function startIndexingPoller(
     });
     if (!claims) return;
     const source = {
-      meetingById: (id: string) => repo.meeting(claims, id),
+      // Service read: worker claims need not be live-session participants (V2-3B.2).
+      meetingById: (id: string) => pgRepo.meetingByIdInternal(workspaceId, id),
       milestoneById: (id: string) => repo.milestone(claims, id),
       taskById: (id: string) => repo.task(claims, id),
       commitmentById: (id: string) => repo.commitment(claims, id),

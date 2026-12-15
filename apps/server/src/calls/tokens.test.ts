@@ -162,6 +162,8 @@ describe("issueCallToken", () => {
     });
     const grants = await new TokenVerifier(apiKey, apiSecret).verify(result.token);
     expect(grants.metadata).toBe("11111111-1111-4111-8111-111111111111");
+    // V2-3B.2: the session id is also surfaced explicitly in the response.
+    expect(result.sessionId).toBe("11111111-1111-4111-8111-111111111111");
   });
 });
 

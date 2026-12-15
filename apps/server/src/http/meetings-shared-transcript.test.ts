@@ -10,7 +10,11 @@ import { CallSessionRegistry, LIVE_DRAIN_TTL_MS } from "../calls/session.js";
 import { SessionTranscriptStore, type SessionScope } from "../calls/sessionTranscript.js";
 import type { OfficeRoom } from "../room/office.room.js";
 import { registerRoom, unregisterRoom } from "../room/rooms.js";
-import { LIVE_SESSION_EXPIRED_CODE, httpRoutes } from "./routes.js";
+import {
+  LIVE_SESSION_EXPIRED_CODE,
+  LIVE_TRANSCRIPT_INCOMPLETE_CODE,
+  httpRoutes,
+} from "./routes.js";
 
 /**
  * V2-3B.2 shared-transcript HTTP behaviour: the bounded session store
@@ -213,7 +217,12 @@ describe("shared transcript: overflow is explicit, never a silent partial save",
     const body = { zoneId: "acme_room", transcript: "Maya: line one", idempotencyKey: session.id };
     const rejected = await postMeeting(base, body);
     expect(rejected.status).toBe(409);
-    expect(rejected.body["error"]).toBe(LIVE_SESSION_EXPIRED_CODE);
+    // V2-3B.2: overflow is the distinct incomplete error with safe counts.
+    expect(rejected.body["error"]).toBe(LIVE_TRANSCRIPT_INCOMPLETE_CODE);
+    expect(rejected.body["keptSegments"]).toBe(2);
+    expect(rejected.body["overflowSegments"]).toBe(1);
+    expect(rejected.body["gapSegments"]).toBe(0);
+    expect(String(rejected.body["message"])).toContain("kept 2 segments");
     expect(seen).toEqual([]);
     expect(await meetingCount(deps)).toBe(0);
 
@@ -252,6 +261,79 @@ describe("shared transcript: overflow is explicit, never a silent partial save",
     now += LIVE_DRAIN_TTL_MS + 1;
     expect(stub.registry.lookupWithTranscript("acme_room", session.id)).toBeUndefined();
     expect(stub.store.view(stub.scope("acme_room", session.id))).toBeUndefined();
+  });
+});
+
+describe("durable live end (V2-3B.2): named session end + participant checks", () => {
+  it("ends via the named liveEnd variant using server finals, single-winner on retry", async () => {
+    const stub = sessionRoom(() => 1_000_000);
+    const seen: string[] = [];
+    const { deps, base } = await boot(seen);
+    const session = stub.registry.ensure("acme_room");
+    stub.say("acme_room", session.id, MAYA_ID, "deadline moves to 22 Nov", 10);
+    stub.say("acme_room", session.id, ARJUN_ID, "confirmed", 20);
+
+    const ended = await postMeeting(
+      base,
+      { zoneId: "acme_room", liveEnd: { sessionId: session.id } },
+      { ...ARJUN, "Content-Type": "application/json" },
+    );
+    expect(ended.status).toBe(201);
+    expect(seen).toEqual(["Maya: deadline moves to 22 Nov\nArjun: confirmed"]);
+    // Retry (any participant, named end again) replays the original meeting.
+    const retry = await postMeeting(base, {
+      zoneId: "acme_room",
+      liveEnd: { sessionId: session.id },
+    });
+    expect(retry.status).toBe(200);
+    expect(retry.body["meetingId"]).toBe(ended.body["meetingId"]);
+    expect(await meetingCount(deps)).toBe(1);
+  });
+
+  it("refuses a named end from a same-workspace non-participant (403, nothing saved)", async () => {
+    const stub = sessionRoom(() => 1_000_000);
+    const seen: string[] = [];
+    const { deps, base } = await boot(seen);
+    const session = stub.registry.ensure("acme_room");
+    stub.say("acme_room", session.id, MAYA_ID, "private words", 10);
+    stub.say("acme_room", session.id, ARJUN_ID, "also private", 20);
+
+    const outsider = await postMeeting(
+      base,
+      { zoneId: "acme_room", liveEnd: { sessionId: session.id } },
+      { Authorization: "Bearer dev:Zed", "Content-Type": "application/json" },
+    );
+    expect(outsider.status).toBe(403);
+    expect(outsider.body["error"]).toBe("live_session_forbidden");
+    expect(seen).toEqual([]);
+    expect(await meetingCount(deps)).toBe(0);
+    // The session is untouched: a participant can still end it, and the
+    // saved meeting is then invisible to the non-participant.
+    const ended = await postMeeting(base, {
+      zoneId: "acme_room",
+      liveEnd: { sessionId: session.id },
+    });
+    expect(ended.status).toBe(201);
+    const meetingId = String(ended.body["meetingId"]);
+    const asOutsider = await fetch(`${base}/meetings/${meetingId}`, {
+      headers: { Authorization: "Bearer dev:Zed" },
+    });
+    expect(asOutsider.status).toBe(404);
+    const asParticipant = await fetch(`${base}/meetings/${meetingId}`, { headers: MAYA });
+    expect(asParticipant.status).toBe(200);
+  });
+
+  it("answers an unknown named session as recoverable-expired, never a save", async () => {
+    const seen: string[] = [];
+    const { deps, base } = await boot(seen);
+    const result = await postMeeting(base, {
+      zoneId: "acme_room",
+      liveEnd: { sessionId: "live:does-not-exist" },
+    });
+    expect(result.status).toBe(409);
+    expect(result.body["error"]).toBe(LIVE_SESSION_EXPIRED_CODE);
+    expect(seen).toEqual([]);
+    expect(await meetingCount(deps)).toBe(0);
   });
 });
 

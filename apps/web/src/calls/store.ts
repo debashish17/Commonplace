@@ -11,6 +11,8 @@ import {
   createCaptionRecognizer,
   endMeeting,
   finalSegments,
+  setCaptionSessionContext,
+  subscribeCallSession,
   useCaptions,
   NO_AUDIO_TRACK,
   RECOGNIZER_UNSUPPORTED,
@@ -80,6 +82,9 @@ export const NO_MIC_TRACK_NOTICE =
 /** The browser denied speech recognition. */
 export const TRANSCRIPTION_DENIED_NOTICE =
   "The browser denied speech recognition, so captions are off. The call still works.";
+/** The server closed/drained this call session: capture stops at once (V2-3B.2). */
+export const LIVE_SESSION_ENDED_NOTICE =
+  "This live meeting session has ended, so transcription stopped. You can resume it explicitly if a new session starts.";
 
 export interface CallsState {
   phase: CallPhase;
@@ -506,6 +511,31 @@ function restorePreviousStatus(): void {
 
 // --- capture lifecycle ---------------------------------------------------------
 
+/** Unsubscribe for the call-session watcher (registered once, see startCallWatcher). */
+let callSessionUnsub: (() => void) | null = null;
+
+/**
+ * Sync the caption sender's durable context (V2-3B.2): the effective
+ * session id (explicit token response preferred, token metadata
+ * fallback) plus the bound track id when capture binds one. Without a
+ * session the sender falls back to exact legacy payloads.
+ */
+function syncCaptionContext(trackId?: string | null): void {
+  const sessionId = useCalls.getState().sessionId;
+  if (!sessionId) {
+    setCaptionSessionContext(null);
+    return;
+  }
+  setCaptionSessionContext({
+    sessionId,
+    ...(trackId ? { trackId } : {}),
+  });
+}
+
+function clearCaptionContext(): void {
+  setCaptionSessionContext(null);
+}
+
 function disposeRecognizer(): void {
   captureGeneration += 1;
   if (trackCleanup) {
@@ -612,6 +642,8 @@ function startCapture(force = false): void {
     });
     return;
   }
+  // Scoped durable sends bind to this exact track (V2-3B.2).
+  syncCaptionContext(track.id);
   recognizer.start(track);
   if (gen !== captureGeneration) return; // fenced during start (error/teardown)
   activeTrack = track;
@@ -636,6 +668,7 @@ function cancelCall(restore = true): void {
   abortActiveJoin();
   forgetCameraSync();
   disposeRecognizer();
+  clearCaptionContext();
   // Last one out posts the transcript (P5-C R3): peers remaining means the meeting
   // continues. Silent when nothing was captured — leaving a quiet call must not nag.
   const leaving = useCalls.getState();
@@ -694,6 +727,7 @@ function failJoin(gen: number, notice: string = CALLS_UNAVAILABLE): void {
   abortActiveJoin();
   forgetCameraSync();
   disposeRecognizer();
+  clearCaptionContext();
   const room = activeRoom;
   activeRoom = null;
   // A fresh join never sent a status, so this only clears; a carried-over
@@ -719,6 +753,7 @@ function cancelJoin(): void {
   abortActiveJoin();
   forgetCameraSync();
   disposeRecognizer();
+  clearCaptionContext();
   const room = activeRoom;
   activeRoom = null;
   restorePreviousStatus();
@@ -840,19 +875,24 @@ async function joinCall(zoneId: string, options: { microphone: boolean }): Promi
     return;
   }
   sendStatus("in_meeting");
+  // The explicit token-response session id wins over token metadata
+  // (V2-3B.2); the sender context follows the same effective id. The
+  // track id joins the context when capture binds the microphone.
+  const effectiveSessionId = creds.sessionId ?? room.sessionId;
   useCalls.setState({
     phase: "live",
     // A new live call instance (even a same-zone re-entry): delayed results
     // from the previous instance are fenced by this generation.
     callGeneration: useCalls.getState().callGeneration + 1,
     localIdentity: room.localIdentity,
-    sessionId: room.sessionId,
+    sessionId: effectiveSessionId,
     micOn,
     listenOnly,
     notice: listenOnly && options.microphone ? LISTEN_ONLY_NOTICE : null,
     transcription: "off",
     transcriptionNotice: null,
   });
+  syncCaptionContext(room.localMicrophoneTrack()?.id ?? null);
   // Bound remote cameras from the first live moment (V2-3B.1): page one
   // delivers, everything beyond the visible set is unsubscribed upstream.
   syncCameraVisibility();
@@ -911,6 +951,7 @@ function handleRoomEvent(gen: number, event: CallRoomEvent): void {
       generation += 1;
       forgetCameraSync();
       disposeRecognizer();
+      clearCaptionContext();
       const room = activeRoom;
       activeRoom = null;
       restorePreviousStatus();
@@ -996,6 +1037,23 @@ function onZone(zone: string | null): void {
 export function startCallWatcher(): void {
   if (watcherStarted) return;
   watcherStarted = true;
+  // Stop stale capture the moment the server closes/drains this call's
+  // session (V2-3B.2): another participant's End must silence our
+  // recognizer immediately, not at the next segment boundary.
+  if (!callSessionUnsub) {
+    callSessionUnsub = subscribeCallSession((message) => {
+      if (message.state !== "closed" && message.state !== "drained") return;
+      const state = useCalls.getState();
+      if (state.phase !== "live" || state.sessionId !== message.sessionId) return;
+      if (state.transcription === "on") {
+        disposeRecognizer();
+        useCalls.setState({
+          transcription: "paused",
+          transcriptionNotice: LIVE_SESSION_ENDED_NOTICE,
+        });
+      }
+    });
+  }
   ensurePageVisibilityListener();
   lastZone = selfZone();
   if (lastZone && isCallableZone(lastZone)) enterZone(lastZone);
@@ -1011,6 +1069,9 @@ export function resetCallsForTests(): void {
   generation += 1;
   abortActiveJoin();
   forgetCameraSync();
+  callSessionUnsub?.();
+  callSessionUnsub = null;
+  clearCaptionContext();
   if (pageVisibilityListener && typeof document !== "undefined") {
     document.removeEventListener("visibilitychange", pageVisibilityListener);
   }

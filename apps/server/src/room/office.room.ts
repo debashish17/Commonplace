@@ -52,7 +52,13 @@ import { DevAuth, UnauthorizedError, type AuthVerifier } from "../auth/verify.js
 import { InMemoryChatStore, type ChatStore } from "./chat.js";
 import { FixedStep } from "./fixedStep.js";
 import { InputQueue, type QueuedInput } from "./inputs.js";
-import { TranscriptBuffer, registerCaptionHandlers } from "../calls/transcript.js";
+import {
+  TranscriptBuffer,
+  registerCaptionHandlers,
+  type ScopedCaptionInput,
+  type ScopedCaptionOutcome,
+} from "../calls/transcript.js";
+import type { LiveTranscriptStore } from "../calls/liveTranscript.js";
 import {
   CallSessionRegistry,
   isCallSessionZone,
@@ -178,6 +184,13 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
    * so it reaches `chat_messages`. Null in tests and bare checkouts: chat just works live.
    */
   static chatPersist: ChatStore | null = null;
+  /**
+   * Optional durable live-transcript store (V2-3B.2; wiring assigns
+   * `deps.liveTranscripts` when Postgres is configured). Null in tests
+   * and bare checkouts: sessions/captions use the in-memory registry
+   * and store exactly as before.
+   */
+  static liveTranscripts: LiveTranscriptStore | null = null;
 
   private chat = new InMemoryChatStore();
   private captions = new TranscriptBuffer();
@@ -193,6 +206,10 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       workspaceId: () => this.workspaceId ?? "",
     },
   );
+  /** Durable-mode bound participants (`zoneId:userId`) for broadcast filtering. */
+  private readonly boundUsers = new Set<string>();
+  /** Serializes durable session hydration so announcements stay ordered. */
+  private sessionChain: Promise<void> = Promise.resolve();
   private readonly npcs = new NpcDirector();
   private readonly recs = new Map<string, SessionRecord>();
   /** Sessions that dropped and are waiting in their reconnection window, by session id. */
@@ -258,41 +275,18 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     );
     this.onMessage(CLIENT_MESSAGE.lookSet, (client, message) => this.onLookSet(client, message));
     this.onMessage(CLIENT_MESSAGE.goTo, (client, message) => this.onGoTo(client, message));
-    // Route finals by zone kind (V2-3B.2): callable zones append to the
-    // active logical session's bounded transcript (fenced out entirely
-    // when no session is active, so late captions after a close still
-    // broadcast live but cannot contaminate the next meeting); other
-    // zones keep the pre-existing open-floor buffering untouched. The
-    // caption payload carries no session id (locked shared contract),
-    // so the fence is the zone's active session at receipt — a speaker
-    // still holding a closed session id is indistinguishable from a
-    // successor-session speaker server-side (see the 3B.2 report).
+    // Scoped captions (V2-3B.2 durable transcripts): the payload now
+    // carries sessionId/segmentId/trackId/clientSeq, validated here
+    // against the active session for the speaker's zone (identity from
+    // the authenticated player record) before anything is stored or
+    // broadcast. With Postgres wired, decisions commit through the
+    // durable store; otherwise the in-memory registry/store decide.
+    // Unscoped legacy sends keep flowing live (and buffer in non-call
+    // zones) but never store in callable zones.
     this.captions = registerCaptionHandlers(this, this.captions, {
-      appendFinal: (final) => {
-        if (!isCallSessionZone(final.zoneId)) return "legacy";
-        const session = this.callSessions.activeSession(final.zoneId);
-        if (!session) return "dropped";
-        const scope = {
-          workspaceId: this.workspaceId ?? "",
-          zoneId: final.zoneId,
-          sessionId: session.id,
-        };
-        const input = {
-          userId: final.userId,
-          name: final.name,
-          text: final.text,
-          clientTs: final.clientTs,
-        };
-        if (
-          this.sessionTranscripts.append(scope, input, final.serverTs) === "unknown"
-        ) {
-          // Registry minting always begins the store entry; this only
-          // covers a session minted before the store was attached.
-          this.sessionTranscripts.begin(scope);
-          this.sessionTranscripts.append(scope, input, final.serverTs);
-        }
-        return "session";
-      },
+      isCallableZone: (zoneId) => isCallSessionZone(zoneId),
+      isBoundParticipant: (zoneId, userId) => this.isBoundParticipant(zoneId, userId),
+      onScopedCaption: (input) => this.handleScopedCaption(input),
     });
     this.npcs.sync(this.state, this.taken, []);
   }
@@ -393,6 +387,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
 
   override onDispose(): void {
     this.sessionTranscripts.releaseAll();
+    this.boundUsers.clear();
     unregisterRoom(this.workspaceId, this);
   }
 
@@ -402,7 +397,155 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   // `reservations` above.
 
   sessionIdForZone(zoneId: string): string {
+    if (OfficeRoom.liveTranscripts) {
+      // Durable mode: the session id is resolved asynchronously by the
+      // token endpoint / zone-enter hydration and mirrored here.
+      // Never mint a divergent in-memory id the durable store lacks.
+      return this.callSessions.activeSession(zoneId)?.id ?? "";
+    }
     return this.callSessions.ensure(zoneId).id;
+  }
+
+  /** Bind an authenticated token holder to the zone's active session (in-memory mode). */
+  bindCallParticipant(zoneId: string, userId: string, name: string): void {
+    const session = this.callSessions.activeSession(zoneId);
+    if (!session) return;
+    this.sessionTranscripts.bindParticipant(
+      { workspaceId: this.workspaceId ?? "", zoneId, sessionId: session.id },
+      { userId, name },
+    );
+  }
+
+  /** Announce session state to the zone's clients (optionally one client). */
+  announceCallSession(
+    zoneId: string,
+    sessionId: string,
+    state: "active" | "drained" | "closed",
+    onlyClientSessionId?: string,
+  ): void {
+    for (const client of this.clients) {
+      if (onlyClientSessionId !== undefined && client.sessionId !== onlyClientSessionId) continue;
+      if (onlyClientSessionId === undefined) {
+        const player = this.state.players.get(client.sessionId);
+        if (player?.zoneId !== zoneId) continue;
+      }
+      client.send(SERVER_MESSAGE.callSession, { zoneId, sessionId, state });
+    }
+  }
+
+  private isBoundParticipant(zoneId: string, userId: string): boolean {
+    if (OfficeRoom.liveTranscripts) {
+      return this.boundUsers.has(`${zoneId}:${userId}`);
+    }
+    const session = this.callSessions.activeSession(zoneId);
+    if (!session) return false;
+    return this.sessionTranscripts.isParticipant(
+      { workspaceId: this.workspaceId ?? "", zoneId, sessionId: session.id },
+      userId,
+    );
+  }
+
+  private async handleScopedCaption(input: ScopedCaptionInput): Promise<ScopedCaptionOutcome> {
+    const claims = {
+      userId: input.userId,
+      name: input.name,
+      workspaceId: this.workspaceId ?? "",
+    };
+    const durable = OfficeRoom.liveTranscripts;
+    if (durable) {
+      let outcome: ScopedCaptionOutcome;
+      if (input.final) {
+        outcome = await durable.appendFinal(claims, {
+          zoneId: input.zoneId,
+          sessionId: input.sessionId,
+          segmentId: input.segmentId,
+          trackId: input.trackId,
+          clientSeq: input.clientSeq,
+          text: input.text,
+          clientTs: input.clientTs,
+          ...(input.startMs !== undefined ? { startMs: input.startMs } : {}),
+          ...(input.endMs !== undefined ? { endMs: input.endMs } : {}),
+        }, input.serverTs);
+      } else {
+        const bound = await durable.bindTrack(claims, {
+          zoneId: input.zoneId,
+          sessionId: input.sessionId,
+          trackId: input.trackId,
+        }, input.serverTs);
+        outcome = bound.ok
+          ? { accepted: true, status: "stored" }
+          : {
+              accepted: false,
+              status: bound.reason === "track_conflict" ? "conflict" : "rejected",
+              reason: bound.reason,
+            };
+      }
+      if (outcome.accepted || outcome.status === "overflow") {
+        this.boundUsers.add(`${input.zoneId}:${input.userId}`);
+      }
+      return outcome;
+    }
+    const session = this.callSessions.activeSession(input.zoneId);
+    if (!session || session.id !== input.sessionId) {
+      return { accepted: false, status: "rejected", reason: "stale_session" };
+    }
+    const scope = {
+      workspaceId: this.workspaceId ?? "",
+      zoneId: input.zoneId,
+      sessionId: session.id,
+    };
+    if (!input.final) {
+      if (this.sessionTranscripts.view(scope) === undefined) {
+        this.sessionTranscripts.begin(scope);
+      }
+      const bound = this.sessionTranscripts.bindParticipant(scope, {
+        userId: input.userId,
+        name: input.name,
+        trackId: input.trackId,
+      });
+      return bound.ok
+        ? { accepted: true, status: "stored" }
+        : { accepted: false, status: "conflict", reason: bound.reason };
+    }
+    if (this.sessionTranscripts.view(scope) === undefined) {
+      this.sessionTranscripts.begin(scope);
+    }
+    const outcome = this.sessionTranscripts.appendScoped(scope, {
+      userId: input.userId,
+      name: input.name,
+      text: input.text,
+      clientTs: input.clientTs,
+      segmentId: input.segmentId,
+      trackId: input.trackId,
+      clientSeq: input.clientSeq,
+      ...(input.startMs !== undefined ? { startMs: input.startMs } : {}),
+      ...(input.endMs !== undefined ? { endMs: input.endMs } : {}),
+    }, input.serverTs);
+    const view = this.sessionTranscripts.view(scope);
+    switch (outcome.result) {
+      case "appended":
+        return {
+          accepted: true,
+          status: "stored",
+          serverSeq: outcome.segment?.serverSeq,
+          gap: (view?.gapCount ?? 0) > 0,
+          incomplete: view?.incomplete,
+        };
+      case "duplicate":
+        return { accepted: true, status: "duplicate", serverSeq: outcome.segment?.serverSeq };
+      case "overflow":
+        return {
+          accepted: false,
+          status: "overflow",
+          incomplete: true,
+          keptSegments: view?.segmentCount ?? 0,
+          overflowSegments: view?.overflowCount ?? 0,
+        };
+      case "conflict":
+        return { accepted: false, status: "conflict", reason: outcome.reason };
+      default:
+        return { accepted: false, status: "rejected", reason: outcome.result };
+    }
   }
 
   callSession(zoneId: string): CallSession | undefined {
@@ -447,21 +590,93 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   closeCallSession(zoneId: string, sessionId: string): boolean {
-    return this.callSessions.close(zoneId, sessionId);
+    const closed = this.callSessions.close(zoneId, sessionId);
+    if (closed) {
+      for (const key of [...this.boundUsers]) {
+        if (key.startsWith(`${zoneId}:`)) this.boundUsers.delete(key);
+      }
+      // Remaining clients must stop capture for the closed session now.
+      this.announceCallSession(zoneId, sessionId, "closed");
+    }
+    return closed;
   }
 
-  /** A callable zone gained its first occupant: its session exists from here. */
-  private onCallZoneEntered(zoneId: string): void {
-    if (isCallSessionZone(zoneId)) this.callSessions.ensure(zoneId);
+  /**
+   * A callable zone gained an occupant. In-memory: mint/announce the
+   * session. Durable: hydrate asynchronously — adopt or reopen the
+   * persisted session for this authenticated participant, then
+   * announce it (restart reopen lands here, on zone re-entry).
+   */
+  private onCallZoneEntered(
+    zoneId: string,
+    entrant?: { clientSessionId: string; userId: string; name: string },
+  ): void {
+    if (!isCallSessionZone(zoneId)) return;
+    const durable = OfficeRoom.liveTranscripts;
+    if (durable && entrant && this.workspaceId !== null) {
+      const claims = {
+        userId: entrant.userId,
+        name: entrant.name,
+        workspaceId: this.workspaceId,
+      };
+      const clientSessionId = entrant.clientSessionId;
+      this.sessionChain = this.sessionChain
+        .then(async () => {
+          try {
+            const info = await durable.ensureSession(claims, zoneId);
+            this.callSessions.adopt({ id: info.sessionId, zoneId, state: "active" });
+            this.boundUsers.add(`${zoneId}:${entrant.userId}`);
+            this.announceCallSession(zoneId, info.sessionId, "active", clientSessionId);
+          } catch {
+            // Hydration failure (e.g. membership lost): captions for this
+            // session will be rejected by the store checks; never log text.
+          }
+        })
+        .catch(() => undefined);
+      return;
+    }
+    const wasActive = this.callSessions.activeSession(zoneId) !== undefined;
+    const session = this.callSessions.ensure(zoneId);
+    this.announceCallSession(
+      zoneId,
+      session.id,
+      "active",
+      wasActive ? entrant?.clientSessionId : undefined,
+    );
   }
 
-  /** A callable zone may have emptied: rotate so the next meeting differs. */
-  private onCallZoneLeft(zoneId: string): void {
+  /** A callable zone may have emptied: rotate/drain so the next meeting differs. */
+  private onCallZoneLeft(
+    zoneId: string,
+    leaver?: { userId: string; name: string },
+  ): void {
     if (!isCallSessionZone(zoneId)) return;
     for (const player of this.state.players.values()) {
       if (player.zoneId === zoneId) return;
     }
+    const session = this.callSessions.activeSession(zoneId);
     this.callSessions.rotate(zoneId);
+    for (const key of [...this.boundUsers]) {
+      if (key.startsWith(`${zoneId}:`)) this.boundUsers.delete(key);
+    }
+    const durable = OfficeRoom.liveTranscripts;
+    if (durable && session && leaver && this.workspaceId !== null) {
+      const claims = {
+        userId: leaver.userId,
+        name: leaver.name,
+        workspaceId: this.workspaceId,
+      };
+      const sessionId = session.id;
+      this.sessionChain = this.sessionChain
+        .then(async () => {
+          try {
+            await durable.drainSession(claims, zoneId, sessionId);
+          } catch {
+            // Drain is best-effort here; expiry sweeps clean up regardless.
+          }
+        })
+        .catch(() => undefined);
+    }
   }
 
   /**
@@ -895,11 +1110,15 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     player.zoneId = next;
     if (prev !== "") {
       this.broadcast(SERVER_MESSAGE.zoneEvent, { userId: rec.userId, zoneId: prev, kind: "leave" });
-      this.onCallZoneLeft(prev);
+      this.onCallZoneLeft(prev, { userId: rec.userId, name: rec.name });
     }
     if (next !== "") {
       this.broadcast(SERVER_MESSAGE.zoneEvent, { userId: rec.userId, zoneId: next, kind: "enter" });
-      this.onCallZoneEntered(next);
+      this.onCallZoneEntered(next, {
+        clientSessionId: player.id,
+        userId: rec.userId,
+        name: rec.name,
+      });
     }
   }
 
@@ -975,7 +1194,12 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       this.recs.delete(sessionId);
     }
     this.state.players.delete(sessionId);
-    if (zoneId !== "") this.onCallZoneLeft(zoneId);
+    if (zoneId !== "") {
+      this.onCallZoneLeft(
+        zoneId,
+        rec ? { userId: rec.userId, name: rec.name } : undefined,
+      );
+    }
   }
 }
 

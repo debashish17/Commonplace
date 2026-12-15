@@ -11,6 +11,9 @@ import { OfficeRoom } from "./room/office.room.js";
  * listen, so tests choose their own port.
  */
 export function createServer(deps: Deps): Server {
+  // Durable live transcripts follow the same static wiring as the
+  // verifier/chat persisters (rooms are created lazily on join).
+  OfficeRoom.liveTranscripts = deps.liveTranscripts ?? null;
   const origins = deps.env.ALLOWED_ORIGINS.split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);

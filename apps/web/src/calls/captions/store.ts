@@ -1,6 +1,17 @@
 import { create } from "zustand";
-import { Caption, SERVER_MESSAGE } from "@office/shared";
+import {
+  Caption,
+  CaptionAck,
+  CallSessionMessage,
+  SERVER_MESSAGE,
+  type CallSessionMessage as CallSessionMessageView,
+} from "@office/shared";
 import type { CaptionSegment } from "./assembly.js";
+import {
+  announceCaptionSession,
+  handleCaptionAck,
+  retryPendingCaptions,
+} from "./sender.js";
 
 /**
  * Monotonic received-caption counters (V2-3B.1 second-speaker trace): counts
@@ -86,6 +97,14 @@ export const useCaptions = create<CaptionState>()((set) => ({
       // The scrolling live list is independent: newest captions only.
       const captions = [...state.captions, caption].slice(-CAPTIONS_MAX);
       if (!caption.final) return { captions };
+      // A retried scoped final broadcast again (or a duplicate routed
+      // here) must not double the local record: segment identity wins.
+      if (
+        caption.segmentId !== undefined &&
+        state.finals.some((f) => f.segmentId === caption.segmentId)
+      ) {
+        return { captions };
+      }
       const line = `${caption.name}: ${caption.text}`;
       const separator = state.finals.length > 0 ? 1 : 0;
       if (
@@ -97,7 +116,18 @@ export const useCaptions = create<CaptionState>()((set) => ({
       }
       return {
         captions,
-        finals: [...state.finals, { name: caption.name, text: caption.text, ts: caption.ts }],
+        finals: [
+          ...state.finals,
+          {
+            name: caption.name,
+            text: caption.text,
+            ts: caption.ts,
+            ...(caption.segmentId !== undefined ? { segmentId: caption.segmentId } : {}),
+            ...(caption.sessionId !== undefined ? { sessionId: caption.sessionId } : {}),
+            ...(caption.trackId !== undefined ? { trackId: caption.trackId } : {}),
+            ...(caption.clientSeq !== undefined ? { clientSeq: caption.clientSeq } : {}),
+          },
+        ],
         finalsChars: state.finalsChars + separator + line.length,
       };
     });
@@ -113,9 +143,36 @@ export interface CaptionListenerRoom {
   onMessage(type: string, callback: (message: unknown) => void): void;
 }
 
+/** Subscribers notified of every `call_session` announcement (V2-3B.2). */
+type CallSessionListener = (message: CallSessionMessageView) => void;
+const callSessionListeners = new Set<CallSessionListener>();
+
+export function subscribeCallSession(fn: CallSessionListener): () => void {
+  callSessionListeners.add(fn);
+  return () => {
+    callSessionListeners.delete(fn);
+  };
+}
+
+/**
+ * Apply one `call_session` announcement: fence/adopt the sender context
+ * and notify subscribers (the calls store stops capture on close).
+ * Returns the parsed message, or null when malformed.
+ */
+export function handleCallSessionMessage(message: unknown): CallSessionMessageView | null {
+  const parsed = CallSessionMessage.safeParse(message);
+  if (!parsed.success) return null;
+  announceCaptionSession(parsed.data.sessionId, parsed.data.state);
+  for (const fn of callSessionListeners) fn(parsed.data);
+  return parsed.data;
+}
+
 /**
  * Collect the room's `caption` broadcasts into the store (P5-B's connection calls this
  * on join — see report R2). Malformed broadcasts are dropped, never rendered.
+ * Also binds post-commit `caption_ack`s (pending-final retry bookkeeping)
+ * and `call_session` announcements, then retries any unacknowledged
+ * finals on the fresh room (bounded; see `sender.ts`).
  */
 export function bindCaptionRoom(room: CaptionListenerRoom): void {
   room.onMessage(SERVER_MESSAGE.caption, (message: unknown) => {
@@ -123,6 +180,18 @@ export function bindCaptionRoom(room: CaptionListenerRoom): void {
     if (!parsed.success) return;
     useCaptions.getState().pushCaption(parsed.data);
   });
+  room.onMessage(SERVER_MESSAGE.captionAck, (message: unknown) => {
+    const parsed = CaptionAck.safeParse(message);
+    if (!parsed.success) return;
+    handleCaptionAck(parsed.data);
+  });
+  room.onMessage(SERVER_MESSAGE.callSession, (message: unknown) => {
+    handleCallSessionMessage(message);
+  });
+  const send = (room as { send?: unknown }).send;
+  if (typeof send === "function") {
+    retryPendingCaptions(room as unknown as { send(type: string, message: unknown): void });
+  }
 }
 
 /** The final segments "End meeting" assembles, in arrival order. */

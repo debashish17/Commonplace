@@ -171,6 +171,96 @@ describe("SessionTranscriptStore", () => {
     expect(store.size).toBe(0);
   });
 
+  it("deduplicates a scoped retry and rejects conflicting identity reuse (V2-3B.2)", () => {
+    const store = new SessionTranscriptStore();
+    store.begin(SCOPE);
+    const base = {
+      ...MAYA,
+      text: "deadline moves",
+      clientTs: 10,
+      segmentId: "seg-1",
+      trackId: "track-maya",
+      clientSeq: 1,
+      startMs: 100,
+      endMs: 900,
+    };
+    const first = store.appendScoped(SCOPE, base, 1_000);
+    expect(first.result).toBe("appended");
+    expect(first.segment?.serverSeq).toBe(1);
+    expect(first.segment?.startMs).toBe(100);
+    // Exact retry (same identity + content): duplicate, no second row.
+    const retry = store.appendScoped(SCOPE, { ...base }, 1_050);
+    expect(retry.result).toBe("duplicate");
+    expect(retry.segment?.serverSeq).toBe(1);
+    expect(store.view(SCOPE)?.segmentCount).toBe(1);
+    // Same segment id, different words: conflict, nothing stored.
+    expect(store.appendScoped(SCOPE, { ...base, text: "different words" }, 1_060).result).toBe(
+      "conflict",
+    );
+    // Same (track, clientSeq), different segment id: conflict.
+    expect(
+      store.appendScoped(SCOPE, { ...base, segmentId: "seg-2", text: "other" }, 1_070).result,
+    ).toBe("conflict");
+    // Same words, new segment id + next seq: a genuine repeat, stored.
+    const repeat = store.appendScoped(
+      SCOPE,
+      { ...base, segmentId: "seg-2", clientSeq: 2, clientTs: 11 },
+      1_080,
+    );
+    expect(repeat.result).toBe("appended");
+    expect(repeat.segment?.serverSeq).toBe(2);
+    // Another user's segment reusing Maya's track: conflict.
+    expect(
+      store.appendScoped(
+        SCOPE,
+        { ...ARJUN, text: "hijack", clientTs: 12, segmentId: "seg-3", trackId: "track-maya", clientSeq: 3 },
+        1_090,
+      ).result,
+    ).toBe("conflict");
+    expect(store.view(SCOPE)?.transcript).toBe("Maya: deadline moves\nMaya: deadline moves");
+    expect(store.view(SCOPE)?.participantUserIds).toEqual(["dev-maya"]);
+  });
+
+  it("flags per-track sequence gaps without fabricating segments, and clears when filled", () => {
+    const store = new SessionTranscriptStore();
+    store.begin(SCOPE);
+    const seg = (id: string, seq: number, text: string) =>
+      store.appendScoped(
+        SCOPE,
+        { ...MAYA, text, clientTs: seq, segmentId: id, trackId: "track-maya", clientSeq: seq },
+        1_000 + seq,
+      );
+    expect(seg("seg-1", 1, "one").result).toBe("appended");
+    expect(seg("seg-3", 3, "three").result).toBe("appended");
+    const gapped = store.view(SCOPE)!;
+    expect(gapped.gapCount).toBe(1);
+    expect(gapped.incomplete).toBe(true);
+    expect(gapped.segmentCount).toBe(2);
+    // The missing segment arrives late (retry): stored, gap clears.
+    expect(seg("seg-2", 2, "two").result).toBe("appended");
+    const filled = store.view(SCOPE)!;
+    expect(filled.gapCount).toBe(0);
+    expect(filled.incomplete).toBe(false);
+    // Server order is receipt order, not clientSeq order.
+    expect(filled.segments.map((s) => s.clientSeq)).toEqual([1, 3, 2]);
+  });
+
+  it("binds participants/tracks explicitly and refuses a track owned by another user", () => {
+    const store = new SessionTranscriptStore();
+    store.begin(SCOPE);
+    expect(store.bindParticipant(SCOPE, { userId: "dev-maya", name: "Maya", trackId: "t1" }).ok).toBe(true);
+    expect(store.bindParticipant(SCOPE, { userId: "dev-arjun", name: "Arjun", trackId: "t1" })).toEqual({
+      ok: false,
+      reason: "track_conflict",
+    });
+    expect(store.isParticipant(SCOPE, "dev-maya")).toBe(true);
+    expect(store.isParticipant(SCOPE, "dev-arjun")).toBe(false);
+    expect(store.bindParticipant({ ...SCOPE, sessionId: "live:unknown" }, { userId: "dev-maya", name: "Maya" })).toEqual({
+      ok: false,
+      reason: "unknown",
+    });
+  });
+
   it("returns copies: mutating a view cannot rewrite kept segments", () => {
     const store = new SessionTranscriptStore();
     store.begin(SCOPE);
