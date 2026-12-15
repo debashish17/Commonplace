@@ -227,16 +227,23 @@ BEGIN
   WHERE workspace_id = OLD.workspace_id AND source_type = 'meeting' AND source_id = OLD.id;
   DELETE FROM public.indexing_jobs
   WHERE workspace_id = OLD.workspace_id AND source_type = 'meeting' AND source_id = OLD.id::text;
-  INSERT INTO public.indexing_sources (workspace_id, source_id, processed_revision, processed_at, deleted)
-  VALUES (
-    OLD.workspace_id,
-    OLD.id::text,
-    0,
-    (extract(epoch from clock_timestamp()) * 1000)::bigint,
-    TRUE
-  )
-  ON CONFLICT (workspace_id, source_id) DO UPDATE
-    SET deleted = TRUE, processed_at = EXCLUDED.processed_at;
+  BEGIN
+    INSERT INTO public.indexing_sources (workspace_id, source_id, processed_revision, processed_at, deleted)
+    VALUES (
+      OLD.workspace_id,
+      OLD.id::text,
+      0,
+      (extract(epoch from clock_timestamp()) * 1000)::bigint,
+      TRUE
+    )
+    ON CONFLICT (workspace_id, source_id) DO UPDATE
+      SET deleted = TRUE, processed_at = EXCLUDED.processed_at;
+  EXCEPTION WHEN foreign_key_violation THEN
+    -- Workspace-cascade deletion: the workspace (and with it every
+    -- indexing_sources row) is already going away; never block the
+    -- delete for a fence that cannot outlive its workspace.
+    NULL;
+  END;
   RETURN OLD;
 END;
 $$;
