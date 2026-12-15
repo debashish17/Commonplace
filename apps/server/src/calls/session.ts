@@ -109,8 +109,6 @@ export interface CallSessionRoom {
     sessionId: string,
   ): CallSessionLookup | undefined;
   closeCallSession(zoneId: string, sessionId: string): boolean;
-  /** Optional (V2-3B.2): bind a token holder to the active session. */
-  bindCallParticipant?(zoneId: string, userId: string, name: string): void;
   /** Optional (V2-3B.2): announce session state to the zone's clients. */
   announceCallSession?(
     zoneId: string,
