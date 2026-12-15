@@ -915,22 +915,16 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
         zoneId: parsed.data.zoneId,
         sessionIdFor: async (workspaceId, zoneId) => {
           if (deps.liveTranscripts) {
-            // The token request is an explicit Join: bind participant
-            // history (saved-record reads). Live delivery additionally
-            // requires the connection-bound call_admit after joining.
+            // A cancelled or failed connection must not gain transcript
+            // history. Only call_admit binds a participant after joining.
             const info = await deps.liveTranscripts.ensureSession(claims, zoneId, {
-              admitParticipant: true,
+              admitParticipant: false,
             });
             const room = roomCallSessions(getRoom(workspaceId));
             room?.announceCallSession?.(zoneId, info.sessionId, "active");
             return info.sessionId;
           }
-          const room = roomCallSessions(getRoom(workspaceId));
-          const sessionId = liveCallSessionId(workspaceId, zoneId);
-          // In-memory binding so scoped broadcasts reach token holders
-          // who have not sent a caption yet.
-          room?.bindCallParticipant?.(zoneId, claims.userId, claims.name);
-          return sessionId;
+          return liveCallSessionId(workspaceId, zoneId);
         },
       });
     });

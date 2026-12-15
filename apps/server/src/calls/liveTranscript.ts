@@ -74,9 +74,8 @@ export type AdmitResult =
 export interface LiveTranscriptStore {
   /**
    * Adopt the zone's active session, reopen its unexpired drained one
-   * for a bound participant, or mint a new one. Participant binding
-   * happens ONLY with `admitParticipant: true` (the explicit token
-   * endpoint); plain movement/announcement resolution never binds.
+   * for a bound participant, or mint a new one. Movement and token
+   * issuance never bind. Live callers use admit after connection.
    */
   ensureSession(
     claims: AuthClaims,

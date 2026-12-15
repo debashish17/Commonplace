@@ -183,7 +183,7 @@ export class PostgresLiveTranscriptStore implements LiveTranscriptStore {
       if (active[0]) {
         const info = this.infoOf(active[0]);
         // Movement-only resolution never binds or touches activity;
-        // only the explicit token path (admitParticipant) does.
+        // the call_admit handler binds after joining.
         if (bind) {
           await this.bindParticipant(tx, claims, info.sessionId, now);
           await this.touchSession(tx, claims, info.sessionId, now);
