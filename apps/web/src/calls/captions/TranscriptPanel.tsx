@@ -7,9 +7,14 @@ import {
   postPastedTranscript,
   type EndMeetingDeps,
 } from "./endMeeting.js";
-import { assembleTranscript } from "./assembly.js";
 import { isSpeechRecognitionSupported } from "./recognizer.js";
-import { captureRecoveryBinding, preserveRecovery } from "../recovery.js";
+import {
+  captureRecoveryBinding,
+  composeRecoveryText,
+  currentRecoverySelfName,
+  preserveRecovery,
+} from "../recovery.js";
+import { pendingFinalPayloads } from "./sender.js";
 import { openApprovalsDrawer } from "../reviewAccess.js";
 import { clearCaptions, finalSegments, useCaptions } from "./store.js";
 import "./captions.css";
@@ -68,6 +73,11 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
     // if the user has since walked into another call, and its success
     // effects must not clear or announce into that newer call.
     let segmentsSnapshot = kind === "end" ? [...finalSegments()] : null;
+    // Snapshot pending payloads + self name before any wait (lead
+    // correction): after the drain the sender may belong to another
+    // session, and only this session's unconfirmed words may park.
+    const pendingSnapshot = kind === "end" ? pendingFinalPayloads(sessionId ?? null) : [];
+    const selfNameSnapshot = currentRecoverySelfName();
     const generationSnapshot = callGeneration;
     const checkCurrent = isCurrentCall;
     const stillCurrent = (): boolean =>
@@ -98,7 +108,7 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
       // origin binding (captured before the wait) for explicit
       // review; captions stay, and End can be pressed again to retry.
       if (binding && segmentsSnapshot) {
-        const text = assembleTranscript(segmentsSnapshot);
+        const text = composeRecoveryText(segmentsSnapshot, pendingSnapshot, selfNameSnapshot);
         if (text.trim().length > 0) preserveRecovery(binding, text);
       }
       if (stillCurrent()) setOutcome(END_FLUSH_UNCONFIRMED_NOTICE);
@@ -147,7 +157,7 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
       // explicit review (never auto-retried; identity-stale parks drop in
       // the recovery store). The outcome message stays with the old call.
       if (binding && segmentsSnapshot) {
-        const text = assembleTranscript(segmentsSnapshot);
+        const text = composeRecoveryText(segmentsSnapshot, pendingSnapshot, selfNameSnapshot);
         if (text.trim().length > 0) preserveRecovery(binding, text);
       }
       if (stillCurrent()) {

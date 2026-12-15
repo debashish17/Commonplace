@@ -7,16 +7,18 @@ import TranscriptPanel from "./captions/TranscriptPanel.js";
 import RecoveredMeetings from "./RecoveredMeetings.js";
 import {
   acceptedSendCounts,
-  assembleTranscript,
   captionStats,
   clearCaptions,
   END_FLUSH_UNCONFIRMED_NOTICE,
   endMeeting,
+  pendingFinalPayloads,
   finalSegments,
   useCaptions,
 } from "./captions/index.js";
 import {
   captureRecoveryBinding,
+  composeRecoveryText,
+  currentRecoverySelfName,
   isStaleBinding,
   preserveRecovery,
   useRecoveries,
@@ -319,6 +321,12 @@ export default function CallPanel() {
     const originSessionId = origin.sessionId;
     const originGeneration = origin.callGeneration;
     let segments = [...finalSegments()];
+    // Snapshot pending payloads + self name BEFORE the drain wait too
+    // (lead correction): after the await the sender context may have
+    // switched sessions, and only the origin session's unconfirmed
+    // words belong in this call's recovery copy.
+    const pendingSnapshot = pendingFinalPayloads(originSessionId);
+    const selfNameSnapshot = currentRecoverySelfName();
     const stillCurrent = (): boolean => {
       const now = useCalls.getState();
       return (
@@ -341,13 +349,13 @@ export default function CallPanel() {
     const drain = await useCalls
       .getState()
       .drainCaptionsForEnd()
-      .catch(() => ({ remaining: 0 }));
+      .catch(() => ({ remaining: pendingSnapshot.length }));
     if (drain.remaining > 0) {
       // Unconfirmed delivery (lead correction): never post a partial
       // copy as the complete record. Park the snapshot under its
       // origin binding and stay in the call; pressing End again
       // retries the flush (pending finals are retained).
-      const text = assembleTranscript(segments);
+      const text = composeRecoveryText(segments, pendingSnapshot, selfNameSnapshot);
       if (text.trim().length > 0) preserveRecovery(binding, text);
       setEndingMeeting(false);
       if (stillCurrent()) {
@@ -368,7 +376,7 @@ export default function CallPanel() {
       // Plain failure: preserve the snapshot under the old binding for
       // explicit review (never auto-retried; identity-stale drops happen
       // in the recovery store) and keep the notice with the old call.
-      const text = assembleTranscript(segments);
+      const text = composeRecoveryText(segments, pendingSnapshot, selfNameSnapshot);
       if (text.trim().length > 0) preserveRecovery(binding, text);
       if (stillCurrent()) {
         useCalls.setState({ notice: "Could not post the transcript." });

@@ -1118,6 +1118,49 @@ describe("transcription consent and fencing (V2-3B.1)", () => {
     expect(entry.text).toContain("dropped last line");
   });
 
+  it("peer recovery snapshots before the wait: a delayed switch/close cannot inject or lose words (lead correction)", async () => {
+    setEndFlushTimeoutForTests(80);
+    await joinLiveTracked();
+    useCalls.setState({ sessionId: "live:peer-switch" });
+    useCaptions.getState().pushCaption({ name: "Maya", text: "earlier words", final: true, ts: 1 });
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:peer-switch", trackId: "track-a" });
+    expect(sendCaption(room, "dropped last line", true)).toBe(true);
+
+    handleCallSessionMessage({
+      zoneId: "acme_room",
+      sessionId: "live:peer-switch",
+      state: "drained",
+    });
+
+    // During the flush wait the user switches rooms (captions cleared,
+    // sender context replaced) and the origin session closes. None of
+    // that may leak into — or erase words from — the parked recovery:
+    // it was snapshotted, scoped to the drained session, beforehand.
+    useCaptions.getState().clearCaptions();
+    useCaptions.getState().pushCaption({
+      name: "Zed",
+      text: "new meeting words",
+      final: true,
+      ts: 99,
+      sessionId: "live:other-session",
+    });
+    setCaptionSessionContext({ sessionId: "live:other-session", trackId: "track-zed" });
+    handleCallSessionMessage({
+      zoneId: "acme_room",
+      sessionId: "live:peer-switch",
+      state: "closed",
+    });
+
+    await waitFor(() => expect(useRecoveries.getState().recoveries).toHaveLength(1));
+    const [entry] = useRecoveries.getState().recoveries;
+    expect(entry.zoneId).toBe("acme_room");
+    expect(entry.sessionId).toBe("live:peer-switch");
+    expect(entry.text).toContain("earlier words");
+    expect(entry.text).toContain("dropped last line");
+    expect(entry.text).not.toContain("new meeting words");
+  });
+
   it("pause fences, stop withdraws consent and never auto-restarts", async () => {
     await joinLiveTracked();
     useCalls.getState().startTranscription();

@@ -24,7 +24,13 @@ import {
   type CaptionListener,
   type CaptionRecognizer,
 } from "./captions/index.js";
-import { captureRecoveryBinding, preserveRecovery, useRecoveries } from "./recovery.js";
+import {
+  captureRecoveryBinding,
+  composeRecoveryText,
+  currentRecoverySelfName,
+  preserveRecovery,
+  useRecoveries,
+} from "./recovery.js";
 import { createLiveRoom } from "./liveRoom.js";
 import { MockRoom, type MockPeerOptions } from "./mockRoom.js";
 import type {
@@ -607,7 +613,13 @@ async function drainCaptionsForEnd(): Promise<{ remaining: number }> {
   }
   const { remaining } = await flushPendingCaptions(
     sessionId ? { sessionId, timeoutMs: endFlushTimeoutMs } : { timeoutMs: endFlushTimeoutMs },
-  ).catch(() => ({ flushed: 0, remaining: 0 }));
+  ).catch(() => ({
+    // A flush exception can never mean "all confirmed" (lead
+    // correction): fall back to the still-pending count for this
+    // session so the caller refuses to post a partial copy.
+    flushed: 0,
+    remaining: pendingFinalPayloads(sessionId).length,
+  }));
   return { remaining };
 }
 
@@ -755,12 +767,18 @@ function cancelCall(restore = true): void {
     departingEarly.zoneId !== null &&
     departingEarly.peers.length === 0 &&
     finalSegments().length > 0;
+  // Snapshot the pending count BEFORE the flush (and before the
+  // context clear below): if the flush ever throws, the fallback
+  // remaining is that count — never a false zero (lead correction).
+  const pendingBeforeFlush = willPostLastOut
+    ? pendingFinalPayloads(departingEarly.sessionId).length
+    : 0;
   const lastOutFlush: Promise<{ flushed: number; remaining: number }> | null = willPostLastOut
     ? flushPendingCaptions(
         departingEarly.sessionId
           ? { sessionId: departingEarly.sessionId, timeoutMs: endFlushTimeoutMs }
           : { timeoutMs: endFlushTimeoutMs },
-      ).catch(() => ({ flushed: 0, remaining: 0 }))
+      ).catch(() => ({ flushed: 0, remaining: pendingBeforeFlush }))
     : null;
   // Leaving the call (or switching rooms) revokes live admission for
   // this connection; participant history for saved records remains.
@@ -1182,36 +1200,39 @@ export function startCallWatcher(): void {
         // Peer drain (V2-3B.3 lead correction): new capture stopped
         // above, but pending finals are RETAINED (sender no longer
         // clears them on drained) — flush them now so they land in
-        // the ending snapshot instead of silently disappearing. The
-        // recovery binding is captured BEFORE the wait, under this
-        // call's origin; if delivery stays unconfirmed, the preserved
-        // copy (finals + unacked payloads) is parked for explicit
-        // review rather than lost.
+        // the ending snapshot instead of silently disappearing.
+        //
+        // SNAPSHOT BEFORE THE WAIT: binding, this session's finals,
+        // its pending payloads and the self name are all captured
+        // now, scoped to the drained session. After the await, a room
+        // switch or the closed notification may have cleared/replaced
+        // every live store — reading them then could park a NEW
+        // meeting's words under the old origin or lose the pending
+        // line entirely. The parked copy is composed from the
+        // snapshots only, and unresolved local words survive a close
+        // because they were captured before it.
         const binding = captureRecoveryBinding(
           message.zoneId,
           message.sessionId,
           useCaptions.getState().finalsOmitted,
         );
+        const scopedFinals = finalSegments().filter(
+          (f) => f.sessionId === undefined || f.sessionId === message.sessionId,
+        );
+        const pendingSnapshot = pendingFinalPayloads(message.sessionId);
+        const selfName = currentRecoverySelfName();
+        const parkUnresolved = (): void => {
+          const text = composeRecoveryText(scopedFinals, pendingSnapshot, selfName);
+          if (text.trim().length > 0) preserveRecovery(binding, text);
+        };
         void flushPendingCaptions({
           sessionId: message.sessionId,
           timeoutMs: endFlushTimeoutMs,
         })
           .then(({ remaining }) => {
-            if (remaining <= 0) return;
-            const finals = finalSegments();
-            const known = new Set(
-              finals.flatMap((f) => (f.segmentId !== undefined ? [f.segmentId] : [])),
-            );
-            const net = useNet.getState();
-            const selfName = (net.selfId ? net.players[net.selfId]?.name : undefined) ?? "You";
-            const extra = pendingFinalPayloads(message.sessionId)
-              .filter((p) => !known.has(p.segmentId))
-              .map((p) => `${selfName}: ${p.text}`);
-            const parts = [...finals.map((f) => `${f.name}: ${f.text}`), ...extra];
-            const text = parts.join("\n");
-            if (text.trim().length > 0) preserveRecovery(binding, text);
+            if (remaining > 0) parkUnresolved();
           })
-          .catch(() => undefined);
+          .catch(() => parkUnresolved());
       }
     });
   }
