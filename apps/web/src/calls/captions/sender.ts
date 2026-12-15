@@ -171,14 +171,54 @@ export function isCaptionSessionClosed(sessionId: string): boolean {
   return closedSessions.has(sessionId);
 }
 
+/** Scoped identity of one pending final, for strict ack matching. */
+interface PendingIdentity {
+  sessionId: string;
+  segmentId: string;
+  trackId?: string;
+  clientSeq?: number;
+}
+
+function payloadIdentity(payload: CaptionSend): PendingIdentity | null {
+  if (typeof payload.segmentId !== "string" || typeof payload.sessionId !== "string") return null;
+  return {
+    sessionId: payload.sessionId,
+    segmentId: payload.segmentId,
+    trackId: payload.trackId,
+    clientSeq: payload.clientSeq,
+  };
+}
+
 /**
- * Flush waiters (V2-3B.3): resolvers notified by every valid ack, even
- * if the pending entry was already cleared (session fence at meeting
- * end) — the waiter tracks its own segment ids, so a cleared pending
- * map can never fake a flush.
+ * Strict ack match (V2-3B.3 lead correction): the ack must name the
+ * same session/segment, and the same track/sequence whenever the ack
+ * carries them (the server echoes all four on scoped acks). Only
+ * `stored`/`duplicate` count as confirmed delivery — a rejected,
+ * overflowed, conflicted or mismatched ack leaves the pending entry
+ * retained for retry/recovery and never resolves a flush waiter.
+ */
+function ackMatches(
+  ack: { sessionId: string; segmentId: string; trackId?: string; clientSeq?: number },
+  identity: PendingIdentity,
+): boolean {
+  return (
+    ack.sessionId === identity.sessionId &&
+    ack.segmentId === identity.segmentId &&
+    (ack.trackId === undefined || ack.trackId === identity.trackId) &&
+    (ack.clientSeq === undefined || ack.clientSeq === identity.clientSeq)
+  );
+}
+
+let negativeAcks = 0;
+
+/**
+ * Flush waiters (V2-3B.3): resolvers notified only by a strictly
+ * matching positive ack, even if the pending entry was already cleared
+ * (session fence at meeting end) — the waiter tracks its own scoped
+ * identities, so a cleared pending map can never fake a flush.
  */
 const ackWaiters = new Set<{
-  remaining: Set<string>;
+  remaining: Map<string, PendingIdentity>;
   resolve: () => void;
 }>();
 
@@ -186,13 +226,28 @@ const ackWaiters = new Set<{
 export function handleCaptionAck(ack: CaptionAckView): void {
   const parsed = CaptionAck.safeParse(ack);
   if (!parsed.success) return;
-  if (pending.delete(parsed.data.segmentId)) {
-    ackedFinals += 1;
+  const data = parsed.data;
+  if (data.status !== "stored" && data.status !== "duplicate") {
+    // Negative outcome (rejected/overflow/conflict/unscoped): the
+    // final is NOT confirmed stored. Retain it for retry/recovery.
+    negativeAcks += 1;
+    return;
+  }
+  const entry = pending.get(data.segmentId);
+  if (entry) {
+    const identity = payloadIdentity(entry.payload);
+    if (identity && ackMatches(data, identity) && pending.delete(data.segmentId)) {
+      ackedFinals += 1;
+    }
   }
   for (const waiter of [...ackWaiters]) {
-    if (waiter.remaining.delete(parsed.data.segmentId) && waiter.remaining.size === 0) {
-      ackWaiters.delete(waiter);
-      waiter.resolve();
+    const identity = waiter.remaining.get(data.segmentId);
+    if (identity && ackMatches(data, identity)) {
+      waiter.remaining.delete(data.segmentId);
+      if (waiter.remaining.size === 0) {
+        ackWaiters.delete(waiter);
+        waiter.resolve();
+      }
     }
   }
 }
@@ -212,42 +267,56 @@ export const END_FLUSH_TIMEOUT_MS = 2000;
 export async function flushPendingCaptions(
   options: { sessionId?: string | null; timeoutMs?: number } = {},
 ): Promise<{ flushed: number; remaining: number }> {
-  const timeoutMs = options.timeoutMs ?? END_FLUSH_TIMEOUT_MS;
-  const targets: PendingFinal[] = [...pending.values()].filter(
-    (entry) => options.sessionId == null || entry.sessionId === options.sessionId,
-  );
-  if (targets.length === 0) return { flushed: 0, remaining: 0 };
-  let flushed = 0;
-  for (const entry of targets) {
-    entry.attempts += 1;
-    try {
-      entry.room.send(CLIENT_MESSAGE.captionSend, entry.payload);
-      flushed += 1;
-    } catch {
-      // A dead room cannot flush; the bounded wait below still expires
-      // honestly and reports the remainder.
+  // A flush failure must never read as "all confirmed" (lead
+  // correction): any unexpected throw reports the captured target
+  // count (or the still-pending count) as remaining.
+  let targetCount = 0;
+  try {
+    const timeoutMs = options.timeoutMs ?? END_FLUSH_TIMEOUT_MS;
+    const targets: PendingFinal[] = [...pending.values()].filter(
+      (entry) => options.sessionId == null || entry.sessionId === options.sessionId,
+    );
+    targetCount = targets.length;
+    if (targets.length === 0) return { flushed: 0, remaining: 0 };
+    let flushed = 0;
+    for (const entry of targets) {
+      entry.attempts += 1;
+      try {
+        entry.room.send(CLIENT_MESSAGE.captionSend, entry.payload);
+        flushed += 1;
+      } catch {
+        // A dead room cannot flush; the bounded wait below still expires
+        // honestly and reports the remainder.
+      }
     }
+    const remaining = new Map<string, PendingIdentity>();
+    for (const entry of targets) {
+      const identity = payloadIdentity(entry.payload);
+      if (identity) remaining.set(identity.segmentId, identity);
+    }
+    // Acks already consumed between capture and send do not count: only
+    // acks after this call starts resolve the waiter. Finals committed
+    // before the flush were acked and left `pending`, so they are not
+    // targets at all.
+    await new Promise<void>((resolve) => {
+      if (remaining.size === 0) {
+        resolve();
+        return;
+      }
+      const waiter = { remaining, resolve };
+      ackWaiters.add(waiter);
+      setTimeout(() => {
+        ackWaiters.delete(waiter);
+        resolve();
+      }, Math.max(0, timeoutMs));
+    });
+    return { flushed, remaining: remaining.size };
+  } catch {
+    return {
+      flushed: 0,
+      remaining: Math.max(targetCount, pendingFinalPayloads(options.sessionId).length),
+    };
   }
-  const remainingIds = new Set(targets.map((entry) => entry.payload.segmentId).filter(
-    (id): id is string => typeof id === "string",
-  ));
-  // Acks already consumed between capture and send do not count: only
-  // acks after this call starts resolve the waiter. Finals committed
-  // before the flush were acked and left `pending`, so they are not
-  // targets at all.
-  await new Promise<void>((resolve) => {
-    if (remainingIds.size === 0) {
-      resolve();
-      return;
-    }
-    const waiter = { remaining: remainingIds, resolve };
-    ackWaiters.add(waiter);
-    setTimeout(() => {
-      ackWaiters.delete(waiter);
-      resolve();
-    }, Math.max(0, timeoutMs));
-  });
-  return { flushed, remaining: remainingIds.size };
 }
 
 /**
@@ -295,8 +364,9 @@ export function pendingCaptionCounts(): {
   pending: number;
   ackedFinals: number;
   droppedPending: number;
+  negativeAcks: number;
 } {
-  return { pending: pending.size, ackedFinals, droppedPending };
+  return { pending: pending.size, ackedFinals, droppedPending, negativeAcks };
 }
 
 /** Test seam: reset sender session state (counters stay monotonic). */

@@ -232,6 +232,79 @@ describe("scoped durable sending (V2-3B.2)", () => {
     expect(sendCaption(room, "after resume", true)).toBe(true);
   });
 
+  it("negative acks never confirm delivery: pending retained, flush unresolved (lead correction)", async () => {
+    for (const status of ["rejected", "overflow", "conflict", "unscoped"] as const) {
+      resetCaptionSenderForTests();
+      const room = { send: vi.fn() };
+      setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });
+      sendCaption(room, "must survive", true);
+      const segmentId = payloads(room)[0]["segmentId"] as string;
+      const before = pendingCaptionCounts().negativeAcks;
+
+      const flushing = flushPendingCaptions({ sessionId: "live:s1", timeoutMs: 40 });
+      handleCaptionAck({
+        sessionId: "live:s1",
+        segmentId,
+        trackId: "track-a",
+        clientSeq: 1,
+        status,
+        reason: "test",
+      });
+      await expect(flushing).resolves.toEqual({ flushed: 1, remaining: 1 });
+      expect(pendingCaptionCounts().pending).toBe(1);
+      expect(pendingCaptionCounts().negativeAcks).toBe(before + 1);
+
+      // Recoverable: a retry flush + the matching stored ack confirms.
+      const retry = flushPendingCaptions({ sessionId: "live:s1", timeoutMs: 1000 });
+      handleCaptionAck({
+        sessionId: "live:s1",
+        segmentId,
+        trackId: "track-a",
+        clientSeq: 1,
+        status: "stored",
+        serverSeq: 7,
+      });
+      await expect(retry).resolves.toEqual({ flushed: 1, remaining: 0 });
+      expect(pendingCaptionCounts().pending).toBe(0);
+    }
+  });
+
+  it("acks with mismatched session/track/sequence never confirm delivery (lead correction)", async () => {
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });
+    sendCaption(room, "scoped words", true);
+    const segmentId = payloads(room)[0]["segmentId"] as string;
+
+    const flushing = flushPendingCaptions({ sessionId: "live:s1", timeoutMs: 40 });
+    handleCaptionAck({ sessionId: "live:other", segmentId, trackId: "track-a", clientSeq: 1, status: "stored", serverSeq: 1 });
+    handleCaptionAck({ sessionId: "live:s1", segmentId, trackId: "track-b", clientSeq: 1, status: "stored", serverSeq: 1 });
+    handleCaptionAck({ sessionId: "live:s1", segmentId, trackId: "track-a", clientSeq: 99, status: "stored", serverSeq: 1 });
+    await expect(flushing).resolves.toEqual({ flushed: 1, remaining: 1 });
+    expect(pendingCaptionCounts().pending).toBe(1);
+
+    // The fully matching stored ack confirms.
+    handleCaptionAck({ sessionId: "live:s1", segmentId, trackId: "track-a", clientSeq: 1, status: "duplicate", serverSeq: 1 });
+    expect(pendingCaptionCounts().pending).toBe(0);
+  });
+
+  it("a throwing room during flush reports remaining, never zero (lead correction)", async () => {
+    let sends = 0;
+    const room = {
+      send: vi.fn(() => {
+        sends += 1;
+        if (sends > 1) throw new Error("socket gone");
+      }),
+    };
+    setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });
+    expect(sendCaption(room, "words with dead room", true)).toBe(true);
+    // The flush resend throws: flushed stays 0 and remaining is the
+    // unconfirmed count — a flush exception can never read as success.
+    await expect(
+      flushPendingCaptions({ sessionId: "live:s1", timeoutMs: 30 }),
+    ).resolves.toEqual({ flushed: 0, remaining: 1 });
+    expect(pendingCaptionCounts().pending).toBe(1);
+  });
+
   it("drops every send once its session is announced closed", () => {
     const room = { send: vi.fn() };
     setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });

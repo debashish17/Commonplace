@@ -49,6 +49,36 @@ export interface RecoveredMeeting extends RecoveryBinding {
   omittedFinals: number;
 }
 
+/** The signed-in user's display name from the self player ("You" fallback). */
+export function currentRecoverySelfName(): string {
+  const net = useNet.getState();
+  if (!net.selfId) return "You";
+  return net.players[net.selfId]?.name ?? "You";
+}
+
+/**
+ * Compose a recovery copy from SNAPSHOTS taken before any drain wait
+ * (V2-3B.3 lead correction): echoed finals plus pending payloads whose
+ * segment identity is not already among them (an unacked final may
+ * never have echoed back). Pure over its inputs — callers snapshot
+ * finals/pending/self-name at request time and never read live stores
+ * again after awaiting, so a room switch or close during the wait can
+ * neither inject another session's words nor lose unresolved ones.
+ */
+export function composeRecoveryText(
+  finals: readonly { name: string; text: string; segmentId?: string }[],
+  pending: readonly { segmentId: string; text: string }[],
+  selfName: string,
+): string {
+  const known = new Set(
+    finals.flatMap((f) => (f.segmentId !== undefined ? [f.segmentId] : [])),
+  );
+  const extra = pending
+    .filter((p) => !known.has(p.segmentId))
+    .map((p) => `${selfName}: ${p.text}`);
+  return [...finals.map((f) => `${f.name}: ${f.text}`), ...extra].join("\n");
+}
+
 /** The signed-in user's id from the self player, or null while unknown/offline. */
 export function currentRecoveryUserId(): string | null {
   const net = useNet.getState();

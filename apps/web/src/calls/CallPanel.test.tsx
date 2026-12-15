@@ -392,7 +392,10 @@ describe("CallPanel", () => {
     expect(useCalls.getState().phase).toBe("live");
     expect(useCaptions.getState().finals).toHaveLength(1);
     const parked = useRecoveries.getState().recoveries.find((e) => e.sessionId === "live:bar-unconfirmed");
-    expect(parked).toMatchObject({ zoneId: "acme_room", text: "Maya: bar words" });
+    expect(parked).toMatchObject({
+      zoneId: "acme_room",
+      text: "Maya: bar words\nMaya: unconfirmed bar words",
+    });
   });
 
   it("keeps a delayed last-out recovery under its origin room after walking A to B", async () => {
