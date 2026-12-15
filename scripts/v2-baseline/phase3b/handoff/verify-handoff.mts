@@ -96,6 +96,14 @@ interface Member {
   announcements: Record<string, unknown>[];
   acks: Record<string, unknown>[];
   captions: Record<string, unknown>[];
+  /** Segment ids sent but not yet acked (script-level flush tracking). */
+  unacked: Set<string>;
+  /** Confirmation behaviour: ready (after acks) or forced unresolved. */
+  confirmMode: "ready" | "unresolved";
+  confirmPending: number;
+  /** Send a bogus-attempt confirm first (stale-reply proof). */
+  staleFirst: boolean;
+  endRequests: Record<string, unknown>[];
 }
 
 async function join(name: string): Promise<Member> {
@@ -107,10 +115,46 @@ async function join(name: string): Promise<Member> {
     workspaceId: WORKSPACE_ID,
     look: { ...LOOK },
   });
-  const member: Member = { name, room: room as Member["room"], announcements: [], acks: [], captions: [] };
+  const member: Member = {
+    name,
+    room: room as Member["room"],
+    announcements: [],
+    acks: [],
+    captions: [],
+    unacked: new Set(),
+    confirmMode: "ready",
+    confirmPending: 1,
+    staleFirst: false,
+    endRequests: [],
+  };
   room.onMessage("call_session", (m: unknown) => member.announcements.push(m as Record<string, unknown>));
-  room.onMessage("caption_ack", (m: unknown) => member.acks.push(m as Record<string, unknown>));
+  room.onMessage("caption_ack", (m: unknown) => {
+    const ack = m as Record<string, unknown>;
+    member.acks.push(ack);
+    if (typeof ack["segmentId"] === "string") member.unacked.delete(ack["segmentId"]);
+  });
   room.onMessage("caption", (m: unknown) => member.captions.push(m as Record<string, unknown>));
+  // Participant confirmation (completion contract): ready only after
+  // every sent final is acked; unresolved when forced by the scenario.
+  room.onMessage("call_end_request", (m: unknown) => {
+    const req = m as { zoneId: string; sessionId: string; attemptId: string };
+    member.endRequests.push(req as unknown as Record<string, unknown>);
+    void (async () => {
+      if (member.staleFirst) {
+        room.send("call_end_confirm", { ...req, attemptId: `${req.attemptId}-bogus`, status: "ready", pendingCount: 0 });
+      }
+      if (member.confirmMode === "unresolved") {
+        room.send("call_end_confirm", { ...req, status: "unresolved", pendingCount: member.confirmPending });
+        return;
+      }
+      try {
+        await waitFor(() => member.unacked.size === 0, `${member.name} confirm flush`, 4000);
+        room.send("call_end_confirm", { ...req, status: "ready", pendingCount: 0 });
+      } catch {
+        room.send("call_end_confirm", { ...req, status: "unresolved", pendingCount: member.unacked.size });
+      }
+    })();
+  });
   return member;
 }
 
@@ -131,6 +175,7 @@ function scoped(
   member: Member,
   input: { sessionId: string; segmentId: string; trackId: string; clientSeq: number; text: string; final?: boolean },
 ): void {
+  if (input.final ?? true) member.unacked.add(input.segmentId);
   member.room.send("caption_send", {
     text: input.text,
     final: input.final ?? true,
@@ -238,16 +283,13 @@ async function main(): Promise<void> {
   await arjun.room.leave();
   await sleep(300);
 
-  // Maya ends; Arjun's last final lands ~120ms into the server drain
-  // (sent just before his disconnect processed, from a fresh socket
-  // send BEFORE the leave completes is racy — instead Maya sends her
-  // own line 5 in flight during the POST, the same drain window).
+  // Maya sends line 5 (still unacked) and ends immediately: her
+  // confirmation waits for the ack, so the final lands in the snapshot.
+  scoped(maya, { sessionId, segmentId: "m-3", trackId: "track-maya", clientSeq: 3, text: FIXTURE_LINES[4].text });
   const endPromise = http("Maya", "POST", "/meetings", {
     zoneId: "acme_room",
     liveEnd: { sessionId },
   });
-  await sleep(120);
-  scoped(maya, { sessionId, segmentId: "m-3", trackId: "track-maya", clientSeq: 3, text: FIXTURE_LINES[4].text });
   const ended = await endPromise;
   const drainingMs = Date.now() - started;
   check("named end saved (201)", ended.status === 201, `status=${ended.status} ${JSON.stringify(ended.body).slice(0, 200)}`);
@@ -352,6 +394,15 @@ async function main(): Promise<void> {
   await admit(arjun2, "boardroom", session4);
   await speakAndAck(maya2, session4, "d-1", "track-maya", 1, "boardroom first line");
   await speakAndAck(arjun2, session4, "d-a1", "track-arjun", 1, "boardroom second line");
+  // Arjun's last line is sent (unacked) just before Maya ends; his
+  // confirmation waits for its ack during the server attempt.
+  scoped(arjun2, {
+    sessionId: session4,
+    segmentId: "d-a2",
+    trackId: "track-arjun",
+    clientSeq: 2,
+    text: "boardroom delayed peer line",
+  });
   const endPromise4 = http("Maya", "POST", "/meetings", {
     zoneId: "boardroom",
     liveEnd: { sessionId: session4 },
@@ -361,13 +412,6 @@ async function main(): Promise<void> {
     "arjun drained announcement",
   );
   check("non-ending peer received the drained announcement", true);
-  scoped(arjun2, {
-    sessionId: session4,
-    segmentId: "d-a2",
-    trackId: "track-arjun",
-    clientSeq: 2,
-    text: "boardroom delayed peer line",
-  });
   const ended4 = await endPromise4;
   check("peer delayed-final end saved (201)", ended4.status === 201, `status=${ended4.status}`);
   const saved4 = await http("Maya", "GET", `/meetings/${String(ended4.body["meetingId"])}`);
@@ -379,6 +423,57 @@ async function main(): Promise<void> {
     transcript4.slice(0, 200),
   );
   await arjun2.room.leave();
+
+  // Dropped last caption (completion): Arjun's final fixture line
+  // never arrives during the first attempt and he confirms
+  // unresolved (after a bogus-attempt stale reply the server must
+  // ignore). No meeting or proposals may be produced. Then he
+  // recovers: the line is sent, acked, and the retry with the same
+  // session key saves the exact fixture exactly once.
+  const arjun3 = await join("Arjun");
+  const session5 = await enterZone(maya2, "meeting_b");
+  const arjunSession5 = await enterZone(arjun3, "meeting_b");
+  check("dropped-final session is shared", arjunSession5 === session5);
+  await admit(maya2, "meeting_b", session5);
+  await admit(arjun3, "meeting_b", session5);
+  await speakAndAck(maya2, session5, "f-m1", "track-maya", 1, FIXTURE_LINES[0].text);
+  await speakAndAck(arjun3, session5, "f-a1", "track-arjun", 1, FIXTURE_LINES[1].text);
+  await speakAndAck(maya2, session5, "f-m2", "track-maya", 2, FIXTURE_LINES[2].text);
+  await speakAndAck(arjun3, session5, "f-a2", "track-arjun", 2, FIXTURE_LINES[3].text);
+  arjun3.confirmMode = "unresolved";
+  arjun3.confirmPending = 1;
+  arjun3.staleFirst = true;
+  const refused = await http("Maya", "POST", "/meetings", {
+    zoneId: "meeting_b",
+    liveEnd: { sessionId: session5 },
+  });
+  check(
+    "unresolved peer confirmation refuses the save (409 incomplete, no partial meeting)",
+    refused.status === 409 && String(refused.body["error"]) === "live_transcript_incomplete",
+    `status=${refused.status} body=${JSON.stringify(refused.body).slice(0, 200)}`,
+  );
+  const count5a = await sql`SELECT count(*)::int AS n FROM meetings WHERE live_session_id = ${session5}`;
+  check("no meeting produced while unresolved (stale reply ignored)", count5a[0].n === 0, `n=${count5a[0].n}`);
+
+  arjun3.confirmMode = "ready";
+  arjun3.staleFirst = false;
+  await speakAndAck(maya2, session5, "f-m3", "track-maya", 3, FIXTURE_LINES[4].text);
+  const saved5 = await http("Maya", "POST", "/meetings", {
+    zoneId: "meeting_b",
+    liveEnd: { sessionId: session5 },
+  });
+  check("retry after recovery saves (201, same session key)", saved5.status === 201, `status=${saved5.status}`);
+  const saved5Meeting = await http("Maya", "GET", `/meetings/${String(saved5.body["meetingId"])}`);
+  const transcript5 = String((saved5Meeting.body as { transcript?: string })["transcript"] ?? "");
+  check(
+    "recovered transcript is the exact fixture, final line exactly once",
+    transcript5 === FIXTURE_TRANSCRIPTS["acme-sync"] &&
+      transcript5.split(FIXTURE_LINES[4].text).length - 1 === 1,
+    `lines=${transcript5.split("\n").length}`,
+  );
+  const count5b = await sql`SELECT count(*)::int AS n FROM meetings WHERE live_session_id = ${session5}`;
+  check("exactly one meeting for the recovered session", count5b[0].n === 1);
+  await arjun3.room.leave();
 
   writeFileSync(STATE, JSON.stringify({ sessionId, meetingId, session2, session3, drainingMs }));
   await maya2.room.leave();

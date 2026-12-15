@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ZONES, type ZoneType } from "@office/shared";
 import type { SessionScope, SessionTranscriptStore } from "./sessionTranscript.js";
+import type { CallEndAttemptOutcome } from "./endAttempt.js";
 
 /**
  * The authoritative logical call session (Phase 4A.3 live-end fix): one
@@ -116,6 +117,16 @@ export interface CallSessionRoom {
     state: "active" | "drained" | "closed",
     onlyClientSessionId?: string,
   ): void;
+  /**
+   * Optional (V2-3B.3 completion): begin or join the participant
+   * confirmation attempt for a live end. Null when no admitted
+   * connection is present to ask (legacy/no-room fallback applies).
+   */
+  beginCallEndAttempt?(
+    zoneId: string,
+    sessionId: string,
+    waitMs: number,
+  ): { attemptId: string; outcome: Promise<CallEndAttemptOutcome> } | null;
 }
 
 export function roomCallSessions(room: unknown): CallSessionRoom | null {

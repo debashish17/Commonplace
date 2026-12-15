@@ -1,10 +1,10 @@
 {
   "phase": "main",
-  "sessionId": "live:be6fe4c0-d83f-4f93-878a-eef9211750cd",
-  "meetingId": "3f6bc503-4301-4f28-a8d8-328441932def",
-  "session2": "live:98dba24f-12b6-40a3-9dc2-1dc2c7a2fcbf",
-  "session3": "live:abc1c950-8d58-4477-87eb-512d236e5b7a",
-  "drainingMs": 1153,
+  "sessionId": "live:72e01d52-f47d-4161-a9a8-6cbcf3cbd7c8",
+  "meetingId": "c4228a42-bc63-414b-80ca-a668ce8441b3",
+  "session2": "live:a53615f9-1165-4661-9950-7eb910883cc6",
+  "session3": "live:9a62184d-a81f-4fd9-bac7-0f00f288b74a",
+  "drainingMs": 752,
   "checks": [
     {
       "name": "both participants announced the same session",
@@ -17,7 +17,7 @@
     {
       "name": "named end saved (201)",
       "pass": true,
-      "detail": "status=201 {\"meetingId\":\"3f6bc503-4301-4f28-a8d8-328441932def\",\"proposedChanges\":[{\"id\":\"d79fafa6-0c06-4166-b660-a0bb3600bd8b\",\"type\":\"milestone_date\",\"status\":\"pending\",\"targetId\":\"ac0e0004-0004-4004-8004-00000"
+      "detail": "status=201 {\"meetingId\":\"c4228a42-bc63-414b-80ca-a668ce8441b3\",\"proposedChanges\":[{\"id\":\"bf23a0a0-b462-403e-8cf4-f9c103ad9c79\",\"type\":\"milestone_date\",\"status\":\"pending\",\"targetId\":\"ac0e0004-0004-4004-8004-00000"
     },
     {
       "name": "drained announcement reached the ending participant",
@@ -124,6 +124,34 @@
       "name": "delayed peer final landed inside the drain snapshot",
       "pass": true,
       "detail": "Maya: boardroom first line\nArjun: boardroom second line\nArjun: boardroom delayed peer line"
+    },
+    {
+      "name": "dropped-final session is shared",
+      "pass": true
+    },
+    {
+      "name": "unresolved peer confirmation refuses the save (409 incomplete, no partial meeting)",
+      "pass": true,
+      "detail": "status=409 body={\"error\":\"live_transcript_incomplete\",\"message\":\"This live meeting was not saved because its capture is incomplete. Review the preserved transcript and submit it explicitly if it is complete. (kept 4 "
+    },
+    {
+      "name": "no meeting produced while unresolved (stale reply ignored)",
+      "pass": true,
+      "detail": "n=0"
+    },
+    {
+      "name": "retry after recovery saves (201, same session key)",
+      "pass": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "recovered transcript is the exact fixture, final line exactly once",
+      "pass": true,
+      "detail": "lines=5"
+    },
+    {
+      "name": "exactly one meeting for the recovered session",
+      "pass": true
     }
   ]
 }

@@ -118,6 +118,7 @@ vi.mock("livekit-client", () => {
 });
 import { netSend } from "../net/connection.js";
 import {
+  handleCallEndRequestMessage,
   handleCallSessionMessage,
   handleCaptionAck,
   sendCaption,
@@ -1159,6 +1160,108 @@ describe("transcription consent and fencing (V2-3B.1)", () => {
     expect(entry.text).toContain("earlier words");
     expect(entry.text).toContain("dropped last line");
     expect(entry.text).not.toContain("new meeting words");
+  });
+
+  it("answers a scoped end request ready after flushing pending finals (completion)", async () => {
+    await joinLiveTracked();
+    useCalls.setState({ sessionId: "live:confirm-1" });
+    const confirmSpy = vi.spyOn(netSend, "callEndConfirm").mockImplementation(() => undefined);
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:confirm-1", trackId: "track-a" });
+    expect(sendCaption(room, "confirm words", true)).toBe(true);
+    const segmentId = (room.send.mock.calls[0][1] as { segmentId: string }).segmentId;
+
+    handleCallEndRequestMessage({
+      zoneId: "acme_room",
+      sessionId: "live:confirm-1",
+      attemptId: "attempt-1",
+    });
+    await waitFor(() => expect(room.send).toHaveBeenCalledTimes(2));
+    handleCaptionAck({
+      sessionId: "live:confirm-1",
+      segmentId,
+      trackId: "track-a",
+      clientSeq: 1,
+      status: "stored",
+      serverSeq: 1,
+    });
+    await waitFor(() =>
+      expect(confirmSpy).toHaveBeenCalledWith({
+        zoneId: "acme_room",
+        sessionId: "live:confirm-1",
+        attemptId: "attempt-1",
+        status: "ready",
+        pendingCount: 0,
+      }),
+    );
+    expect(useRecoveries.getState().recoveries).toEqual([]);
+  });
+
+  it("answers unresolved when delivery stays unconfirmed, and parks the copy (completion)", async () => {
+    setEndFlushTimeoutForTests(30);
+    await joinLiveTracked();
+    useCalls.setState({ sessionId: "live:confirm-2" });
+    const confirmSpy = vi.spyOn(netSend, "callEndConfirm").mockImplementation(() => undefined);
+    useCaptions.getState().pushCaption({ name: "Maya", text: "earlier words", final: true, ts: 1 });
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:confirm-2", trackId: "track-a" });
+    expect(sendCaption(room, "unconfirmed words", true)).toBe(true);
+
+    handleCallEndRequestMessage({
+      zoneId: "acme_room",
+      sessionId: "live:confirm-2",
+      attemptId: "attempt-2",
+    });
+    await waitFor(() =>
+      expect(confirmSpy).toHaveBeenCalledWith({
+        zoneId: "acme_room",
+        sessionId: "live:confirm-2",
+        attemptId: "attempt-2",
+        status: "unresolved",
+        pendingCount: 1,
+      }),
+    );
+    const parked = useRecoveries.getState().recoveries.find((e) => e.sessionId === "live:confirm-2");
+    expect(parked?.text).toContain("unconfirmed words");
+  });
+
+  it("listen-only scope confirms ready immediately (completion)", async () => {
+    await joinLiveTracked();
+    useCalls.setState({ sessionId: "live:confirm-3" });
+    const confirmSpy = vi.spyOn(netSend, "callEndConfirm").mockImplementation(() => undefined);
+    handleCallEndRequestMessage({
+      zoneId: "acme_room",
+      sessionId: "live:confirm-3",
+      attemptId: "attempt-3",
+    });
+    await waitFor(() =>
+      expect(confirmSpy).toHaveBeenCalledWith({
+        zoneId: "acme_room",
+        sessionId: "live:confirm-3",
+        attemptId: "attempt-3",
+        status: "ready",
+        pendingCount: 0,
+      }),
+    );
+  });
+
+  it("ignores end requests for another session/zone and malformed ones (completion)", async () => {
+    await joinLiveTracked();
+    useCalls.setState({ sessionId: "live:confirm-4" });
+    const confirmSpy = vi.spyOn(netSend, "callEndConfirm").mockImplementation(() => undefined);
+    handleCallEndRequestMessage({
+      zoneId: "acme_room",
+      sessionId: "live:other-session",
+      attemptId: "attempt-x",
+    });
+    handleCallEndRequestMessage({
+      zoneId: "project_room",
+      sessionId: "live:confirm-4",
+      attemptId: "attempt-x",
+    });
+    expect(handleCallEndRequestMessage({ attemptId: 42 })).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(confirmSpy).not.toHaveBeenCalled();
   });
 
   it("pause fences, stop withdraws consent and never auto-restarts", async () => {

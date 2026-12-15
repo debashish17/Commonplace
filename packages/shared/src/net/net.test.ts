@@ -20,6 +20,8 @@ import {
   CaptionAck,
   CaptionSend,
   CallAdmit,
+  CallEndConfirm,
+  CallEndRequest,
   CallLeave,
   CallSessionMessage,
   ChatHistory,
@@ -115,6 +117,19 @@ describe("socket contract", () => {
     expect(CallSessionMessage.parse({
       zoneId: "acme_room", sessionId: "live:s1", state: "closed",
     }).state).toBe("closed");
+    expect(CallEndRequest.parse({
+      zoneId: "acme_room", sessionId: "live:s1", attemptId: "attempt-1",
+    }).attemptId).toBe("attempt-1");
+    expect(CallEndConfirm.parse({
+      zoneId: "acme_room", sessionId: "live:s1", attemptId: "attempt-1",
+      status: "unresolved", pendingCount: 2,
+    }).pendingCount).toBe(2);
+    expect(CallEndConfirm.safeParse({
+      zoneId: "acme_room", sessionId: "live:s1", attemptId: "attempt-1",
+      status: "maybe", pendingCount: 0,
+    }).success).toBe(false);
+    expect(SERVER_MESSAGE.callEndRequest).toBe("call_end_request");
+    expect(CLIENT_MESSAGE.callEndConfirm).toBe("call_end_confirm");
     expect(SERVER_MESSAGE.captionAck).toBe("caption_ack");
     expect(CallAdmit.parse({ zoneId: "acme_room", sessionId: "live:s1" }).sessionId).toBe("live:s1");
     expect(CallLeave.parse({ zoneId: "acme_room", sessionId: "live:s1" }).zoneId).toBe("acme_room");

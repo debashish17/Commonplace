@@ -16,6 +16,7 @@ import {
   flushPendingCaptions,
   pendingFinalPayloads,
   setCaptionSessionContext,
+  subscribeCallEndRequest,
   subscribeCallSession,
   useCaptions,
   NO_AUDIO_TRACK,
@@ -565,6 +566,8 @@ function restorePreviousStatus(): void {
 
 /** Unsubscribe for the call-session watcher (registered once, see startCallWatcher). */
 let callSessionUnsub: (() => void) | null = null;
+/** Unsubscribe for the end-confirmation watcher (V2-3B.3 completion). */
+let callEndRequestUnsub: (() => void) | null = null;
 
 /**
  * Sync the caption sender's durable context (V2-3B.2): the effective
@@ -621,6 +624,47 @@ async function drainCaptionsForEnd(): Promise<{ remaining: number }> {
     remaining: pendingFinalPayloads(sessionId).length,
   }));
   return { remaining };
+}
+
+/**
+ * Peer drain for an ending this participant did not start
+ * (V2-3B.3 completion): snapshot origin-bound recovery data FIRST
+ * (binding, this session's finals, pending payloads, self name),
+ * then flush pending finals. Unresolved delivery parks the snapshot
+ * copy for explicit review. Used by both the `drained` announcement
+ * and the scoped `call_end_request` — the caller then confirms
+ * ready/unresolved back to the server from the returned count.
+ * Never throws.
+ */
+async function flushPeerPendingDrain(
+  zoneId: string,
+  sessionId: string,
+): Promise<{ remaining: number }> {
+  const binding = captureRecoveryBinding(
+    zoneId,
+    sessionId,
+    useCaptions.getState().finalsOmitted,
+  );
+  const scopedFinals = finalSegments().filter(
+    (f) => f.sessionId === undefined || f.sessionId === sessionId,
+  );
+  const pendingSnapshot = pendingFinalPayloads(sessionId);
+  const selfName = currentRecoverySelfName();
+  const parkUnresolved = (): void => {
+    const text = composeRecoveryText(scopedFinals, pendingSnapshot, selfName);
+    if (text.trim().length > 0) preserveRecovery(binding, text);
+  };
+  try {
+    const { remaining } = await flushPendingCaptions({
+      sessionId,
+      timeoutMs: endFlushTimeoutMs,
+    });
+    if (remaining > 0) parkUnresolved();
+    return { remaining };
+  } catch {
+    parkUnresolved();
+    return { remaining: pendingSnapshot.length };
+  }
 }
 
 function disposeRecognizer(): void {
@@ -1197,43 +1241,44 @@ export function startCallWatcher(): void {
       }
       useCalls.setState(patch);
       if (message.state === "drained") {
-        // Peer drain (V2-3B.3 lead correction): new capture stopped
-        // above, but pending finals are RETAINED (sender no longer
-        // clears them on drained) — flush them now so they land in
-        // the ending snapshot instead of silently disappearing.
-        //
-        // SNAPSHOT BEFORE THE WAIT: binding, this session's finals,
-        // its pending payloads and the self name are all captured
-        // now, scoped to the drained session. After the await, a room
-        // switch or the closed notification may have cleared/replaced
-        // every live store — reading them then could park a NEW
-        // meeting's words under the old origin or lose the pending
-        // line entirely. The parked copy is composed from the
-        // snapshots only, and unresolved local words survive a close
-        // because they were captured before it.
-        const binding = captureRecoveryBinding(
-          message.zoneId,
-          message.sessionId,
-          useCaptions.getState().finalsOmitted,
-        );
-        const scopedFinals = finalSegments().filter(
-          (f) => f.sessionId === undefined || f.sessionId === message.sessionId,
-        );
-        const pendingSnapshot = pendingFinalPayloads(message.sessionId);
-        const selfName = currentRecoverySelfName();
-        const parkUnresolved = (): void => {
-          const text = composeRecoveryText(scopedFinals, pendingSnapshot, selfName);
-          if (text.trim().length > 0) preserveRecovery(binding, text);
-        };
-        void flushPendingCaptions({
-          sessionId: message.sessionId,
-          timeoutMs: endFlushTimeoutMs,
-        })
-          .then(({ remaining }) => {
-            if (remaining > 0) parkUnresolved();
-          })
-          .catch(() => parkUnresolved());
+        // Peer drain: new capture stopped above; pending finals are
+        // retained and flushed snapshot-first (see the helper).
+        void flushPeerPendingDrain(message.zoneId, message.sessionId).catch(() => undefined);
       }
+    });
+  }
+  // Participant confirmation (V2-3B.3 completion): the server's scoped
+  // end request for THIS live call — stop capture (already stopped by
+  // the drained announcement in the normal order), flush pending
+  // finals snapshot-first, then reply ready/unresolved for this
+  // attempt. Requests for any other session/zone, or while not live,
+  // are ignored; the server validates attempt + snapshot membership.
+  if (!callEndRequestUnsub) {
+    callEndRequestUnsub = subscribeCallEndRequest((message) => {
+      const state = useCalls.getState();
+      if (state.phase !== "live") return;
+      if (state.sessionId !== message.sessionId || state.zoneId !== message.zoneId) return;
+      // Stop new capture defensively (the drained announcement normally
+      // beats this request; never start a flush with the mic live).
+      if (state.transcription === "on") {
+        disposeRecognizer();
+        useCalls.setState({
+          transcription: "paused",
+          transcriptionNotice: LIVE_SESSION_ENDED_NOTICE,
+        });
+      }
+      void (async () => {
+        const { remaining } = await flushPeerPendingDrain(message.zoneId, message.sessionId).catch(
+          () => ({ remaining: 1 }),
+        );
+        netSend.callEndConfirm({
+          zoneId: message.zoneId,
+          sessionId: message.sessionId,
+          attemptId: message.attemptId,
+          status: remaining === 0 ? "ready" : "unresolved",
+          pendingCount: remaining,
+        });
+      })();
     });
   }
   ensurePageVisibilityListener();
@@ -1253,6 +1298,8 @@ export function resetCallsForTests(): void {
   forgetCameraSync();
   callSessionUnsub?.();
   callSessionUnsub = null;
+  callEndRequestUnsub?.();
+  callEndRequestUnsub = null;
   clearCaptionContext();
   if (pageVisibilityListener && typeof document !== "undefined") {
     document.removeEventListener("visibilitychange", pageVisibilityListener);

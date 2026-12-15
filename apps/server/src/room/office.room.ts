@@ -4,6 +4,7 @@ import {
   ActivityStop,
   AuthClaims,
   CallAdmit,
+  CallEndConfirm,
   CallLeave,
   CHAT_HISTORY_MAX,
   CHAT_RATE_MAX,
@@ -61,6 +62,7 @@ import {
   type ScopedCaptionOutcome,
 } from "../calls/transcript.js";
 import type { LiveTranscriptStore } from "../calls/liveTranscript.js";
+import { CallEndAttemptRegistry, type CallEndAttemptOutcome } from "../calls/endAttempt.js";
 import {
   CallSessionRegistry,
   isCallSessionZone,
@@ -210,6 +212,8 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   );
   /** Explicit admissions (`zoneId:sessionId:userId:connectionId`); movement alone never adds. */
   private readonly admittedUsers = new Set<string>();
+  /** Participant confirmation attempts for live ends (V2-3B.3 completion). */
+  private readonly endAttempts = new CallEndAttemptRegistry();
   /** Serializes durable session hydration so announcements stay ordered. */
   private sessionChain: Promise<void> = Promise.resolve();
   private readonly npcs = new NpcDirector();
@@ -279,6 +283,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.onMessage(CLIENT_MESSAGE.goTo, (client, message) => this.onGoTo(client, message));
     this.onMessage(CLIENT_MESSAGE.callAdmit, (client, message) => this.onCallAdmit(client, message));
     this.onMessage(CLIENT_MESSAGE.callLeave, (client, message) => this.onCallLeave(client, message));
+    this.onMessage(CLIENT_MESSAGE.callEndConfirm, (client, message) => this.onCallEndConfirm(client, message));
     // Scoped captions (V2-3B.2 durable transcripts): the payload now
     // carries sessionId/segmentId/trackId/clientSeq, validated here
     // against the active session for the speaker's zone (identity from
@@ -399,6 +404,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   override onDispose(): void {
     this.sessionTranscripts.releaseAll();
     this.admittedUsers.clear();
+    this.endAttempts.clear();
     unregisterRoom(this.workspaceId, this);
   }
 
@@ -415,6 +421,58 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       return this.callSessions.activeSession(zoneId)?.id ?? "";
     }
     return this.callSessions.ensure(zoneId).id;
+  }
+
+  /**
+   * Begin (or join) the participant-confirmation attempt for a live
+   * end (V2-3B.3 completion). Snapshots the connections admitted to
+   * this exact session in this zone RIGHT NOW and sends each a scoped
+   * `call_end_request`. Null when nobody admitted is present to ask —
+   * the caller falls back to the legacy stability drain. Simultaneous
+   * end posts join the same attempt (one request round, one outcome).
+   */
+  beginCallEndAttempt(
+    zoneId: string,
+    sessionId: string,
+    waitMs: number,
+  ): { attemptId: string; outcome: Promise<CallEndAttemptOutcome> } | null {
+    const prefix = `${zoneId}:${sessionId}:`;
+    const snapshot = new Map<string, string>();
+    for (const key of this.admittedUsers) {
+      if (!key.startsWith(prefix)) continue;
+      const connectionId = key.slice(key.lastIndexOf(":") + 1);
+      const player = this.state.players.get(connectionId);
+      if (!player || player.zoneId !== zoneId) continue;
+      if (![...this.clients].some((c) => c.sessionId === connectionId)) continue;
+      snapshot.set(connectionId, player.userId ?? connectionId);
+    }
+    return this.endAttempts.begin({
+      zoneId,
+      sessionId,
+      snapshot,
+      waitMs,
+      sendRequest: (connectionId, message) => {
+        const client = [...this.clients].find((c) => c.sessionId === connectionId);
+        client?.send(SERVER_MESSAGE.callEndRequest, message);
+      },
+    });
+  }
+
+  /**
+   * One participant's end-confirmation reply. The sender must still be
+   * the same authenticated player in the named zone; the registry
+   * then requires snapshot membership + matching attempt. Anything
+   * else is ignored (never counts toward readiness).
+   */
+  private onCallEndConfirm(client: Client, message: unknown): void {
+    const parsed = CallEndConfirm.safeParse(message);
+    if (!parsed.success) {
+      this.fail(client, "invalid_message", "bad call_end_confirm");
+      return;
+    }
+    const player = this.state.players.get(client.sessionId);
+    if (!player || player.zoneId !== parsed.data.zoneId) return;
+    this.endAttempts.confirm(client.sessionId, parsed.data);
   }
 
   /** Announce session state to the zone's clients (optionally one client). */

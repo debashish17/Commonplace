@@ -71,12 +71,13 @@ async function boot(
     maxMs: 2000,
     stablePolls: 2,
   },
+  liveEndConfirmWaitMs = 5000,
 ): Promise<{ deps: Deps; base: string }> {
   const deps = buildDeps(loadEnv({}));
   deps.llm = counting.llm;
   const app = express();
   app.use(express.json());
-  httpRoutes(app, deps, { liveEndDrain });
+  httpRoutes(app, deps, { liveEndDrain, liveEndConfirmWaitMs });
   const server = app.listen(0, "127.0.0.1");
   servers.push(server);
   await new Promise<void>((resolve) => server.once("listening", resolve));
@@ -110,7 +111,12 @@ interface SessionStub {
  * on every `callSessionForKey` read after the first, so a test can land
  * a final deterministically mid-drain.
  */
-function sessionRoom(onPoll?: (poll: number) => void): SessionStub {
+type AttemptBehavior = "ready" | "unresolved" | "missing" | "silent" | null;
+
+function sessionRoom(
+  onPoll?: (poll: number) => void,
+  attemptBehavior: AttemptBehavior = null,
+): SessionStub {
   const store = new SessionTranscriptStore();
   const registry = new CallSessionRegistry(() => undefined, () => "", () => 1_000_000, {
     store,
@@ -133,6 +139,19 @@ function sessionRoom(onPoll?: (poll: number) => void): SessionStub {
     closeCallSession: (zoneId: string, sessionId: string) => registry.close(zoneId, sessionId),
     announceCallSession: (...args: unknown[]) => {
       announcements.push(args);
+    },
+    beginCallEndAttempt: () => {
+      if (attemptBehavior === null) return null;
+      const base = { ready: 0, unresolved: 0, missing: 0, unresolvedPending: 0, responded: true };
+      const outcome =
+        attemptBehavior === "ready"
+          ? { ...base, ready: 1 }
+          : attemptBehavior === "unresolved"
+            ? { ...base, unresolved: 1, unresolvedPending: 2 }
+            : attemptBehavior === "missing"
+              ? { ...base, missing: 1 }
+              : { ...base, responded: false };
+      return { attemptId: "attempt-stub", outcome: Promise.resolve(outcome) };
     },
   } as unknown as OfficeRoom;
   registerRoom(WORKSPACE_ID, room);
@@ -241,6 +260,65 @@ describe("V2-3B.3 lead correction: never-stabilised drain is explicit incomplete
     expect(counting.calls).toBe(0);
     const claims = await deps.auth.verify("dev:Maya");
     expect((await deps.repo.meetings(claims)).length).toBe(0);
+  });
+});
+
+describe("V2-3B.3 completion: participant confirmation gates the save", () => {
+  async function setupWithBehavior(behavior: AttemptBehavior) {
+    const stub = sessionRoom(undefined, behavior);
+    const counting = countingLlm();
+    const { deps, base } = await boot(counting);
+    const sessionId = stub.registry.ensure("acme_room").id;
+    stub.say("acme_room", sessionId, MAYA_ID, "the deadline moves", 10);
+    stub.say("acme_room", sessionId, ARJUN_ID, "confirmed for 22 Nov", 20);
+    return { stub, counting, deps, base, sessionId };
+  }
+
+  it("all-ready saves the settled transcript", async () => {
+    const { counting, base, sessionId } = await setupWithBehavior("ready");
+    const ended = await postMeeting(base, { zoneId: "acme_room", liveEnd: { sessionId } });
+    expect(ended.status).toBe(201);
+    expect(counting.seen).toEqual(["Maya: the deadline moves\nArjun: confirmed for 22 Nov"]);
+  });
+
+  it("an unresolved reply refuses recoverably: no meeting, no inference", async () => {
+    const { counting, deps, base, sessionId } = await setupWithBehavior("unresolved");
+    const ended = await postMeeting(base, { zoneId: "acme_room", liveEnd: { sessionId } });
+    expect(ended.status).toBe(409);
+    expect(ended.body["error"]).toBe("live_transcript_incomplete");
+    expect(String(ended.body["message"])).toContain("unconfirmed by participants");
+    expect(counting.calls).toBe(0);
+    const claims = await deps.auth.verify("dev:Maya");
+    expect((await deps.repo.meetings(claims)).length).toBe(0);
+  });
+
+  it("a missing reply (responded otherwise) also refuses recoverably", async () => {
+    const { counting, base, sessionId } = await setupWithBehavior("missing");
+    const ended = await postMeeting(base, { zoneId: "acme_room", liveEnd: { sessionId } });
+    expect(ended.status).toBe(409);
+    expect(ended.body["error"]).toBe("live_transcript_incomplete");
+    expect(counting.calls).toBe(0);
+  });
+
+  it("no responses at all keeps the legacy stability fallback", async () => {
+    const { counting, base, sessionId } = await setupWithBehavior("silent");
+    const ended = await postMeeting(base, { zoneId: "acme_room", liveEnd: { sessionId } });
+    expect(ended.status).toBe(201);
+    expect(counting.seen).toEqual(["Maya: the deadline moves\nArjun: confirmed for 22 Nov"]);
+  });
+
+  it("durable path: unresolved confirmation refuses recoverably too", async () => {
+    sessionRoom(undefined, "unresolved");
+    const counting = countingLlm();
+    const { deps, base } = await boot(counting);
+    deps.liveTranscripts = fakeDurableStore([okView("Maya: durable words", 1)]);
+    const ended = await postMeeting(base, {
+      zoneId: "acme_room",
+      liveEnd: { sessionId: "live:durable-unresolved" },
+    });
+    expect(ended.status).toBe(409);
+    expect(ended.body["error"]).toBe("live_transcript_incomplete");
+    expect(counting.calls).toBe(0);
   });
 });
 

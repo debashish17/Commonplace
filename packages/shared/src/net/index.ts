@@ -311,6 +311,42 @@ export const CallSessionMessage = z.object({
 }).strict();
 export type CallSessionMessage = z.infer<typeof CallSessionMessage>;
 
+/**
+ * End-of-meeting participant confirmation (V2-3B.3 completion, owner
+ * approved 16 December): when a live end is posted, the server starts
+ * ONE attempt (fresh `attemptId`, original session key unchanged),
+ * snapshots the admitted connections for the session, and sends each
+ * a scoped `CallEndRequest`. After stopping capture and flushing its
+ * pending finals to a post-commit ack, each connection replies
+ * `CallEndConfirm` with `ready` (nothing pending) or `unresolved`
+ * (with the still-pending count) — never speech text. Only a matching
+ * session/zone/attempt reply from a snapshotted connection counts;
+ * silence, departure, rejection or a stale attempt can never
+ * substitute for a positive confirmation. Additive message types:
+ * `PROTOCOL_VERSION` stays 2 — older servers never send the request
+ * (clients fall back to the stability-drain end) and older clients
+ * ignore it (their ends use that same legacy path server-side).
+ */
+export const CallEndRequest = z.object({
+  zoneId: z.string().min(1),
+  sessionId: z.string().min(1).max(120),
+  attemptId: z.string().min(1).max(120),
+}).strict();
+export type CallEndRequest = z.infer<typeof CallEndRequest>;
+
+export const CallEndConfirmStatus = z.enum(["ready", "unresolved"]);
+export type CallEndConfirmStatus = z.infer<typeof CallEndConfirmStatus>;
+
+export const CallEndConfirm = z.object({
+  zoneId: z.string().min(1),
+  sessionId: z.string().min(1).max(120),
+  attemptId: z.string().min(1).max(120),
+  status: CallEndConfirmStatus,
+  /** Finals still unconfirmed at reply time (0 when ready; counts only). */
+  pendingCount: z.number().int().nonnegative(),
+}).strict();
+export type CallEndConfirm = z.infer<typeof CallEndConfirm>;
+
 /** Someone entered or left a named zone (`zoneId` is the zone entered or left). */
 export const ZoneEvent = z.object({
   userId: z.string().min(1),
@@ -407,6 +443,7 @@ export const CLIENT_MESSAGE = {
   captionSend: "caption_send",
   callAdmit: "call_admit",
   callLeave: "call_leave",
+  callEndConfirm: "call_end_confirm",
   statusSet: "status_set",
   lookSet: "look_set",
   goTo: "go_to",
@@ -418,6 +455,7 @@ export const SERVER_MESSAGE = {
   caption: "caption",
   captionAck: "caption_ack",
   callSession: "call_session",
+  callEndRequest: "call_end_request",
   zoneEvent: "zone_event",
   recordsChanged: "records_changed",
   meetingInvite: "meeting_invite",

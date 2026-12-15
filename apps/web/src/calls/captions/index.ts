@@ -39,6 +39,8 @@ export {
   FINALS_MAX,
   FINALS_MAX_CHARS,
   bindCaptionRoom,
+  handleCallEndRequestMessage,
+  subscribeCallEndRequest,
   captionStats,
   clearCaptionSession,
   clearCaptions,
