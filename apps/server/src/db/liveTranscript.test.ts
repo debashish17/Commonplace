@@ -283,6 +283,17 @@ describe.runIf(DATABASE_URL !== null)("PostgresLiveTranscriptStore (V2-3B.2)", (
     `;
     expect((await repo.meeting(MAYA, meetingId))?.id).toBe(meetingId);
 
+    // Proposal evidence quotes follow the same participant rule.
+    const changeId = randomUUID();
+    await admin`
+      INSERT INTO proposed_changes
+        (id, workspace_id, meeting_id, type, target_table, target_id, before, after, status, needs_review)
+      VALUES (${changeId}, ${workspaceId}, ${meetingId}, 'task_create', 'tasks', NULL, NULL,
+        '{"title":"x","evidence":[{"quote":"secret excerpt","start":0,"end":6}]}'::jsonb, 'pending', FALSE)
+    `;
+    expect((await repo.changes(ZED, { meetingId })).map((c) => c.id)).not.toContain(changeId);
+    expect((await repo.changes(MAYA, { meetingId })).map((c) => c.id)).toContain(changeId);
+
     // Derived evidence exists pre-deletion (as the indexing worker writes it).
     await admin`
       INSERT INTO evidence_documents

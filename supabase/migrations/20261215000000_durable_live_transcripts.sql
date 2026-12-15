@@ -252,3 +252,14 @@ DROP TRIGGER IF EXISTS meetings_purge_derived_trg ON public.meetings;
 CREATE TRIGGER meetings_purge_derived_trg
   BEFORE DELETE ON public.meetings
   FOR EACH ROW EXECUTE FUNCTION public.purge_meeting_derived();
+
+-- Proposal evidence quotes are transcript excerpts: for live-origin
+-- meetings they follow the same participant+member rule (via the
+-- owner-run helper, so the meetings policy cannot hide the source row
+-- and fall back). Non-live meetings keep the member read.
+DROP POLICY IF EXISTS proposed_changes_member_select ON public.proposed_changes;
+CREATE POLICY proposed_changes_member_select ON public.proposed_changes
+  FOR SELECT TO authenticated
+  USING (
+    COALESCE(public.live_meeting_participant(workspace_id, meeting_id), FALSE)
+  );
