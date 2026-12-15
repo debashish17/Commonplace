@@ -172,7 +172,26 @@ CREATE POLICY meetings_member_select ON public.meetings
   );
 
 -- Evidence derived from a live-origin meeting is participant-only too;
--- all other evidence keeps the workspace-member read.
+-- all other evidence keeps the workspace-member read. The helper runs
+-- as the owner (SECURITY DEFINER): a plain policy subquery against
+-- meetings would itself be filtered by the meetings policy above and
+-- fall back to the workspace read for non-participants.
+CREATE OR REPLACE FUNCTION public.live_meeting_participant(ws_id TEXT, meeting_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE
+    WHEN m.live_session_id IS NULL THEN public.is_workspace_member(ws_id)
+    ELSE EXISTS (
+      SELECT 1 FROM public.meeting_session_participants p
+      WHERE p.workspace_id = ws_id
+        AND p.session_id = m.live_session_id
+        AND p.user_id = public.request_user_id()
+    )
+  END
+  FROM public.meetings m
+  WHERE m.workspace_id = ws_id AND m.id = meeting_id
+$$;
+
 DROP POLICY IF EXISTS evidence_documents_member_select ON public.evidence_documents;
 CREATE POLICY evidence_documents_member_select ON public.evidence_documents
   FOR SELECT TO authenticated
@@ -180,18 +199,7 @@ CREATE POLICY evidence_documents_member_select ON public.evidence_documents
     CASE
       WHEN source_type <> 'meeting' THEN public.is_workspace_member(workspace_id)
       ELSE COALESCE(
-        (SELECT CASE
-          WHEN m.live_session_id IS NULL THEN public.is_workspace_member(workspace_id)
-          ELSE EXISTS (
-            SELECT 1 FROM public.meeting_session_participants p
-            WHERE p.workspace_id = evidence_documents.workspace_id
-              AND p.session_id = m.live_session_id
-              AND p.user_id = public.request_user_id()
-          )
-        END
-        FROM public.meetings m
-        WHERE m.workspace_id = evidence_documents.workspace_id
-          AND m.id::text = evidence_documents.source_id::text),
+        public.live_meeting_participant(workspace_id, source_id),
         public.is_workspace_member(workspace_id)
       )
     END
