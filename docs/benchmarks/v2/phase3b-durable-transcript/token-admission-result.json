@@ -1,5 +1,5 @@
-[Colyseus reconnection]: ❌ Room has not been up for long enough for automatic reconnection. (min uptime: 5000ms)
 {
+  "sdkWarning": "[Colyseus reconnection]: ❌ Room has not been up for long enough for automatic reconnection. (min uptime: 5000ms)",
   "phase": "token-admission",
   "sessionId": "live:be05ce7d-40c5-4385-8717-061d3e1bcce5",
   "reconnectMode": "same-session",
