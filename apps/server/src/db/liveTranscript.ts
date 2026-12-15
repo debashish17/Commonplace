@@ -3,6 +3,7 @@ import type { Row, TransactionSql } from "postgres";
 import { UnauthorizedError } from "../auth/verify.js";
 import {
   LIVE_SESSION_DRAFT_TTL_MS,
+  type AdmitResult,
   type AppendFinalInput,
   type LiveEndLookup,
   type LiveSessionInfo,
@@ -125,6 +126,36 @@ export class PostgresLiveTranscriptStore implements LiveTranscriptStore {
     }
   }
 
+  /** Track-only binding (participant history is never created here). */
+  private async bindTrackRow(
+    tx: Tx,
+    claims: AuthClaims,
+    sessionId: string,
+    trackId: string,
+    now: number,
+  ): Promise<void> {
+    await tx`
+      INSERT INTO meeting_session_tracks
+        (workspace_id, session_id, track_id, user_id, bound_at, last_seen_at)
+      VALUES (${claims.workspaceId}, ${sessionId}, ${trackId}, ${claims.userId}, ${now}, ${now})
+      ON CONFLICT (workspace_id, session_id, track_id)
+      DO UPDATE SET user_id = EXCLUDED.user_id, last_seen_at = EXCLUDED.last_seen_at
+    `;
+  }
+
+  private async isParticipantRow(
+    tx: Tx,
+    claims: AuthClaims,
+    sessionId: string,
+  ): Promise<boolean> {
+    const rows = await tx`
+      SELECT 1 FROM meeting_session_participants
+      WHERE workspace_id = ${claims.workspaceId} AND session_id = ${sessionId}
+        AND user_id = ${claims.userId}
+    `;
+    return rows.length > 0;
+  }
+
   private async touchSession(tx: Tx, claims: AuthClaims, sessionId: string, now: number): Promise<void> {
     await tx`
       UPDATE meeting_sessions
@@ -133,8 +164,13 @@ export class PostgresLiveTranscriptStore implements LiveTranscriptStore {
     `;
   }
 
-  async ensureSession(claims: AuthClaims, zoneId: string): Promise<LiveSessionInfo> {
+  async ensureSession(
+    claims: AuthClaims,
+    zoneId: string,
+    options: { admitParticipant?: boolean } = {},
+  ): Promise<LiveSessionInfo> {
     const now = Date.now();
+    const bind = options.admitParticipant === true;
     return this.repo.withService(async (tx) => {
       await this.requireMember(tx, claims);
       await tx`SELECT pg_advisory_xact_lock(hashtext(${claims.workspaceId} || ':zone:' || ${zoneId}))`;
@@ -146,9 +182,14 @@ export class PostgresLiveTranscriptStore implements LiveTranscriptStore {
       `;
       if (active[0]) {
         const info = this.infoOf(active[0]);
-        await this.bindParticipant(tx, claims, info.sessionId, now);
-        await this.touchSession(tx, claims, info.sessionId, now);
-        return { ...info, lastActivityAt: now };
+        // Movement-only resolution never binds or touches activity;
+        // only the explicit token path (admitParticipant) does.
+        if (bind) {
+          await this.bindParticipant(tx, claims, info.sessionId, now);
+          await this.touchSession(tx, claims, info.sessionId, now);
+          return { ...info, lastActivityAt: now };
+        }
+        return info;
       }
       // Reopen this caller's drained session inside the drain window
       // (restart/return path): never another participant's session.
@@ -173,7 +214,7 @@ export class PostgresLiveTranscriptStore implements LiveTranscriptStore {
           RETURNING *
         `;
         const info = this.infoOf(reopened[0]);
-        await this.bindParticipant(tx, claims, info.sessionId, now);
+        if (bind) await this.bindParticipant(tx, claims, info.sessionId, now);
         return info;
       }
       const sessionId = mintLiveSessionId();
@@ -185,9 +226,118 @@ export class PostgresLiveTranscriptStore implements LiveTranscriptStore {
           NULL, ${now + LIVE_SESSION_DRAFT_TTL_MS}, NULL, FALSE, 0, 0, 0)
         RETURNING *
       `;
-      await this.bindParticipant(tx, claims, sessionId, now);
+      if (bind) await this.bindParticipant(tx, claims, sessionId, now);
       return this.infoOf(inserted[0]);
     });
+  }
+
+  async admit(
+    claims: AuthClaims,
+    input: { zoneId: string; sessionId: string; connectionId: string },
+  ): Promise<AdmitResult> {
+    const now = Date.now();
+    return this.repo.withService(async (tx) => {
+      await this.requireMember(tx, claims);
+      await tx`SELECT pg_advisory_xact_lock(hashtext(${claims.workspaceId} || ':' || ${input.sessionId}))`;
+      const rows = await tx`
+        SELECT * FROM meeting_sessions
+        WHERE workspace_id = ${claims.workspaceId} AND session_id = ${input.sessionId}
+        FOR UPDATE
+      `;
+      const session = rows[0];
+      if (!session) return { ok: false, reason: "unknown_session" };
+      if (String(session["zone_id"]) !== input.zoneId) return { ok: false, reason: "zone_mismatch" };
+      let state = String(session["state"]);
+      if (state === "drained") {
+        // Genuine participants may reopen their drained session by
+        // explicitly admitting again; strangers may not.
+        const participant = await tx`
+          SELECT 1 FROM meeting_session_participants
+          WHERE workspace_id = ${claims.workspaceId} AND session_id = ${input.sessionId}
+            AND user_id = ${claims.userId}
+        `;
+        if (participant.length === 0) return { ok: false, reason: "session_not_active" };
+        const drainedAt = Number(session["drained_at"] ?? 0);
+        if (drainedAt < now - LIVE_DRAIN_TTL_MS) return { ok: false, reason: "session_expired" };
+        await tx`
+          UPDATE meeting_sessions
+          SET state = 'active', drained_at = NULL, last_activity_at = ${now},
+              expires_at = ${now + LIVE_SESSION_DRAFT_TTL_MS}
+          WHERE workspace_id = ${claims.workspaceId} AND session_id = ${input.sessionId}
+        `;
+        state = "active";
+      }
+      if (state !== "active") return { ok: false, reason: "session_not_active" };
+      await this.bindParticipant(tx, claims, input.sessionId, now);
+      await tx`
+        INSERT INTO meeting_session_admissions
+          (workspace_id, session_id, user_id, connection_id, zone_id, admitted_at, revoked_at)
+        VALUES (${claims.workspaceId}, ${input.sessionId}, ${claims.userId}, ${input.connectionId}, ${input.zoneId}, ${now}, NULL)
+        ON CONFLICT (workspace_id, session_id, connection_id) DO UPDATE SET
+          user_id = EXCLUDED.user_id, zone_id = EXCLUDED.zone_id,
+          admitted_at = EXCLUDED.admitted_at, revoked_at = NULL
+      `;
+      await this.touchSession(tx, claims, input.sessionId, now);
+      const info = this.infoOf({ ...session, state: "active", last_activity_at: now });
+      return { ok: true, info };
+    });
+  }
+
+  async revokeAdmission(
+    claims: AuthClaims,
+    input: { zoneId: string; sessionId: string; connectionId: string },
+  ): Promise<void> {
+    await this.repo.withService(async (tx) => {
+      await tx`
+        UPDATE meeting_session_admissions SET revoked_at = ${Date.now()}
+        WHERE workspace_id = ${claims.workspaceId} AND session_id = ${input.sessionId}
+          AND connection_id = ${input.connectionId} AND user_id = ${claims.userId}
+          AND zone_id = ${input.zoneId} AND revoked_at IS NULL
+      `;
+    });
+  }
+
+  async revokeAdmissionsForConnection(
+    workspaceId: string,
+    userId: string,
+    connectionId: string,
+  ): Promise<void> {
+    await this.repo.withService(async (tx) => {
+      await tx`
+        UPDATE meeting_session_admissions SET revoked_at = ${Date.now()}
+        WHERE workspace_id = ${workspaceId} AND connection_id = ${connectionId}
+          AND user_id = ${userId} AND revoked_at IS NULL
+      `;
+    });
+  }
+
+  async revokeSessionAdmissions(workspaceId: string, sessionId: string): Promise<void> {
+    await this.repo.withService(async (tx) => {
+      await tx`
+        UPDATE meeting_session_admissions SET revoked_at = ${Date.now()}
+        WHERE workspace_id = ${workspaceId} AND session_id = ${sessionId} AND revoked_at IS NULL
+      `;
+    });
+  }
+
+  async isAdmitted(
+    claims: AuthClaims,
+    input: { zoneId: string; sessionId: string; connectionId: string },
+  ): Promise<boolean> {
+    try {
+      return await this.repo.withService(async (tx) => {
+        await this.requireMember(tx, claims);
+        const rows = await tx`
+          SELECT 1 FROM meeting_session_admissions
+          WHERE workspace_id = ${claims.workspaceId} AND session_id = ${input.sessionId}
+            AND user_id = ${claims.userId} AND connection_id = ${input.connectionId}
+            AND zone_id = ${input.zoneId} AND revoked_at IS NULL
+        `;
+        return rows.length > 0;
+      });
+    } catch {
+      return false;
+    }
   }
 
   async resolveActiveSession(claims: AuthClaims, zoneId: string): Promise<LiveSessionInfo | null> {
@@ -251,6 +401,12 @@ export class PostgresLiveTranscriptStore implements LiveTranscriptStore {
         `;
         return this.rejected("session_expired");
       }
+      // Explicit admission binds participant history (token endpoint or
+      // call_admit); knowing the session id or sending a first caption
+      // never creates it. Unadmitted senders store nothing.
+      if (!(await this.isParticipantRow(tx, claims, input.sessionId))) {
+        return this.rejected("not_participant");
+      }
       // Track ownership: bound to exactly one authenticated user.
       const trackRows = await tx`
         SELECT user_id FROM meeting_session_tracks
@@ -274,7 +430,6 @@ export class PostgresLiveTranscriptStore implements LiveTranscriptStore {
           Number(row["client_seq"]) === input.clientSeq &&
           String(row["text"]) === input.text;
         if (!same) return this.conflict("segment_conflict");
-        await this.bindParticipant(tx, claims, input.sessionId, now, input.trackId);
         return {
           accepted: true,
           status: "duplicate",
@@ -289,7 +444,7 @@ export class PostgresLiveTranscriptStore implements LiveTranscriptStore {
       `;
       if (seqHolder[0]) return this.conflict("sequence_conflict");
 
-      await this.bindParticipant(tx, claims, input.sessionId, now, input.trackId);
+      await this.bindTrackRow(tx, claims, input.sessionId, input.trackId, now);
 
       const segmentCount = Number(session["segment_count"] ?? 0);
       const overflowCount = Number(session["overflow_count"] ?? 0);
@@ -384,6 +539,9 @@ export class PostgresLiveTranscriptStore implements LiveTranscriptStore {
       if (!session) return { ok: false, reason: "unknown_session" };
       if (String(session["zone_id"]) !== input.zoneId) return { ok: false, reason: "zone_mismatch" };
       if (session["state"] !== "active") return { ok: false, reason: "session_not_active" };
+      if (!(await this.isParticipantRow(tx, claims, input.sessionId))) {
+        return { ok: false, reason: "not_participant" };
+      }
       const trackRows = await tx`
         SELECT user_id FROM meeting_session_tracks
         WHERE workspace_id = ${claims.workspaceId} AND session_id = ${input.sessionId}
@@ -392,7 +550,7 @@ export class PostgresLiveTranscriptStore implements LiveTranscriptStore {
       if (trackRows[0] && String(trackRows[0]["user_id"]) !== claims.userId) {
         return { ok: false, reason: "track_conflict" };
       }
-      await this.bindParticipant(tx, claims, input.sessionId, serverTs, input.trackId);
+      await this.bindTrackRow(tx, claims, input.sessionId, input.trackId, serverTs);
       await this.touchSession(tx, claims, input.sessionId, serverTs);
       return { ok: true };
     });

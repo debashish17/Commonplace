@@ -3,6 +3,8 @@ import {
   ActivityStart,
   ActivityStop,
   AuthClaims,
+  CallAdmit,
+  CallLeave,
   CHAT_HISTORY_MAX,
   CHAT_RATE_MAX,
   CHAT_RATE_WINDOW_S,
@@ -206,8 +208,8 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       workspaceId: () => this.workspaceId ?? "",
     },
   );
-  /** Durable-mode bound participants (`zoneId:userId`) for broadcast filtering. */
-  private readonly boundUsers = new Set<string>();
+  /** Explicit admissions (`zoneId:sessionId:userId:connectionId`); movement alone never adds. */
+  private readonly admittedUsers = new Set<string>();
   /** Serializes durable session hydration so announcements stay ordered. */
   private sessionChain: Promise<void> = Promise.resolve();
   private readonly npcs = new NpcDirector();
@@ -275,6 +277,8 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     );
     this.onMessage(CLIENT_MESSAGE.lookSet, (client, message) => this.onLookSet(client, message));
     this.onMessage(CLIENT_MESSAGE.goTo, (client, message) => this.onGoTo(client, message));
+    this.onMessage(CLIENT_MESSAGE.callAdmit, (client, message) => this.onCallAdmit(client, message));
+    this.onMessage(CLIENT_MESSAGE.callLeave, (client, message) => this.onCallLeave(client, message));
     // Scoped captions (V2-3B.2 durable transcripts): the payload now
     // carries sessionId/segmentId/trackId/clientSeq, validated here
     // against the active session for the speaker's zone (identity from
@@ -287,8 +291,8 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     // and the sender's current zone/identity (see transcript.ts).
     this.captions = registerCaptionHandlers(this, this.captions, {
       isCallableZone: (zoneId) => isCallSessionZone(zoneId),
-      isBoundToSession: (zoneId, sessionId, userId) =>
-        this.isBoundToSession(zoneId, sessionId, userId),
+      isBoundToSession: (zoneId, sessionId, userId, connectionId) =>
+        this.isBoundToSession(zoneId, sessionId, userId, connectionId),
       isExactActiveSession: (zoneId, sessionId, userId) =>
         this.isExactActiveSession(zoneId, sessionId, userId),
       isScopedSenderCurrent: (input, clientSessionId) =>
@@ -394,7 +398,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
 
   override onDispose(): void {
     this.sessionTranscripts.releaseAll();
-    this.boundUsers.clear();
+    this.admittedUsers.clear();
     unregisterRoom(this.workspaceId, this);
   }
 
@@ -440,19 +444,40 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     }
   }
 
-  private boundKey(zoneId: string, sessionId: string, userId: string): string {
-    return `${zoneId}:${sessionId}:${userId}`;
+  private admissionKey(
+    zoneId: string,
+    sessionId: string,
+    userId: string,
+    connectionId: string,
+  ): string {
+    return `${zoneId}:${sessionId}:${userId}:${connectionId}`;
   }
 
-  /** Bound to this exact session (never merely present in its zone now). */
-  private isBoundToSession(zoneId: string, sessionId: string, userId: string): boolean {
-    if (OfficeRoom.liveTranscripts) {
-      return this.boundUsers.has(this.boundKey(zoneId, sessionId, userId));
+  /**
+   * Currently admitted to this exact session on this exact connection.
+   * Participant history alone (saved-record reads) is not delivery.
+   */
+  private isBoundToSession(
+    zoneId: string,
+    sessionId: string,
+    userId: string,
+    connectionId: string,
+  ): boolean {
+    return this.admittedUsers.has(this.admissionKey(zoneId, sessionId, userId, connectionId));
+  }
+
+  private revokeAdmissionsForConnection(connectionId: string, zoneId?: string): void {
+    for (const key of [...this.admittedUsers]) {
+      if (!key.endsWith(`:${connectionId}`)) continue;
+      if (zoneId !== undefined && !key.startsWith(`${zoneId}:`)) continue;
+      this.admittedUsers.delete(key);
     }
-    return this.sessionTranscripts.isParticipant(
-      { workspaceId: this.workspaceId ?? "", zoneId, sessionId },
-      userId,
-    );
+  }
+
+  private revokeAdmissionsForSession(zoneId: string, sessionId: string): void {
+    for (const key of [...this.admittedUsers]) {
+      if (key.startsWith(`${zoneId}:${sessionId}:`)) this.admittedUsers.delete(key);
+    }
   }
 
   /** The named session is still the exact active one for the zone. */
@@ -489,7 +514,90 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     if (!player) return false;
     if (player.zoneId !== input.zoneId) return false;
     if ((player.userId ?? clientSessionId) !== input.userId) return false;
+    if (!this.isBoundToSession(input.zoneId, input.sessionId, input.userId, clientSessionId)) {
+      return false;
+    }
     return this.isExactActiveSession(input.zoneId, input.sessionId, input.userId);
+  }
+
+  /**
+   * Explicit call admission from this connection (Join click,
+   * listen-only included). Binds participant history and grants live
+   * delivery/caption acceptance to this connection only. Movement,
+   * session knowledge, or a first caption never substitutes.
+   */
+  private onCallAdmit(client: Client, message: unknown): void {
+    const parsed = CallAdmit.safeParse(message);
+    if (!parsed.success) {
+      this.fail(client, "invalid_message", "bad call_admit");
+      return;
+    }
+    const player = this.state.players.get(client.sessionId);
+    if (!player || player.zoneId !== parsed.data.zoneId) {
+      this.fail(client, "unauthorized", "call admission refused");
+      return;
+    }
+    const claims = {
+      userId: player.userId ?? client.sessionId,
+      name: player.name,
+      workspaceId: this.workspaceId ?? "",
+    };
+    const { zoneId, sessionId } = parsed.data;
+    const connectionId = client.sessionId;
+    this.sessionChain = this.sessionChain
+      .then(async () => {
+        const durable = OfficeRoom.liveTranscripts;
+        if (durable) {
+          const result = await durable.admit(claims, { zoneId, sessionId, connectionId });
+          if (!result.ok) {
+            this.fail(client, "unauthorized", "call admission refused");
+            return;
+          }
+          this.callSessions.adopt({ id: sessionId, zoneId, state: "active" });
+        } else {
+          const session = this.callSessions.activeSession(zoneId);
+          if (!session || session.id !== sessionId) {
+            this.fail(client, "unauthorized", "call admission refused");
+            return;
+          }
+          this.sessionTranscripts.bindParticipant(
+            { workspaceId: this.workspaceId ?? "", zoneId, sessionId },
+            { userId: claims.userId, name: claims.name },
+          );
+        }
+        // Re-check the connection is still this player in this zone.
+        const current = this.state.players.get(connectionId);
+        if (!current || current.zoneId !== zoneId) return;
+        this.admittedUsers.add(this.admissionKey(zoneId, sessionId, claims.userId, connectionId));
+        this.announceCallSession(zoneId, sessionId, "active", connectionId);
+      })
+      .catch(() => undefined);
+  }
+
+  /** Leave the call from this connection (history kept, delivery stops). */
+  private onCallLeave(client: Client, message: unknown): void {
+    const parsed = CallLeave.safeParse(message);
+    if (!parsed.success) {
+      this.fail(client, "invalid_message", "bad call_leave");
+      return;
+    }
+    const player = this.state.players.get(client.sessionId);
+    const claims = {
+      userId: player?.userId ?? client.sessionId,
+      name: player?.name ?? "",
+      workspaceId: this.workspaceId ?? "",
+    };
+    const { zoneId, sessionId } = parsed.data;
+    const connectionId = client.sessionId;
+    this.admittedUsers.delete(this.admissionKey(zoneId, sessionId, claims.userId, connectionId));
+    const durable = OfficeRoom.liveTranscripts;
+    if (durable) {
+      this.sessionChain = this.sessionChain
+        .then(async () => {
+          await durable.revokeAdmission(claims, { zoneId, sessionId, connectionId });
+        })
+        .catch(() => undefined);
+    }
   }
 
   private async handleScopedCaption(input: ScopedCaptionInput): Promise<ScopedCaptionOutcome> {
@@ -527,9 +635,8 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
               reason: bound.reason,
             };
       }
-      if (outcome.accepted || outcome.status === "overflow") {
-        this.boundUsers.add(this.boundKey(input.zoneId, input.sessionId, input.userId));
-      }
+      // Admission is granted only by onCallAdmit — a committed caption
+      // never binds or admits its sender.
       return outcome;
     }
     const session = this.callSessions.activeSession(input.zoneId);
@@ -541,6 +648,11 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       zoneId: input.zoneId,
       sessionId: session.id,
     };
+    // Participant history comes only from explicit admission (token or
+    // call_admit) — never from a first caption, however well-formed.
+    if (!this.sessionTranscripts.isParticipant(scope, input.userId)) {
+      return { accepted: false, status: "rejected", reason: "not_participant" };
+    }
     if (!input.final) {
       if (this.sessionTranscripts.view(scope) === undefined) {
         this.sessionTranscripts.begin(scope);
@@ -639,8 +751,14 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   closeCallSession(zoneId: string, sessionId: string): boolean {
     const closed = this.callSessions.close(zoneId, sessionId);
     if (closed) {
-      for (const key of [...this.boundUsers]) {
-        if (key.startsWith(`${zoneId}:`)) this.boundUsers.delete(key);
+      this.revokeAdmissionsForSession(zoneId, sessionId);
+      const durable = OfficeRoom.liveTranscripts;
+      if (durable && this.workspaceId !== null) {
+        this.sessionChain = this.sessionChain
+          .then(async () => {
+            await durable.revokeSessionAdmissions(this.workspaceId ?? "", sessionId);
+          })
+          .catch(() => undefined);
       }
       // Remaining clients must stop capture for the closed session now.
       this.announceCallSession(zoneId, sessionId, "closed");
@@ -649,10 +767,11 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   /**
-   * A callable zone gained an occupant. In-memory: mint/announce the
-   * session. Durable: hydrate asynchronously — adopt or reopen the
-   * persisted session for this authenticated participant, then
-   * announce it (restart reopen lands here, on zone re-entry).
+   * A callable zone gained an occupant. Movement alone grants nothing:
+   * no participant binding, no admission, no delivery. Durable mode
+   * only resolves/mints the session id to announce it (knowledge of
+   * the id is not a grant — admission requires call_admit/token);
+   * in-memory mode mints/announces likewise without binding.
    */
   private onCallZoneEntered(
     zoneId: string,
@@ -670,9 +789,8 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       this.sessionChain = this.sessionChain
         .then(async () => {
           try {
-            const info = await durable.ensureSession(claims, zoneId);
+            const info = await durable.ensureSession(claims, zoneId, { admitParticipant: false });
             this.callSessions.adopt({ id: info.sessionId, zoneId, state: "active" });
-            this.boundUsers.add(this.boundKey(zoneId, info.sessionId, entrant.userId));
             this.announceCallSession(zoneId, info.sessionId, "active", clientSessionId);
           } catch {
             // Hydration failure (e.g. membership lost): captions for this
@@ -692,20 +810,36 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     );
   }
 
-  /** A callable zone may have emptied: rotate/drain so the next meeting differs. */
+  /**
+   * A player left a callable zone (or the office): their admission for
+   * that zone ends immediately, whether or not anyone remains.
+   * Rotation/drain then apply only when the zone actually emptied.
+   */
   private onCallZoneLeft(
     zoneId: string,
-    leaver?: { userId: string; name: string },
+    leaver?: { userId: string; name: string; clientSessionId?: string },
   ): void {
     if (!isCallSessionZone(zoneId)) return;
+    if (leaver?.clientSessionId) {
+      this.revokeAdmissionsForConnection(leaver.clientSessionId, zoneId);
+      const durable = OfficeRoom.liveTranscripts;
+      if (durable && this.workspaceId !== null) {
+        const wsId = this.workspaceId;
+        const userId = leaver.userId;
+        const connId = leaver.clientSessionId;
+        this.sessionChain = this.sessionChain
+          .then(async () => {
+            await durable.revokeAdmissionsForConnection(wsId, userId, connId);
+          })
+          .catch(() => undefined);
+      }
+    }
     for (const player of this.state.players.values()) {
       if (player.zoneId === zoneId) return;
     }
     const session = this.callSessions.activeSession(zoneId);
     this.callSessions.rotate(zoneId);
-    for (const key of [...this.boundUsers]) {
-      if (key.startsWith(`${zoneId}:`)) this.boundUsers.delete(key);
-    }
+    this.revokeAdmissionsForSession(zoneId, session?.id ?? "");
     const durable = OfficeRoom.liveTranscripts;
     if (durable && session && leaver && this.workspaceId !== null) {
       const claims = {
@@ -1157,7 +1291,11 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     player.zoneId = next;
     if (prev !== "") {
       this.broadcast(SERVER_MESSAGE.zoneEvent, { userId: rec.userId, zoneId: prev, kind: "leave" });
-      this.onCallZoneLeft(prev, { userId: rec.userId, name: rec.name });
+      this.onCallZoneLeft(prev, {
+        userId: rec.userId,
+        name: rec.name,
+        clientSessionId: player.id,
+      });
     }
     if (next !== "") {
       this.broadcast(SERVER_MESSAGE.zoneEvent, { userId: rec.userId, zoneId: next, kind: "enter" });
@@ -1244,7 +1382,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     if (zoneId !== "") {
       this.onCallZoneLeft(
         zoneId,
-        rec ? { userId: rec.userId, name: rec.name } : undefined,
+        rec ? { userId: rec.userId, name: rec.name, clientSessionId: sessionId } : undefined,
       );
     }
   }

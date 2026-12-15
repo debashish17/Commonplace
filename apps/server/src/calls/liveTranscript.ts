@@ -60,9 +60,44 @@ export interface LiveTranscriptLimits {
   maxChars: number;
 }
 
+export interface AdmitInput {
+  zoneId: string;
+  sessionId: string;
+  /** Current office-room connection id the admission is bound to. */
+  connectionId: string;
+}
+
+export type AdmitResult =
+  | { ok: true; info: LiveSessionInfo }
+  | { ok: false; reason: string };
+
 export interface LiveTranscriptStore {
-  /** Adopt the zone's active session, reopen its unexpired drained one for a bound participant, or mint a new one. Binds the caller. */
-  ensureSession(claims: AuthClaims, zoneId: string): Promise<LiveSessionInfo>;
+  /**
+   * Adopt the zone's active session, reopen its unexpired drained one
+   * for a bound participant, or mint a new one. Participant binding
+   * happens ONLY with `admitParticipant: true` (the explicit token
+   * endpoint); plain movement/announcement resolution never binds.
+   */
+  ensureSession(
+    claims: AuthClaims,
+    zoneId: string,
+    options?: { admitParticipant?: boolean },
+  ): Promise<LiveSessionInfo>;
+  /**
+   * Explicit call admission for one connection (listen-only included):
+   * binds participant history and grants live delivery/caption
+   * acceptance to that connection only. Reopens a drained session for
+   * an existing participant. Never implicit.
+   */
+  admit(claims: AuthClaims, input: AdmitInput): Promise<AdmitResult>;
+  /** Revoke one connection's admission (leave call/room); participant history remains. */
+  revokeAdmission(claims: AuthClaims, input: AdmitInput): Promise<void>;
+  /** Revoke every admission held by one connection. */
+  revokeAdmissionsForConnection(workspaceId: string, userId: string, connectionId: string): Promise<void>;
+  /** Revoke every admission for a session (close). */
+  revokeSessionAdmissions(workspaceId: string, sessionId: string): Promise<void>;
+  /** True when the connection currently holds a live admission for the session. */
+  isAdmitted(claims: AuthClaims, input: AdmitInput): Promise<boolean>;
   /** The zone's active session without creating or binding anything. */
   resolveActiveSession(claims: AuthClaims, zoneId: string): Promise<LiveSessionInfo | null>;
   /** Zone emptied: active -> drained (still endable inside the drain window). */

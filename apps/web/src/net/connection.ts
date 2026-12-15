@@ -154,6 +154,14 @@ export const netSend = {
   caption(text: string, final: boolean): void {
     if (room) sendCaption(room, text, final);
   },
+  /** Explicit call admission for this connection (sent only after a Join). */
+  callAdmit(zoneId: string, sessionId: string): void {
+    room?.send(CLIENT_MESSAGE.callAdmit, { zoneId, sessionId });
+  },
+  /** Revoke this connection's call admission (leave call/room). */
+  callLeave(zoneId: string, sessionId: string): void {
+    room?.send(CLIENT_MESSAGE.callLeave, { zoneId, sessionId });
+  },
   teleport(x: number, z: number): void {
     room?.send(CLIENT_MESSAGE.teleportAdmin, { x, z });
   },

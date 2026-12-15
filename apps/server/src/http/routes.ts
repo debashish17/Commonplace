@@ -599,6 +599,9 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
             await deps.liveTranscripts
               ?.closeSession(claims, body.zoneId, durableSessionId, savedMeetingId)
               .catch(() => false);
+            await deps.liveTranscripts
+              ?.revokeSessionAdmissions(claims.workspaceId, durableSessionId)
+              .catch(() => undefined);
             const room = roomCallSessions(getRoom(claims.workspaceId));
             const mirrored = room?.closeCallSession(body.zoneId, durableSessionId) ?? false;
             if (!mirrored) {
@@ -912,9 +915,12 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
         zoneId: parsed.data.zoneId,
         sessionIdFor: async (workspaceId, zoneId) => {
           if (deps.liveTranscripts) {
-            // Durable ensure binds the caller as a participant and
-            // adopts/reopens the persisted session for this zone.
-            const info = await deps.liveTranscripts.ensureSession(claims, zoneId);
+            // The token request is an explicit Join: bind participant
+            // history (saved-record reads). Live delivery additionally
+            // requires the connection-bound call_admit after joining.
+            const info = await deps.liveTranscripts.ensureSession(claims, zoneId, {
+              admitParticipant: true,
+            });
             const room = roomCallSessions(getRoom(workspaceId));
             room?.announceCallSession?.(zoneId, info.sessionId, "active");
             return info.sessionId;

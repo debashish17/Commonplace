@@ -195,7 +195,12 @@ export interface CaptionHandlerOptions {
    * (sender included) receive a caption only when bound to the exact
    * session that produced it — never by current-zone membership alone.
    */
-  isBoundToSession?: (zoneId: string, sessionId: string, userId: string) => boolean;
+  isBoundToSession?: (
+    zoneId: string,
+    sessionId: string,
+    userId: string,
+    connectionId: string,
+  ) => boolean;
   /**
    * True only when `sessionId` is still the exact active session for
    * `zoneId` at dispatch time (rotation/close fails closed).
@@ -338,7 +343,12 @@ export function registerCaptionHandlers(
               ? await options.isScopedSenderCurrent(input, client.sessionId)
               : true;
             const senderBound = options.isBoundToSession
-              ? options.isBoundToSession(input.zoneId, input.sessionId, input.userId)
+              ? options.isBoundToSession(
+                  input.zoneId,
+                  input.sessionId,
+                  input.userId,
+                  client.sessionId,
+                )
               : true;
             dispatchOk = exact && senderCurrent && senderBound;
           } catch {
@@ -363,7 +373,12 @@ export function registerCaptionHandlers(
               const otherUserId = otherPlayer.userId ?? other.sessionId;
               if (
                 options.isBoundToSession &&
-                !options.isBoundToSession(input.zoneId, input.sessionId, otherUserId)
+                !options.isBoundToSession(
+                  input.zoneId,
+                  input.sessionId,
+                  otherUserId,
+                  other.sessionId,
+                )
               ) {
                 continue;
               }

@@ -175,6 +175,24 @@ export type Status = z.infer<typeof Status>;
 export const StatusSet = z.object({
   status: Status,
 }).strict();
+
+/**
+ * Explicit call admission (V2-3B.2 lead correction): the client sends
+ * this only after an explicit Join (microphone or listen-only) for the
+ * named zone/session. The server binds admission to the current
+ * authenticated connection; movement into a room, knowledge of the
+ * session id, or a first caption never grants it. `call_leave` revokes
+ * admission for that connection (participant history for saved records
+ * is kept; live delivery and caption acceptance stop immediately).
+ */
+export const CallAdmit = z.object({
+  zoneId: z.string().min(1),
+  sessionId: z.string().min(1).max(120),
+}).strict();
+export type CallAdmit = z.infer<typeof CallAdmit>;
+
+export const CallLeave = CallAdmit;
+export type CallLeave = z.infer<typeof CallLeave>;
 export type StatusSet = z.infer<typeof StatusSet>;
 
 export const LookSet = z.object({
@@ -387,6 +405,8 @@ export const CLIENT_MESSAGE = {
   historyRequest: "history_request",
   teleportAdmin: "teleport_admin",
   captionSend: "caption_send",
+  callAdmit: "call_admit",
+  callLeave: "call_leave",
   statusSet: "status_set",
   lookSet: "look_set",
   goTo: "go_to",

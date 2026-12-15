@@ -19,6 +19,8 @@ import {
   Caption,
   CaptionAck,
   CaptionSend,
+  CallAdmit,
+  CallLeave,
   CallSessionMessage,
   ChatHistory,
   ChatMessage,
@@ -38,6 +40,7 @@ import {
   PlayerView,
   RecordKind,
   RecordsChanged,
+  CLIENT_MESSAGE,
   SERVER_MESSAGE,
   Seq,
   ServerError,
@@ -113,6 +116,10 @@ describe("socket contract", () => {
       zoneId: "acme_room", sessionId: "live:s1", state: "closed",
     }).state).toBe("closed");
     expect(SERVER_MESSAGE.captionAck).toBe("caption_ack");
+    expect(CallAdmit.parse({ zoneId: "acme_room", sessionId: "live:s1" }).sessionId).toBe("live:s1");
+    expect(CallLeave.parse({ zoneId: "acme_room", sessionId: "live:s1" }).zoneId).toBe("acme_room");
+    expect(CLIENT_MESSAGE.callAdmit).toBe("call_admit");
+    expect(CLIENT_MESSAGE.callLeave).toBe("call_leave");
     expect(SERVER_MESSAGE.callSession).toBe("call_session");
     expect(StatusSet.parse({ status: "in_meeting" }).status).toBe("in_meeting");
     expect(StatusSet.parse({ status: "working" }).status).toBe("working");
@@ -263,7 +270,7 @@ describe("socket contract", () => {
       "CHAT_TEXT_MAX", "CHAT_HISTORY_MAX", "Seq", "Axis", "JoinOptions", "AuthClaims", "MoveIntent",
       "MoveTarget", "ActivityStart", "ActivityStop", "ChatSend", "CaptionSend", "HistoryRequest",
       "TeleportAdmin", "Status", "StatusSet", "LookSet", "GoTo", "GoToPlace", "MeetingInvite",
-      "ChatMessage", "ChatHistory", "Caption", "CaptionAck", "CaptionAckStatus", "CallSessionMessage",
+      "ChatMessage", "ChatHistory", "Caption", "CaptionAck", "CaptionAckStatus", "CallAdmit", "CallLeave", "CallSessionMessage",
       "CallSessionState", "ZoneEvent", "RecordKind", "RecordsChanged", "ErrorCode",
       "ServerError", "PlayerActivity", "PlayerView", "NpcView", "CLIENT_MESSAGE", "SERVER_MESSAGE",
       "screenToIntent", "WALK_SPEED", "spawnPlayer", "stepPlayer", "PoseSchema", "OFFICE_SPOTS",
