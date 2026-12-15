@@ -511,6 +511,17 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
         // keys keep the behaviour above exactly (a matching session
         // still substitutes; an unknown one saves as an ordinary keyed
         // submission), preserving pre-fix saved replays and pastes.
+        //
+        // Shared-transcript fix (V2-3B.2): a known session whose bounded
+        // transcript overflowed (`incomplete`, see
+        // `calls/sessionTranscript.ts`) is likewise rejected recoverable
+        // with the same 409 code, so the existing client recovery
+        // preserves the ending participant's text for explicit review.
+        // The kept server lines are NOT submitted as a complete meeting
+        // and NOT released here: they stay held under their session
+        // (immutable once drained) until close, expiry or eviction, and
+        // can never attach to another meeting. A committed replay still
+        // returns first, as above.
         let liveSessionRoom: CallSessionRoom | null = null;
         let liveSessionId: string | null = null;
         if ("transcript" in body && body.idempotencyKey !== undefined) {
@@ -519,6 +530,20 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
           const found = room?.callSessionForKey(body.zoneId, key);
           const sentinel = body.transcript === SESSION_ONLY_TRANSCRIPT;
           if (found) {
+            if (found.incomplete) {
+              // Incomplete capture (size bound refused finals): never
+              // save the kept lines as a complete record. Same
+              // recoverable 409 as an expired session — the client
+              // preserves its attempted text for explicit review, no
+              // meeting/inference happens, and the session (with its
+              // kept lines) is left unclosed for expiry/eviction.
+              const raced = await findReplay();
+              if (raced !== undefined) {
+                res.status(200).json(raced);
+                return;
+              }
+              throw new LiveSessionExpiredError();
+            }
             if (found.transcript.trim().length > 0) {
               transcript = found.transcript;
             } else if (sentinel) {

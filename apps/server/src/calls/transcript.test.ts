@@ -125,6 +125,24 @@ function otherZoneTarget(): { x: number; z: number; zoneId: string } {
   throw new Error("no reachable zone found");
 }
 
+/** A reachable point inside the given zone, for `teleport_admin`. */
+function callableZoneTarget(zoneId: string): { x: number; z: number } {
+  for (let r = 1; r <= 40; r += 1) {
+    for (let k = 0; k < 24; k += 1) {
+      const a = (k / 24) * Math.PI * 2;
+      const q = {
+        x: SPAWN.x + Math.cos(a) * r,
+        z: SPAWN.z + Math.sin(a) * r,
+      };
+      if (!OFFICE_WALK.isWalkable(q.x, q.z)) continue;
+      if (zoneAt(q.x, q.z)?.id !== zoneId) continue;
+      if (OFFICE_WALK.findPath(SPAWN, q).length === 0) continue;
+      return q;
+    }
+  }
+  throw new Error(`no reachable point in ${zoneId}`);
+}
+
 function serverZone(sessionId: string): string | null {
   return getRoom(WORKSPACE_ID)?.state.players.get(sessionId)?.zoneId ?? null;
 }
@@ -268,6 +286,99 @@ describe("caption transport", () => {
     );
   });
 
+  it("keeps both speakers' finals in the shared session across a disconnect and rejoin (V2-3B.2)", { timeout: 30000 }, async () => {
+    ({ gameServer, testServer } = await boot());
+    const maya = await join(testServer, "Maya");
+    const arjun = await join(testServer, "Arjun");
+    listen(maya);
+    listen(arjun);
+    const room = getRoom(WORKSPACE_ID)!;
+
+    // Teleport both into a callable zone through the real dev-only path,
+    // so zone tracking (and session minting) runs server-side.
+    const point = callableZoneTarget("acme_room");
+    for (const client of [maya, arjun]) {
+      client.send("teleport_admin", { x: point.x, z: point.z });
+    }
+    await waitFor(
+      () =>
+        serverZone(maya.sessionId) === "acme_room" &&
+        serverZone(arjun.sessionId) === "acme_room",
+      5000,
+      "both speakers in acme_room",
+    );
+    const sessionId = room.sessionIdForZone("acme_room");
+    const mayaUserId = room.state.players.get(maya.sessionId)!.userId;
+    const arjunUserId = room.state.players.get(arjun.sessionId)!.userId;
+    const before = Date.now();
+
+    // Interim hypotheses broadcast but never enter the session record.
+    maya.send("caption_send", { text: "a half-formed thought", final: false, ts: 1 });
+    maya.send("caption_send", { text: "before the drop", final: true, ts: 2 });
+    // A genuine repeated utterance is a second segment, not a duplicate.
+    maya.send("caption_send", { text: "before the drop", final: true, ts: 3 });
+    arjun.send("caption_send", { text: "heard you", final: true, ts: 4 });
+    await waitFor(
+      () => room.callSessionView("acme_room", sessionId)?.segmentCount === 3,
+      5000,
+      "first finals in the session transcript",
+    );
+    expect(room.callSessionView("acme_room", sessionId)?.segmentCount).toBe(3);
+
+    // Maya disconnects and returns as a fresh join (the page-refresh
+    // pattern): new connection, same authenticated user, Arjun stays.
+    await maya.leave(false);
+    await sleep(300);
+    const mayaBack = await join(testServer, "Maya");
+    listen(mayaBack);
+    expect(mayaBack.sessionId).not.toBe(maya.sessionId);
+    expect(room.state.players.get(mayaBack.sessionId)?.userId).toBe(mayaUserId);
+    mayaBack.send("teleport_admin", { x: point.x, z: point.z });
+    await waitFor(() => serverZone(mayaBack.sessionId) === "acme_room", 5000, "maya back in zone");
+    // The same logical session is still active: the zone never emptied.
+    expect(room.sessionIdForZone("acme_room")).toBe(sessionId);
+
+    mayaBack.send("caption_send", { text: "after the return", final: true, ts: 5 });
+    arjun.send("caption_send", { text: "closing words", final: true, ts: 6 });
+    await waitFor(
+      () => room.callSessionView("acme_room", sessionId)?.segmentCount === 5,
+      5000,
+      "all finals in the session transcript",
+    );
+
+    const view = room.callSessionView("acme_room", sessionId)!;
+    expect(view.incomplete).toBe(false);
+    expect(view.transcript).toBe(
+      [
+        "Maya: before the drop",
+        "Maya: before the drop",
+        "Arjun: heard you",
+        "Maya: after the return",
+        "Arjun: closing words",
+      ].join("\n"),
+    );
+    // Authenticated identity is stable across the socket change, order
+    // and server timestamps are retained, interims are absent.
+    expect(view.segments.map((s) => s.userId)).toEqual([
+      mayaUserId,
+      mayaUserId,
+      arjunUserId,
+      mayaUserId,
+      arjunUserId,
+    ]);
+    expect(view.segments.map((s) => s.serverSeq)).toEqual([1, 2, 3, 4, 5]);
+    expect(view.segments.map((s) => s.name)).toEqual(["Maya", "Maya", "Arjun", "Maya", "Arjun"]);
+    for (const segment of view.segments) {
+      expect(segment.serverTs).toBeGreaterThanOrEqual(before);
+    }
+    const stamps = view.segments.map((s) => s.serverTs);
+    expect([...stamps].sort((a, b) => a - b)).toEqual(stamps);
+    // Callable-zone finals live only in the session transcript, never
+    // in the legacy per-zone buffer.
+    expect(buffers()?.transcript("acme_room")).toBe("");
+    expect(room.callTranscript("acme_room")).toBe(view.transcript);
+  });
+
   it("ignores senders the room does not know, without crashing", () => {
     const sent: { type: string; message: unknown }[] = [];
     const handlers = new Map<string, (client: never, message: unknown) => void>();
@@ -341,7 +452,10 @@ describe("TranscriptBuffer", () => {
     expect(assembleTranscript([])).toBe("");
   });
 
-  it("caps each zone's buffer at the newest segments", () => {
+  // The legacy per-zone buffer (non-call zones since V2-3B.2) keeps its
+  // pre-existing cap; callable-zone session transcripts never drop
+  // silently — see sessionTranscript.test.ts.
+  it("caps each zone's legacy buffer at the newest segments", () => {
     const buffers = new TranscriptBuffer();
     for (let i = 0; i < TRANSCRIPT_SEGMENTS_MAX + 10; i += 1) {
       buffers.addFinal("", { name: "Maya", text: `line ${i}`, ts: i });

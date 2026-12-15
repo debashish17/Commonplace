@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { ZONES, type ZoneType } from "@office/shared";
+import type { SessionScope, SessionTranscriptStore } from "./sessionTranscript.js";
 
 /**
  * The authoritative logical call session (Phase 4A.3 live-end fix): one
@@ -42,6 +43,12 @@ import { ZONES, type ZoneType } from "@office/shared";
  * Remaining clients are not told when a session closes while they
  * stay in the room — rotating their identity mid-room needs an
  * additive shared contract (see docs/reports/v2/PHASE_4-LIVE-END.md).
+ *
+ * Shared-transcript fix (V2-3B.2): when constructed with a
+ * `SessionTranscriptStore`, each session's finals live in that bounded
+ * store keyed by workspace/zone/session (see `sessionTranscript.ts`)
+ * instead of the legacy per-zone string buffer; `lookupWithTranscript`
+ * then also reports `incomplete` when the size bound refused lines.
  *
  * Live-recovery fix (Phase 4A.3 follow-up): newly minted session ids
  * carry the `live:` prefix inside the existing idempotency-key string
@@ -88,7 +95,7 @@ export interface CallSessionRoom {
   callSessionForKey(
     zoneId: string,
     sessionId: string,
-  ): { session: CallSession; transcript: string } | undefined;
+  ): { session: CallSession; transcript: string; incomplete?: boolean } | undefined;
   closeCallSession(zoneId: string, sessionId: string): boolean;
 }
 
@@ -149,15 +156,39 @@ interface DrainedSnapshot {
  * immutable and attributable to its own session until it saves or
  * expires; minting a successor never discards another session's snapshot.
  */
+export interface CallSessionRegistryOptions {
+  /**
+   * V2-3B.2 bounded session transcripts (see `sessionTranscript.ts`).
+   * When given, the registry owns each session's lifecycle into the
+   * store: begun at mint, frozen at rotation, released on close,
+   * expiry or eviction; lookups read the store's kept segments (with
+   * the `incomplete` flag) instead of the legacy zone string. Omitted:
+   * the pre-existing callback behaviour, unchanged.
+   */
+  store?: SessionTranscriptStore;
+  /** Workspace scope for store keys; the owning room supplies its id. */
+  workspaceId?: () => string;
+}
+
 export class CallSessionRegistry {
   private readonly active = new Map<string, CallSession>();
   private readonly drained = new Map<string, DrainedSnapshot[]>();
+  private readonly store: SessionTranscriptStore | undefined;
+  private readonly workspaceId: () => string;
 
   constructor(
     private readonly clearZone: (zoneId: string) => void,
     private readonly transcriptOf: (zoneId: string) => string = () => "",
     private readonly now: () => number = () => Date.now(),
-  ) {}
+    options: CallSessionRegistryOptions = {},
+  ) {
+    this.store = options.store;
+    this.workspaceId = options.workspaceId ?? (() => "");
+  }
+
+  private scopeOf(session: Pick<CallSession, "id" | "zoneId">): SessionScope {
+    return { workspaceId: this.workspaceId(), zoneId: session.zoneId, sessionId: session.id };
+  }
 
   /** The active session for the zone, minting a fresh one when none is active. */
   ensure(zoneId: string): CallSession {
@@ -169,6 +200,7 @@ export class CallSessionRegistry {
     this.clearZone(zoneId);
     const session: CallSession = { id: mintLiveSessionId(), zoneId, state: "active" };
     this.active.set(zoneId, session);
+    this.store?.begin(this.scopeOf(session));
     return session;
   }
 
@@ -197,16 +229,25 @@ export class CallSessionRegistry {
   lookupWithTranscript(
     zoneId: string,
     sessionId: string,
-  ): { session: CallSession; transcript: string } | undefined {
+  ): { session: CallSession; transcript: string; incomplete?: boolean } | undefined {
     const active = this.active.get(zoneId);
     if (active && active.id === sessionId) {
+      const view = this.store?.view(this.scopeOf(active));
+      if (view) {
+        return { session: active, transcript: view.transcript, incomplete: view.incomplete };
+      }
       return { session: active, transcript: this.transcriptOf(zoneId) };
     }
     this.prune(zoneId);
     const snapshot = (this.drained.get(zoneId) ?? []).find(
       (entry) => entry.session.id === sessionId,
     );
-    return snapshot ? { session: snapshot.session, transcript: snapshot.transcript } : undefined;
+    if (!snapshot) return undefined;
+    const view = this.store?.view(this.scopeOf(snapshot.session));
+    if (view) {
+      return { session: snapshot.session, transcript: view.transcript, incomplete: view.incomplete };
+    }
+    return { session: snapshot.session, transcript: snapshot.transcript };
   }
 
   /**
@@ -220,6 +261,7 @@ export class CallSessionRegistry {
     if (active && active.id === sessionId) {
       active.state = "closed";
       this.active.delete(zoneId);
+      this.store?.release(this.scopeOf(active));
       this.clearZone(zoneId);
       return true;
     }
@@ -227,6 +269,8 @@ export class CallSessionRegistry {
     const kept = list.filter((entry) => entry.session.id !== sessionId);
     if (kept.length === list.length) return false;
     this.drained.set(zoneId, kept);
+    const removed = list.find((entry) => entry.session.id === sessionId);
+    if (removed) this.store?.release(this.scopeOf(removed.session));
     return true;
   }
 
@@ -238,11 +282,17 @@ export class CallSessionRegistry {
   rotate(zoneId: string): void {
     const current = this.active.get(zoneId);
     if (!current) return;
+    // Capture before leaving the active map: with a store, the kept
+    // segments are read through the still-active session; then freeze
+    // them so room reuse can never mutate the drained session.
+    const transcript =
+      this.store?.view(this.scopeOf(current))?.transcript ?? this.transcriptOf(zoneId);
     current.state = "closed";
     this.active.delete(zoneId);
+    this.store?.freeze(this.scopeOf(current));
     const snapshot: DrainedSnapshot = {
       session: current,
-      transcript: this.transcriptOf(zoneId),
+      transcript,
       expiresAt: this.now() + LIVE_DRAIN_TTL_MS,
     };
     const list = [...(this.drained.get(zoneId) ?? []), snapshot];
@@ -255,6 +305,10 @@ export class CallSessionRegistry {
     if (!list) return;
     const now = this.now();
     const kept = list.filter((entry) => entry.expiresAt > now).slice(-LIVE_DRAIN_MAX_PER_ZONE);
+    // Release evicted sessions' transcripts with their snapshot.
+    for (const entry of list) {
+      if (!kept.includes(entry)) this.store?.release(this.scopeOf(entry.session));
+    }
     if (kept.length === 0) this.drained.delete(zoneId);
     else this.drained.set(zoneId, kept);
   }
