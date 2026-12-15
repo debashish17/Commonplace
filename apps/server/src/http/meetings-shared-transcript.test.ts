@@ -245,11 +245,16 @@ describe("shared transcript: overflow is explicit, never a silent partial save",
     const stillRejected = await postMeeting(base, body);
     expect(stillRejected.status).toBe(409);
     expect(seen).toEqual([]);
-    const saved = await postMeeting(base, {
-      zoneId: "acme_room",
-      transcript: "Arjun: successor words",
-      idempotencyKey: successor.id,
-    });
+    // The successor's only speaker (Arjun) ends it as a participant.
+    const saved = await postMeeting(
+      base,
+      {
+        zoneId: "acme_room",
+        transcript: "Arjun: successor words",
+        idempotencyKey: successor.id,
+      },
+      { ...ARJUN, "Content-Type": "application/json" },
+    );
     expect(saved.status).toBe(201);
     expect(await savedTranscript(base, String(saved.body["meetingId"]))).toBe(
       "Arjun: successor words",

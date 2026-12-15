@@ -131,6 +131,10 @@ describe("CallSessionRegistry with a session transcript store (V2-3B.2)", () => 
       session: { id: session.id, zoneId: "acme_room", state: "active" },
       transcript: "Maya: hello",
       incomplete: false,
+      segmentCount: 1,
+      overflowCount: 0,
+      gapCount: 0,
+      participantUserIds: ["dev-maya"],
     });
     expect(registry.close("acme_room", session.id)).toBe(true);
     expect(store.view(scopeOf(session.id))).toBeUndefined();

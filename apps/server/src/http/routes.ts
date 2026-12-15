@@ -501,7 +501,8 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
         const body = parsed.data;
         const namedSessionId = "liveEnd" in body ? body.liveEnd.sessionId : undefined;
         const isLiveEnd = namedSessionId !== undefined;
-        const legacyKey = "transcript" in body ? body.idempotencyKey : undefined;
+        const legacyKey =
+          "transcript" in body || "fixture" in body ? body.idempotencyKey : undefined;
         const submissionKey = namedSessionId ?? legacyKey;
         let transcript =
           "fixture" in body

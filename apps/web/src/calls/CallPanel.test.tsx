@@ -376,8 +376,7 @@ describe("CallPanel", () => {
     expect(mockApi.processMeeting).toHaveBeenCalledTimes(1);
     expect(mockApi.processMeeting).toHaveBeenLastCalledWith({
       zoneId: "acme_room",
-      transcript: "Maya: acme words",
-      idempotencyKey: "live:session-a",
+      liveEnd: { sessionId: "live:session-a" },
     });
 
     // B has its own paste draft; the delayed 409 must not touch it.
