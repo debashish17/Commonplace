@@ -1,6 +1,6 @@
 {
   "phase": "phase1",
-  "sessionId": "live:1500fd3e-22a1-48c5-84e6-8229559fb400",
+  "sessionId": "live:40d207df-029f-480d-852e-e1bc38e3a77f",
   "checks": [
     {
       "name": "same session announced to both participants",
