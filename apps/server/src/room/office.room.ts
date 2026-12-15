@@ -760,7 +760,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
    * A callable zone gained an occupant. Movement alone grants nothing:
    * no participant binding, no admission, no delivery. Durable mode
    * only resolves/mints the session id to announce it (knowledge of
-   * the id is not a grant — admission requires call_admit/token);
+   * the id is not a grant — admission requires call_admit);
    * in-memory mode mints/announces likewise without binding.
    */
   private onCallZoneEntered(
