@@ -117,11 +117,18 @@ vi.mock("livekit-client", () => {
   };
 });
 import { netSend } from "../net/connection.js";
-import { handleCallSessionMessage } from "./captions/index.js";
+import {
+  handleCallSessionMessage,
+  handleCaptionAck,
+  sendCaption,
+  setCaptionSessionContext,
+} from "./captions/index.js";
 import {
   CALLS_UNAVAILABLE,
   JOIN_CANCELLED_NOTICE,
   LIVE_SESSION_ENDED_NOTICE,
+  MEETING_ENDING_NOTICE,
+  MEETING_SAVED_NOTICE,
   JOIN_TIMEOUT_NOTICE,
   debugAddPeer,
   debugCameraVisibility,
@@ -749,6 +756,45 @@ describe("last-person-out recovery", () => {
     // Nothing was auto-submitted beyond the one failed attempt.
     expect(mockApi.processMeeting).toHaveBeenCalledTimes(1);
   });
+
+  it("flushes a pending final before the last-out post (V2-3B.3)", async () => {
+    setTokenDeps({
+      baseUrl: "http://server:2567",
+      getToken: async () => "dev:Maya",
+      fetchFn: (async () =>
+        new Response(
+          JSON.stringify({ url: "mock://livekit", token: jwtWithSession("live:session-flush") }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        )) as typeof fetch,
+    });
+
+    goOnline(selfPlayer({ zoneId: "acme_room" }));
+    await waitFor(() => expect(useCalls.getState().phase).toBe("live"));
+    await waitFor(() => expect(useCalls.getState().sessionId).toBe("live:session-flush"));
+    useCaptions.getState().pushCaption({ name: "Maya", text: "spoken words", final: true, ts: 1 });
+
+    // One scoped final is still pending its ack when the user walks out.
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:session-flush", trackId: "track-a" });
+    expect(sendCaption(room, "pending words", true)).toBe(true);
+    expect(room.send).toHaveBeenCalledTimes(1);
+    const segmentId = (room.send.mock.calls[0][1] as { segmentId: string }).segmentId;
+
+    moveSelfTo("project_room");
+
+    // The flush resends the identical payload before the post goes out…
+    await waitFor(() => expect(room.send).toHaveBeenCalledTimes(2));
+    expect(room.send.mock.calls[1][1]).toEqual(room.send.mock.calls[0][1]);
+    expect(mockApi.processMeeting).not.toHaveBeenCalled();
+
+    // …and the post follows once the ack lands (bounded wait).
+    handleCaptionAck({ sessionId: "live:session-flush", segmentId, status: "stored", serverSeq: 1 });
+    await waitFor(() => expect(mockApi.processMeeting).toHaveBeenCalledTimes(1));
+    expect(mockApi.processMeeting).toHaveBeenLastCalledWith({
+      zoneId: "acme_room",
+      liveEnd: { sessionId: "live:session-flush" },
+    });
+  });
 });
 
 describe("explicit join prompt (V2-3B.1 real path)", () => {
@@ -964,6 +1010,34 @@ describe("transcription consent and fencing (V2-3B.1)", () => {
 
     debugEmitCaption("after close", true);
     expect(captionSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("a drained announcement shows the meeting is ending, then closed offers review (V2-3B.3)", async () => {
+    await joinLiveTracked();
+    useCalls.setState({ sessionId: "live:handoff-1" });
+    useCalls.getState().startTranscription();
+    debugEmitCaption("before end", true);
+    expect(captionSpy).toHaveBeenCalledTimes(1);
+
+    // Another participant pressed End: processing is visible here too,
+    // and local capture stops at once.
+    handleCallSessionMessage({
+      zoneId: "acme_room",
+      sessionId: "live:handoff-1",
+      state: "drained",
+    });
+    expect(useCalls.getState().notice).toBe(MEETING_ENDING_NOTICE);
+    expect(useCalls.getState().transcription).toBe("paused");
+    expect(useCalls.getState().meetingEnded).toBe(false);
+
+    // The save completed: direct review access is offered.
+    handleCallSessionMessage({
+      zoneId: "acme_room",
+      sessionId: "live:handoff-1",
+      state: "closed",
+    });
+    expect(useCalls.getState().notice).toBe(MEETING_SAVED_NOTICE);
+    expect(useCalls.getState().meetingEnded).toBe(true);
   });
 
   it("pause fences, stop withdraws consent and never auto-restarts", async () => {

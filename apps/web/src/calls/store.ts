@@ -12,6 +12,7 @@ import {
   createCaptionRecognizer,
   endMeeting,
   finalSegments,
+  flushPendingCaptions,
   setCaptionSessionContext,
   subscribeCallSession,
   useCaptions,
@@ -86,6 +87,21 @@ export const TRANSCRIPTION_DENIED_NOTICE =
 /** The server closed/drained this call session: capture stops at once (V2-3B.2). */
 export const LIVE_SESSION_ENDED_NOTICE =
   "This live meeting session has ended, so transcription stopped. You can resume it explicitly if a new session starts.";
+/**
+ * Another participant is ending this meeting (V2-3B.3): the server
+ * announced `drained` while it collects the final captions before the
+ * authoritative snapshot. Shown to every other participant, not only
+ * the one who pressed End.
+ */
+export const MEETING_ENDING_NOTICE =
+  "This meeting is ending — final captions are being collected, then it will be saved for review.";
+/**
+ * The meeting was ended and saved by another participant (V2-3B.3):
+ * the proposals are in the approvals drawer with their cited speaker
+ * evidence; nothing changes until a reviewer approves.
+ */
+export const MEETING_SAVED_NOTICE =
+  "Meeting saved. Open Approvals to review the proposed changes with their speaker evidence — nothing changes until someone approves.";
 
 export interface CallsState {
   phase: CallPhase;
@@ -123,6 +139,12 @@ export interface CallsState {
   /** Local transcription state; off until the user explicitly opts in. */
   transcription: TranscriptionState;
   transcriptionNotice: string | null;
+  /**
+   * The server closed this call's session after a saved meeting
+   * (V2-3B.3): the call panel offers direct review access. Reset with
+   * every call (part of IDLE) — no state crosses rooms.
+   */
+  meetingEnded: boolean;
   /**
    * Remote-camera paging (V2-3B.1): index into the camera-on peers of the
    * page currently delivered (VISIBLE_REMOTE_CAMERA_LIMIT at a time).
@@ -165,6 +187,13 @@ export interface CallsState {
   resumeTranscription(): void;
   /** Withdraw consent: stop capture; it never auto-restarts afterwards. */
   stopTranscription(): void;
+  /**
+   * End-of-meeting capture drain (V2-3B.3): stop new capture locally,
+   * then flush this session's pending finals and wait (bounded) for
+   * their acks before the caller posts the end. Resolves with the
+   * unacked remainder at the bound; never throws.
+   */
+  drainCaptionsForEnd(): Promise<{ remaining: number }>;
   toggleMute(): Promise<void>;
   toggleCamera(): Promise<void>;
   toggleShare(): Promise<void>;
@@ -193,6 +222,7 @@ const IDLE: Pick<
   | "transcription"
   | "transcriptionNotice"
   | "cameraPage"
+  | "meetingEnded"
 > = {
   phase: "idle",
   zoneId: null,
@@ -211,6 +241,7 @@ const IDLE: Pick<
   transcription: "off",
   transcriptionNotice: null,
   cameraPage: 0,
+  meetingEnded: false,
 };
 
 /** How the store builds the speech recognizer (tests inject a double). */
@@ -267,6 +298,7 @@ export const useCalls = create<CallsState>()((set, get) => ({
     disposeRecognizer();
     set({ transcription: "off", transcriptionNotice: null });
   },
+  drainCaptionsForEnd: () => drainCaptionsForEnd(),
   toggleMute: () => toggleMute(),
   toggleCamera: () => toggleCamera(),
   toggleShare: () => toggleShare(),
@@ -538,6 +570,27 @@ function clearCaptionContext(): void {
   clearCaptionSession();
 }
 
+/**
+ * End-of-meeting drain (V2-3B.3): stop new capture first (the same
+ * local stop both explicit End controls used), then flush this
+ * session's pending finals and wait, bounded, for their post-commit
+ * acks. The caller posts the end only after this resolves, so pending
+ * finals captured just before End are in the server's authoritative
+ * snapshot instead of racing it. Never throws.
+ */
+async function drainCaptionsForEnd(): Promise<{ remaining: number }> {
+  const sessionId = useCalls.getState().sessionId;
+  disposeRecognizer();
+  const state = useCalls.getState();
+  if (state.transcription === "on" || state.transcription === "paused") {
+    useCalls.setState({ transcription: "off", transcriptionNotice: null });
+  }
+  const { remaining } = await flushPendingCaptions(
+    sessionId ? { sessionId } : {},
+  ).catch(() => ({ flushed: 0, remaining: 0 }));
+  return { remaining };
+}
+
 function disposeRecognizer(): void {
   captureGeneration += 1;
   if (trackCleanup) {
@@ -670,6 +723,23 @@ function cancelCall(restore = true): void {
   abortActiveJoin();
   forgetCameraSync();
   disposeRecognizer();
+  // Last-person-out flush (V2-3B.3): decide before anything is cleared.
+  // If this leave ends the shared session, resend its pending finals
+  // NOW — synchronously, before the leave revokes admission and the
+  // caption context clears — and post the end only after their acks
+  // settle (bounded). With nothing pending the flush resolves at once
+  // and the post stays prompt, exactly as before.
+  const departingEarly = useCalls.getState();
+  const willPostLastOut =
+    departingEarly.phase === "live" &&
+    departingEarly.zoneId !== null &&
+    departingEarly.peers.length === 0 &&
+    finalSegments().length > 0;
+  const lastOutFlush: Promise<{ flushed: number; remaining: number }> | null = willPostLastOut
+    ? flushPendingCaptions(
+        departingEarly.sessionId ? { sessionId: departingEarly.sessionId } : {},
+      ).catch(() => ({ flushed: 0, remaining: 0 }))
+    : null;
   // Leaving the call (or switching rooms) revokes live admission for
   // this connection; participant history for saved records remains.
   const departing = useCalls.getState();
@@ -695,10 +765,14 @@ function cancelCall(restore = true): void {
     const binding = captureRecoveryBinding(zoneId, leaving.sessionId, omittedFinals);
     // Last-person-out is an end of the shared session, not a plain leave:
     // it presents the same session key as any participant's explicit end.
-    void endMeeting(
-      { api, refetch: (kinds) => useRecords.getState().refetch(kinds) },
-      { zoneId, segments, sessionId: leaving.sessionId },
-    )
+    // The post waits for the bounded pending-final flush started above.
+    void (lastOutFlush ?? Promise.resolve({ flushed: 0, remaining: 0 }))
+      .then(() =>
+        endMeeting(
+          { api, refetch: (kinds) => useRecords.getState().refetch(kinds) },
+          { zoneId, segments, sessionId: leaving.sessionId },
+        ),
+      )
       .then((result) => {
         // Live recovery: the server saved nothing (session unavailable or
         // capture incomplete) and this path has already left the call, so
@@ -1060,13 +1134,19 @@ export function startCallWatcher(): void {
       if (message.state !== "closed" && message.state !== "drained") return;
       const state = useCalls.getState();
       if (state.phase !== "live" || state.sessionId !== message.sessionId) return;
+      // Processing visibility for every participant (V2-3B.3): drained =
+      // someone is ending it now (finals being collected); closed = the
+      // meeting saved and awaits human review. Capture stops either way.
+      const patch: Partial<CallsState> =
+        message.state === "drained"
+          ? { notice: MEETING_ENDING_NOTICE }
+          : { notice: MEETING_SAVED_NOTICE, meetingEnded: true };
       if (state.transcription === "on") {
         disposeRecognizer();
-        useCalls.setState({
-          transcription: "paused",
-          transcriptionNotice: LIVE_SESSION_ENDED_NOTICE,
-        });
+        patch.transcription = "paused";
+        patch.transcriptionNotice = LIVE_SESSION_ENDED_NOTICE;
       }
+      useCalls.setState(patch);
     });
   }
   ensurePageVisibilityListener();

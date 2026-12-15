@@ -9,6 +9,7 @@ import {
 import { assembleTranscript } from "./assembly.js";
 import { isSpeechRecognitionSupported } from "./recognizer.js";
 import { captureRecoveryBinding, preserveRecovery } from "../recovery.js";
+import { openApprovalsDrawer } from "../reviewAccess.js";
 import { clearCaptions, finalSegments, useCaptions } from "./store.js";
 import "./captions.css";
 
@@ -26,8 +27,12 @@ export interface TranscriptPanelProps {
   sessionId?: string | null;
   deps?: EndMeetingDeps;
   onMeeting?: (meetingId: string) => void;
-  /** Fires before an End post starts, so live capture can stop/fence first (V2-3B.1). */
-  onBeforeEnd?: () => void;
+  /**
+   * Fires before an End post starts, so live capture can stop and its
+   * pending finals drain first (V2-3B.1 stop; V2-3B.3 bounded drain).
+   * Awaited by the End handler before posting.
+   */
+  onBeforeEnd?: () => void | Promise<void>;
   /**
    * Call-instance generation fence (CallPanel passes its calls-store
    * generation; standalone mounts omit both props and are unfenced). The
@@ -48,6 +53,8 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
   const [paste, setPaste] = useState("");
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<string | null>(null);
+  /** Meeting saved by this panel's End (V2-3B.3): offers direct review access. */
+  const [savedMeetingId, setSavedMeetingId] = useState<string | null>(null);
   const live: EndMeetingDeps = deps ?? {
     api,
     refetch: (kinds) => useRecords.getState().refetch(kinds),
@@ -59,7 +66,7 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
     // result must describe (and, on failure, preserve) THIS call's text even
     // if the user has since walked into another call, and its success
     // effects must not clear or announce into that newer call.
-    const segmentsSnapshot = kind === "end" ? [...finalSegments()] : null;
+    let segmentsSnapshot = kind === "end" ? [...finalSegments()] : null;
     const generationSnapshot = callGeneration;
     const checkCurrent = isCurrentCall;
     const stillCurrent = (): boolean =>
@@ -67,10 +74,16 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
       checkCurrent === undefined ||
       generationSnapshot === undefined ||
       checkCurrent(generationSnapshot);
-    // End stops live capture first (V2-3B.1): no late segment joins this post.
-    if (kind === "end") onBeforeEnd?.();
     setPending(true);
     setOutcome(null);
+    setSavedMeetingId(null);
+    // End stops live capture and drains pending finals first (V2-3B.1
+    // stop; V2-3B.3 bounded drain): no late segment joins this post,
+    // and finals captured just before End commit before the snapshot.
+    if (kind === "end") await Promise.resolve(onBeforeEnd?.()).catch(() => undefined);
+    // Re-snapshot while still this call so the recovery copy includes
+    // finals that echoed back during the drain.
+    if (kind === "end" && stillCurrent()) segmentsSnapshot = [...finalSegments()];
     // Bind any recovery to this room/call/user now, at request time: the
     // rejection may land after the user has walked into another room.
     const binding =
@@ -105,6 +118,7 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
       setOutcome(
         `Meeting created with ${count} proposed change${count === 1 ? "" : "s"}.`,
       );
+      setSavedMeetingId(result.meetingId);
       if (kind === "end") {
         clearCaptions();
       } else {
@@ -166,8 +180,18 @@ export default function TranscriptPanel({ zoneId, zoneName, sessionId, deps, onM
         disabled={pending}
         onClick={() => void run("end")}
       >
-        {pending ? "Posting…" : "End meeting"}
+        {pending ? "Ending meeting…" : "End meeting"}
       </button>
+      {savedMeetingId && (
+        <button
+          type="button"
+          className="pan-btn pan-btn-primary"
+          data-testid="review-meeting"
+          onClick={openApprovalsDrawer}
+        >
+          Review proposed changes
+        </button>
+      )}
       <label className="cap-paste-label" htmlFor="cap-paste">
         Paste a transcript
       </label>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { OPEN_APPROVALS_EVENT } from "../calls/reviewAccess.js";
 import { useRecords } from "../api/records.js";
 import NotesPanel from "../notes/NotesPanel.js";
 import ApprovalsPanel from "./ApprovalsPanel.js";
@@ -20,6 +21,17 @@ export default function RightDrawer() {
     if (hasPending) setTab("approvals");
     else setTab((current) => current === "approvals" ? "myday" : current);
   }, [hasPending]);
+  // Direct review access after a meeting ends (V2-3B.3): the call panel's
+  // "Review proposed changes" opens the drawer on Approvals even when it
+  // was collapsed or the meeting produced no pending proposals.
+  useEffect(() => {
+    const open = (): void => {
+      setOpen(true);
+      setTab("approvals");
+    };
+    window.addEventListener(OPEN_APPROVALS_EVENT, open);
+    return () => window.removeEventListener(OPEN_APPROVALS_EVENT, open);
+  }, []);
   const showApprovals = tab === "approvals";
   const showNotes = tab === "notes" && !showApprovals;
   const title = showApprovals ? (hasPending ? `Approvals (${pending.length})` : "Approvals") : showNotes ? "Notes" : "My day";

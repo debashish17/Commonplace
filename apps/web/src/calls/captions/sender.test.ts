@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   acceptedSendCounts,
   announceCaptionSession,
+  flushPendingCaptions,
   handleCaptionAck,
   pendingCaptionCounts,
   resetCaptionSenderForTests,
@@ -149,6 +150,55 @@ describe("scoped durable sending (V2-3B.2)", () => {
     expect(pendingCaptionCounts().pending).toBe(0);
     expect(sendCaption(room, "fresh words", true)).toBe(true);
     expect(payloads(room).at(-1)).toMatchObject({ sessionId: "live:s2", clientSeq: 1 });
+  });
+
+  it("flushPendingCaptions resends pending finals and resolves on ack (V2-3B.3)", async () => {
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });
+    sendCaption(room, "just before end", true);
+    const segmentId = payloads(room)[0]["segmentId"] as string;
+
+    const flushing = flushPendingCaptions({ sessionId: "live:s1", timeoutMs: 1000 });
+    // The flush resend went out synchronously with the identical payload.
+    expect(room.send).toHaveBeenCalledTimes(2);
+    expect(payloads(room)[1]).toEqual(payloads(room)[0]);
+
+    handleCaptionAck({ sessionId: "live:s1", segmentId, status: "stored", serverSeq: 1 });
+    await expect(flushing).resolves.toEqual({ flushed: 1, remaining: 0 });
+  });
+
+  it("flushPendingCaptions resolves immediately when nothing is pending (V2-3B.3)", async () => {
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });
+    await expect(flushPendingCaptions({ sessionId: "live:s1" })).resolves.toEqual({
+      flushed: 0,
+      remaining: 0,
+    });
+    expect(room.send).not.toHaveBeenCalled();
+  });
+
+  it("flushPendingCaptions reports the unacked remainder at the bound (V2-3B.3)", async () => {
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });
+    sendCaption(room, "no ack coming", true);
+    await expect(
+      flushPendingCaptions({ sessionId: "live:s1", timeoutMs: 30 }),
+    ).resolves.toEqual({ flushed: 1, remaining: 1 });
+  });
+
+  it("an ack after the pending entry was fenced still completes the flush (V2-3B.3)", async () => {
+    const room = { send: vi.fn() };
+    setCaptionSessionContext({ sessionId: "live:s1", trackId: "track-a" });
+    sendCaption(room, "fenced mid-flush", true);
+    const segmentId = payloads(room)[0]["segmentId"] as string;
+    const flushing = flushPendingCaptions({ sessionId: "live:s1", timeoutMs: 1000 });
+    // The drained announcement clears pending entries; the commit ack
+    // for the already-sent final must still resolve the waiter instead
+    // of leaving End waiting for the full bound.
+    announceCaptionSession("live:s1", "drained");
+    expect(pendingCaptionCounts().pending).toBe(0);
+    handleCaptionAck({ sessionId: "live:s1", segmentId, status: "duplicate", serverSeq: 2 });
+    await expect(flushing).resolves.toEqual({ flushed: 1, remaining: 0 });
   });
 
   it("drops every send once its session is announced closed", () => {

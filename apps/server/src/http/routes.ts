@@ -34,6 +34,7 @@ import {
   liveCallSessionId,
 } from "../calls/tokens.js";
 import { isLiveSessionKey, roomCallSessions, type CallSessionRoom } from "../calls/session.js";
+import type { LiveEndLookup } from "../calls/liveTranscript.js";
 import { NO_SPEECH_NOTICE } from "../calls/transcript.js";
 import { getRoom } from "../room/rooms.js";
 import type { Deps } from "../deps.js";
@@ -145,6 +146,29 @@ export class LiveSessionForbiddenError extends Error {
 export interface HttpRoutesOptions {
   /** Per-user limiter; tests inject a small one, production uses the default. */
   limiter?: UserRateLimiter;
+  /**
+   * Bounded drain for a live end (V2-3B.3): before the authoritative
+   * snapshot is taken, the session view is polled until its segment /
+   * overflow / gap counts are unchanged for `stablePolls` consecutive
+   * polls or `maxMs` elapses. Tests shorten these; production defaults
+   * are the exported constants below.
+   */
+  liveEndDrain?: { pollMs?: number; maxMs?: number; stablePolls?: number };
+  /** Max time a duplicate live end waits for the in-flight winner (ms). */
+  liveEndSlotWaitMs?: number;
+}
+
+/** Default live-end drain poll interval (V2-3B.3). */
+export const LIVE_END_DRAIN_POLL_MS = 100;
+/** Default live-end drain bound: never wait longer than this for finals. */
+export const LIVE_END_DRAIN_MAX_MS = 2000;
+/** Consecutive unchanged polls that prove the finals have settled. */
+export const LIVE_END_DRAIN_STABLE_POLLS = 2;
+/** Default bound on waiting for a concurrent duplicate live end. */
+export const LIVE_END_SLOT_WAIT_MS = 60_000;
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /** A 400: the body, params or query failed their shared Zod schema. */
@@ -441,6 +465,41 @@ function resolveMeetingProjectLinks(
  */
 export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOptions = {}): void {
   const limiter = options.limiter ?? new UserRateLimiter();
+  const drainPollMs = options.liveEndDrain?.pollMs ?? LIVE_END_DRAIN_POLL_MS;
+  const drainMaxMs = options.liveEndDrain?.maxMs ?? LIVE_END_DRAIN_MAX_MS;
+  const drainStablePolls = options.liveEndDrain?.stablePolls ?? LIVE_END_DRAIN_STABLE_POLLS;
+  const slotWaitMs = options.liveEndSlotWaitMs ?? LIVE_END_SLOT_WAIT_MS;
+
+  /**
+   * One in-flight live end per (workspace, session key) (V2-3B.3):
+   * concurrent duplicate ends (two participants pressing End together,
+   * a retry while the first is still extracting) queue behind the
+   * winner instead of each running inference. The waiter re-checks the
+   * committed replay once it acquires the slot and returns the winner's
+   * original result; if the winner saved nothing (incomplete/empty/
+   * failed extraction), the waiter proceeds with its own attempt. The
+   * wait is bounded — past it, the request proceeds anyway and the
+   * atomic save still single-winners. Sequential retries never reach
+   * here (the committed replay returns first).
+   */
+  const liveEndSlots = new Map<string, Promise<void>>();
+  async function acquireLiveEndSlot(key: string): Promise<() => void> {
+    const previous = liveEndSlots.get(key) ?? Promise.resolve();
+    let releaseMine!: () => void;
+    const mine = new Promise<void>((resolve) => {
+      releaseMine = resolve;
+    });
+    const chained = previous.then(() => mine);
+    liveEndSlots.set(key, chained);
+    await Promise.race([previous, sleepMs(slotWaitMs)]);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      releaseMine();
+      if (liveEndSlots.get(key) === chained) liveEndSlots.delete(key);
+    };
+  }
 
   app.get("/health", (_req, res) => {
     const health: Health = {
@@ -621,11 +680,68 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
           const sessionId = namedSessionId ?? legacyKey!;
           const sentinel =
             "transcript" in body && body.transcript === SESSION_ONLY_TRANSCRIPT;
-          const lookup = await deps.liveTranscripts.viewForEnd(
-            claims,
-            body.zoneId,
-            sessionId,
-          );
+          // Bounded drain (V2-3B.3): the ender has flushed its own
+          // pending finals before posting; finals already in flight
+          // from any participant (sent, not yet committed) land within
+          // moments. Poll the participant-checked view until its counts
+          // settle (or the bound elapses), announce `drained` to the
+          // zone once so every other participant sees the ending and
+          // stops capture, then snapshot. The durable session stays
+          // `active` during the wait (announcing drained changes no
+          // state), so late finals still commit and are included; the
+          // final read below is the authoritative snapshot. A view
+          // that changes kind mid-drain (unknown/forbidden) returns at
+          // once and follows the existing distinct outcomes.
+          const viewSignature = (candidate: LiveEndLookup): string =>
+            candidate.kind === "ok"
+              ? [
+                  candidate.view.segmentCount,
+                  candidate.view.overflowCount,
+                  candidate.view.gapCount,
+                  candidate.view.incomplete ? 1 : 0,
+                  candidate.view.transcript.length,
+                ].join(":")
+              : candidate.kind;
+          let lookup = await deps.liveTranscripts.viewForEnd(claims, body.zoneId, sessionId);
+          if (lookup.kind === "ok") {
+            // Announce the ending once there is something to save (or a
+            // provably incomplete capture to refuse): an empty session
+            // answers no-speech below and the call must carry on
+            // unfenced, so a still-empty view drains silently.
+            let announced = false;
+            const maybeAnnounce = (view: LiveEndLookup & { kind: "ok" }): void => {
+              if (announced) return;
+              if (view.view.segmentCount === 0 && !view.view.incomplete) return;
+              announced = true;
+              roomCallSessions(getRoom(claims.workspaceId))?.announceCallSession?.(
+                body.zoneId,
+                sessionId,
+                "drained",
+              );
+            };
+            maybeAnnounce(lookup);
+            const deadline = Date.now() + drainMaxMs;
+            let stable = 0;
+            let signature = viewSignature(lookup);
+            while (Date.now() < deadline) {
+              await sleepMs(drainPollMs);
+              const next = await deps.liveTranscripts.viewForEnd(
+                claims,
+                body.zoneId,
+                sessionId,
+              );
+              if (next.kind !== "ok") {
+                lookup = next;
+                break;
+              }
+              maybeAnnounce(next);
+              const nextSignature = viewSignature(next);
+              stable = nextSignature === signature ? stable + 1 : 0;
+              signature = nextSignature;
+              lookup = next;
+              if (stable >= drainStablePolls) break;
+            }
+          }
           if (lookup.kind === "forbidden") {
             throw new LiveSessionForbiddenError();
           }
@@ -683,7 +799,7 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
         ) {
           const key = namedSessionId ?? legacyKey!;
           const room = roomCallSessions(getRoom(claims.workspaceId));
-          const found = room?.callSessionForKey(body.zoneId, key);
+          let found = room?.callSessionForKey(body.zoneId, key);
           const sentinel =
             "transcript" in body && body.transcript === SESSION_ONLY_TRANSCRIPT;
           if (found) {
@@ -693,6 +809,65 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
               !found.participantUserIds.includes(claims.userId)
             ) {
               throw new LiveSessionForbiddenError();
+            }
+            // Bounded drain (V2-3B.3, in-memory path): poll the session
+            // view until its counts settle (or the bound elapses) so
+            // finals already in flight commit before the snapshot
+            // below; announce the ending only once the view is
+            // non-empty/incomplete (an empty end answers no-speech and
+            // must not fence the still-live call). The checks after
+            // this loop run against the final drained view.
+            {
+              let announced = false;
+              const maybeAnnounce = (candidate: NonNullable<typeof found>): void => {
+                if (announced) return;
+                if (candidate.transcript.trim().length === 0 && !candidate.incomplete) return;
+                announced = true;
+                room?.announceCallSession?.(body.zoneId, key, "drained");
+              };
+              maybeAnnounce(found);
+              const memSignature = (candidate: typeof found): string =>
+                candidate === undefined
+                  ? "unknown"
+                  : [
+                      candidate.segmentCount ?? 0,
+                      candidate.overflowCount ?? 0,
+                      candidate.gapCount ?? 0,
+                      candidate.incomplete ? 1 : 0,
+                      candidate.transcript.length,
+                    ].join(":");
+              const deadline = Date.now() + drainMaxMs;
+              let stable = 0;
+              let signature = memSignature(found);
+              while (Date.now() < deadline) {
+                await sleepMs(drainPollMs);
+                const next = room?.callSessionForKey(body.zoneId, key);
+                if (next === undefined) {
+                  found = next;
+                  break;
+                }
+                maybeAnnounce(next);
+                const nextSignature = memSignature(next);
+                stable = nextSignature === signature ? stable + 1 : 0;
+                signature = nextSignature;
+                found = next;
+                if (stable >= drainStablePolls) break;
+              }
+              if (found === undefined) {
+                const raced = await findReplay();
+                if (raced !== undefined) {
+                  res.status(200).json(raced);
+                  return;
+                }
+                throw new LiveSessionExpiredError();
+              }
+              if (
+                found.participantUserIds !== undefined &&
+                found.participantUserIds.length > 0 &&
+                !found.participantUserIds.includes(claims.userId)
+              ) {
+                throw new LiveSessionForbiddenError();
+              }
             }
             if (found.incomplete) {
               // Incomplete capture (size bound/gaps): never save kept
@@ -759,6 +934,27 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
           }
           throw new LiveSessionExpiredError();
         }
+        // One in-flight live end per session key (V2-3B.3): concurrent
+        // duplicate ends queue here instead of duplicating inference.
+        // On acquiring the slot, a winner that already committed
+        // returns its original result via the replay check — no second
+        // extraction. The slot is released in the finally below.
+        let releaseLiveEndSlot: (() => void) | undefined;
+        if (
+          submissionKey !== undefined &&
+          (namedSessionId !== undefined || isLiveSessionKey(submissionKey))
+        ) {
+          releaseLiveEndSlot = await acquireLiveEndSlot(
+            `${claims.workspaceId}:${submissionKey}`,
+          );
+          const raced = await findReplay();
+          if (raced !== undefined) {
+            releaseLiveEndSlot();
+            res.status(200).json(raced);
+            return;
+          }
+        }
+        try {
         const snapshot = await readSnapshot(deps.repo, claims);
         const existingPending = await deps.repo.changes(claims, { status: "pending" });
         // Chosen up front so the atomic save can single-winner keyed
@@ -841,6 +1037,9 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
         await completeLiveClose(meeting.id);
         deps.bus.recordsChanged(claims.workspaceId, ["meetings", "proposed_changes"]);
         res.status(201).json(result);
+        } finally {
+          releaseLiveEndSlot?.();
+        }
       } catch (error) {
         sendError(res, error);
       }

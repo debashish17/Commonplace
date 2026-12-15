@@ -61,6 +61,21 @@ describe("TranscriptPanel", () => {
     expect(useCaptions.getState().captions).toEqual([]);
   });
 
+  it("offers direct review access after a saved End (V2-3B.3)", async () => {
+    const onOpen = vi.fn();
+    window.addEventListener("commonplace:open-approvals", onOpen);
+    try {
+      useCaptions.getState().pushCaption({ name: "Maya", text: "go-live moves", final: true, ts: 1 });
+      render(<TranscriptPanel zoneId="acme_room" deps={deps()} />);
+      fireEvent.click(screen.getByRole("button", { name: "End meeting" }));
+      const review = await screen.findByTestId("review-meeting");
+      fireEvent.click(review);
+      expect(onOpen).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener("commonplace:open-approvals", onOpen);
+    }
+  });
+
   it("posts the session id as the idempotency key when given one, and keeps pasting keyless", async () => {
     useCaptions.getState().pushCaption({ name: "Maya", text: "go-live moves", final: true, ts: 1 });
     const d = deps();
@@ -254,7 +269,9 @@ describe("TranscriptPanel", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "End meeting" }));
-    expect(processMeeting).toHaveBeenCalledTimes(1);
+    // The End handler now awaits the capture drain before posting
+    // (V2-3B.3); the assertion itself is unchanged.
+    await waitFor(() => expect(processMeeting).toHaveBeenCalledTimes(1));
     expect(processMeeting).toHaveBeenLastCalledWith({
       zoneId: "acme_room",
       liveEnd: { sessionId: "live:old-call" },
@@ -304,10 +321,12 @@ describe("TranscriptPanel", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "End meeting" }));
-    expect(processMeeting).toHaveBeenLastCalledWith({
-      zoneId: "acme_room",
-      liveEnd: { sessionId: "live:old-notice" },
-    });
+    await waitFor(() =>
+      expect(processMeeting).toHaveBeenLastCalledWith({
+        zoneId: "acme_room",
+        liveEnd: { sessionId: "live:old-notice" },
+      }),
+    );
     liveGeneration = 2;
     view.rerender(
       <TranscriptPanel
@@ -342,7 +361,7 @@ describe("TranscriptPanel", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "End meeting" }));
-    expect(processMeeting).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(processMeeting).toHaveBeenCalledTimes(1));
 
     liveGeneration = 2;
     view.rerender(
