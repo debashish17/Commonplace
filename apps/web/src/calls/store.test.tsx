@@ -698,8 +698,7 @@ describe("last-person-out recovery", () => {
     await waitFor(() => expect(mockApi.processMeeting).toHaveBeenCalledTimes(1));
     expect(mockApi.processMeeting).toHaveBeenLastCalledWith({
       zoneId: "acme_room",
-      transcript: "Maya: acme words",
-      idempotencyKey: "live:session-a",
+      liveEnd: { sessionId: "live:session-a" },
     });
 
     // ...meanwhile the signed-in user changes, then the delayed 409 lands.

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   acceptedSendCounts,
   announceCaptionSession,
@@ -90,6 +90,12 @@ describe("scoped durable sending (V2-3B.2)", () => {
   afterEach(() => {
     resetCaptionSenderForTests();
     vi.restoreAllMocks();
+  });
+
+  // The legacy suite's mocked clocks leave the interim throttle armed in
+  // the future; reset sender state (incl. throttle) before each case.
+  beforeEach(() => {
+    resetCaptionSenderForTests();
   });
 
   function payloads(room: { send: ReturnType<typeof vi.fn> }): Record<string, unknown>[] {

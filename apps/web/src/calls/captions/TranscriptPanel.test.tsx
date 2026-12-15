@@ -141,8 +141,7 @@ describe("TranscriptPanel", () => {
     expect(processMeeting).toHaveBeenCalledTimes(1);
     expect(processMeeting).toHaveBeenLastCalledWith({
       zoneId: "acme_room",
-      transcript: "Maya: go-live moves",
-      idempotencyKey: "live:session-panel-recovery",
+      liveEnd: { sessionId: "live:session-panel-recovery" },
     });
     expect(onMeeting).not.toHaveBeenCalled();
     // The recoverable text is NOT in the paste box; the draft is untouched.
@@ -259,8 +258,7 @@ describe("TranscriptPanel", () => {
     expect(processMeeting).toHaveBeenCalledTimes(1);
     expect(processMeeting).toHaveBeenLastCalledWith({
       zoneId: "acme_room",
-      transcript: "Maya: old call words",
-      idempotencyKey: "live:old-call",
+      liveEnd: { sessionId: "live:old-call" },
     });
 
     // Same zone, new call: generation moves on and new captions arrive.
@@ -309,8 +307,7 @@ describe("TranscriptPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "End meeting" }));
     expect(processMeeting).toHaveBeenLastCalledWith({
       zoneId: "acme_room",
-      transcript: SESSION_ONLY_TRANSCRIPT,
-      idempotencyKey: "live:old-notice",
+      liveEnd: { sessionId: "live:old-notice" },
     });
     liveGeneration = 2;
     view.rerender(
