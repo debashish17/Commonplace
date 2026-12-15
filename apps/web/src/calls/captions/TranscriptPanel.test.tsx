@@ -7,7 +7,6 @@ import { NO_SPEECH_NOTICE } from "./assembly.js";
 import {
   LIVE_SESSION_EXPIRED_CODE,
   LIVE_SESSION_RECOVERY_NOTICE,
-  SESSION_ONLY_TRANSCRIPT,
 } from "./endMeeting.js";
 import { useCaptions } from "./store.js";
 import { preserveRecovery, useRecoveries } from "../recovery.js";
