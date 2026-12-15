@@ -7,6 +7,7 @@ import TranscriptPanel from "./captions/TranscriptPanel.js";
 import RecoveredMeetings from "./RecoveredMeetings.js";
 import {
   acceptedSendCounts,
+  assembleTranscript,
   captionStats,
   clearCaptions,
   endMeeting,
@@ -195,6 +196,7 @@ export default function CallPanel() {
   const screenShare = useCalls((s) => s.screen);
   const localIdentity = useCalls((s) => s.localIdentity);
   const sessionId = useCalls((s) => s.sessionId);
+  const callGeneration = useCalls((s) => s.callGeneration);
   const collapsed = useCalls((s) => s.collapsed);
   const cameraPage = useCalls((s) => s.cameraPage);
   const pageHidden = useCalls((s) => s.pageHidden);
@@ -301,21 +303,46 @@ export default function CallPanel() {
     if (!zoneId) return;
     // Explicit "End meeting" (P5-C R3): post, then leave. Empty stays with the
     // notice visible so it can be seen; failures do the same.
+    // Snapshot zone/session/generation and segments before awaiting: a
+    // delayed result must describe THIS call, and its UI effects (notice,
+    // caption clear, leave) are fenced to it — a late success must never
+    // clear or leave a newer call, even a same-zone re-entry.
+    const origin = useCalls.getState();
+    const originZoneId = origin.zoneId ?? zoneId;
+    const originSessionId = origin.sessionId;
+    const originGeneration = origin.callGeneration;
+    const segments = [...finalSegments()];
+    const stillCurrent = (): boolean => {
+      const now = useCalls.getState();
+      return (
+        now.callGeneration === originGeneration &&
+        now.phase === "live" &&
+        now.zoneId === originZoneId &&
+        now.sessionId === originSessionId
+      );
+    };
     // Bind any recovery to this room/call/user at request time, before the
     // post goes out: the rejection may land after a walk to another room.
     const binding = captureRecoveryBinding(
-      zoneId,
-      sessionId,
+      originZoneId,
+      originSessionId,
       useCaptions.getState().finalsOmitted,
     );
     // End stops capture first (V2-3B.1): no late segment may join this post.
     stopTranscription();
     const result = await endMeeting(
       { api, refetch: (kinds) => useRecords.getState().refetch(kinds) },
-      { zoneId, segments: [...finalSegments()], sessionId },
+      { zoneId: originZoneId, segments, sessionId: originSessionId },
     ).catch((): null => null);
     if (!result) {
-      useCalls.setState({ notice: "Could not post the transcript." });
+      // Plain failure: preserve the snapshot under the old binding for
+      // explicit review (never auto-retried; identity-stale drops happen
+      // in the recovery store) and keep the notice with the old call.
+      const text = assembleTranscript(segments);
+      if (text.trim().length > 0) preserveRecovery(binding, text);
+      if (stillCurrent()) {
+        useCalls.setState({ notice: "Could not post the transcript." });
+      }
       return;
     }
     if ("recoveryNotice" in result) {
@@ -326,13 +353,20 @@ export default function CallPanel() {
       if (result.recoveredTranscript) {
         preserveRecovery(binding, result.recoveredTranscript);
       }
-      useCalls.setState({ notice: result.recoveryNotice });
+      if (stillCurrent()) {
+        useCalls.setState({ notice: result.recoveryNotice });
+      }
       return;
     }
     if ("notice" in result) {
-      useCalls.setState({ notice: result.notice });
+      if (stillCurrent()) {
+        useCalls.setState({ notice: result.notice });
+      }
       return;
     }
+    // Success is fenced to the originating call (generation + live phase):
+    // a late success clears nothing and leaves nobody.
+    if (!stillCurrent()) return;
     clearCaptions();
     leaveCall();
   }
@@ -691,6 +725,16 @@ export default function CallPanel() {
               zoneId={zoneId}
               zoneName={title}
               sessionId={sessionId}
+              callGeneration={callGeneration}
+              isCurrentCall={(gen) => {
+                const now = useCalls.getState();
+                return (
+                  now.callGeneration === gen &&
+                  now.phase === "live" &&
+                  now.zoneId === zoneId &&
+                  now.sessionId === sessionId
+                );
+              }}
               onBeforeEnd={stopTranscription}
             />
           ) : null}

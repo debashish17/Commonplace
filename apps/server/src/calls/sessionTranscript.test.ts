@@ -96,6 +96,33 @@ describe("SessionTranscriptStore", () => {
     expect(store.view(SCOPE)?.incomplete).toBe(true);
   });
 
+  it("once incomplete, counts further finals without appending a shorter line that would fit", () => {
+    const store = new SessionTranscriptStore({ maxSegments: 100, maxChars: 20 });
+    store.begin(SCOPE);
+    expect(store.append(SCOPE, { ...MAYA, text: "one", clientTs: 1 }, 1)).toBe("appended");
+    expect(store.append(SCOPE, { ...ARJUN, text: "a very long line", clientTs: 2 }, 2)).toBe(
+      "overflow",
+    );
+    // "Maya: x" plus separator would fit in 20 chars, but the kept
+    // transcript must stay a true prefix: refused and counted.
+    expect(store.append(SCOPE, { ...MAYA, text: "x", clientTs: 3 }, 3)).toBe("overflow");
+    const view = store.view(SCOPE)!;
+    expect(view.transcript).toBe("Maya: one");
+    expect(view.segmentCount).toBe(1);
+    expect(view.overflowCount).toBe(2);
+    expect(view.incomplete).toBe(true);
+
+    // A first line too long alone also poisons the prefix for later shorts.
+    const fresh = new SessionTranscriptStore({ maxSegments: 100, maxChars: 10 });
+    fresh.begin(SCOPE);
+    expect(fresh.append(SCOPE, { ...MAYA, text: "longer than ten", clientTs: 1 }, 1)).toBe(
+      "overflow",
+    );
+    expect(fresh.append(SCOPE, { ...MAYA, text: "x", clientTs: 2 }, 2)).toBe("overflow");
+    expect(fresh.view(SCOPE)?.transcript).toBe("");
+    expect(fresh.view(SCOPE)?.overflowCount).toBe(2);
+  });
+
   it("bounds a default store by both constants", () => {
     expect(SESSION_TRANSCRIPT_MAX_SEGMENTS).toBeGreaterThan(500);
     expect(SESSION_TRANSCRIPT_MAX_CHARS).toBeGreaterThan(0);

@@ -51,6 +51,9 @@ export const CAPTIONS_MAX = 50;
  * PREFIX: once either bound is hit later finals are refused whole (counted
  * in `finalsOmitted`, never partially stored) and kept lines are never
  * evicted — the old newest-500 slice silently dropped the earliest speech.
+ * Once any final is omitted the prefix is sealed: further finals are
+ * counted without appending (even a short line that would fit) until
+ * `clearCaptions()` resets the mirror for a new call.
  */
 export const FINALS_MAX = 1000;
 export const FINALS_MAX_CHARS = 100_000;
@@ -86,6 +89,7 @@ export const useCaptions = create<CaptionState>()((set) => ({
       const line = `${caption.name}: ${caption.text}`;
       const separator = state.finals.length > 0 ? 1 : 0;
       if (
+        state.finalsOmitted > 0 ||
         state.finals.length + 1 > FINALS_MAX ||
         state.finalsChars + separator + line.length > FINALS_MAX_CHARS
       ) {

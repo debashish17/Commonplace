@@ -23,10 +23,13 @@
  *   segments. There is no deduplication of any kind.
  * - Bounds: at most `maxSegments` segments and `maxChars` assembled
  *   characters are kept. A final that would exceed either bound is NOT
- *   stored and the session is marked `incomplete` permanently — kept
- *   lines stay intact and are never evicted to make room, and the caller
- *   must not submit the kept text as a complete meeting (`POST /meetings`
- *   rejects an incomplete live session recoverably). The char bound
+ *   stored and the session is marked `incomplete` permanently — once
+ *   incomplete, every further final is likewise refused and counted,
+ *   even a short one that would fit, so the kept text stays a true
+ *   prefix. Kept lines stay intact and are never evicted to make room,
+ *   and the caller must not submit the kept text as a complete meeting
+ *   (`POST /meetings` rejects an incomplete live session recoverably).
+ *   The char bound
  *   matches the express JSON body ceiling, so text kept for the explicit
  *   recovery/paste route fits the existing HTTP path.
  * - Immutability/release: `freeze` (session rotation) makes the kept
@@ -103,6 +106,7 @@ class SessionTranscript {
     const line = lineOf(input);
     const separator = this.segments.length > 0 ? 1 : 0;
     if (
+      this.incomplete ||
       this.segments.length + 1 > this.limits.maxSegments ||
       this.chars + separator + line.length > this.limits.maxChars
     ) {
