@@ -9,7 +9,9 @@ import {
 import type { CaptionSegment } from "./assembly.js";
 import {
   announceCaptionSession,
+  currentCaptionSessionId,
   handleCaptionAck,
+  isCaptionSessionClosed,
   retryPendingCaptions,
 } from "./sender.js";
 
@@ -78,6 +80,12 @@ interface CaptionState {
   finalsChars: number;
   /** Final segments refused whole because a finals bound was hit (count only). */
   finalsOmitted: number;
+  /**
+   * The live session this store currently belongs to (last applied
+   * `call_session` announcement; null between calls). Scoped captions
+   * for any other session are dropped at the room binding.
+   */
+  sessionId: string | null;
   pushCaption(caption: ReceivedCaption): void;
   clearCaptions(): void;
 }
@@ -90,6 +98,7 @@ export const useCaptions = create<CaptionState>()((set) => ({
   finals: [],
   finalsChars: 0,
   finalsOmitted: 0,
+  sessionId: null,
 
   pushCaption: (caption) => {
     countReceived(caption);
@@ -98,10 +107,16 @@ export const useCaptions = create<CaptionState>()((set) => ({
       const captions = [...state.captions, caption].slice(-CAPTIONS_MAX);
       if (!caption.final) return { captions };
       // A retried scoped final broadcast again (or a duplicate routed
-      // here) must not double the local record: segment identity wins.
+      // here) must not double the local record: scoped identity
+      // (sessionId + segmentId) wins; the same segment id under a
+      // different session is a different segment.
       if (
         caption.segmentId !== undefined &&
-        state.finals.some((f) => f.segmentId === caption.segmentId)
+        state.finals.some(
+          (f) =>
+            f.segmentId === caption.segmentId &&
+            (f.sessionId ?? undefined) === (caption.sessionId ?? undefined),
+        )
       ) {
         return { captions };
       }
@@ -154,15 +169,44 @@ export function subscribeCallSession(fn: CallSessionListener): () => void {
   };
 }
 
+/** The session scoped captions must belong to right now, if any is known. */
+export function knownCaptionSessionId(): string | null {
+  const stored = useCaptions.getState().sessionId;
+  if (stored) return stored;
+  const senderSession = currentCaptionSessionId();
+  if (senderSession && !isCaptionSessionClosed(senderSession)) return senderSession;
+  return null;
+}
+
+/** Forget the known session (call exit): later scoped captions fail closed. */
+export function clearCaptionSession(): void {
+  useCaptions.setState({ sessionId: null });
+}
+
 /**
  * Apply one `call_session` announcement: fence/adopt the sender context
  * and notify subscribers (the calls store stops capture on close).
- * Returns the parsed message, or null when malformed.
+ * Delayed events for a foreign or already-closed session are ignored
+ * (null) — a stale active announcement can never resurrect a fenced
+ * session or switch the current call's identity. Returns the parsed
+ * message when applied, or null when malformed/ignored.
  */
 export function handleCallSessionMessage(message: unknown): CallSessionMessageView | null {
   const parsed = CallSessionMessage.safeParse(message);
   if (!parsed.success) return null;
-  announceCaptionSession(parsed.data.sessionId, parsed.data.state);
+  const { sessionId, state } = parsed.data;
+  if (state === "active") {
+    if (isCaptionSessionClosed(sessionId)) return null;
+    const current = knownCaptionSessionId();
+    if (current && current !== sessionId) return null;
+    useCaptions.setState({ sessionId });
+    announceCaptionSession(sessionId, "active");
+  } else {
+    const current = knownCaptionSessionId();
+    if (current && current !== sessionId) return null;
+    announceCaptionSession(sessionId, state);
+    useCaptions.setState({ sessionId: null });
+  }
   for (const fn of callSessionListeners) fn(parsed.data);
   return parsed.data;
 }
@@ -178,6 +222,14 @@ export function bindCaptionRoom(room: CaptionListenerRoom): void {
   room.onMessage(SERVER_MESSAGE.caption, (message: unknown) => {
     const parsed = Caption.safeParse(message);
     if (!parsed.success) return;
+    // Scoped captions enter only the current call: a caption naming a
+    // different (old/foreign) session — or any scoped caption while no
+    // session is known — is dropped, never mixed into this call's
+    // finals/recovery. Legacy unscoped captions keep flowing.
+    if (parsed.data.sessionId !== undefined) {
+      const known = knownCaptionSessionId();
+      if (known === null || known !== parsed.data.sessionId) return;
+    }
     useCaptions.getState().pushCaption(parsed.data);
   });
   room.onMessage(SERVER_MESSAGE.captionAck, (message: unknown) => {

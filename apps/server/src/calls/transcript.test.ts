@@ -12,6 +12,8 @@ import {
   TranscriptBuffer,
   assembleTranscript,
   registerCaptionHandlers,
+  type ScopedCaptionInput,
+  type ScopedCaptionOutcome,
 } from "./transcript.js";
 
 // P5-C verification harness, saved to /tmp because P5-C owns only `transcript.ts` on the
@@ -570,13 +572,164 @@ describe("durable scoped captions (V2-3B.2)", () => {
     await sleep(400);
     expect(room.callSessionView("acme_room", successor)?.segmentCount).toBe(1);
 
-    // Legacy unscoped final: broadcasts live to the zone, stores nothing.
+    // Legacy unscoped final in a callable zone (lead correction): fail
+    // closed — no broadcast to anyone in the zone, nothing stored.
     const heardNow = heardArjun.captions.length;
     maya.send("caption_send", { text: "legacy live words", final: true, ts: 5 });
-    await waitFor(() => heardArjun.captions.length > heardNow, 5000, "legacy broadcast");
-    await sleep(300);
+    await sleep(400);
+    expect(heardArjun.captions.length).toBe(heardNow);
     expect(room.callSessionView("acme_room", successor)?.segmentCount).toBe(1);
     expect(buffers()?.transcript("acme_room")).toBe("");
+  });
+});
+
+describe("scoped dispatch fencing (lead review: immutable routing)", () => {
+  interface FakePlayer { name: string; zoneId: string; userId: string }
+  interface FakeClient { sessionId: string; send: (type: string, message: unknown) => void }
+
+  function deferred() {
+    let release!: () => void;
+    const promise = new Promise<void>((resolve) => { release = resolve; });
+    return { promise, release };
+  }
+
+  function makeWorld() {
+    const sent: { to: string; type: string; message: unknown }[] = [];
+    const players = new Map<string, FakePlayer>([
+      ["c-maya", { name: "Maya", zoneId: "acme_room", userId: "dev-maya" }],
+      ["c-arjun", { name: "Arjun", zoneId: "acme_room", userId: "dev-arjun" }],
+      ["c-out", { name: "Outsider", zoneId: "acme_room", userId: "dev-out" }],
+      ["c-zed", { name: "Zed", zoneId: "project_room", userId: "dev-zed" }],
+    ]);
+    const clients: FakeClient[] = [...players.keys()].map((sessionId) => ({
+      sessionId,
+      send: (type: string, message: unknown) => { sent.push({ to: sessionId, type, message }); },
+    }));
+    const handlers = new Map<string, (client: FakeClient, message: unknown) => void>();
+    const room = {
+      onMessage: (type: string, cb: (client: FakeClient, message: unknown) => void) => {
+        handlers.set(type, cb);
+      },
+      clients,
+      state: { players },
+    };
+    const activeByZone = new Map([["acme_room", "live:a"], ["project_room", "live:b"]]);
+    const bindings = new Map<string, Set<string>>([
+      ["live:a", new Set(["dev-maya", "dev-arjun"])],
+      ["live:b", new Set(["dev-zed", "dev-maya"])],
+    ]);
+    const gates = { sender: deferred(), exact: deferred() };
+    const entered = { sender: deferred(), exact: deferred(), append: deferred() };
+    let senderCalls = 0;
+    const appendCalls: ScopedCaptionInput[] = [];
+    const buffers = new TranscriptBuffer();
+    registerCaptionHandlers(room as never, buffers, {
+      isCallableZone: (zoneId) => zoneId === "acme_room" || zoneId === "project_room",
+      isBoundToSession: (_zone, sessionId, userId) => bindings.get(sessionId)?.has(userId) ?? false,
+      isExactActiveSession: async (zoneId, sessionId) => {
+        entered.exact.release();
+        await gates.exact.promise;
+        return activeByZone.get(zoneId) === sessionId;
+      },
+      isScopedSenderCurrent: async (input: ScopedCaptionInput, clientSessionId: string) => {
+        senderCalls += 1;
+        if (senderCalls === 1) {
+          entered.sender.release();
+          await gates.sender.promise;
+        }
+        const player = players.get(clientSessionId);
+        return !!player && player.zoneId === input.zoneId &&
+          player.userId === input.userId &&
+          activeByZone.get(input.zoneId) === input.sessionId;
+      },
+      onScopedCaption: async (input: ScopedCaptionInput): Promise<ScopedCaptionOutcome> => {
+        appendCalls.push(input);
+        entered.append.release();
+        return { accepted: true, status: "stored", serverSeq: 1 };
+      },
+    });
+    const handler = handlers.get("caption_send")!;
+    const maya = clients[0]!;
+    const scopedFinal = {
+      text: "words for A", final: true, ts: 1,
+      sessionId: "live:a", segmentId: "m-1", trackId: "track-maya", clientSeq: 1,
+    };
+    const captionsTo = (clientId: string) =>
+      sent.filter((s) => s.to === clientId && s.type === "caption");
+    const acksTo = (clientId: string) =>
+      sent.filter((s) => s.to === clientId && s.type === "caption_ack")
+        .map((s) => s.message as Record<string, unknown>);
+    return { players, sent, buffers, activeByZone, gates, entered, appendCalls, handler, maya, scopedFinal, captionsTo, acksTo };
+  }
+
+  it("delivers to bound same-session recipients including sender echo", async () => {
+    const w = makeWorld();
+    w.handler(w.maya as never, w.scopedFinal);
+    await w.entered.sender.promise;
+    w.gates.sender.release();
+    await w.entered.exact.promise;
+    w.gates.exact.release();
+    await waitFor(() => w.acksTo("c-maya").length === 1, 5000, "stored ack");
+    expect(w.appendCalls).toHaveLength(1);
+    expect(w.captionsTo("c-maya")).toHaveLength(1); // sender echo
+    expect(w.captionsTo("c-arjun")).toHaveLength(1); // bound participant
+    expect(w.captionsTo("c-out")).toHaveLength(0); // same zone, unbound
+    expect(w.captionsTo("c-zed")).toHaveLength(0); // other room/session
+    expect(w.acksTo("c-maya")[0]).toMatchObject({ status: "stored", sessionId: "live:a" });
+  });
+
+  it("gates storage when the sender switches room while queued", async () => {
+    const w = makeWorld();
+    w.handler(w.maya as never, w.scopedFinal);
+    await w.entered.sender.promise;
+    w.players.get("c-maya")!.zoneId = "project_room"; // walks out mid-flight
+    w.gates.sender.release();
+    await waitFor(() => w.acksTo("c-maya").length === 1, 5000, "rejected ack");
+    expect(w.appendCalls).toHaveLength(0); // never stored
+    expect(w.acksTo("c-maya")[0]).toMatchObject({ status: "rejected", reason: "stale_sender" });
+    expect(w.captionsTo("c-arjun")).toHaveLength(0);
+    expect(w.captionsTo("c-zed")).toHaveLength(0);
+    expect(w.captionsTo("c-maya")).toHaveLength(0);
+  });
+
+  it("gates storage when the session rotates while queued", async () => {
+    const w = makeWorld();
+    w.handler(w.maya as never, w.scopedFinal);
+    await w.entered.sender.promise;
+    w.activeByZone.set("acme_room", "live:successor");
+    w.gates.sender.release();
+    await waitFor(() => w.acksTo("c-maya").length === 1, 5000, "rejected ack");
+    expect(w.appendCalls).toHaveLength(0);
+    expect(w.acksTo("c-maya")[0]).toMatchObject({ status: "rejected", reason: "stale_sender" });
+    expect(w.sent.filter((s) => s.type === "caption")).toHaveLength(0);
+  });
+
+  it("fails dispatch closed on rotation after commit but still acks the sender", async () => {
+    const w = makeWorld();
+    w.handler(w.maya as never, w.scopedFinal);
+    await w.entered.sender.promise;
+    w.gates.sender.release();
+    await w.entered.exact.promise; // append committed; dispatch gate pending
+    expect(w.appendCalls).toHaveLength(1);
+    w.activeByZone.set("acme_room", "live:successor"); // rotate before dispatch
+    w.gates.exact.release();
+    await waitFor(() => w.acksTo("c-maya").length === 1, 5000, "stored ack");
+    expect(w.acksTo("c-maya")[0]).toMatchObject({ status: "stored", sessionId: "live:a", serverSeq: 1 });
+    expect(w.sent.filter((s) => s.type === "caption")).toHaveLength(0); // no leak to A or successor
+  });
+
+  it("unscoped legacy in a callable zone reaches nobody and stores nothing; non-call legacy unchanged", async () => {
+    const w = makeWorld();
+    w.handler(w.maya as never, { text: "legacy callable words", final: true, ts: 2 });
+    expect(w.sent).toHaveLength(0);
+    expect(w.buffers.isEmpty("acme_room")).toBe(true);
+
+    w.players.get("c-maya")!.zoneId = "library";
+    w.players.get("c-arjun")!.zoneId = "library";
+    w.handler(w.maya as never, { text: "open floor words", final: true, ts: 3 });
+    expect(w.captionsTo("c-maya")).toHaveLength(1);
+    expect(w.captionsTo("c-arjun")).toHaveLength(1);
+    expect(w.buffers.transcript("library")).toBe("Maya: open floor words");
   });
 });
 

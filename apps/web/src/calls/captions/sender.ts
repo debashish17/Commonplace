@@ -144,6 +144,16 @@ export function captionSessionClosed(sessionId: string): void {
   announceCaptionSession(sessionId, "closed");
 }
 
+/** The session the sender would currently scope sends to, if any. */
+export function currentCaptionSessionId(): string | null {
+  return context?.sessionId ?? null;
+}
+
+/** True once this sender has fenced the session (closed/drained). */
+export function isCaptionSessionClosed(sessionId: string): boolean {
+  return closedSessions.has(sessionId);
+}
+
 /** Consume one post-commit acknowledgement (parsed by the caller). */
 export function handleCaptionAck(ack: CaptionAckView): void {
   const parsed = CaptionAck.safeParse(ack);
