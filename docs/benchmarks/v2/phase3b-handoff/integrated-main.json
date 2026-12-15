@@ -1,10 +1,10 @@
 {
   "phase": "main",
-  "sessionId": "live:72e01d52-f47d-4161-a9a8-6cbcf3cbd7c8",
-  "meetingId": "c4228a42-bc63-414b-80ca-a668ce8441b3",
-  "session2": "live:a53615f9-1165-4661-9950-7eb910883cc6",
-  "session3": "live:9a62184d-a81f-4fd9-bac7-0f00f288b74a",
-  "drainingMs": 752,
+  "sessionId": "live:a711f619-f575-42d8-9044-d31e6d508c32",
+  "meetingId": "7b5b7a2b-9407-4ef9-af72-59ead71721b5",
+  "session2": "live:8dc45447-5595-4f0c-9202-df99637a63e6",
+  "session3": "live:6d3817b6-a5ae-40b0-af45-f8cabbf62d9b",
+  "drainingMs": 802,
   "checks": [
     {
       "name": "both participants announced the same session",
@@ -17,7 +17,7 @@
     {
       "name": "named end saved (201)",
       "pass": true,
-      "detail": "status=201 {\"meetingId\":\"c4228a42-bc63-414b-80ca-a668ce8441b3\",\"proposedChanges\":[{\"id\":\"bf23a0a0-b462-403e-8cf4-f9c103ad9c79\",\"type\":\"milestone_date\",\"status\":\"pending\",\"targetId\":\"ac0e0004-0004-4004-8004-00000"
+      "detail": "status=201 {\"meetingId\":\"7b5b7a2b-9407-4ef9-af72-59ead71721b5\",\"proposedChanges\":[{\"id\":\"83f6d62b-e37d-47c6-831b-24498458f550\",\"type\":\"milestone_date\",\"status\":\"pending\",\"targetId\":\"ac0e0004-0004-4004-8004-00000"
     },
     {
       "name": "drained announcement reached the ending participant",
@@ -151,6 +151,32 @@
     },
     {
       "name": "exactly one meeting for the recovered session",
+      "pass": true
+    },
+    {
+      "name": "zero-response session is shared",
+      "pass": true
+    },
+    {
+      "name": "zero valid confirmations after timeout fail closed (409, no save)",
+      "pass": true,
+      "detail": "status=409 body={\"error\":\"live_transcript_incomplete\",\"message\":\"This live meeting was not saved because its capture is incomplete. Review the preserved transcript and submit it explicitly if it is complete. (kept 1 "
+    },
+    {
+      "name": "no meeting produced on zero responses",
+      "pass": true
+    },
+    {
+      "name": "fresh-attempt retry after zero responses saves (201)",
+      "pass": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "exactly one meeting for the zero-response session",
+      "pass": true
+    },
+    {
+      "name": "every admitted connection was actually asked",
       "pass": true
     }
   ]

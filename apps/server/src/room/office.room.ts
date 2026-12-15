@@ -62,7 +62,10 @@ import {
   type ScopedCaptionOutcome,
 } from "../calls/transcript.js";
 import type { LiveTranscriptStore } from "../calls/liveTranscript.js";
-import { CallEndAttemptRegistry, type CallEndAttemptOutcome } from "../calls/endAttempt.js";
+import {
+  CallEndAttemptRegistry,
+  type CallEndAttemptHandle,
+} from "../calls/endAttempt.js";
 import {
   CallSessionRegistry,
   isCallSessionZone,
@@ -212,6 +215,13 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   );
   /** Explicit admissions (`zoneId:sessionId:userId:connectionId`); movement alone never adds. */
   private readonly admittedUsers = new Set<string>();
+  /**
+   * Admission keys whose client explicitly declared end-confirmation
+   * capability at admission (`endConfirm: true`, V2-3B.3 completion).
+   * Legacy support is decided from THIS declaration only — never from
+   * silence. Mirrors every admittedUsers mutation below.
+   */
+  private readonly endConfirmCapable = new Set<string>();
   /** Participant confirmation attempts for live ends (V2-3B.3 completion). */
   private readonly endAttempts = new CallEndAttemptRegistry();
   /** Serializes durable session hydration so announcements stay ordered. */
@@ -404,6 +414,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   override onDispose(): void {
     this.sessionTranscripts.releaseAll();
     this.admittedUsers.clear();
+    this.endConfirmCapable.clear();
     this.endAttempts.clear();
     unregisterRoom(this.workspaceId, this);
   }
@@ -435,27 +446,41 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     zoneId: string,
     sessionId: string,
     waitMs: number,
-  ): { attemptId: string; outcome: Promise<CallEndAttemptOutcome> } | null {
+  ): CallEndAttemptHandle | null {
     const prefix = `${zoneId}:${sessionId}:`;
-    const snapshot = new Map<string, string>();
+    const capable = new Map<string, string>();
+    let hasLegacy = false;
     for (const key of this.admittedUsers) {
       if (!key.startsWith(prefix)) continue;
       const connectionId = key.slice(key.lastIndexOf(":") + 1);
       const player = this.state.players.get(connectionId);
       if (!player || player.zoneId !== zoneId) continue;
-      if (![...this.clients].some((c) => c.sessionId === connectionId)) continue;
-      snapshot.set(connectionId, player.userId ?? connectionId);
+      // No connected-check: an admitted connection whose socket dropped
+      // (reconnect window) stays in the snapshot and can only resolve
+      // as missing — never silently exempt from confirmation.
+      if (this.endConfirmCapable.has(key)) {
+        capable.set(connectionId, player.userId ?? connectionId);
+      } else {
+        hasLegacy = true;
+      }
     }
-    return this.endAttempts.begin({
+    // No capable admitted connection (nobody admitted, last-out after
+    // leaving, or every admitted client explicitly legacy): no attempt
+    // starts here — the caller uses the legacy stability path. This is
+    // decided from the admission declarations, never from silence.
+    if (capable.size === 0) return null;
+    const handle = this.endAttempts.begin({
       zoneId,
       sessionId,
-      snapshot,
+      snapshot: capable,
       waitMs,
       sendRequest: (connectionId, message) => {
         const client = [...this.clients].find((c) => c.sessionId === connectionId);
         client?.send(SERVER_MESSAGE.callEndRequest, message);
       },
     });
+    if (!handle) return null;
+    return { ...handle, snapshotSize: capable.size, hasLegacy };
   }
 
   /**
@@ -519,12 +544,15 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       if (!key.endsWith(`:${connectionId}`)) continue;
       if (zoneId !== undefined && !key.startsWith(`${zoneId}:`)) continue;
       this.admittedUsers.delete(key);
+      this.endConfirmCapable.delete(key);
     }
   }
 
   private revokeAdmissionsForSession(zoneId: string, sessionId: string): void {
     for (const key of [...this.admittedUsers]) {
-      if (key.startsWith(`${zoneId}:${sessionId}:`)) this.admittedUsers.delete(key);
+      if (!key.startsWith(`${zoneId}:${sessionId}:`)) continue;
+      this.admittedUsers.delete(key);
+      this.endConfirmCapable.delete(key);
     }
   }
 
@@ -616,7 +644,9 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
         // Re-check the connection is still this player in this zone.
         const current = this.state.players.get(connectionId);
         if (!current || current.zoneId !== zoneId) return;
-        this.admittedUsers.add(this.admissionKey(zoneId, sessionId, claims.userId, connectionId));
+        const admissionKey = this.admissionKey(zoneId, sessionId, claims.userId, connectionId);
+        this.admittedUsers.add(admissionKey);
+        if (parsed.data.endConfirm === true) this.endConfirmCapable.add(admissionKey);
         this.announceCallSession(zoneId, sessionId, "active", connectionId);
       })
       .catch(() => undefined);
@@ -637,7 +667,9 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     };
     const { zoneId, sessionId } = parsed.data;
     const connectionId = client.sessionId;
-    this.admittedUsers.delete(this.admissionKey(zoneId, sessionId, claims.userId, connectionId));
+    const admissionKey = this.admissionKey(zoneId, sessionId, claims.userId, connectionId);
+    this.admittedUsers.delete(admissionKey);
+    this.endConfirmCapable.delete(admissionKey);
     const durable = OfficeRoom.liveTranscripts;
     if (durable) {
       this.sessionChain = this.sessionChain

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ZONES, type ZoneType } from "@office/shared";
 import type { SessionScope, SessionTranscriptStore } from "./sessionTranscript.js";
-import type { CallEndAttemptOutcome } from "./endAttempt.js";
+import type { CallEndAttemptHandle } from "./endAttempt.js";
 
 /**
  * The authoritative logical call session (Phase 4A.3 live-end fix): one
@@ -126,7 +126,7 @@ export interface CallSessionRoom {
     zoneId: string,
     sessionId: string,
     waitMs: number,
-  ): { attemptId: string; outcome: Promise<CallEndAttemptOutcome> } | null;
+  ): CallEndAttemptHandle | null;
 }
 
 export function roomCallSessions(room: unknown): CallSessionRoom | null {

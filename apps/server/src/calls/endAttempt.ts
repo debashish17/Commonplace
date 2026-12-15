@@ -36,6 +36,10 @@ export interface CallEndAttemptOutcome {
 export interface CallEndAttemptHandle {
   attemptId: string;
   outcome: Promise<CallEndAttemptOutcome>;
+  /** Connections asked to confirm (capable snapshot size; 0 on a bare registry handle). */
+  snapshotSize: number;
+  /** Legacy (non-capable) admitted connections also present in the zone. */
+  hasLegacy: boolean;
 }
 
 interface Attempt {
@@ -67,7 +71,12 @@ export class CallEndAttemptRegistry {
   }): CallEndAttemptHandle | null {
     const existing = this.attempts.get(input.sessionId);
     if (existing && !existing.settled) {
-      return { attemptId: existing.attemptId, outcome: existing.outcome };
+      return {
+        attemptId: existing.attemptId,
+        outcome: existing.outcome,
+        snapshotSize: existing.snapshot.size,
+        hasLegacy: false,
+      };
     }
     if (input.snapshot.size === 0) return null;
     let resolve!: (outcome: CallEndAttemptOutcome) => void;
@@ -100,7 +109,12 @@ export class CallEndAttemptRegistry {
     // A pending attempt must not keep a test/process alive on its own;
     // the HTTP/socket handlers awaiting it keep the loop busy meanwhile.
     (timer as unknown as { unref?: () => void }).unref?.();
-    return { attemptId: attempt.attemptId, outcome };
+    return {
+      attemptId: attempt.attemptId,
+      outcome,
+      snapshotSize: attempt.snapshot.size,
+      hasLegacy: false,
+    };
   }
 
   /**

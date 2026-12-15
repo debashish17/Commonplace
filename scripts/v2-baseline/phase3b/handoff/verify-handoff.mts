@@ -98,8 +98,8 @@ interface Member {
   captions: Record<string, unknown>[];
   /** Segment ids sent but not yet acked (script-level flush tracking). */
   unacked: Set<string>;
-  /** Confirmation behaviour: ready (after acks) or forced unresolved. */
-  confirmMode: "ready" | "unresolved";
+  /** Confirmation behaviour: ready (after acks), forced unresolved, or withhold (never reply). */
+  confirmMode: "ready" | "unresolved" | "withhold";
   confirmPending: number;
   /** Send a bogus-attempt confirm first (stale-reply proof). */
   staleFirst: boolean;
@@ -143,6 +143,7 @@ async function join(name: string): Promise<Member> {
       if (member.staleFirst) {
         room.send("call_end_confirm", { ...req, attemptId: `${req.attemptId}-bogus`, status: "ready", pendingCount: 0 });
       }
+      if (member.confirmMode === "withhold") return;
       if (member.confirmMode === "unresolved") {
         room.send("call_end_confirm", { ...req, status: "unresolved", pendingCount: member.confirmPending });
         return;
@@ -198,7 +199,7 @@ async function waitAck(
 
 async function admit(member: Member, zoneId: string, sessionId: string): Promise<void> {
   const before = member.announcements.filter((a) => a["sessionId"] === sessionId && a["state"] === "active").length;
-  member.room.send("call_admit", { zoneId, sessionId });
+  member.room.send("call_admit", { zoneId, sessionId, endConfirm: true });
   await waitFor(
     () => member.announcements.filter((a) => a["sessionId"] === sessionId && a["state"] === "active").length > before,
     `${member.name} admission confirmation`,
@@ -474,6 +475,44 @@ async function main(): Promise<void> {
   const count5b = await sql`SELECT count(*)::int AS n FROM meetings WHERE live_session_id = ${session5}`;
   check("exactly one meeting for the recovered session", count5b[0].n === 1);
   await arjun3.room.leave();
+
+  // Zero-response current client (fail-closed correction): Arjun is
+  // admitted+capable but never replies to the end request. Silence
+  // must not substitute for confirmation — no meeting is saved.
+  // Switching him to ready and retrying on the same session key saves.
+  const arjun4 = await join("Arjun");
+  const session6 = await enterZone(maya2, "focus_1");
+  const arjunSession6 = await enterZone(arjun4, "focus_1");
+  check("zero-response session is shared", arjunSession6 === session6);
+  await admit(maya2, "focus_1", session6);
+  await admit(arjun4, "focus_1", session6);
+  await speakAndAck(maya2, session6, "z-m1", "track-maya", 1, "zero response first line");
+  arjun4.confirmMode = "withhold";
+  const refused6 = await http("Maya", "POST", "/meetings", {
+    zoneId: "focus_1",
+    liveEnd: { sessionId: session6 },
+  });
+  check(
+    "zero valid confirmations after timeout fail closed (409, no save)",
+    refused6.status === 409 && String(refused6.body["error"]) === "live_transcript_incomplete",
+    `status=${refused6.status} body=${JSON.stringify(refused6.body).slice(0, 200)}`,
+  );
+  const count6a = await sql`SELECT count(*)::int AS n FROM meetings WHERE live_session_id = ${session6}`;
+  check("no meeting produced on zero responses", count6a[0].n === 0);
+  arjun4.confirmMode = "ready";
+  const saved6 = await http("Maya", "POST", "/meetings", {
+    zoneId: "focus_1",
+    liveEnd: { sessionId: session6 },
+  });
+  check("fresh-attempt retry after zero responses saves (201)", saved6.status === 201, `status=${saved6.status}`);
+  const count6b = await sql`SELECT count(*)::int AS n FROM meetings WHERE live_session_id = ${session6}`;
+  check("exactly one meeting for the zero-response session", count6b[0].n === 1);
+  check(
+    "every admitted connection was actually asked",
+    maya2.endRequests.some((r) => r["sessionId"] === session6) &&
+      arjun4.endRequests.some((r) => r["sessionId"] === session6),
+  );
+  await arjun4.room.leave();
 
   writeFileSync(STATE, JSON.stringify({ sessionId, meetingId, session2, session3, drainingMs }));
   await maya2.room.leave();

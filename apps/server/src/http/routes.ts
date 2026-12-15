@@ -701,11 +701,30 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
         const runEndAttempt = async (
           zoneId: string,
           endSessionId: string,
-        ): Promise<CallEndAttemptOutcome | null> => {
+        ): Promise<{ outcome: CallEndAttemptOutcome; hasLegacy: boolean } | null> => {
           const room = roomCallSessions(getRoom(claims.workspaceId));
           const attempt = room?.beginCallEndAttempt?.(zoneId, endSessionId, confirmWaitMs) ?? null;
+          // No attempt started = no capable admitted connection (real
+          // empty snapshot / last-out / explicitly legacy room): the
+          // legacy stability path applies. A STARTED attempt can never
+          // fall through on silence — see the gates below.
           if (!attempt) return null;
-          return attempt.outcome.catch(() => null);
+          try {
+            return { outcome: await attempt.outcome, hasLegacy: attempt.hasLegacy };
+          } catch {
+            // A rejected outcome promise fails CLOSED: every snapshot
+            // connection counts missing, never a silent save.
+            return {
+              outcome: {
+                ready: 0,
+                unresolved: 0,
+                missing: attempt.snapshotSize,
+                unresolvedPending: 0,
+                responded: true,
+              },
+              hasLegacy: attempt.hasLegacy,
+            };
+          }
         };
         const wantsLive =
           namedSessionId !== undefined ||
@@ -758,15 +777,18 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
             };
             maybeAnnounce(lookup);
             // Participant confirmations (V2-3B.3 completion): ask every
-            // admitted connection to stop + flush + reply. Any valid
-            // reply binds the outcome: unresolved/missing ⇒ explicit
-            // incomplete (never a partial save); all-ready ⇒ fresh
-            // authoritative read below. NO valid reply at all (legacy
-            // clients / nobody admitted) falls back to the stability
-            // drain loop unchanged.
-            const attemptOutcome = await runEndAttempt(body.zoneId, sessionId);
+            // capable admitted connection to stop + flush + reply. A
+            // STARTED attempt binds the outcome fail-closed:
+            // unresolved/missing (incl. zero replies, all-stale, or a
+            // rejected outcome) ⇒ explicit incomplete, never a partial
+            // save; all-ready ⇒ fresh authoritative read below. Only
+            // when NO attempt starts (no capable admitted connection —
+            // explicitly-legacy room or real empty snapshot/last-out)
+            // does the stability drain loop apply.
+            const attempt = await runEndAttempt(body.zoneId, sessionId);
+            const attemptOutcome = attempt?.outcome ?? null;
             if (
-              attemptOutcome?.responded &&
+              attemptOutcome &&
               (attemptOutcome.unresolved > 0 || attemptOutcome.missing > 0)
             ) {
               const fresh = await deps.liveTranscripts.viewForEnd(
@@ -789,7 +811,9 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
                 unresolvedPending: attemptOutcome.unresolvedPending,
               });
             }
-            if (attemptOutcome?.responded) {
+            if (attempt && !attempt.hasLegacy) {
+              // Pure capable room, all ready: acked finals are stored;
+              // take the fresh authoritative read (no inference).
               lookup = await deps.liveTranscripts.viewForEnd(claims, body.zoneId, sessionId);
             } else {
             const deadline = Date.now() + drainMaxMs;
@@ -919,12 +943,13 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
                 room?.announceCallSession?.(body.zoneId, key, "drained");
               };
               maybeAnnounce(found);
-              // Participant confirmations (completion): same gating as
-              // the durable path — any valid reply binds the outcome;
-              // no reply at all falls back to the stability loop.
-              const attemptOutcome = await runEndAttempt(body.zoneId, key);
+              // Participant confirmations (completion): same fail-closed
+              // gating as the durable path — a started attempt binds;
+              // only no-attempt (legacy/empty) reaches the stability loop.
+              const attempt = await runEndAttempt(body.zoneId, key);
+              const attemptOutcome = attempt?.outcome ?? null;
               if (
-                attemptOutcome?.responded &&
+                attemptOutcome &&
                 (attemptOutcome.unresolved > 0 || attemptOutcome.missing > 0)
               ) {
                 const fresh = room?.callSessionForKey(body.zoneId, key) ?? found;
@@ -940,7 +965,7 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
                   unresolvedPending: attemptOutcome.unresolvedPending,
                 });
               }
-              if (attemptOutcome?.responded) {
+              if (attempt && !attempt.hasLegacy) {
                 found = room?.callSessionForKey(body.zoneId, key) ?? found;
               } else {
               const memSignature = (candidate: typeof found): string =>

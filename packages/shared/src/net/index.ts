@@ -188,10 +188,21 @@ export const StatusSet = z.object({
 export const CallAdmit = z.object({
   zoneId: z.string().min(1),
   sessionId: z.string().min(1).max(120),
+  /**
+   * Capability declaration (V2-3B.3 completion): this client implements
+   * the end-confirmation reply (`call_end_confirm`) and must be asked
+   * before a live save. Declared EXPLICITLY at admission — the server
+   * never infers legacy support from silence. Absent/false = legacy
+   * client (stability-drain fallback applies to its ends).
+   */
+  endConfirm: z.boolean().optional(),
 }).strict();
 export type CallAdmit = z.infer<typeof CallAdmit>;
 
-export const CallLeave = CallAdmit;
+export const CallLeave = z.object({
+  zoneId: z.string().min(1),
+  sessionId: z.string().min(1).max(120),
+}).strict();
 export type CallLeave = z.infer<typeof CallLeave>;
 export type StatusSet = z.infer<typeof StatusSet>;
 
