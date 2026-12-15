@@ -339,6 +339,36 @@ describe("CallPanel", () => {
     ).toBe("Maya: bar words");
   });
 
+  it("opens approvals directly after a saved bar End (V2-3B.3)", async () => {
+    const onOpen = vi.fn();
+    window.addEventListener("commonplace:open-approvals", onOpen);
+    try {
+      await joinLive();
+      useCaptions.getState().pushCaption({ name: "Maya", text: "bar words", final: true, ts: 1 });
+      fireEvent.click(screen.getAllByRole("button", { name: "End meeting" })[0]);
+      await waitFor(() => expect(onOpen).toHaveBeenCalledTimes(1));
+      expect(useCalls.getState().phase).toBe("idle");
+    } finally {
+      window.removeEventListener("commonplace:open-approvals", onOpen);
+    }
+  });
+
+  it("offers the non-ending participant direct review access once saved (V2-3B.3)", async () => {
+    const onOpen = vi.fn();
+    window.addEventListener("commonplace:open-approvals", onOpen);
+    try {
+      await joinLive();
+      act(() => {
+        useCalls.setState({ meetingEnded: true });
+      });
+      const review = await screen.findByTestId("review-meeting");
+      fireEvent.click(review);
+      expect(onOpen).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener("commonplace:open-approvals", onOpen);
+    }
+  });
+
   it("keeps a delayed last-out recovery under its origin room after walking A to B", async () => {
     const sessions = ["live:session-a", "live:session-b"];
     setTokenDeps({

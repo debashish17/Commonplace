@@ -11,6 +11,8 @@ export {
   announceCaptionSession,
   captionSessionClosed,
   currentCaptionSessionId,
+  END_FLUSH_TIMEOUT_MS,
+  flushPendingCaptions,
   handleCaptionAck,
   isCaptionSessionClosed,
   pendingCaptionCounts,

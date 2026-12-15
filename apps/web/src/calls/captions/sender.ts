@@ -154,6 +154,17 @@ export function isCaptionSessionClosed(sessionId: string): boolean {
   return closedSessions.has(sessionId);
 }
 
+/**
+ * Flush waiters (V2-3B.3): resolvers notified by every valid ack, even
+ * if the pending entry was already cleared (session fence at meeting
+ * end) — the waiter tracks its own segment ids, so a cleared pending
+ * map can never fake a flush.
+ */
+const ackWaiters = new Set<{
+  remaining: Set<string>;
+  resolve: () => void;
+}>();
+
 /** Consume one post-commit acknowledgement (parsed by the caller). */
 export function handleCaptionAck(ack: CaptionAckView): void {
   const parsed = CaptionAck.safeParse(ack);
@@ -161,6 +172,65 @@ export function handleCaptionAck(ack: CaptionAckView): void {
   if (pending.delete(parsed.data.segmentId)) {
     ackedFinals += 1;
   }
+  for (const waiter of [...ackWaiters]) {
+    if (waiter.remaining.delete(parsed.data.segmentId) && waiter.remaining.size === 0) {
+      ackWaiters.delete(waiter);
+      waiter.resolve();
+    }
+  }
+}
+
+/** Bounded wait at "End meeting" for pending finals to commit (V2-3B.3). */
+export const END_FLUSH_TIMEOUT_MS = 2000;
+
+/**
+ * Drain pending finals before an end post (V2-3B.3): resend each pending
+ * final for the session once (identical payload), then wait — bounded by
+ * `timeoutMs` — for their post-commit acks. Resolves with how many are
+ * still unacked at the bound; never throws and never blocks past the
+ * bound. With nothing pending it resolves immediately (the common case,
+ * so explicit End and last-person-out stay prompt). An ack that arrives
+ * after the pending entry was fenced/cleared still counts (see waiters).
+ */
+export async function flushPendingCaptions(
+  options: { sessionId?: string | null; timeoutMs?: number } = {},
+): Promise<{ flushed: number; remaining: number }> {
+  const timeoutMs = options.timeoutMs ?? END_FLUSH_TIMEOUT_MS;
+  const targets: PendingFinal[] = [...pending.values()].filter(
+    (entry) => options.sessionId == null || entry.sessionId === options.sessionId,
+  );
+  if (targets.length === 0) return { flushed: 0, remaining: 0 };
+  let flushed = 0;
+  for (const entry of targets) {
+    entry.attempts += 1;
+    try {
+      entry.room.send(CLIENT_MESSAGE.captionSend, entry.payload);
+      flushed += 1;
+    } catch {
+      // A dead room cannot flush; the bounded wait below still expires
+      // honestly and reports the remainder.
+    }
+  }
+  const remainingIds = new Set(targets.map((entry) => entry.payload.segmentId).filter(
+    (id): id is string => typeof id === "string",
+  ));
+  // Acks already consumed between capture and send do not count: only
+  // acks after this call starts resolve the waiter. Finals committed
+  // before the flush were acked and left `pending`, so they are not
+  // targets at all.
+  await new Promise<void>((resolve) => {
+    if (remainingIds.size === 0) {
+      resolve();
+      return;
+    }
+    const waiter = { remaining: remainingIds, resolve };
+    ackWaiters.add(waiter);
+    setTimeout(() => {
+      ackWaiters.delete(waiter);
+      resolve();
+    }, Math.max(0, timeoutMs));
+  });
+  return { flushed, remaining: remainingIds.size };
 }
 
 /**
@@ -201,6 +271,8 @@ export function resetCaptionSenderForTests(): void {
   seqByTrack.clear();
   openSegment = null;
   pending.clear();
+  for (const waiter of ackWaiters) waiter.resolve();
+  ackWaiters.clear();
   lastInterimSentAt = Number.NEGATIVE_INFINITY;
 }
 

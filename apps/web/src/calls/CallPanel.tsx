@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../api/index.js";
 import { useRecords } from "../api/records.js";
@@ -45,6 +45,7 @@ import {
 import { clampCameraPage } from "./cameraVisibility.js";
 import type { CameraVisibilityState } from "./room.js";
 import { zoneName } from "./zones.js";
+import { openApprovalsDrawer } from "./reviewAccess.js";
 import "./calls.css";
 
 /** DEV-only hook for manual checks and the e2e spec (never installed in production). */
@@ -196,7 +197,10 @@ export default function CallPanel() {
   const screenShare = useCalls((s) => s.screen);
   const localIdentity = useCalls((s) => s.localIdentity);
   const sessionId = useCalls((s) => s.sessionId);
+  const meetingEnded = useCalls((s) => s.meetingEnded);
   const callGeneration = useCalls((s) => s.callGeneration);
+  /** This panel's bar End is in flight (drain + post); disables a second click. */
+  const [endingMeeting, setEndingMeeting] = useState(false);
   const collapsed = useCalls((s) => s.collapsed);
   const cameraPage = useCalls((s) => s.cameraPage);
   const pageHidden = useCalls((s) => s.pageHidden);
@@ -300,7 +304,8 @@ export default function CallPanel() {
   }, []);
 
   async function endMeetingFromBar(): Promise<void> {
-    if (!zoneId) return;
+    if (!zoneId || endingMeeting) return;
+    setEndingMeeting(true);
     // Explicit "End meeting" (P5-C R3): post, then leave. Empty stays with the
     // notice visible so it can be seen; failures do the same.
     // Snapshot zone/session/generation and segments before awaiting: a
@@ -311,7 +316,7 @@ export default function CallPanel() {
     const originZoneId = origin.zoneId ?? zoneId;
     const originSessionId = origin.sessionId;
     const originGeneration = origin.callGeneration;
-    const segments = [...finalSegments()];
+    let segments = [...finalSegments()];
     const stillCurrent = (): boolean => {
       const now = useCalls.getState();
       return (
@@ -328,12 +333,19 @@ export default function CallPanel() {
       originSessionId,
       useCaptions.getState().finalsOmitted,
     );
-    // End stops capture first (V2-3B.1): no late segment may join this post.
-    stopTranscription();
+    // End stops capture and drains pending finals first (V2-3B.3): no
+    // late segment joins after the stop, and finals captured just
+    // before End are committed server-side before the post snapshots.
+    await useCalls.getState().drainCaptionsForEnd().catch(() => undefined);
+    // Re-snapshot while still this call so the recovery copy includes
+    // finals that echoed back during the drain; a changed call keeps
+    // the original snapshot (fencing below decides what may apply).
+    if (stillCurrent()) segments = [...finalSegments()];
     const result = await endMeeting(
       { api, refetch: (kinds) => useRecords.getState().refetch(kinds) },
       { zoneId: originZoneId, segments, sessionId: originSessionId },
     ).catch((): null => null);
+    setEndingMeeting(false);
     if (!result) {
       // Plain failure: preserve the snapshot under the old binding for
       // explicit review (never auto-retried; identity-stale drops happen
@@ -369,6 +381,10 @@ export default function CallPanel() {
     if (!stillCurrent()) return;
     clearCaptions();
     leaveCall();
+    // Direct access to human review (V2-3B.3): open the approvals
+    // drawer on this meeting's summary and proposed changes now,
+    // instead of relying on the user finding pending proposals.
+    openApprovalsDrawer();
   }
 
   // Idle renders nothing — except recovered transcripts awaiting review,
@@ -504,6 +520,21 @@ export default function CallPanel() {
               {notice}
             </p>
           )}
+          {endingMeeting && (
+            <p className="call-status" role="status" data-testid="meeting-ending">
+              Ending meeting — sending final captions and processing for review…
+            </p>
+          )}
+          {meetingEnded && (
+            <button
+              type="button"
+              className="call-btn"
+              data-testid="review-meeting"
+              onClick={openApprovalsDrawer}
+            >
+              Review proposed changes
+            </button>
+          )}
           <div className="call-tiles">
             {selfCamera && <Tile testid="call-tile-self" label="You" video={selfCamera} muted={!micOn} />}
             {screenShare && (
@@ -622,10 +653,10 @@ export default function CallPanel() {
             <button
               type="button"
               className="call-btn"
-              disabled={!zoneId}
+              disabled={!zoneId || endingMeeting}
               onClick={() => void endMeetingFromBar()}
             >
-              End meeting
+              {endingMeeting ? "Ending meeting…" : "End meeting"}
             </button>
           </div>
           {(camPending || sharePending) && (
@@ -735,7 +766,9 @@ export default function CallPanel() {
                   now.sessionId === sessionId
                 );
               }}
-              onBeforeEnd={stopTranscription}
+              onBeforeEnd={async () => {
+                await useCalls.getState().drainCaptionsForEnd().catch(() => undefined);
+              }}
             />
           ) : null}
         </>
