@@ -417,16 +417,6 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     return this.callSessions.ensure(zoneId).id;
   }
 
-  /** Bind an authenticated token holder to the zone's active session (in-memory mode). */
-  bindCallParticipant(zoneId: string, userId: string, name: string): void {
-    const session = this.callSessions.activeSession(zoneId);
-    if (!session) return;
-    this.sessionTranscripts.bindParticipant(
-      { workspaceId: this.workspaceId ?? "", zoneId, sessionId: session.id },
-      { userId, name },
-    );
-  }
-
   /** Announce session state to the zone's clients (optionally one client). */
   announceCallSession(
     zoneId: string,

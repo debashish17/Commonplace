@@ -140,6 +140,30 @@ describe.runIf(DATABASE_URL !== null)("PostgresLiveTranscriptStore (V2-3B.2)", (
     expect((await store.viewForEnd(ZED, "acme_room", mine.sessionId)).kind).toBe("ok");
   });
 
+  it("token-style ensure (no admitParticipant) mints without binding history (lead correction)", async () => {
+    const session = await store.ensureSession(ZED, "token_room", { admitParticipant: false });
+    expect(session.sessionId.startsWith("live:")).toBe(true);
+    // No participant row, no admission: history reads and appends deny.
+    expect((await store.viewForEnd(ZED, "token_room", session.sessionId)).kind).toBe("forbidden");
+    const rows = await admin`
+      SELECT 1 FROM meeting_session_participants
+      WHERE workspace_id = ${workspaceId} AND session_id = ${session.sessionId} AND user_id = ${zedId}
+    `;
+    expect(rows).toHaveLength(0);
+    const denied = await store.appendFinal(
+      ZED,
+      seg({ zoneId: "token_room", sessionId: session.sessionId, segmentId: "seg-tok", trackId: "track-zed", text: "token only" }),
+      1_500,
+    );
+    expect(denied).toMatchObject({ status: "rejected", reason: "not_participant" });
+    // Explicit admission afterwards grants history + live rights at once.
+    const admitted = await store.admit(ZED, {
+      zoneId: "token_room", sessionId: session.sessionId, connectionId: "conn-zed-token",
+    });
+    expect(admitted.ok).toBe(true);
+    expect((await store.viewForEnd(ZED, "token_room", session.sessionId)).kind).toBe("ok");
+  });
+
   it("deduplicates exact retries, repeats genuinely, and rejects conflicting reuse", async () => {
     const session = await store.ensureSession(MAYA, "project_room", { admitParticipant: true });
     await store.ensureSession(ARJUN, "project_room", { admitParticipant: true });
