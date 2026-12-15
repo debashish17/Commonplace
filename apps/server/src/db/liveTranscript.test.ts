@@ -6,6 +6,7 @@ import { localSupabase } from "./local.js";
 import { createPostgresRepo, type PostgresRepo } from "./postgres.js";
 import { PostgresLiveTranscriptStore } from "./liveTranscript.js";
 import { LIVE_DRAIN_TTL_MS } from "../calls/session.js";
+import { createPostgresMemoryStore } from "../memory/postgres.js";
 import { LIVE_SESSION_DRAFT_TTL_MS } from "../calls/liveTranscript.js";
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -271,7 +272,62 @@ describe.runIf(DATABASE_URL !== null)("PostgresLiveTranscriptStore (V2-3B.2)", (
     expect(await repo.meeting(ZED, meetingId)).toBeNull();
     expect((await repo.meeting(MAYA, meetingId))?.id).toBe(meetingId);
 
+    // Ongoing membership is required too: revoking Maya's membership
+    // hides the live meeting even though her participant row remains.
+    await admin`DELETE FROM memberships WHERE workspace_id = ${workspaceId} AND user_id = ${mayaId}`;
+    expect(await repo.meeting(MAYA, meetingId)).toBeNull();
+    expect((await store.viewForEnd(MAYA, "ops_room", session.sessionId)).kind).toBe("forbidden");
+    await admin`
+      INSERT INTO memberships (workspace_id, user_id, role)
+      VALUES (${workspaceId}, ${mayaId}, 'member')
+    `;
+    expect((await repo.meeting(MAYA, meetingId))?.id).toBe(meetingId);
+
+    // Derived evidence exists pre-deletion (as the indexing worker writes it).
+    await admin`
+      INSERT INTO evidence_documents
+        (id, workspace_id, source_type, source_id, revision, authority, text, speaker,
+         start_offset, end_offset, occurred_at, content_hash, deleted)
+      VALUES (${`${meetingId}:0`}, ${workspaceId}, 'meeting', ${meetingId}, 1, 'statement',
+        'to be saved', 'Maya', 6, 17, ${Date.now()}, 'hash-1', FALSE)
+    `;
+    const preDocs = await admin`
+      SELECT count(*)::int AS n FROM evidence_documents WHERE source_id = ${meetingId}
+    `;
+    expect(preDocs[0].n).toBe(1);
+
     await admin`DELETE FROM meetings WHERE id = ${meetingId}`;
+
+    // Atomic purge: derived text gone, indexing fence tombstoned.
+    const purged = await admin`
+      SELECT count(*)::int AS n FROM evidence_documents WHERE source_id = ${meetingId}
+    `;
+    expect(purged[0].n).toBe(0);
+    const fence = await admin`
+      SELECT deleted FROM indexing_sources
+      WHERE workspace_id = ${workspaceId} AND source_id = ${meetingId}
+    `;
+    expect(fence[0]?.["deleted"]).toBe(true);
+    // A late worker publish cannot resurrect the purged source.
+    const memory = createPostgresMemoryStore(repo);
+    await memory.upsertDocuments(MAYA, [{
+      id: `${meetingId}:0`,
+      workspaceId,
+      sourceType: "meeting",
+      sourceId: meetingId,
+      revision: 2,
+      authority: "statement",
+      text: "resurrected words",
+      speaker: "Maya",
+      startOffset: 0,
+      endOffset: 17,
+      occurredAt: Date.now(),
+      contentHash: "hash-2",
+    }]);
+    const afterResurrect = await admin`
+      SELECT count(*)::int AS n FROM evidence_documents WHERE source_id = ${meetingId}
+    `;
+    expect(afterResurrect[0].n).toBe(0);
     const gone = await admin`
       SELECT 1 FROM meeting_sessions WHERE workspace_id = ${workspaceId} AND session_id = ${session.sessionId}
     `;

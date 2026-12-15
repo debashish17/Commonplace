@@ -121,7 +121,8 @@ DROP POLICY IF EXISTS meeting_transcript_segments_participant_select ON public.m
 CREATE POLICY meeting_sessions_participant_select ON public.meeting_sessions
   FOR SELECT TO authenticated
   USING (
-    EXISTS (
+    public.is_workspace_member(workspace_id)
+    AND EXISTS (
       SELECT 1 FROM public.meeting_session_participants p
       WHERE p.workspace_id = meeting_sessions.workspace_id
         AND p.session_id = meeting_sessions.session_id
@@ -137,7 +138,8 @@ CREATE POLICY meeting_session_tracks_self_select ON public.meeting_session_track
 CREATE POLICY meeting_transcript_segments_participant_select ON public.meeting_transcript_segments
   FOR SELECT TO authenticated
   USING (
-    EXISTS (
+    public.is_workspace_member(workspace_id)
+    AND EXISTS (
       SELECT 1 FROM public.meeting_session_participants p
       WHERE p.workspace_id = meeting_transcript_segments.workspace_id
         AND p.session_id = meeting_transcript_segments.session_id
@@ -162,12 +164,13 @@ CREATE POLICY meetings_member_select ON public.meetings
   USING (
     CASE
       WHEN live_session_id IS NULL THEN public.is_workspace_member(workspace_id)
-      ELSE EXISTS (
-        SELECT 1 FROM public.meeting_session_participants p
-        WHERE p.workspace_id = meetings.workspace_id
-          AND p.session_id = meetings.live_session_id
-          AND p.user_id = public.request_user_id()
-      )
+      ELSE public.is_workspace_member(workspace_id)
+        AND EXISTS (
+          SELECT 1 FROM public.meeting_session_participants p
+          WHERE p.workspace_id = meetings.workspace_id
+            AND p.session_id = meetings.live_session_id
+            AND p.user_id = public.request_user_id()
+        )
     END
   );
 
@@ -181,26 +184,64 @@ RETURNS BOOLEAN
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT CASE
     WHEN m.live_session_id IS NULL THEN public.is_workspace_member(ws_id)
-    ELSE EXISTS (
-      SELECT 1 FROM public.meeting_session_participants p
-      WHERE p.workspace_id = ws_id
-        AND p.session_id = m.live_session_id
-        AND p.user_id = public.request_user_id()
-    )
+    ELSE public.is_workspace_member(ws_id)
+      AND EXISTS (
+        SELECT 1 FROM public.meeting_session_participants p
+        WHERE p.workspace_id = ws_id
+          AND p.session_id = m.live_session_id
+          AND p.user_id = public.request_user_id()
+      )
   END
   FROM public.meetings m
   WHERE m.workspace_id = ws_id AND m.id = meeting_id
 $$;
 
+-- Fail closed for meeting evidence whose meeting row is gone: the
+-- helper returns NULL (no row) and a NULL policy conjunct denies the
+-- row. Valid non-live meetings keep the member read above; deleted
+-- meetings have their derived rows purged by the trigger below, so a
+-- missing source is never a legitimate readable state.
 DROP POLICY IF EXISTS evidence_documents_member_select ON public.evidence_documents;
 CREATE POLICY evidence_documents_member_select ON public.evidence_documents
   FOR SELECT TO authenticated
   USING (
     CASE
       WHEN source_type <> 'meeting' THEN public.is_workspace_member(workspace_id)
-      ELSE COALESCE(
-        public.live_meeting_participant(workspace_id, source_id),
-        public.is_workspace_member(workspace_id)
-      )
+      ELSE public.live_meeting_participant(workspace_id, source_id)
     END
   );
+
+-- Atomic derived-data retirement on meeting deletion: purge the
+-- meeting's evidence text and queue rows, and fence the indexing
+-- source so no late worker can resurrect them (the existing
+-- `indexing_sources.deleted` tombstone checked by pgWriteEvidence).
+-- Takes the same per-source advisory lock as evidence publication, so
+-- a racing publish either lands before the purge (and is deleted) or
+-- observes the fence (and writes nothing). Runs in the deleting
+-- transaction: the purge and the meeting delete commit together.
+CREATE OR REPLACE FUNCTION public.purge_meeting_derived() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext(OLD.workspace_id || ':' || OLD.id::text));
+  DELETE FROM public.evidence_documents
+  WHERE workspace_id = OLD.workspace_id AND source_type = 'meeting' AND source_id = OLD.id;
+  DELETE FROM public.indexing_jobs
+  WHERE workspace_id = OLD.workspace_id AND source_type = 'meeting' AND source_id = OLD.id::text;
+  INSERT INTO public.indexing_sources (workspace_id, source_id, processed_revision, processed_at, deleted)
+  VALUES (
+    OLD.workspace_id,
+    OLD.id::text,
+    0,
+    (extract(epoch from clock_timestamp()) * 1000)::bigint,
+    TRUE
+  )
+  ON CONFLICT (workspace_id, source_id) DO UPDATE
+    SET deleted = TRUE, processed_at = EXCLUDED.processed_at;
+  RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS meetings_purge_derived_trg ON public.meetings;
+CREATE TRIGGER meetings_purge_derived_trg
+  BEFORE DELETE ON public.meetings
+  FOR EACH ROW EXECUTE FUNCTION public.purge_meeting_derived();
