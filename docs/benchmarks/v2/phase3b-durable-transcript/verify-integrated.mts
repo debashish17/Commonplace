@@ -105,8 +105,8 @@ async function teleport(member: Member, x: number, z: number, zoneId?: string): 
   member.room.send("teleport_admin", { x, z });
   if (zoneId) {
     await waitFor(
-      () => (member.room.state as unknown as { players: Map<string, { zoneId: string }> })
-        .players.get(member.room.sessionId)?.zoneId === zoneId,
+      () => (member.room.state as unknown as { players?: Map<string, { zoneId: string }> })
+        .players?.get(member.room.sessionId)?.zoneId === zoneId,
       `${member.name} in ${zoneId}`,
     );
     void zoneId;
