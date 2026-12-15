@@ -111,7 +111,7 @@ interface SessionStub {
  * on every `callSessionForKey` read after the first, so a test can land
  * a final deterministically mid-drain.
  */
-type AttemptBehavior = "ready" | "unresolved" | "missing" | "silent" | null;
+type AttemptBehavior = "ready" | "unresolved" | "missing" | "silent" | "mixed" | null;
 
 function sessionRoom(
   onPoll?: (poll: number) => void,
@@ -144,14 +144,19 @@ function sessionRoom(
       if (attemptBehavior === null) return null;
       const base = { ready: 0, unresolved: 0, missing: 0, unresolvedPending: 0, responded: true };
       const outcome =
-        attemptBehavior === "ready"
+        attemptBehavior === "ready" || attemptBehavior === "mixed"
           ? { ...base, ready: 1 }
           : attemptBehavior === "unresolved"
             ? { ...base, unresolved: 1, unresolvedPending: 2 }
             : attemptBehavior === "missing"
               ? { ...base, missing: 1 }
-              : { ...base, responded: false };
-      return { attemptId: "attempt-stub", outcome: Promise.resolve(outcome) };
+              : { ...base, responded: false, missing: 1 };
+      return {
+        attemptId: "attempt-stub",
+        outcome: Promise.resolve(outcome),
+        snapshotSize: 1,
+        hasLegacy: attemptBehavior === "mixed",
+      };
     },
   } as unknown as OfficeRoom;
   registerRoom(WORKSPACE_ID, room);
@@ -300,8 +305,25 @@ describe("V2-3B.3 completion: participant confirmation gates the save", () => {
     expect(counting.calls).toBe(0);
   });
 
-  it("no responses at all keeps the legacy stability fallback", async () => {
-    const { counting, base, sessionId } = await setupWithBehavior("silent");
+  it("zero responses from a current client fail closed — silence never substitutes (lead correction)", async () => {
+    const { counting, deps, base, sessionId } = await setupWithBehavior("silent");
+    const ended = await postMeeting(base, { zoneId: "acme_room", liveEnd: { sessionId } });
+    expect(ended.status).toBe(409);
+    expect(ended.body["error"]).toBe("live_transcript_incomplete");
+    expect(counting.calls).toBe(0);
+    const claims = await deps.auth.verify("dev:Maya");
+    expect((await deps.repo.meetings(claims)).length).toBe(0);
+  });
+
+  it("explicit legacy room (no attempt started) keeps the stability fallback", async () => {
+    const { counting, base, sessionId } = await setupWithBehavior(null);
+    const ended = await postMeeting(base, { zoneId: "acme_room", liveEnd: { sessionId } });
+    expect(ended.status).toBe(201);
+    expect(counting.seen).toEqual(["Maya: the deadline moves\nArjun: confirmed for 22 Nov"]);
+  });
+
+  it("mixed room: capable all-ready plus a legacy admitted peer still saves via the drain", async () => {
+    const { counting, base, sessionId } = await setupWithBehavior("mixed");
     const ended = await postMeeting(base, { zoneId: "acme_room", liveEnd: { sessionId } });
     expect(ended.status).toBe(201);
     expect(counting.seen).toEqual(["Maya: the deadline moves\nArjun: confirmed for 22 Nov"]);

@@ -155,9 +155,13 @@ export const netSend = {
   caption(text: string, final: boolean): void {
     if (room) sendCaption(room, text, final);
   },
-  /** Explicit call admission for this connection (sent only after a Join). */
+  /**
+   * Explicit call admission for this connection (sent only after a
+   * Join), declaring end-confirmation capability: this client answers
+   * scoped `call_end_request`s before a live save (V2-3B.3 completion).
+   */
   callAdmit(zoneId: string, sessionId: string): void {
-    room?.send(CLIENT_MESSAGE.callAdmit, { zoneId, sessionId });
+    room?.send(CLIENT_MESSAGE.callAdmit, { zoneId, sessionId, endConfirm: true });
   },
   /** Revoke this connection's call admission (leave call/room). */
   callLeave(zoneId: string, sessionId: string): void {
