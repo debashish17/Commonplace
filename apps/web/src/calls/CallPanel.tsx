@@ -11,6 +11,7 @@ import {
   clearCaptions,
   endMeeting,
   finalSegments,
+  useCaptions,
 } from "./captions/index.js";
 import {
   captureRecoveryBinding,
@@ -119,7 +120,12 @@ export interface CallsDebugHook {
   /** The browser's own stop-sharing control on the mock room (DEV checks). */
   browserStopShare(): void;
   /** Park a synthetic recovery under the current identity (browser checks). */
-  seedRecovery(input: { zoneId: string; sessionId?: string | null; text: string }): void;
+  seedRecovery(input: {
+    zoneId: string;
+    sessionId?: string | null;
+    text: string;
+    omittedFinals?: number;
+  }): void;
 }
 
 declare global {
@@ -277,7 +283,11 @@ export default function CallPanel() {
       browserStopShare: () => debugBrowserStopShare(),
       seedRecovery: (input) => {
         preserveRecovery(
-          captureRecoveryBinding(input.zoneId, input.sessionId ?? null),
+          captureRecoveryBinding(
+            input.zoneId,
+            input.sessionId ?? null,
+            input.omittedFinals ?? 0,
+          ),
           input.text,
         );
       },
@@ -293,7 +303,11 @@ export default function CallPanel() {
     // notice visible so it can be seen; failures do the same.
     // Bind any recovery to this room/call/user at request time, before the
     // post goes out: the rejection may land after a walk to another room.
-    const binding = captureRecoveryBinding(zoneId, sessionId);
+    const binding = captureRecoveryBinding(
+      zoneId,
+      sessionId,
+      useCaptions.getState().finalsOmitted,
+    );
     // End stops capture first (V2-3B.1): no late segment may join this post.
     stopTranscription();
     const result = await endMeeting(
@@ -305,7 +319,7 @@ export default function CallPanel() {
       return;
     }
     if ("recoveryNotice" in result) {
-      // The server saved nothing (its live session/finals are gone).
+      // The server saved nothing (session unavailable or capture incomplete).
       // Stay in the call with captions intact and park the attempted text
       // in the recovery store: the recovered-meetings card below (with its
       // origin room) is where it is reviewed — never the paste box.

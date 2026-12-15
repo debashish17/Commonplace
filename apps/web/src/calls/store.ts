@@ -6,10 +6,12 @@ import { netSend } from "../net/connection.js";
 import { useNet } from "../net/store.js";
 import { useMe } from "../office/me.js";
 import {
+  assembleTranscript,
   clearCaptions,
   createCaptionRecognizer,
   endMeeting,
   finalSegments,
+  useCaptions,
   NO_AUDIO_TRACK,
   RECOGNIZER_UNSUPPORTED,
   TRACK_BINDING_UNSUPPORTED,
@@ -628,6 +630,7 @@ function cancelCall(restore = true): void {
   // continues. Silent when nothing was captured — leaving a quiet call must not nag.
   const leaving = useCalls.getState();
   const segments = [...finalSegments()];
+  const omittedFinals = useCaptions.getState().finalsOmitted;
   clearCaptions();
   // Note: a zero-local-finals last-out does not post the session-only
   // sentinel here — after an explicit End the captions are already
@@ -638,7 +641,7 @@ function cancelCall(restore = true): void {
     // Bind the recovery to this room/call/user at request time: walking on
     // to another room (or out entirely) must not re-file it under wherever
     // the user ends up when the delayed rejection lands.
-    const binding = captureRecoveryBinding(zoneId, leaving.sessionId);
+    const binding = captureRecoveryBinding(zoneId, leaving.sessionId, omittedFinals);
     // Last-person-out is an end of the shared session, not a plain leave:
     // it presents the same session key as any participant's explicit end.
     void endMeeting(
@@ -646,16 +649,23 @@ function cancelCall(restore = true): void {
       { zoneId, segments, sessionId: leaving.sessionId },
     )
       .then((result) => {
-        // Live recovery: the server saved nothing (its session/finals are
-        // gone) and this path has already left the call, so park the
-        // attempted text in the recovery store under its origin binding.
-        // The call panel shows it for explicit review while idle — never
-        // in another room's paste box and never auto-submitted.
+        // Live recovery: the server saved nothing (session unavailable or
+        // capture incomplete) and this path has already left the call, so
+        // park the attempted text in the recovery store under its origin
+        // binding. The call panel shows it for explicit review while
+        // idle — never in another room's paste box and never auto-submitted.
         if ("recoveryNotice" in result && result.recoveredTranscript) {
           preserveRecovery(binding, result.recoveredTranscript);
         }
       })
-      .catch(() => undefined);
+      .catch(() => {
+        // The post failed outright (not the recoverable 409) after the
+        // captions were cleared above: park the segments under the same
+        // origin binding instead of losing them with the call. Explicit
+        // review decides; nothing is auto-submitted.
+        const text = assembleTranscript(segments);
+        if (text.trim().length > 0) preserveRecovery(binding, text);
+      });
   }
   const room = activeRoom;
   activeRoom = null;

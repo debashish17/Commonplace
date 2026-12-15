@@ -4,10 +4,11 @@ import { useNet } from "../net/store.js";
 
 /**
  * Recovered live-meeting transcripts (Phase 4A.3 room recovery): when the
- * server rejects a live save as expired (409 `live_session_expired`, see
- * `captions/endMeeting.ts`), the client copy is preserved here for explicit
- * review instead of being auto-submitted or filed under whatever room the
- * user has since walked into.
+ * server does not save a live meeting (the recoverable 409
+ * `live_session_expired`, which ambiguously also covers incomplete capture
+ * and proves neither — see `captions/endMeeting.ts`), the client copy is
+ * preserved here for explicit review instead of being auto-submitted or
+ * filed under whatever room the user has since walked into.
  *
  * A recovery is bound at request time to the originating workspace, user,
  * room and call session. It lives only in this in-memory store: never in
@@ -28,6 +29,13 @@ export interface RecoveryBinding {
   zoneId: string;
   /** The logical call session of the failed save, when there was one. */
   sessionId: string | null;
+  /**
+   * Finals the local bounded mirror refused after its prefix bound was hit
+   * (see `captions/store.ts`), captured at request time. Absent/0 = the
+   * local copy itself omitted nothing (it may still be incomplete for
+   * other reasons, which the card always states).
+   */
+  omittedFinals?: number;
 }
 
 export interface RecoveredMeeting extends RecoveryBinding {
@@ -37,6 +45,8 @@ export interface RecoveredMeeting extends RecoveryBinding {
   text: string;
   /** The text as originally parked, before any user edit. */
   originalText: string;
+  /** Later finals not kept in this copy (see RecoveryBinding.omittedFinals). */
+  omittedFinals: number;
 }
 
 /** The signed-in user's id from the self player, or null while unknown/offline. */
@@ -51,8 +61,18 @@ export function currentRecoveryUserId(): string | null {
 let lastKnownUserId = currentRecoveryUserId();
 
 /** Snapshot the binding for a save about to be attempted, at request time. */
-export function captureRecoveryBinding(zoneId: string, sessionId: string | null): RecoveryBinding {
-  return { workspaceId: WORKSPACE_ID, userId: currentRecoveryUserId() ?? lastKnownUserId, zoneId, sessionId };
+export function captureRecoveryBinding(
+  zoneId: string,
+  sessionId: string | null,
+  omittedFinals = 0,
+): RecoveryBinding {
+  return {
+    workspaceId: WORKSPACE_ID,
+    userId: currentRecoveryUserId() ?? lastKnownUserId,
+    zoneId,
+    sessionId,
+    omittedFinals,
+  };
 }
 
 /**
@@ -93,20 +113,33 @@ export const useRecoveries = create<RecoveryState>()((set, get) => ({
     if (text.trim().length === 0) return;
     if (isStaleBinding(binding)) return;
     const id = recoveryIdFor(binding);
+    const omittedFinals = binding.omittedFinals ?? 0;
     set((state) => {
       const kept = state.recoveries.filter((entry) => !isStaleBinding(entry));
       const existing = kept.find((entry) => entry.id === id);
       if (existing) {
         // Repeat failure for the same session: still one entry. Follow the
-        // latest attempted text only while the user has not edited it.
-        if (existing.text !== existing.originalText) return { recoveries: kept };
+        // latest attempted text only while the user has not edited it; the
+        // omission count only ever grows (edits cannot restore lost speech).
+        const mergedOmitted = Math.max(existing.omittedFinals, omittedFinals);
+        if (existing.text !== existing.originalText) {
+          return {
+            recoveries: kept.map((entry) =>
+              entry.id === id ? { ...entry, omittedFinals: mergedOmitted } : entry,
+            ),
+          };
+        }
         return {
           recoveries: kept.map((entry) =>
-            entry.id === id ? { ...entry, text, originalText: text } : entry,
+            entry.id === id
+              ? { ...entry, text, originalText: text, omittedFinals: mergedOmitted }
+              : entry,
           ),
         };
       }
-      return { recoveries: [...kept, { ...binding, id, text, originalText: text }] };
+      return {
+        recoveries: [...kept, { ...binding, omittedFinals, id, text, originalText: text }],
+      };
     });
   },
 

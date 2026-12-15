@@ -18,6 +18,7 @@ export {
 export {
   CAPTIONS_MAX,
   FINALS_MAX,
+  FINALS_MAX_CHARS,
   bindCaptionRoom,
   captionStats,
   clearCaptions,
@@ -30,9 +31,15 @@ export {
 export {
   LIVE_SESSION_EXPIRED_CODE,
   LIVE_SESSION_RECOVERY_NOTICE,
+  MEETING_JSON_MAX_BYTES,
+  SERVER_LIVE_SESSION_RECOVERY_NOTICE,
+  SESSION_ONLY_TRANSCRIPT,
   endMeeting,
+  isLiveSessionKey,
   postPastedTranscript,
   postTranscriptAsMeeting,
+  serializedMeetingBytes,
+  utf8ByteLength,
   type EndMeetingDeps,
   type TranscriptPostResult,
 } from "./endMeeting.js";

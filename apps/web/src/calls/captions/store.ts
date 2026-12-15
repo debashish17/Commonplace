@@ -44,14 +44,26 @@ export function captionStats(): CaptionStats {
 
 /** The live caption list (interim included); the finals feed "End meeting". */
 export const CAPTIONS_MAX = 50;
-/** Mirrors the server buffer cap so the client's assembly matches the room's. */
-export const FINALS_MAX = 500;
+/**
+ * Finals kept for end-of-meeting/recovery mirror the active server session
+ * bounds (V2-3B.2 `sessionTranscript.ts`: 1000 segments, 100000 assembled
+ * characters), so a long meeting's start survives locally. This is a bounded
+ * PREFIX: once either bound is hit later finals are refused whole (counted
+ * in `finalsOmitted`, never partially stored) and kept lines are never
+ * evicted — the old newest-500 slice silently dropped the earliest speech.
+ */
+export const FINALS_MAX = 1000;
+export const FINALS_MAX_CHARS = 100_000;
 
 export type ReceivedCaption = Caption;
 
 interface CaptionState {
   captions: ReceivedCaption[];
   finals: CaptionSegment[];
+  /** Assembled `Name: text` characters currently kept in `finals`. */
+  finalsChars: number;
+  /** Final segments refused whole because a finals bound was hit (count only). */
+  finalsOmitted: number;
   pushCaption(caption: ReceivedCaption): void;
   clearCaptions(): void;
 }
@@ -62,20 +74,34 @@ interface CaptionState {
 export const useCaptions = create<CaptionState>()((set) => ({
   captions: [],
   finals: [],
+  finalsChars: 0,
+  finalsOmitted: 0,
 
   pushCaption: (caption) => {
     countReceived(caption);
     set((state) => {
+      // The scrolling live list is independent: newest captions only.
       const captions = [...state.captions, caption].slice(-CAPTIONS_MAX);
       if (!caption.final) return { captions };
-      const finals = [...state.finals, { name: caption.name, text: caption.text, ts: caption.ts }];
-      return { captions, finals: finals.slice(-FINALS_MAX) };
+      const line = `${caption.name}: ${caption.text}`;
+      const separator = state.finals.length > 0 ? 1 : 0;
+      if (
+        state.finals.length + 1 > FINALS_MAX ||
+        state.finalsChars + separator + line.length > FINALS_MAX_CHARS
+      ) {
+        return { captions, finalsOmitted: state.finalsOmitted + 1 };
+      }
+      return {
+        captions,
+        finals: [...state.finals, { name: caption.name, text: caption.text, ts: caption.ts }],
+        finalsChars: state.finalsChars + separator + line.length,
+      };
     });
   },
 
   // Clears the lists only: the monotonic counters above intentionally
   // survive so per-speaker delivery stays provable across calls.
-  clearCaptions: () => set({ captions: [], finals: [] }),
+  clearCaptions: () => set({ captions: [], finals: [], finalsChars: 0, finalsOmitted: 0 }),
 }));
 
 /** The room surface the binding needs; the office room satisfies it structurally. */

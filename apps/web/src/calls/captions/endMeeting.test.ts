@@ -4,11 +4,21 @@ import { NO_SPEECH_NOTICE } from "./assembly.js";
 import {
   LIVE_SESSION_EXPIRED_CODE,
   LIVE_SESSION_RECOVERY_NOTICE,
+  MEETING_JSON_MAX_BYTES,
   SESSION_ONLY_TRANSCRIPT,
   endMeeting,
   postPastedTranscript,
   postTranscriptAsMeeting,
+  serializedMeetingBytes,
+  utf8ByteLength,
 } from "./endMeeting.js";
+
+// The server's current 409 wording (mirrored in `apps/server/src/http/routes.ts`):
+// the client must still recognise it, but must not present it as proof of expiry,
+// because the same 409 also covers incomplete capture.
+const SERVER_LIVE_RECOVERY_NOTICE =
+  "This live meeting was not saved because its session expired or is no longer available. " +
+  "Review the preserved transcript and submit it explicitly if it is complete.";
 
 const CHANGE: ProposedChange = {
   id: "ac0e0020-0020-4020-8020-000000000020",
@@ -203,6 +213,120 @@ describe("endMeeting", () => {
     expect(d.refetch).not.toHaveBeenCalled();
   });
 
+  it("presents the ambiguous 409 neutrally and still recognises the server's current wording", async () => {
+    expect(LIVE_SESSION_RECOVERY_NOTICE).not.toContain("session expired");
+    expect(LIVE_SESSION_RECOVERY_NOTICE).toContain("may be unavailable");
+    expect(LIVE_SESSION_RECOVERY_NOTICE).toContain("may have been incomplete");
+    const error = Object.assign(new Error(SERVER_LIVE_RECOVERY_NOTICE), { status: 409 });
+    const d = {
+      api: { processMeeting: vi.fn(async () => { throw error; }) },
+      refetch: vi.fn(async () => undefined),
+    };
+    expect(
+      await endMeeting(d, {
+        zoneId: "acme_room",
+        segments: [{ name: "Maya", text: "hi", ts: 1 }],
+        sessionId: "live:55555555-5555-4555-8555-555555555555",
+      }),
+    ).toEqual({
+      recoveryNotice: LIVE_SESSION_RECOVERY_NOTICE,
+      recoveredTranscript: "Maya: hi",
+    });
+  });
+
+  it("counts serialized UTF-8 bytes, not characters, against the meeting body bound", () => {
+    expect(utf8ByteLength("abc")).toBe(3);
+    expect(utf8ByteLength("é")).toBe(2);
+    expect(utf8ByteLength("😀")).toBe(4);
+    expect(utf8ByteLength("é😀a")).toBe(7);
+    const transcript = `Maya: ${"é".repeat(60_000)}`;
+    // Under the server's 100,000-character bound, over the serialized byte bound.
+    expect(transcript.length).toBeLessThan(100_000);
+    expect(
+      serializedMeetingBytes({ zoneId: "acme_room", transcript, idempotencyKey: "live:x" }),
+    ).toBeGreaterThan(MEETING_JSON_MAX_BYTES);
+  });
+
+  it("posts the sentinel instead of an oversized multibyte live transcript the server can supplant", async () => {
+    const d = deps();
+    const sessionId = "live:66666666-6666-4666-8666-666666666666";
+    const posted = await endMeeting(d, {
+      zoneId: "acme_room",
+      segments: [{ name: "Maya", text: "é".repeat(60_000), ts: 1 }],
+      sessionId,
+    });
+    expect(posted).toEqual({ meetingId: CHANGE.sourceMeetingId, proposedChanges: [CHANGE] });
+    expect(d.api.processMeeting).toHaveBeenCalledWith({
+      zoneId: "acme_room",
+      transcript: SESSION_ONLY_TRANSCRIPT,
+      idempotencyKey: sessionId,
+    });
+  });
+
+  it("retains the original copy separately when an oversized live sentinel end is rejected recoverably", async () => {
+    const error = Object.assign(new Error(SERVER_LIVE_RECOVERY_NOTICE), {
+      status: 409,
+      code: LIVE_SESSION_EXPIRED_CODE,
+    });
+    const d = {
+      api: { processMeeting: vi.fn(async () => { throw error; }) },
+      refetch: vi.fn(async () => undefined),
+    };
+    const original = `Maya: ${"é".repeat(60_000)}`;
+    const posted = await endMeeting(d, {
+      zoneId: "acme_room",
+      segments: [{ name: "Maya", text: "é".repeat(60_000), ts: 1 }],
+      sessionId: "live:77777777-7777-4777-8777-777777777777",
+    });
+    expect(d.api.processMeeting).toHaveBeenCalledWith({
+      zoneId: "acme_room",
+      transcript: SESSION_ONLY_TRANSCRIPT,
+      idempotencyKey: "live:77777777-7777-4777-8777-777777777777",
+    });
+    expect(posted).toEqual({
+      recoveryNotice: LIVE_SESSION_RECOVERY_NOTICE,
+      recoveredTranscript: original,
+    });
+    expect(d.refetch).not.toHaveBeenCalled();
+  });
+
+  it("retains the original copy when the server answers a sentinel oversized end as no-speech", async () => {
+    // An unknown/empty live session answers the sentinel with the no-speech
+    // rejection, but this browser did capture speech: the original copy is
+    // kept for explicit review instead of being reported as an empty meeting.
+    const error = Object.assign(new Error(NO_SPEECH_NOTICE), { status: 400 });
+    const d = {
+      api: { processMeeting: vi.fn(async () => { throw error; }) },
+      refetch: vi.fn(async () => undefined),
+    };
+    const original = `Maya: ${"é".repeat(60_000)}`;
+    expect(
+      await endMeeting(d, {
+        zoneId: "acme_room",
+        segments: [{ name: "Maya", text: "é".repeat(60_000), ts: 1 }],
+        sessionId: "live:88888888-8888-4888-8888-888888888888",
+      }),
+    ).toEqual({
+      recoveryNotice: LIVE_SESSION_RECOVERY_NOTICE,
+      recoveredTranscript: original,
+    });
+  });
+
+  it("posts an oversized transcript in full when the key is not a live session key", async () => {
+    const d = deps();
+    const transcript = `Maya: ${"é".repeat(60_000)}`;
+    await endMeeting(d, {
+      zoneId: "acme_room",
+      segments: [{ name: "Maya", text: "é".repeat(60_000), ts: 1 }],
+      sessionId: "legacy-session-1",
+    });
+    expect(d.api.processMeeting).toHaveBeenCalledWith({
+      zoneId: "acme_room",
+      transcript,
+      idempotencyKey: "legacy-session-1",
+    });
+  });
+
   it("works without a refetch hook", async () => {
     const d = deps();
     const posted = await endMeeting(
@@ -225,6 +349,13 @@ describe("postTranscriptAsMeeting", () => {
       zoneId: "acme_room",
       transcript: "Maya: go-live moves to 22 Nov",
     });
+  });
+
+  it("posts an oversized pasted transcript unchanged (no sentinel substitution)", async () => {
+    const d = deps();
+    const text = `Maya: ${"é".repeat(60_000)}`;
+    await postPastedTranscript(d, { zoneId: "acme_room", text });
+    expect(d.api.processMeeting).toHaveBeenCalledWith({ zoneId: "acme_room", transcript: text });
   });
 
   it("reports no speech for blank text and rejects an empty zone", async () => {

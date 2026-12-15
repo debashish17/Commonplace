@@ -119,6 +119,15 @@ export default function RecoveredMeetings({ deps }: RecoveredMeetingsProps) {
               This copy may be incomplete and is kept separately from any paste or new call. Review
               and edit it, then save it under {origin} or discard it.
             </p>
+            {entry.omittedFinals > 0 && (
+              <p className="recovery-note" data-testid="recovery-omitted-warning">
+                {entry.omittedFinals} later final caption{entry.omittedFinals === 1 ? "" : "s"}{" "}
+                arrived after this copy reached its limit (first 1,000 finals / 100,000 characters)
+                and {entry.omittedFinals === 1 ? "was" : "were"} not kept. This copy starts at the
+                beginning of the meeting but may be missing later speech — do not treat it as the
+                whole meeting.
+              </p>
+            )}
             <label className="recovery-label" htmlFor={fieldId}>
               Recovered transcript from {origin}
             </label>
