@@ -478,7 +478,7 @@ describe("durable scoped captions (V2-3B.2)", () => {
   it("acks duplicate retries once, rejects conflicts, keeps genuine repeats", { timeout: 30000 }, async () => {
     ({ gameServer, testServer } = await boot());
     const maya = await inAcme("Maya");
-    const arjun = await inAcme("Arjun");
+    await inAcme("Arjun");
     const room = getRoom(WORKSPACE_ID)!;
     const sessionId = room.sessionIdForZone("acme_room");
     const acks: Record<string, unknown>[] = [];

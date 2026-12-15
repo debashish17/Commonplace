@@ -1,4 +1,4 @@
-import { Caption, CaptionSend, CLIENT_MESSAGE, SERVER_MESSAGE } from "@office/shared";
+import { Caption, CaptionAck, CaptionSend, CLIENT_MESSAGE, SERVER_MESSAGE } from "@office/shared";
 
 /**
  * Live-call captions on the server (P5-C, ARCHITECTURE.md 12.9): each browser captions its
@@ -134,6 +134,7 @@ export interface RoutedFinal {
 
 /** One scoped caption (V2-3B.2) as routed to the session owner. */
 export interface ScopedCaptionInput extends RoutedFinal {
+  final: boolean;
   sessionId: string;
   segmentId: string;
   trackId: string;
@@ -249,6 +250,7 @@ export function registerCaptionHandlers(
     if (scoped && options.onScopedCaption) {
       const input: ScopedCaptionInput = {
         ...routed,
+        final: parsed.data.final,
         sessionId: parsed.data.sessionId!,
         segmentId: parsed.data.segmentId!,
         trackId: parsed.data.trackId!,

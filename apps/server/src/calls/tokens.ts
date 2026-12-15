@@ -112,7 +112,7 @@ export async function issueCallToken({
   zoneId,
   playerZone = livePlayerZone,
   sessionIdFor,
-}: CallTokenArgs): Promise<{ url: string; token: string; sessionId: string }> {
+}: CallTokenArgs): Promise<CallTokenResponse> {
   if (!callsEnabled(env)) {
     throw new CallsOffError();
   }
