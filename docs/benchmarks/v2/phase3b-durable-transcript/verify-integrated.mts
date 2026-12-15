@@ -259,6 +259,14 @@ async function phase2(): Promise<void> {
 
   const zedRead = await http("Zed", "GET", `/meetings/${meetingId}`);
   check("same-workspace non-participant cannot read saved live meeting (404)", zedRead.status === 404, `status=${zedRead.status}`);
+  const zedChanges = await http("Zed", "GET", `/proposed-changes?meetingId=${meetingId}`);
+  const mayaChanges = await http("Maya", "GET", `/proposed-changes?meetingId=${meetingId}`);
+  check(
+    "proposal evidence quotes participant-only (zed 0, maya >0)",
+    zedChanges.status === 200 && ((zedChanges.body["changes"] as unknown[]) ?? []).length === 0 &&
+      ((mayaChanges.body["changes"] as unknown[]) ?? []).length > 0,
+    `zed=${String(((zedChanges.body["changes"] as unknown[]) ?? []).length)} maya=${String(((mayaChanges.body["changes"] as unknown[]) ?? []).length)}`,
+  );
   const retry = await http("Arjun", "POST", "/meetings", { zoneId: "acme_room", liveEnd: { sessionId } });
   check("live-end retry replays original meeting (200, same id)", retry.status === 200 && retry.body["meetingId"] === meetingId);
   const zedEnd = await http("Zed", "POST", "/meetings", { zoneId: "acme_room", liveEnd: { sessionId } });
