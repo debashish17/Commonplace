@@ -43,7 +43,7 @@ const PORT = process.env.PORT ?? "2599";
 const BASE = `http://127.0.0.1:${PORT}`;
 const STATE = process.env.STATE_FILE ?? "/tmp/3b2-state.json";
 const MAYA_UUID = "11111111-1111-4111-8111-111111111111";
-const ZED_UUID = "33333333-3333-4333-8333-333333333333";
+const ZED_UUID = "dev-zed"; // DevAuth legacy id for non-demo names; seeded as a workspace member (see report).
 const LOOK = {
   body: "casual", top: "#f2f2ef", accent: "#f2f2ef", bottom: "#34495e",
   shoes: "#24262a", height: 1.68,
