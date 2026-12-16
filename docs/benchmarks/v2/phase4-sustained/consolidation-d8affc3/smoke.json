@@ -1,0 +1,5086 @@
+{
+  "kind": "phase4a3-sustained-office",
+  "commit": "d8affc3663d2e2a4e055fa57ddda09028b78c9ca",
+  "startedAtEpochMs": 1797418013332,
+  "warmupMsRequested": 20000,
+  "steadyMsRequested": 60000,
+  "composition": {
+    "outside": 60,
+    "groups": [
+      {
+        "zoneId": "meeting_a",
+        "members": 10
+      },
+      {
+        "zoneId": "acme_room",
+        "members": 10
+      },
+      {
+        "zoneId": "project_room",
+        "members": 10
+      },
+      {
+        "zoneId": "meeting_b",
+        "members": 10
+      }
+    ],
+    "total": 100
+  },
+  "machine": {
+    "host": {
+      "hostname": "sbx-001m8gx71gkcpwdnhzr24mn3ezg",
+      "platform": "linux",
+      "arch": "x64",
+      "cpus": 4,
+      "totalMemMb": 7964,
+      "nodeVersion": "v22.22.1"
+    },
+    "memTotalMb": 7964,
+    "memAvailableMbAtStart": 4328,
+    "cpuModel": "AMD EPYC",
+    "loadavgAtStart": [
+      0.44,
+      0.26,
+      0.35
+    ],
+    "transportCountingAvailable": true,
+    "note": "CPU% uses /proc tick deltas at the standard 100 ticks/s; loopback only; load generator co-resident in the same sandbox VM as server+DB."
+  },
+  "labelling": {
+    "media": "none (no LiveKit connections; dummy credentials only make token issuance carry the real session metadata)",
+    "llm": "FixtureLlm (0 provider/paid calls)",
+    "captions": "synthetic SDK caption_send; interim unscoped continuously (broadcast only, never stored), scoped finals inside save waves (sessionId+segmentId+trackId+clientSeq, ack-tracked); server-buffered finals verified by partial-client posts",
+    "confirmations": "V2-3B.3 participant confirmations exercised: every group member admits endConfirm=true per wave session; server call_end_request answered ready only after finals acked (counts only)",
+    "placement": "dev teleport_admin to zone entries (labelled); zone membership polled from server state",
+    "loadGenerator": "co-resident harness process in the same sandbox VM as server+DB (single mandated sandbox); harness CPU reported per bucket",
+    "network": "loopback in one sandbox; no WAN latency/loss"
+  },
+  "steps": [
+    {
+      "name": "server_start",
+      "ms": 1047,
+      "atEpochMs": 1797418013460,
+      "ok": true
+    },
+    {
+      "name": "aligned_warmup_smoke_boardroom",
+      "ms": 1804,
+      "atEpochMs": 1797418014525,
+      "ok": true
+    },
+    {
+      "name": "join_100",
+      "ms": 983,
+      "atEpochMs": 1797418016329,
+      "ok": true,
+      "joined": 100
+    },
+    {
+      "name": "zone_placement_groups",
+      "ms": 403,
+      "atEpochMs": 1797418017312,
+      "ok": true,
+      "placedPerGroup": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "name": "warmup_token_precheck",
+      "ms": 36,
+      "atEpochMs": 1797418017715,
+      "ok": true
+    },
+    {
+      "name": "warmup_done",
+      "ms": 0,
+      "atEpochMs": 1797418037762,
+      "ok": true
+    },
+    {
+      "name": "steady_window_start",
+      "ms": 0,
+      "atEpochMs": 1797418037762,
+      "ok": true
+    },
+    {
+      "name": "wave_0_marker",
+      "ms": 13658,
+      "atEpochMs": 1797418042763,
+      "ok": true,
+      "meetings": 4
+    },
+    {
+      "name": "wave_1_marker",
+      "ms": 12351,
+      "atEpochMs": 1797418056421,
+      "ok": true,
+      "meetings": 4
+    },
+    {
+      "name": "wave_2_marker",
+      "ms": 13307,
+      "atEpochMs": 1797418068772,
+      "ok": true,
+      "meetings": 4
+    },
+    {
+      "name": "wave_3_fixture",
+      "ms": 14333,
+      "atEpochMs": 1797418082079,
+      "ok": true,
+      "meetings": 4
+    },
+    {
+      "name": "wave_4_marker",
+      "ms": 12352,
+      "atEpochMs": 1797418096412,
+      "ok": true,
+      "meetings": 4
+    },
+    {
+      "name": "post_window_verification",
+      "ms": 850,
+      "atEpochMs": 1797418111771,
+      "ok": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "server_health_fixture_calls_on",
+      "status": "pass",
+      "evidence": {
+        "health": {
+          "ok": true,
+          "version": "d8affc3663d2e2a4e055fa57ddda09028b78c9ca",
+          "authMode": "dev",
+          "llm": "fixture",
+          "calls": "on"
+        }
+      }
+    },
+    {
+      "name": "aligned_warmup_smoke_server_finals_win",
+      "status": "pass",
+      "evidence": {
+        "joined": true,
+        "placedSmoke": 1,
+        "tokenStatus": 200,
+        "sessionKeyPresent": true,
+        "confirmations": {
+          "requests": 1,
+          "ready": 1,
+          "unresolved": 0
+        },
+        "postStatus": 201,
+        "postMs": 61,
+        "meetingId": "e92ee46c-e5ca-4a10-afec-7db6f3ed6a5a",
+        "proposalCount": 0,
+        "savedHasServerMarker": true,
+        "savedHasPartialCopy": false,
+        "savedLineCount": 1
+      }
+    },
+    {
+      "name": "join_100",
+      "status": "pass",
+      "evidence": {
+        "joined": 100,
+        "requested": 100,
+        "failures": [],
+        "joinMsP50": 44
+      }
+    },
+    {
+      "name": "zone_placement_4_groups_of_10",
+      "status": "pass",
+      "evidence": {
+        "perGroup": [
+          10,
+          10,
+          10,
+          10
+        ],
+        "zones": [
+          "meeting_a",
+          "acme_room",
+          "project_room",
+          "meeting_b"
+        ]
+      }
+    },
+    {
+      "name": "warmup_tokens_shared_session_per_group",
+      "status": "pass",
+      "evidence": {
+        "sessionPrints": [
+          "aa9c6cbccb3d",
+          "8174bbb69de5",
+          "af5b45d3d6e0",
+          "23b8a37bb685"
+        ],
+        "secondMemberSame": true
+      }
+    },
+    {
+      "name": "warmup_token_wrong_zone_forbidden",
+      "status": "pass",
+      "evidence": {
+        "status": 403
+      }
+    },
+    {
+      "name": "warmup_movement_acks",
+      "status": "pass",
+      "evidence": {
+        "ackMs": {
+          "n": 7961,
+          "p50": 28,
+          "p95": 54,
+          "p99": 57,
+          "max": 74
+        }
+      }
+    },
+    {
+      "name": "wave0_participant_confirmations",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 1,
+            "confirmations": {
+              "requests": 4,
+              "ready": 4,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 2,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 3,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          }
+        ],
+        "note": "Counts only; ready replies require acked finals. Snapshot = capable admitted in-zone connections at attempt start."
+      }
+    },
+    {
+      "name": "wave0_marker_concurrent_duplicate_ends",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              31,
+              39,
+              3
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "aa9c6cbccb3d"
+          },
+          {
+            "g": 1,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              67,
+              76,
+              13
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "8174bbb69de5"
+          },
+          {
+            "g": 2,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              200,
+              201,
+              200
+            ],
+            "latenciesMs": [
+              91,
+              85,
+              6
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "af5b45d3d6e0"
+          },
+          {
+            "g": 3,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              88,
+              90,
+              5
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "23b8a37bb685"
+          }
+        ],
+        "distinctMeetingsAcrossGroups": 4,
+        "expectedProposalsPerMeeting": 0
+      }
+    },
+    {
+      "name": "wave0_distinct_session_per_group",
+      "status": "pass",
+      "evidence": {
+        "sessionPrints": [
+          "aa9c6cbccb3d",
+          "8174bbb69de5",
+          "af5b45d3d6e0",
+          "23b8a37bb685"
+        ]
+      }
+    },
+    {
+      "name": "wave0_indexed_under_load",
+      "status": "pass",
+      "evidence": {
+        "indexedLatencyMs": {
+          "g0": 13596,
+          "g1": 13596,
+          "g2": 13596,
+          "g3": 13596
+        },
+        "pollTimeoutMs": 15000
+      }
+    },
+    {
+      "name": "wave0_ask_under_load",
+      "status": "observed",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 62,
+        "citedByGroup": {
+          "g0": false,
+          "g1": false,
+          "g2": true,
+          "g3": false
+        },
+        "refsCount": 2,
+        "note": "Booleans only; no claim or excerpt text retained."
+      }
+    },
+    {
+      "name": "wave1_participant_confirmations",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 1,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 2,
+            "confirmations": {
+              "requests": 4,
+              "ready": 4,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 3,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          }
+        ],
+        "note": "Counts only; ready replies require acked finals. Snapshot = capable admitted in-zone connections at attempt start."
+      }
+    },
+    {
+      "name": "wave1_marker_concurrent_duplicate_ends",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              87,
+              97,
+              12
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "23278fb9f8b2"
+          },
+          {
+            "g": 1,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              101,
+              108,
+              5
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "95763f324a83"
+          },
+          {
+            "g": 2,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              92,
+              98,
+              17
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "c5821e1a4931"
+          },
+          {
+            "g": 3,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              84,
+              96,
+              14
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "d61025808775"
+          }
+        ],
+        "distinctMeetingsAcrossGroups": 4,
+        "expectedProposalsPerMeeting": 0
+      }
+    },
+    {
+      "name": "wave1_distinct_session_per_group",
+      "status": "pass",
+      "evidence": {
+        "sessionPrints": [
+          "23278fb9f8b2",
+          "95763f324a83",
+          "c5821e1a4931",
+          "d61025808775"
+        ]
+      }
+    },
+    {
+      "name": "wave1_indexed_under_load",
+      "status": "pass",
+      "evidence": {
+        "indexedLatencyMs": {
+          "g0": 12287,
+          "g1": 12287,
+          "g2": 12287,
+          "g3": 12287
+        },
+        "pollTimeoutMs": 15000
+      }
+    },
+    {
+      "name": "wave1_ask_under_load",
+      "status": "observed",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 64,
+        "citedByGroup": {
+          "g0": false,
+          "g1": false,
+          "g2": true,
+          "g3": false
+        },
+        "refsCount": 3,
+        "note": "Booleans only; no claim or excerpt text retained."
+      }
+    },
+    {
+      "name": "wave2_participant_confirmations",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 1,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 2,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 3,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          }
+        ],
+        "note": "Counts only; ready replies require acked finals. Snapshot = capable admitted in-zone connections at attempt start."
+      }
+    },
+    {
+      "name": "wave2_marker_concurrent_duplicate_ends",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              200,
+              201,
+              200
+            ],
+            "latenciesMs": [
+              72,
+              69,
+              9
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "d21e49bafdee"
+          },
+          {
+            "g": 1,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              61,
+              72,
+              9
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "9a8f012a1b0d"
+          },
+          {
+            "g": 2,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              72,
+              74,
+              10
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "68041bddb9c8"
+          },
+          {
+            "g": 3,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              72,
+              76,
+              8
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "5116cb18e273"
+          }
+        ],
+        "distinctMeetingsAcrossGroups": 4,
+        "expectedProposalsPerMeeting": 0
+      }
+    },
+    {
+      "name": "wave2_distinct_session_per_group",
+      "status": "pass",
+      "evidence": {
+        "sessionPrints": [
+          "d21e49bafdee",
+          "9a8f012a1b0d",
+          "68041bddb9c8",
+          "5116cb18e273"
+        ]
+      }
+    },
+    {
+      "name": "wave2_indexed_under_load",
+      "status": "pass",
+      "evidence": {
+        "indexedLatencyMs": {
+          "g0": 13252,
+          "g1": 13252,
+          "g2": 13252,
+          "g3": 13252
+        },
+        "pollTimeoutMs": 15000
+      }
+    },
+    {
+      "name": "wave2_ask_under_load",
+      "status": "observed",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 55,
+        "citedByGroup": {
+          "g0": false,
+          "g1": false,
+          "g2": true,
+          "g3": false
+        },
+        "refsCount": 4,
+        "note": "Booleans only; no claim or excerpt text retained."
+      }
+    },
+    {
+      "name": "wave3_participant_confirmations",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 5,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 1,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 5,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 2,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 5,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 3,
+            "confirmations": {
+              "requests": 4,
+              "ready": 4,
+              "unresolved": 0
+            },
+            "ackWaitMs": 5,
+            "pendingAfterWait": 0
+          }
+        ],
+        "note": "Counts only; ready replies require acked finals. Snapshot = capable admitted in-zone connections at attempt start."
+      }
+    },
+    {
+      "name": "wave3_fixture_concurrent_duplicate_ends",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              108,
+              118,
+              9
+            ],
+            "proposalCounts": [
+              4,
+              4,
+              4
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "1be3c5aa1857"
+          },
+          {
+            "g": 1,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              117,
+              124,
+              7
+            ],
+            "proposalCounts": [
+              4,
+              4,
+              4
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "44a446aa9009"
+          },
+          {
+            "g": 2,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              114,
+              122,
+              9
+            ],
+            "proposalCounts": [
+              4,
+              4,
+              4
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "1a1a8e15c93c"
+          },
+          {
+            "g": 3,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              94,
+              102,
+              20
+            ],
+            "proposalCounts": [
+              4,
+              4,
+              4
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "5e31092a87c2"
+          }
+        ],
+        "distinctMeetingsAcrossGroups": 4,
+        "expectedProposalsPerMeeting": 4
+      }
+    },
+    {
+      "name": "wave3_distinct_session_per_group",
+      "status": "pass",
+      "evidence": {
+        "sessionPrints": [
+          "1be3c5aa1857",
+          "44a446aa9009",
+          "1a1a8e15c93c",
+          "5e31092a87c2"
+        ]
+      }
+    },
+    {
+      "name": "wave3_indexed_under_load",
+      "status": "pass",
+      "evidence": {
+        "indexedLatencyMs": {
+          "g0": 14243,
+          "g1": 14243,
+          "g2": 14244,
+          "g3": 14243
+        },
+        "pollTimeoutMs": 15000
+      }
+    },
+    {
+      "name": "wave3_ask_under_load",
+      "status": "observed",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 89,
+        "citedByGroup": {
+          "g0": false,
+          "g1": false,
+          "g2": true,
+          "g3": false
+        },
+        "refsCount": 4,
+        "note": "Booleans only; no claim or excerpt text retained."
+      }
+    },
+    {
+      "name": "wave4_participant_confirmations",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 1,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 2,
+            "confirmations": {
+              "requests": 4,
+              "ready": 4,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          },
+          {
+            "g": 3,
+            "confirmations": {
+              "requests": 8,
+              "ready": 8,
+              "unresolved": 0
+            },
+            "ackWaitMs": 3,
+            "pendingAfterWait": 0
+          }
+        ],
+        "note": "Counts only; ready replies require acked finals. Snapshot = capable admitted in-zone connections at attempt start."
+      }
+    },
+    {
+      "name": "wave4_marker_concurrent_duplicate_ends",
+      "status": "pass",
+      "evidence": {
+        "groups": [
+          {
+            "g": 0,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              200,
+              201,
+              200
+            ],
+            "latenciesMs": [
+              91,
+              88,
+              9
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "059b5bc450cb"
+          },
+          {
+            "g": 1,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              200,
+              201,
+              200
+            ],
+            "latenciesMs": [
+              91,
+              88,
+              9
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "a0475d5d0d5c"
+          },
+          {
+            "g": 2,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              201,
+              200,
+              200
+            ],
+            "latenciesMs": [
+              76,
+              91,
+              10
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "81c04834fb92"
+          },
+          {
+            "g": 3,
+            "placed": 10,
+            "tokenStatus": 200,
+            "sameSessionForSecondMember": true,
+            "statuses": [
+              200,
+              201,
+              200
+            ],
+            "latenciesMs": [
+              90,
+              89,
+              8
+            ],
+            "proposalCounts": [
+              0,
+              0,
+              0
+            ],
+            "distinctMeetingIds": 1,
+            "sessionPrint": "0e7fafbeaebb"
+          }
+        ],
+        "distinctMeetingsAcrossGroups": 4,
+        "expectedProposalsPerMeeting": 0
+      }
+    },
+    {
+      "name": "wave4_distinct_session_per_group",
+      "status": "pass",
+      "evidence": {
+        "sessionPrints": [
+          "059b5bc450cb",
+          "a0475d5d0d5c",
+          "81c04834fb92",
+          "0e7fafbeaebb"
+        ]
+      }
+    },
+    {
+      "name": "wave4_indexed_under_load",
+      "status": "pass",
+      "evidence": {
+        "indexedLatencyMs": {
+          "g0": 12262,
+          "g1": 12262,
+          "g2": 12262,
+          "g3": 12262
+        },
+        "pollTimeoutMs": 15000
+      }
+    },
+    {
+      "name": "wave4_ask_under_load",
+      "status": "observed",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 90,
+        "citedByGroup": {
+          "g0": false,
+          "g1": false,
+          "g2": true,
+          "g3": false
+        },
+        "refsCount": 4,
+        "note": "Booleans only; no claim or excerpt text retained."
+      }
+    },
+    {
+      "name": "post_indexing_all_wave_meetings_done",
+      "status": "pass",
+      "evidence": {
+        "indexed": 20,
+        "expected": 20
+      }
+    },
+    {
+      "name": "saved_transcripts_separation_and_server_finals",
+      "status": "pass",
+      "evidence": {
+        "meetings": [
+          {
+            "wave": 0,
+            "g": 0,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "d39ef421cbc3",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 0,
+            "g": 1,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "686129a3f12e",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 0,
+            "g": 2,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "5b242d6036eb",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 0,
+            "g": 3,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "f34e94ac1319",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 1,
+            "g": 0,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "565dfca1e5fc",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 1,
+            "g": 1,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "b581e48876a2",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 1,
+            "g": 2,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "d6d79ca26186",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 1,
+            "g": 3,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "1a1f9ef10cda",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 2,
+            "g": 0,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "0797f120a10c",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 2,
+            "g": 1,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "9c44eb2f4ba4",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 2,
+            "g": 2,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "578dba197b51",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 2,
+            "g": 3,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "ff36b10e6a83",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 3,
+            "g": 0,
+            "kind": "fixture",
+            "status": 200,
+            "lineCount": 5,
+            "transcriptPrint": "51610b366cc4",
+            "partialLeaked": false,
+            "fixtureHashMatches": true,
+            "expectedLines": 5
+          },
+          {
+            "wave": 3,
+            "g": 1,
+            "kind": "fixture",
+            "status": 200,
+            "lineCount": 5,
+            "transcriptPrint": "51610b366cc4",
+            "partialLeaked": false,
+            "fixtureHashMatches": true,
+            "expectedLines": 5
+          },
+          {
+            "wave": 3,
+            "g": 2,
+            "kind": "fixture",
+            "status": 200,
+            "lineCount": 5,
+            "transcriptPrint": "51610b366cc4",
+            "partialLeaked": false,
+            "fixtureHashMatches": true,
+            "expectedLines": 5
+          },
+          {
+            "wave": 3,
+            "g": 3,
+            "kind": "fixture",
+            "status": 200,
+            "lineCount": 5,
+            "transcriptPrint": "51610b366cc4",
+            "partialLeaked": false,
+            "fixtureHashMatches": true,
+            "expectedLines": 5
+          },
+          {
+            "wave": 4,
+            "g": 0,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "d16fc25bfbd5",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 4,
+            "g": 1,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "ea5285cb5acf",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 4,
+            "g": 2,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "8fcaff4c69da",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          },
+          {
+            "wave": 4,
+            "g": 3,
+            "kind": "marker",
+            "status": 200,
+            "lineCount": 3,
+            "transcriptPrint": "7c88969bebff",
+            "partialLeaked": false,
+            "ownMarkerPresent": true,
+            "otherGroupMarkersPresent": false,
+            "expectedLines": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "db_evidence_and_exact_links_per_meeting",
+      "status": "pass",
+      "evidence": {
+        "meetingsTotal": 21,
+        "expectedMeetings": 21,
+        "jobsDone": 21,
+        "markerEvidence": [
+          {
+            "wave": 0,
+            "g": 0,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 0,
+            "g": 1,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 0,
+            "g": 2,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 0,
+            "g": 3,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 1,
+            "g": 0,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 1,
+            "g": 1,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 1,
+            "g": 2,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 1,
+            "g": 3,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 2,
+            "g": 0,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 2,
+            "g": 1,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 2,
+            "g": 2,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 2,
+            "g": 3,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 4,
+            "g": 0,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 4,
+            "g": 1,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 4,
+            "g": 2,
+            "onlyOwnMeeting": true
+          },
+          {
+            "wave": 4,
+            "g": 3,
+            "onlyOwnMeeting": true
+          }
+        ],
+        "links": [
+          {
+            "wave": 0,
+            "g": 0,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 0,
+            "g": 1,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 0,
+            "g": 2,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "validated-context"
+              }
+            ]
+          },
+          {
+            "wave": 0,
+            "g": 3,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 1,
+            "g": 0,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 1,
+            "g": 1,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 1,
+            "g": 2,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "validated-context"
+              }
+            ]
+          },
+          {
+            "wave": 1,
+            "g": 3,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 2,
+            "g": 0,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 2,
+            "g": 1,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 2,
+            "g": 2,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "validated-context"
+              }
+            ]
+          },
+          {
+            "wave": 2,
+            "g": 3,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 3,
+            "g": 0,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "record-link"
+              }
+            ]
+          },
+          {
+            "wave": 3,
+            "g": 1,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "record-link"
+              }
+            ]
+          },
+          {
+            "wave": 3,
+            "g": 2,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "validated-context"
+              }
+            ]
+          },
+          {
+            "wave": 3,
+            "g": 3,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "record-link"
+              }
+            ]
+          },
+          {
+            "wave": 4,
+            "g": 0,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 4,
+            "g": 1,
+            "ok": true,
+            "links": []
+          },
+          {
+            "wave": 4,
+            "g": 2,
+            "ok": true,
+            "links": [
+              {
+                "kind": "project",
+                "entityId": "ac0e0003-0003-4003-8003-000000000003",
+                "confidence": "explicit",
+                "source": "validated-context"
+              }
+            ]
+          },
+          {
+            "wave": 4,
+            "g": 3,
+            "ok": true,
+            "links": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "ask_second_user_retrieves_linked_project_room_marker",
+      "status": "pass",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 84,
+        "citedMeetingIdsCount": 3,
+        "g2MarkerWavesFound": [
+          1,
+          2,
+          4
+        ],
+        "otherGroupMarkerExcerptsFound": [],
+        "citedByGroupLastWave": {
+          "g0": false,
+          "g1": false,
+          "g2": true,
+          "g3": false
+        }
+      }
+    },
+    {
+      "name": "ask_non_member_no_leak",
+      "status": "pass",
+      "evidence": {
+        "status": 200,
+        "kind": "abstained",
+        "markerLeaked": false
+      }
+    },
+    {
+      "name": "ask_marker_attribution_w0_g0",
+      "status": "fail",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 88,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": false,
+        "refsCount": 4
+      }
+    },
+    {
+      "name": "ask_marker_attribution_w0_g1",
+      "status": "fail",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 105,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": false,
+        "refsCount": 4
+      }
+    },
+    {
+      "name": "ask_marker_attribution_w0_g2",
+      "status": "fail",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 79,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": false,
+        "refsCount": 4
+      }
+    },
+    {
+      "name": "ask_marker_attribution_w0_g3",
+      "status": "fail",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 77,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": false,
+        "refsCount": 4
+      }
+    },
+    {
+      "name": "ask_marker_attribution_w4_g0",
+      "status": "fail",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 93,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": true,
+        "refsCount": 4
+      }
+    },
+    {
+      "name": "ask_marker_attribution_w4_g1",
+      "status": "fail",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 79,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": true,
+        "refsCount": 4
+      }
+    },
+    {
+      "name": "ask_marker_attribution_w4_g2",
+      "status": "pass",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 83,
+        "ownMeetingCited": true,
+        "ownMarkerExcerpt": true,
+        "otherMarkerLeaked": false,
+        "refsCount": 4
+      }
+    },
+    {
+      "name": "ask_marker_attribution_w4_g3",
+      "status": "fail",
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 83,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": true,
+        "refsCount": 4
+      }
+    }
+  ],
+  "firstFailures": [
+    {
+      "name": "ask_marker_attribution_w0_g0",
+      "atEpochMs": 1797418112021,
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 88,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": false,
+        "refsCount": 4
+      }
+    },
+    {
+      "name": "ask_marker_attribution_w0_g1",
+      "atEpochMs": 1797418112126,
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 105,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": false,
+        "refsCount": 4
+      }
+    },
+    {
+      "name": "ask_marker_attribution_w0_g2",
+      "atEpochMs": 1797418112205,
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 79,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": false,
+        "refsCount": 4
+      }
+    },
+    {
+      "name": "ask_marker_attribution_w0_g3",
+      "atEpochMs": 1797418112282,
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 77,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": false,
+        "refsCount": 4
+      }
+    },
+    {
+      "name": "ask_marker_attribution_w4_g0",
+      "atEpochMs": 1797418112375,
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 93,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": true,
+        "refsCount": 4
+      }
+    },
+    {
+      "name": "ask_marker_attribution_w4_g1",
+      "atEpochMs": 1797418112454,
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 79,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": true,
+        "refsCount": 4
+      }
+    },
+    {
+      "name": "ask_marker_attribution_w4_g3",
+      "atEpochMs": 1797418112621,
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 83,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": true,
+        "refsCount": 4
+      }
+    }
+  ],
+  "buckets": [
+    {
+      "i": 0,
+      "atEpochMs": 1797418038460,
+      "steadyElapsedMs": 698,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 280,
+        "min": 4,
+        "p50": 31,
+        "p95": 49,
+        "p99": 57,
+        "max": 59,
+        "mean": 28.567857142857143
+      },
+      "patchGapMs": {
+        "n": 1300,
+        "min": 45.74034699999902,
+        "p50": 50.14523999999801,
+        "p95": 51.74268099999972,
+        "p99": 51.998921999998856,
+        "max": 52.122731999999814,
+        "mean": 49.6966766607692
+      },
+      "patches": 1400,
+      "sentDelta": 280,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 100,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 0,
+      "transportReceivedBytesDelta": 562000,
+      "serverRssMb": 159.7,
+      "serverCpuPctOneCore": 4.3,
+      "harnessCpuPctOneCore": 92.5,
+      "harnessRssMb": 159.3,
+      "loadavg": [
+        0.35,
+        0.26,
+        0.35
+      ]
+    },
+    {
+      "i": 1,
+      "atEpochMs": 1797418043459,
+      "steadyElapsedMs": 5697,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 2192,
+        "min": 2,
+        "p50": 33,
+        "p95": 51,
+        "p99": 56,
+        "max": 59,
+        "mean": 31.07344890510949
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 40.04124199999933,
+        "p50": 50.11912000000302,
+        "p95": 53.3413529999998,
+        "p99": 55.603344999999536,
+        "max": 61.02150899999833,
+        "mean": 49.99877083689985
+      },
+      "patches": 10000,
+      "sentDelta": 2193,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 1100,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 0,
+      "transportReceivedBytesDelta": 4499372,
+      "serverRssMb": 161.3,
+      "serverCpuPctOneCore": 6.8,
+      "harnessCpuPctOneCore": 109.1,
+      "harnessRssMb": 164.5,
+      "loadavg": [
+        0.32,
+        0.25,
+        0.35
+      ]
+    },
+    {
+      "i": 2,
+      "atEpochMs": 1797418048459,
+      "steadyElapsedMs": 10697,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 1989,
+        "min": 3,
+        "p50": 18,
+        "p95": 44,
+        "p99": 53,
+        "max": 56,
+        "mean": 20.69733534439417
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 44.09174500000154,
+        "p50": 50.32581000000209,
+        "p95": 52.47149200000058,
+        "p99": 53.17648199999894,
+        "max": 54.088643999999476,
+        "mean": 49.99438009480001
+      },
+      "patches": 10000,
+      "sentDelta": 1997,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 1400,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 0,
+      "transportReceivedBytesDelta": 4118900,
+      "serverRssMb": 163.2,
+      "serverCpuPctOneCore": 6,
+      "harnessCpuPctOneCore": 107.3,
+      "harnessRssMb": 167.4,
+      "loadavg": [
+        0.3,
+        0.25,
+        0.35
+      ]
+    },
+    {
+      "i": 3,
+      "atEpochMs": 1797418053460,
+      "steadyElapsedMs": 15698,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 1997,
+        "min": 3,
+        "p50": 40,
+        "p95": 56,
+        "p99": 57,
+        "max": 60,
+        "mean": 36.325488232348526
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 44.29013500000292,
+        "p50": 50.349960999999894,
+        "p95": 53.33381299999746,
+        "p99": 54.74343400000362,
+        "max": 58.29900700000144,
+        "mean": 50.03991952309988
+      },
+      "patches": 10000,
+      "sentDelta": 1993,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 800,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 28,
+      "transportReceivedBytesDelta": 3289575,
+      "serverRssMb": 164.6,
+      "serverCpuPctOneCore": 7,
+      "harnessCpuPctOneCore": 103.2,
+      "harnessRssMb": 169.9,
+      "loadavg": [
+        0.27,
+        0.24,
+        0.35
+      ]
+    },
+    {
+      "i": 4,
+      "atEpochMs": 1797418058459,
+      "steadyElapsedMs": 20697,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 1999,
+        "min": 4,
+        "p50": 26,
+        "p95": 44,
+        "p99": 50,
+        "max": 59,
+        "mean": 26.627813906953477
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 43.706546000001254,
+        "p50": 50.209560000002966,
+        "p95": 53.224222000004374,
+        "p99": 54.7366949999996,
+        "max": 56.875804999996035,
+        "mean": 50.00162122979966
+      },
+      "patches": 10000,
+      "sentDelta": 1992,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 500,
+      "recordsChangedDelta": 400,
+      "captionsDelta": 20,
+      "transportReceivedBytesDelta": 3594947,
+      "serverRssMb": 168.8,
+      "serverCpuPctOneCore": 10.6,
+      "harnessCpuPctOneCore": 108.9,
+      "harnessRssMb": 173.1,
+      "loadavg": [
+        0.25,
+        0.24,
+        0.34
+      ]
+    },
+    {
+      "i": 5,
+      "atEpochMs": 1797418063460,
+      "steadyElapsedMs": 25698,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 1994,
+        "min": 2,
+        "p50": 23,
+        "p95": 54,
+        "p99": 58,
+        "max": 60,
+        "mean": 24.139418254764294
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 43.22430400000303,
+        "p50": 50.54679100000067,
+        "p95": 53.967242999999144,
+        "p99": 55.44816400000127,
+        "max": 55.78981500000373,
+        "mean": 49.9624880551
+      },
+      "patches": 10000,
+      "sentDelta": 1999,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 800,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 0,
+      "transportReceivedBytesDelta": 3378300,
+      "serverRssMb": 169.9,
+      "serverCpuPctOneCore": 5,
+      "harnessCpuPctOneCore": 87,
+      "harnessRssMb": 175.3,
+      "loadavg": [
+        0.31,
+        0.25,
+        0.35
+      ]
+    },
+    {
+      "i": 6,
+      "atEpochMs": 1797418068460,
+      "steadyElapsedMs": 30698,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 1990,
+        "min": 3,
+        "p50": 36,
+        "p95": 55,
+        "p99": 57,
+        "max": 58,
+        "mean": 30.5286432160804
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 45.282915999996476,
+        "p50": 50.15776999999798,
+        "p95": 52.282571999996435,
+        "p99": 54.621954000002006,
+        "max": 54.82234400000016,
+        "mean": 50.01084037739995
+      },
+      "patches": 10000,
+      "sentDelta": 1998,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 500,
+      "recordsChangedDelta": 400,
+      "captionsDelta": 48,
+      "transportReceivedBytesDelta": 3264838,
+      "serverRssMb": 172.7,
+      "serverCpuPctOneCore": 8.6,
+      "harnessCpuPctOneCore": 97.4,
+      "harnessRssMb": 178.3,
+      "loadavg": [
+        0.29,
+        0.25,
+        0.35
+      ]
+    },
+    {
+      "i": 7,
+      "atEpochMs": 1797418073460,
+      "steadyElapsedMs": 35698,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 1997,
+        "min": 4,
+        "p50": 36,
+        "p95": 46,
+        "p99": 55,
+        "max": 59,
+        "mean": 32.1206810215323
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 43.400394999996934,
+        "p50": 50.31605999999738,
+        "p95": 52.143191999995906,
+        "p99": 52.88433299999451,
+        "max": 54.46309399999882,
+        "mean": 50.024328466300105
+      },
+      "patches": 10000,
+      "sentDelta": 1988,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 1000,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 0,
+      "transportReceivedBytesDelta": 3352572,
+      "serverRssMb": 174.9,
+      "serverCpuPctOneCore": 6.4,
+      "harnessCpuPctOneCore": 102.2,
+      "harnessRssMb": 180.8,
+      "loadavg": [
+        0.34,
+        0.26,
+        0.35
+      ]
+    },
+    {
+      "i": 8,
+      "atEpochMs": 1797418078461,
+      "steadyElapsedMs": 40699,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 1999,
+        "min": 4,
+        "p50": 23,
+        "p95": 51,
+        "p99": 56,
+        "max": 58,
+        "mean": 27.003001500750376
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 44.669865999996546,
+        "p50": 50.545279999998456,
+        "p95": 51.76021200000105,
+        "p99": 54.51052400000481,
+        "max": 54.916393999999855,
+        "mean": 50.00551818170013
+      },
+      "patches": 10000,
+      "sentDelta": 1998,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 100,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 0,
+      "transportReceivedBytesDelta": 3236100,
+      "serverRssMb": 175.8,
+      "serverCpuPctOneCore": 4.2,
+      "harnessCpuPctOneCore": 83.3,
+      "harnessRssMb": 182.9,
+      "loadavg": [
+        0.32,
+        0.25,
+        0.35
+      ]
+    },
+    {
+      "i": 9,
+      "atEpochMs": 1797418083461,
+      "steadyElapsedMs": 45699,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 1986,
+        "min": 3,
+        "p50": 25,
+        "p95": 56,
+        "p99": 59,
+        "max": 60,
+        "mean": 28.241691842900302
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 41.08451299999433,
+        "p50": 50.29033000000345,
+        "p95": 52.56726200000412,
+        "p99": 56.20157499999914,
+        "max": 58.005017000003136,
+        "mean": 50.00170881150012
+      },
+      "patches": 10000,
+      "sentDelta": 1996,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 400,
+      "recordsChangedDelta": 400,
+      "captionsDelta": 48,
+      "transportReceivedBytesDelta": 3000610,
+      "serverRssMb": 179.8,
+      "serverCpuPctOneCore": 9.2,
+      "harnessCpuPctOneCore": 111.1,
+      "harnessRssMb": 186.8,
+      "loadavg": [
+        0.29,
+        0.25,
+        0.35
+      ]
+    },
+    {
+      "i": 10,
+      "atEpochMs": 1797418088461,
+      "steadyElapsedMs": 50699,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 2000,
+        "min": 9,
+        "p50": 37,
+        "p95": 47,
+        "p99": 55,
+        "max": 59,
+        "mean": 32.7645
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 43.37411400000565,
+        "p50": 50.45440000000235,
+        "p95": 52.876413000005414,
+        "p99": 55.06358499999624,
+        "max": 56.09888499999943,
+        "mean": 49.99989928599978
+      },
+      "patches": 10000,
+      "sentDelta": 1989,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 400,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 0,
+      "transportReceivedBytesDelta": 2929700,
+      "serverRssMb": 180.3,
+      "serverCpuPctOneCore": 6.4,
+      "harnessCpuPctOneCore": 102.9,
+      "harnessRssMb": 188.5,
+      "loadavg": [
+        0.27,
+        0.25,
+        0.34
+      ]
+    },
+    {
+      "i": 11,
+      "atEpochMs": 1797418093460,
+      "steadyElapsedMs": 55698,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 1995,
+        "min": 3,
+        "p50": 20,
+        "p95": 49,
+        "p99": 55,
+        "max": 70,
+        "mean": 23.910275689223056
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 36.23393899999792,
+        "p50": 50.3722909999924,
+        "p95": 53.2129830000049,
+        "p99": 57.66241699999955,
+        "max": 65.97214300000633,
+        "mean": 50.00591824040019
+      },
+      "patches": 10000,
+      "sentDelta": 1992,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 600,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 48,
+      "transportReceivedBytesDelta": 3370636,
+      "serverRssMb": 180.3,
+      "serverCpuPctOneCore": 6.8,
+      "harnessCpuPctOneCore": 102.3,
+      "harnessRssMb": 190.8,
+      "loadavg": [
+        0.33,
+        0.26,
+        0.35
+      ]
+    },
+    {
+      "i": 12,
+      "atEpochMs": 1797418098461,
+      "steadyElapsedMs": 60699,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 1990,
+        "min": 3,
+        "p50": 25,
+        "p95": 54,
+        "p99": 57,
+        "max": 62,
+        "mean": 28.70251256281407
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 42.740414999992936,
+        "p50": 50.189629999993485,
+        "p95": 53.391153000004124,
+        "p99": 56.712146000005305,
+        "max": 61.44843899999978,
+        "mean": 49.99373274679991
+      },
+      "patches": 10000,
+      "sentDelta": 1990,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 400,
+      "recordsChangedDelta": 400,
+      "captionsDelta": 32,
+      "transportReceivedBytesDelta": 3529002,
+      "serverRssMb": 180.4,
+      "serverCpuPctOneCore": 9.8,
+      "harnessCpuPctOneCore": 98.8,
+      "harnessRssMb": 193.4,
+      "loadavg": [
+        0.3,
+        0.25,
+        0.35
+      ]
+    },
+    {
+      "i": 13,
+      "atEpochMs": 1797418103460,
+      "steadyElapsedMs": 65698,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 1991,
+        "min": 3,
+        "p50": 21,
+        "p95": 54,
+        "p99": 56,
+        "max": 63,
+        "mean": 25.116022099447513
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 44.87166599999182,
+        "p50": 50.2571600000083,
+        "p95": 53.62869299999147,
+        "p99": 55.52485499999602,
+        "max": 56.67498599999817,
+        "mean": 49.95871560759992
+      },
+      "patches": 10000,
+      "sentDelta": 2000,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 400,
+      "recordsChangedDelta": 0,
+      "captionsDelta": 0,
+      "transportReceivedBytesDelta": 3377000,
+      "serverRssMb": 180.4,
+      "serverCpuPctOneCore": 4.6,
+      "harnessCpuPctOneCore": 90.6,
+      "harnessRssMb": 197.1,
+      "loadavg": [
+        0.28,
+        0.25,
+        0.34
+      ]
+    },
+    {
+      "i": 14,
+      "atEpochMs": 1797418108461,
+      "steadyElapsedMs": 70699,
+      "achievedClients": 100,
+      "playersSizeObserved": 100,
+      "ackMs": {
+        "n": 1992,
+        "min": 3,
+        "p50": 34,
+        "p95": 55,
+        "p99": 58,
+        "max": 62,
+        "mean": 30.997489959839356
+      },
+      "patchGapMs": {
+        "n": 10000,
+        "min": 39.60225199999695,
+        "p50": 50.35205099999439,
+        "p95": 53.26171299999987,
+        "p99": 54.90207399999781,
+        "max": 63.74551100000099,
+        "mean": 49.99976262030015
+      },
+      "patches": 10000,
+      "sentDelta": 1985,
+      "errorsDelta": 0,
+      "leavesDelta": 0,
+      "zoneEventsDelta": 600,
+      "recordsChangedDelta": 400,
+      "captionsDelta": 48,
+      "transportReceivedBytesDelta": 3590338,
+      "serverRssMb": 180.4,
+      "serverCpuPctOneCore": 7.8,
+      "harnessCpuPctOneCore": 96.7,
+      "harnessRssMb": 199.5,
+      "loadavg": [
+        0.25,
+        0.25,
+        0.34
+      ]
+    }
+  ],
+  "waves": [
+    {
+      "waveIdx": 0,
+      "kind": "marker",
+      "atEpochMs": 1797418042763,
+      "durationMs": 13596,
+      "groups": [
+        {
+          "group": 0,
+          "zoneId": "meeting_a",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 4,
+          "sessionKeyPresent": true,
+          "sessionPrint": "aa9c6cbccb3d",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            31,
+            39,
+            3
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "373a0d48-8572-44a3-a2cf-360cd4344477",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418042763
+        },
+        {
+          "group": 1,
+          "zoneId": "acme_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 12,
+          "sessionKeyPresent": true,
+          "sessionPrint": "8174bbb69de5",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 4,
+            "ready": 4,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            67,
+            76,
+            13
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "29467595-ddf2-49bb-b70c-cc21e993fc1f",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418042763
+        },
+        {
+          "group": 2,
+          "zoneId": "project_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 21,
+          "sessionKeyPresent": true,
+          "sessionPrint": "af5b45d3d6e0",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            200,
+            201,
+            200
+          ],
+          "attemptLatenciesMs": [
+            91,
+            85,
+            6
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "eed9efe4-2055-4756-9e45-951a0f92e7e5",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418042763
+        },
+        {
+          "group": 3,
+          "zoneId": "meeting_b",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 18,
+          "sessionKeyPresent": true,
+          "sessionPrint": "23b8a37bb685",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            88,
+            90,
+            5
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "aeb957b8-e2de-48e5-985f-a8c3e28268a1",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418042763
+        }
+      ],
+      "indexedLatencyMs": {
+        "g0": 13596,
+        "g1": 13596,
+        "g2": 13596,
+        "g3": 13596
+      }
+    },
+    {
+      "waveIdx": 1,
+      "kind": "marker",
+      "atEpochMs": 1797418056421,
+      "durationMs": 12287,
+      "groups": [
+        {
+          "group": 0,
+          "zoneId": "meeting_a",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 10,
+          "sessionKeyPresent": true,
+          "sessionPrint": "23278fb9f8b2",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            87,
+            97,
+            12
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "84946a30-8d71-4a96-acf7-2a8f3f32a43b",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418056421
+        },
+        {
+          "group": 1,
+          "zoneId": "acme_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 11,
+          "sessionKeyPresent": true,
+          "sessionPrint": "95763f324a83",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            101,
+            108,
+            5
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "4f53330f-670e-4930-9f1d-a974ee7617f0",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418056421
+        },
+        {
+          "group": 2,
+          "zoneId": "project_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 12,
+          "sessionKeyPresent": true,
+          "sessionPrint": "c5821e1a4931",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 4,
+            "ready": 4,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            92,
+            98,
+            17
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "89b71195-6dbb-41c5-837a-e8cb04bba0b5",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418056421
+        },
+        {
+          "group": 3,
+          "zoneId": "meeting_b",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 14,
+          "sessionKeyPresent": true,
+          "sessionPrint": "d61025808775",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            84,
+            96,
+            14
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "aa69e9a9-e007-4fbe-94fd-12268e5464d4",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418056421
+        }
+      ],
+      "indexedLatencyMs": {
+        "g0": 12287,
+        "g1": 12287,
+        "g2": 12287,
+        "g3": 12287
+      }
+    },
+    {
+      "waveIdx": 2,
+      "kind": "marker",
+      "atEpochMs": 1797418068772,
+      "durationMs": 13252,
+      "groups": [
+        {
+          "group": 0,
+          "zoneId": "meeting_a",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 10,
+          "sessionKeyPresent": true,
+          "sessionPrint": "d21e49bafdee",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            200,
+            201,
+            200
+          ],
+          "attemptLatenciesMs": [
+            72,
+            69,
+            9
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "cbbd9ac8-ce87-4cbf-a946-40d4ddf81cbe",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418068772
+        },
+        {
+          "group": 1,
+          "zoneId": "acme_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 8,
+          "sessionKeyPresent": true,
+          "sessionPrint": "9a8f012a1b0d",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            61,
+            72,
+            9
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "9da0e9e3-bc09-4957-9b69-2894c0f0b9a3",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418068772
+        },
+        {
+          "group": 2,
+          "zoneId": "project_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 12,
+          "sessionKeyPresent": true,
+          "sessionPrint": "68041bddb9c8",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            72,
+            74,
+            10
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "ea20a1ec-3324-4479-8016-1a773a8c1132",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418068772
+        },
+        {
+          "group": 3,
+          "zoneId": "meeting_b",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 10,
+          "sessionKeyPresent": true,
+          "sessionPrint": "5116cb18e273",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            72,
+            76,
+            8
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "57f07525-b855-45fb-8fc3-d55a9cd9aadf",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418068772
+        }
+      ],
+      "indexedLatencyMs": {
+        "g0": 13252,
+        "g1": 13252,
+        "g2": 13252,
+        "g3": 13252
+      }
+    },
+    {
+      "waveIdx": 3,
+      "kind": "fixture",
+      "atEpochMs": 1797418082079,
+      "durationMs": 14244,
+      "groups": [
+        {
+          "group": 0,
+          "zoneId": "meeting_a",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 11,
+          "sessionKeyPresent": true,
+          "sessionPrint": "1be3c5aa1857",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 5,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            108,
+            118,
+            9
+          ],
+          "proposalCounts": [
+            4,
+            4,
+            4
+          ],
+          "meetingId": "e27f3908-b9a0-4af6-9188-8a89c20162f9",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418082079
+        },
+        {
+          "group": 1,
+          "zoneId": "acme_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 19,
+          "sessionKeyPresent": true,
+          "sessionPrint": "44a446aa9009",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 5,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            117,
+            124,
+            7
+          ],
+          "proposalCounts": [
+            4,
+            4,
+            4
+          ],
+          "meetingId": "202b0b21-1d19-4ad1-a448-b76d8708c408",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418082079
+        },
+        {
+          "group": 2,
+          "zoneId": "project_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 13,
+          "sessionKeyPresent": true,
+          "sessionPrint": "1a1a8e15c93c",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 5,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            114,
+            122,
+            9
+          ],
+          "proposalCounts": [
+            4,
+            4,
+            4
+          ],
+          "meetingId": "cd89c554-a936-479e-a3fb-718d13f4e728",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418082079
+        },
+        {
+          "group": 3,
+          "zoneId": "meeting_b",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 19,
+          "sessionKeyPresent": true,
+          "sessionPrint": "5e31092a87c2",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 4,
+            "ready": 4,
+            "unresolved": 0
+          },
+          "ackWaitMs": 5,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            94,
+            102,
+            20
+          ],
+          "proposalCounts": [
+            4,
+            4,
+            4
+          ],
+          "meetingId": "2aa718f6-342a-46eb-8c5b-dad331030375",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418082079
+        }
+      ],
+      "indexedLatencyMs": {
+        "g0": 14243,
+        "g1": 14243,
+        "g2": 14244,
+        "g3": 14243
+      }
+    },
+    {
+      "waveIdx": 4,
+      "kind": "marker",
+      "atEpochMs": 1797418096412,
+      "durationMs": 12262,
+      "groups": [
+        {
+          "group": 0,
+          "zoneId": "meeting_a",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 9,
+          "sessionKeyPresent": true,
+          "sessionPrint": "059b5bc450cb",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            200,
+            201,
+            200
+          ],
+          "attemptLatenciesMs": [
+            91,
+            88,
+            9
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "377ecc4e-5562-4ef6-9a94-eb2e411c7c27",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418096412
+        },
+        {
+          "group": 1,
+          "zoneId": "acme_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 7,
+          "sessionKeyPresent": true,
+          "sessionPrint": "a0475d5d0d5c",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            200,
+            201,
+            200
+          ],
+          "attemptLatenciesMs": [
+            91,
+            88,
+            9
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "795a500a-384e-45fe-b662-ad665f15e353",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418096412
+        },
+        {
+          "group": 2,
+          "zoneId": "project_room",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 11,
+          "sessionKeyPresent": true,
+          "sessionPrint": "81c04834fb92",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 4,
+            "ready": 4,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            201,
+            200,
+            200
+          ],
+          "attemptLatenciesMs": [
+            76,
+            91,
+            10
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "c68028ff-857f-4b5d-9793-eb88fb3832ef",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418096412
+        },
+        {
+          "group": 3,
+          "zoneId": "meeting_b",
+          "placed": 10,
+          "tokenStatus": 200,
+          "tokenMs": 11,
+          "sessionKeyPresent": true,
+          "sessionPrint": "0e7fafbeaebb",
+          "sameSessionForSecondMember": true,
+          "confirmations": {
+            "requests": 8,
+            "ready": 8,
+            "unresolved": 0
+          },
+          "ackWaitMs": 3,
+          "pendingAfterWait": 0,
+          "admissionRows": 4,
+          "finalSendAttempts": [
+            1,
+            1,
+            1
+          ],
+          "ackStatusCounts": {
+            "maya": {
+              "stored": 11
+            },
+            "arjun": {
+              "stored": 6
+            }
+          },
+          "attemptStatuses": [
+            200,
+            201,
+            200
+          ],
+          "attemptLatenciesMs": [
+            90,
+            89,
+            8
+          ],
+          "proposalCounts": [
+            0,
+            0,
+            0
+          ],
+          "meetingId": "1dbebc9a-0890-4afd-9837-76722e2a7e5b",
+          "distinctMeetingIds": 1,
+          "submitAtEpochMs": 1797418096412
+        }
+      ],
+      "indexedLatencyMs": {
+        "g0": 12262,
+        "g1": 12262,
+        "g2": 12262,
+        "g3": 12262
+      }
+    }
+  ],
+  "steadyStartEpochMs": 1797418037762,
+  "steadyEndEpochMs": 1797418097762,
+  "savedTranscripts": [
+    {
+      "wave": 0,
+      "g": 0,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "d39ef421cbc3",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 0,
+      "g": 1,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "686129a3f12e",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 0,
+      "g": 2,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "5b242d6036eb",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 0,
+      "g": 3,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "f34e94ac1319",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 1,
+      "g": 0,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "565dfca1e5fc",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 1,
+      "g": 1,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "b581e48876a2",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 1,
+      "g": 2,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "d6d79ca26186",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 1,
+      "g": 3,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "1a1f9ef10cda",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 2,
+      "g": 0,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "0797f120a10c",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 2,
+      "g": 1,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "9c44eb2f4ba4",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 2,
+      "g": 2,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "578dba197b51",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 2,
+      "g": 3,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "ff36b10e6a83",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 3,
+      "g": 0,
+      "kind": "fixture",
+      "status": 200,
+      "lineCount": 5,
+      "transcriptPrint": "51610b366cc4",
+      "partialLeaked": false,
+      "fixtureHashMatches": true,
+      "expectedLines": 5
+    },
+    {
+      "wave": 3,
+      "g": 1,
+      "kind": "fixture",
+      "status": 200,
+      "lineCount": 5,
+      "transcriptPrint": "51610b366cc4",
+      "partialLeaked": false,
+      "fixtureHashMatches": true,
+      "expectedLines": 5
+    },
+    {
+      "wave": 3,
+      "g": 2,
+      "kind": "fixture",
+      "status": 200,
+      "lineCount": 5,
+      "transcriptPrint": "51610b366cc4",
+      "partialLeaked": false,
+      "fixtureHashMatches": true,
+      "expectedLines": 5
+    },
+    {
+      "wave": 3,
+      "g": 3,
+      "kind": "fixture",
+      "status": 200,
+      "lineCount": 5,
+      "transcriptPrint": "51610b366cc4",
+      "partialLeaked": false,
+      "fixtureHashMatches": true,
+      "expectedLines": 5
+    },
+    {
+      "wave": 4,
+      "g": 0,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "d16fc25bfbd5",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 4,
+      "g": 1,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "ea5285cb5acf",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 4,
+      "g": 2,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "8fcaff4c69da",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    },
+    {
+      "wave": 4,
+      "g": 3,
+      "kind": "marker",
+      "status": 200,
+      "lineCount": 3,
+      "transcriptPrint": "7c88969bebff",
+      "partialLeaked": false,
+      "ownMarkerPresent": true,
+      "otherGroupMarkersPresent": false,
+      "expectedLines": 3
+    }
+  ],
+  "db": {
+    "meetingsTotal": 21,
+    "evidenceByMeeting": {
+      "1dbebc9a-0890-4afd-9837-76722e2a7e5b": 4,
+      "202b0b21-1d19-4ad1-a448-b76d8708c408": 12,
+      "29467595-ddf2-49bb-b70c-cc21e993fc1f": 4,
+      "2aa718f6-342a-46eb-8c5b-dad331030375": 12,
+      "373a0d48-8572-44a3-a2cf-360cd4344477": 4,
+      "377ecc4e-5562-4ef6-9a94-eb2e411c7c27": 4,
+      "4f53330f-670e-4930-9f1d-a974ee7617f0": 4,
+      "57f07525-b855-45fb-8fc3-d55a9cd9aadf": 4,
+      "795a500a-384e-45fe-b662-ad665f15e353": 4,
+      "84946a30-8d71-4a96-acf7-2a8f3f32a43b": 4,
+      "89b71195-6dbb-41c5-837a-e8cb04bba0b5": 4,
+      "9da0e9e3-bc09-4957-9b69-2894c0f0b9a3": 4,
+      "aa69e9a9-e007-4fbe-94fd-12268e5464d4": 4,
+      "aeb957b8-e2de-48e5-985f-a8c3e28268a1": 4,
+      "c68028ff-857f-4b5d-9793-eb88fb3832ef": 4,
+      "cbbd9ac8-ce87-4cbf-a946-40d4ddf81cbe": 4,
+      "cd89c554-a936-479e-a3fb-718d13f4e728": 12,
+      "e27f3908-b9a0-4af6-9188-8a89c20162f9": 12,
+      "e92ee46c-e5ca-4a10-afec-7db6f3ed6a5a": 2,
+      "ea20a1ec-3324-4479-8016-1a773a8c1132": 4,
+      "eed9efe4-2055-4756-9e45-951a0f92e7e5": 4
+    },
+    "linksByMeeting": {
+      "eed9efe4-2055-4756-9e45-951a0f92e7e5": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "validated-context"
+        }
+      ],
+      "89b71195-6dbb-41c5-837a-e8cb04bba0b5": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "validated-context"
+        }
+      ],
+      "ea20a1ec-3324-4479-8016-1a773a8c1132": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "validated-context"
+        }
+      ],
+      "e27f3908-b9a0-4af6-9188-8a89c20162f9": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "record-link"
+        }
+      ],
+      "2aa718f6-342a-46eb-8c5b-dad331030375": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "record-link"
+        }
+      ],
+      "202b0b21-1d19-4ad1-a448-b76d8708c408": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "record-link"
+        }
+      ],
+      "cd89c554-a936-479e-a3fb-718d13f4e728": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "validated-context"
+        }
+      ],
+      "c68028ff-857f-4b5d-9793-eb88fb3832ef": [
+        {
+          "kind": "project",
+          "entityId": "ac0e0003-0003-4003-8003-000000000003",
+          "confidence": "explicit",
+          "source": "validated-context"
+        }
+      ]
+    }
+  },
+  "transportFinalSnapshot": {
+    "mappedClients": 100,
+    "joinWarmupReceivedBytes": 45524187,
+    "steadyReceivedBytes": 21585331,
+    "postReceivedBytes": 0
+  },
+  "derived": {
+    "steadyActualMs": 74935,
+    "buckets": 15,
+    "achievedClients": {
+      "n": 15,
+      "min": 100,
+      "p50": 100,
+      "p95": 100,
+      "p99": 100,
+      "max": 100,
+      "mean": 100
+    },
+    "fractionBucketsAt100": 100,
+    "ackMsOverall": {
+      "n": 28513,
+      "p50": 26,
+      "p95": 54,
+      "p99": 57,
+      "max": 70
+    },
+    "patchGapMsOverall": {
+      "n": 149655,
+      "p50": 50.3,
+      "p95": 52.8,
+      "p99": 55,
+      "max": 67.6
+    },
+    "saveLatencyMs": {
+      "n": 60,
+      "min": 3,
+      "p50": 74,
+      "p95": 117,
+      "p99": 124,
+      "max": 124,
+      "mean": 61.55
+    },
+    "indexedLatencyMs": {
+      "n": 20,
+      "min": 12262,
+      "p50": 13252,
+      "p95": 14243,
+      "p99": 14244,
+      "max": 14244,
+      "mean": 13128.05
+    },
+    "transportReceivedBytesSteadyFromBuckets": 49093890,
+    "transportBytesPerClientPerSec": 8182.3,
+    "serverRssPeakMb": 180.4,
+    "serverCpuPctOneCorePeakBucket": 10.6,
+    "harnessCpuPctOneCorePeakBucket": 111.1,
+    "firstFailurePreserved": {
+      "name": "ask_marker_attribution_w0_g0",
+      "atEpochMs": 1797418112021,
+      "evidence": {
+        "status": 200,
+        "kind": "answer",
+        "ms": 88,
+        "ownMeetingCited": false,
+        "ownMarkerExcerpt": false,
+        "otherMarkerLeaked": false,
+        "refsCount": 4
+      }
+    }
+  },
+  "waveMeetings": {
+    "0": [
+      {
+        "group": 0,
+        "zoneId": "meeting_a",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 4,
+        "sessionKeyPresent": true,
+        "sessionPrint": "aa9c6cbccb3d",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          31,
+          39,
+          3
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "373a0d48-8572-44a3-a2cf-360cd4344477",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418042763
+      },
+      {
+        "group": 1,
+        "zoneId": "acme_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 12,
+        "sessionKeyPresent": true,
+        "sessionPrint": "8174bbb69de5",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 4,
+          "ready": 4,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          67,
+          76,
+          13
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "29467595-ddf2-49bb-b70c-cc21e993fc1f",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418042763
+      },
+      {
+        "group": 2,
+        "zoneId": "project_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 21,
+        "sessionKeyPresent": true,
+        "sessionPrint": "af5b45d3d6e0",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          200,
+          201,
+          200
+        ],
+        "attemptLatenciesMs": [
+          91,
+          85,
+          6
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "eed9efe4-2055-4756-9e45-951a0f92e7e5",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418042763
+      },
+      {
+        "group": 3,
+        "zoneId": "meeting_b",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 18,
+        "sessionKeyPresent": true,
+        "sessionPrint": "23b8a37bb685",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          88,
+          90,
+          5
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "aeb957b8-e2de-48e5-985f-a8c3e28268a1",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418042763
+      }
+    ],
+    "1": [
+      {
+        "group": 0,
+        "zoneId": "meeting_a",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 10,
+        "sessionKeyPresent": true,
+        "sessionPrint": "23278fb9f8b2",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          87,
+          97,
+          12
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "84946a30-8d71-4a96-acf7-2a8f3f32a43b",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418056421
+      },
+      {
+        "group": 1,
+        "zoneId": "acme_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 11,
+        "sessionKeyPresent": true,
+        "sessionPrint": "95763f324a83",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          101,
+          108,
+          5
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "4f53330f-670e-4930-9f1d-a974ee7617f0",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418056421
+      },
+      {
+        "group": 2,
+        "zoneId": "project_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 12,
+        "sessionKeyPresent": true,
+        "sessionPrint": "c5821e1a4931",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 4,
+          "ready": 4,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          92,
+          98,
+          17
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "89b71195-6dbb-41c5-837a-e8cb04bba0b5",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418056421
+      },
+      {
+        "group": 3,
+        "zoneId": "meeting_b",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 14,
+        "sessionKeyPresent": true,
+        "sessionPrint": "d61025808775",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          84,
+          96,
+          14
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "aa69e9a9-e007-4fbe-94fd-12268e5464d4",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418056421
+      }
+    ],
+    "2": [
+      {
+        "group": 0,
+        "zoneId": "meeting_a",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 10,
+        "sessionKeyPresent": true,
+        "sessionPrint": "d21e49bafdee",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          200,
+          201,
+          200
+        ],
+        "attemptLatenciesMs": [
+          72,
+          69,
+          9
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "cbbd9ac8-ce87-4cbf-a946-40d4ddf81cbe",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418068772
+      },
+      {
+        "group": 1,
+        "zoneId": "acme_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 8,
+        "sessionKeyPresent": true,
+        "sessionPrint": "9a8f012a1b0d",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          61,
+          72,
+          9
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "9da0e9e3-bc09-4957-9b69-2894c0f0b9a3",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418068772
+      },
+      {
+        "group": 2,
+        "zoneId": "project_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 12,
+        "sessionKeyPresent": true,
+        "sessionPrint": "68041bddb9c8",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          72,
+          74,
+          10
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "ea20a1ec-3324-4479-8016-1a773a8c1132",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418068772
+      },
+      {
+        "group": 3,
+        "zoneId": "meeting_b",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 10,
+        "sessionKeyPresent": true,
+        "sessionPrint": "5116cb18e273",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          72,
+          76,
+          8
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "57f07525-b855-45fb-8fc3-d55a9cd9aadf",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418068772
+      }
+    ],
+    "3": [
+      {
+        "group": 0,
+        "zoneId": "meeting_a",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 11,
+        "sessionKeyPresent": true,
+        "sessionPrint": "1be3c5aa1857",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 5,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          108,
+          118,
+          9
+        ],
+        "proposalCounts": [
+          4,
+          4,
+          4
+        ],
+        "meetingId": "e27f3908-b9a0-4af6-9188-8a89c20162f9",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418082079
+      },
+      {
+        "group": 1,
+        "zoneId": "acme_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 19,
+        "sessionKeyPresent": true,
+        "sessionPrint": "44a446aa9009",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 5,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          117,
+          124,
+          7
+        ],
+        "proposalCounts": [
+          4,
+          4,
+          4
+        ],
+        "meetingId": "202b0b21-1d19-4ad1-a448-b76d8708c408",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418082079
+      },
+      {
+        "group": 2,
+        "zoneId": "project_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 13,
+        "sessionKeyPresent": true,
+        "sessionPrint": "1a1a8e15c93c",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 5,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          114,
+          122,
+          9
+        ],
+        "proposalCounts": [
+          4,
+          4,
+          4
+        ],
+        "meetingId": "cd89c554-a936-479e-a3fb-718d13f4e728",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418082079
+      },
+      {
+        "group": 3,
+        "zoneId": "meeting_b",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 19,
+        "sessionKeyPresent": true,
+        "sessionPrint": "5e31092a87c2",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 4,
+          "ready": 4,
+          "unresolved": 0
+        },
+        "ackWaitMs": 5,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          94,
+          102,
+          20
+        ],
+        "proposalCounts": [
+          4,
+          4,
+          4
+        ],
+        "meetingId": "2aa718f6-342a-46eb-8c5b-dad331030375",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418082079
+      }
+    ],
+    "4": [
+      {
+        "group": 0,
+        "zoneId": "meeting_a",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 9,
+        "sessionKeyPresent": true,
+        "sessionPrint": "059b5bc450cb",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          200,
+          201,
+          200
+        ],
+        "attemptLatenciesMs": [
+          91,
+          88,
+          9
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "377ecc4e-5562-4ef6-9a94-eb2e411c7c27",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418096412
+      },
+      {
+        "group": 1,
+        "zoneId": "acme_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 7,
+        "sessionKeyPresent": true,
+        "sessionPrint": "a0475d5d0d5c",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          200,
+          201,
+          200
+        ],
+        "attemptLatenciesMs": [
+          91,
+          88,
+          9
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "795a500a-384e-45fe-b662-ad665f15e353",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418096412
+      },
+      {
+        "group": 2,
+        "zoneId": "project_room",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 11,
+        "sessionKeyPresent": true,
+        "sessionPrint": "81c04834fb92",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 4,
+          "ready": 4,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          201,
+          200,
+          200
+        ],
+        "attemptLatenciesMs": [
+          76,
+          91,
+          10
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "c68028ff-857f-4b5d-9793-eb88fb3832ef",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418096412
+      },
+      {
+        "group": 3,
+        "zoneId": "meeting_b",
+        "placed": 10,
+        "tokenStatus": 200,
+        "tokenMs": 11,
+        "sessionKeyPresent": true,
+        "sessionPrint": "0e7fafbeaebb",
+        "sameSessionForSecondMember": true,
+        "confirmations": {
+          "requests": 8,
+          "ready": 8,
+          "unresolved": 0
+        },
+        "ackWaitMs": 3,
+        "pendingAfterWait": 0,
+        "admissionRows": 4,
+        "finalSendAttempts": [
+          1,
+          1,
+          1
+        ],
+        "ackStatusCounts": {
+          "maya": {
+            "stored": 11
+          },
+          "arjun": {
+            "stored": 6
+          }
+        },
+        "attemptStatuses": [
+          200,
+          201,
+          200
+        ],
+        "attemptLatenciesMs": [
+          90,
+          89,
+          8
+        ],
+        "proposalCounts": [
+          0,
+          0,
+          0
+        ],
+        "meetingId": "1dbebc9a-0890-4afd-9837-76722e2a7e5b",
+        "distinctMeetingIds": 1,
+        "submitAtEpochMs": 1797418096412
+      }
+    ],
+    "alignedWarmup": {
+      "joined": true,
+      "placedSmoke": 1,
+      "tokenStatus": 200,
+      "sessionKeyPresent": true,
+      "confirmations": {
+        "requests": 1,
+        "ready": 1,
+        "unresolved": 0
+      },
+      "postStatus": 201,
+      "postMs": 61,
+      "meetingId": "e92ee46c-e5ca-4a10-afec-7db6f3ed6a5a",
+      "proposalCount": 0,
+      "savedHasServerMarker": true,
+      "savedHasPartialCopy": false,
+      "savedLineCount": 1
+    }
+  },
+  "serverLogTail": [
+    "___      _                                   ___   _  ___  \n  / __\\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \\ / |( _ ) \n / /  / _ \\| | | | / __|/ _ \\ | | / __| \\ \\ / / | | || |/ _ \\ \n/ /__| (_) | | |_| \\__ \\  __/ |_| \\__ \\  \\ V /| |_| || | (_) |\n\\____/\\___/|_|\\__, |___/\\___|\\__,_|___/   \\_/  \\___(_)_|\\___/ \n              |___/                                           \n\n             · Multiplayer Framework for Node.js ·\n\n💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel\n🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus\n☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io",
+    "[server] office listening on :2967 (auth=dev)",
+    "@colyseus/schema buffer overflow. Encoded state is higher than default BUFFER_SIZE. Use the following to increase default BUFFER_SIZE:\n\n    import { Encoder } from \"@colyseus/schema\";\n    Encoder.BUFFER_SIZE = 32 * 1024; // 32 KB"
+  ],
+  "verdict": {
+    "pass": 33,
+    "fail": 7,
+    "gap": 0,
+    "observed": 5,
+    "totalMs": 99440
+  }
+}
