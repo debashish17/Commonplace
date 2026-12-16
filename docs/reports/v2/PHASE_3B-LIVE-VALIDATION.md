@@ -1,0 +1,37 @@
+# V2-3B live validation — guarded preparation, preflight and hosted-attempt abort
+
+Work package / gate: V2-3B live validation (`docs/v2/PHASE_3B_LIVE_VALIDATION.md`), parent V2-3B. Base `404bef7` (brief on `76e186f`), branch `codex/v2-0a-baseline`. **Stopping for lead review. No Phase 5, no merge.**
+
+Status: **partial** — cloud setup, current-app build, speech-recognition support, two-browser caption/admission preflight, live Ember bridge extraction, mailbox/signer plumbing all proven. The single authorised hosted attempt **aborted before connecting** (own intercept bug, below): 0 connected minutes, 0 mints, 0 live-run bridge dispatches, ledger unchanged. Per "no hosted second attempt" the corrected launch was not made; it needs lead re-authorisation as one connected attempt under the same cap.
+
+## Done (evidence in `docs/benchmarks/v2/phase3b-validation/`)
+
+- **Cloud setup + current app:** sandbox `sbx_001m8gx71gkcpwdnhzr24mn3ezg` only, fresh `git archive 404bef7` + validation overlay in isolated `Commonplace-liveval`, loopback 3815/5815 (preflight) and 3816/5816 (live), disposable Postgres `phase3b3_liveval` / `phase3b3_livevalrun` (both dropped, verified none remain). `pnpm install --frozen-lockfile` + `pnpm build` exit 0 in sandbox. Shared demo health (`2567`, calls off) verified before and after; untouched. Isolated tree/clips/logs removed afterwards.
+- **One-shot bridge exercised live (local key only):** `bridge-agent.mts` (stdlib stdio JSON-lines, `extractMeeting` only, Ember-family check, max 2 dispatches, journal-before-dispatch) spawned by `bridge-exercise.mts` through the real `processMeeting` pipeline over the exact synthetic transcript. Result `bridge-live-pass`: **1 bridge call, 1 transport attempt**, usage 2241 input / 877 output / 693 reasoning tokens, `fallback=false`, both milestone proposals (suggestion 2026-12-05/Maya, decision 2026-12-12/Arjun) conflict-flagged with verbatim evidence valid. Raw extraction in `bridge-extraction.json`.
+- **Speech recognition support (cloud Chrome 156):** existing `speech-probe.mjs` on synthetic `probe.wav`, one bounded attempt: gate pass, first final at 6224 ms *"the deadline is November 22nd 2026"*, no error (`speech-probe.json`). This proves recognizer `start(track)` support/finals on a fake-mic track; published-LiveKit-track speech remains for the hosted run.
+- **Two-browser preflight (MockRoom media, simulated speech input — labelled):** `preflight-pass-bridge-extraction`, **16/16 core**, 276 s. Zero token requests before join choice; real admission issued `live:` keys to both; recognizer-double finals accepted and received by peer both ways; exactly one meeting with both quoted dates; no premature change (2026-11-15); bridge-replayed extraction offered both cards initially conflict-blocked; Maya rejected the suggestion and approved the confirmed date in the real drawer (record stayed 2026-11-15 after reject, then 2026-12-12); Arjun's fresh Ask answered 2026-12-12 with citations; outsider read 404 / end denied. Screenshots in `screenshots/`.
+- **Mailbox + signer plumbing (dry, no provider/credential use):** validation-server mailbox mode + `bridge-watch.mjs --dry` served a synthetic `POST /meetings` end-to-end twice (both dates proposed, grounded). `signer-watch.mjs --dry` served a fake marker -> grants upload. Both watchers' dry results retained.
+
+## Hosted attempt (authorised, aborted pre-connect)
+
+Lead confirmed dashboard-verified allowance (18/5000 WebRTC participant minutes used, 4982 remain) and set the cumulative guard to **12.4 min/participant** (existing ledger 7.4 + planned 5). Both local watchers armed: bridge agent ready (muse-ember-1.1, Responses, cap 2), signer guard passed (7.4 + 5 ≤ 12.4) before any credential read. Sandbox harness preloaded both browsers, prompts visible, then admission fetches returned **503**: the page-side admission fetch matched the harness's own `/calls/token` intercept, which fulfilled 503 "grants not ready" (`live-attempt1-preconnect-abort.json`, `admissionsOk=false`, `connectedMinutes=null`). Aborted by design before join clicks: **no LiveKit connection, no mint (signer saw no marker), no bridge dispatch in the live run, no ledger entry** (verified: ledger still seed-only, sandbox copy identical). No retry was launched, per the lead's "no hosted second attempt".
+
+- **Fix made and proven non-hosted:** admission fetches now issued Node-side (`Bearer dev:<name>`, same endpoint/headers the store uses). `diag-admission.mjs` (one browser, avatar in zone, prompt visible, same-shaped intercept registered): Node admission **200 + live: session**, intercept fired 0 times (`diag-admission.json`, `diag-admission-pass`).
+
+## Deviations / limitations
+
+- Hosted two-person media, published-track recognition finals, mailbox extraction during a live End, and the hosted drawer/Ask continuation remain **unproven** — blocked only by the re-authorisation above, not by any observed product failure. All other stages are proven as labelled (preflight speech input is the recognizer double; preflight extraction is the bridge result replayed through the LlmClient seam).
+- Admission in the corrected harness is a Node-side fetch (`dev:` auth) rather than the store's own fetch; the store's join fetch is still the intercepted, product-driven one, fulfilled with hosted grants carrying the admitted `live:` session id as metadata. Unique test room name (not `${workspaceId}--${zoneId}`) and synthetic identities follow the accepted pilot pattern — disclosed in `live-run.mjs`.
+- Shell scripts needed LF conversion in the sandbox checkout (Windows CRLF quirk, `fixlf` step in launchers).
+- Browser rendering was SwiftShader/640×360 with frozen pages (kept light); timings are sandbox-relative.
+
+Files changed: `scripts/v2-baseline/phase3b/validation/**` (bridge agent/exercise/watch, signer watch, validation server, preflight/live/diag harnesses, mailbox + clips generators, runners, README), `docs/benchmarks/v2/phase3b-validation/**`, this report. Nothing outside "Owns"; the hosted-usage ledger is unchanged (no entry recorded, 0 minutes consumed). No product, contract, dependency or service changes. Secret scan clean (no JWTs/keys/Bearer values in artifacts; token/session values recorded as flags, lengths and a hash only).
+
+## Requests
+
+Lead decision: re-authorise **one corrected connected attempt** under the unchanged cap (allowance 12.4 cumulative, hard stop 5 connected minutes/participant, no retry beyond it). The resume sequence is in `scripts/v2-baseline/phase3b/validation/README.md` ("Guarded live run — resume checkpoint"): start both local watchers, launch `launch-live.sh`, verify stage results, confirm room cleanup (signer read-only room count was 0 before; re-check after).
+
+How to verify (preflight/bridge legs, sandbox checkout at this commit + overlay):
+`node --import ./apps/server/node_modules/tsx/dist/loader.mjs scripts/v2-baseline/phase3b/validation/bridge-exercise.mts --live` (local; expect `bridge-live-pass`, 1 call), then in the sandbox `bash scripts/v2-baseline/phase3b/validation/run-speech-probe.sh …`, `bash …/run-preflight.sh` (expect `preflight-pass-bridge-extraction` 16/16), `bash …/run-diag.sh` (expect `diag-admission-pass`). Compare `docs/benchmarks/v2/phase3b-validation/{bridge-exercise,preflight-result,speech-probe,diag-admission,live-attempt1-preconnect-abort}.json`.
+
+Next: lead review / re-authorisation decision. No Phase 5.

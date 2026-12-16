@@ -1,0 +1,16 @@
+{
+  "startedAt": "2026-12-16T04:57:49.224Z",
+  "mode": "dry",
+  "served": [
+    {
+      "seq": 1,
+      "mode": "dry",
+      "ok": true,
+      "chars": 124,
+      "uploaded": true
+    }
+  ],
+  "classification": "watch-dry-ok",
+  "finishedAt": "2026-12-16T04:58:11.748Z",
+  "elapsedMs": 22523
+}

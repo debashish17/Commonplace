@@ -1,0 +1,32 @@
+{
+  "summary": "Maya suggested moving the Acme go-live to December 5, 2026, while Arjun stated it moves to December 12, 2026. The conflicting dates were recorded separately with no single agreed date selected.",
+  "decisions": [],
+  "tasks": [],
+  "commitments": [],
+  "milestoneChanges": [
+    {
+      "projectName": "Acme",
+      "milestoneName": "go-live",
+      "newTargetDate": "2026-12-05",
+      "kind": "suggestion",
+      "evidence": [
+        {
+          "quote": "I suggest we move the Acme go-live to December 5, 2026.",
+          "speaker": "Maya"
+        }
+      ]
+    },
+    {
+      "projectName": "Acme",
+      "milestoneName": "go-live",
+      "newTargetDate": "2026-12-12",
+      "kind": "decision",
+      "evidence": [
+        {
+          "quote": "Confirmed. The Acme go-live moves to December 12, 2026.",
+          "speaker": "Arjun"
+        }
+      ]
+    }
+  ]
+}
