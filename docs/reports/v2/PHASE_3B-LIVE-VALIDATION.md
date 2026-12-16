@@ -50,4 +50,6 @@ Lead re-authorised continuing from the corrected checkpoint (original single con
 
 Files changed in addendum: `signer-watch.mjs` (reservation), `live-run.mjs` (Node-side admission already committed, marker admissions proof, skip-record + hard cutoff), `run-live.sh`, `launch-live.sh` usage, live artifacts (`live-result.json`, `live-screenshots/`, `bridge-watch-live.json`, `signer-watch-live.json`), and — by explicit lead instruction, outside-validation-"Owns" exception — `docs/benchmarks/v2/phase3b-spoken/hosted-usage-ledger.json` (one appended reservation entry, reconciled in place; seed entry untouched). No hosted retry was made; the allowance is consumed exactly once (0.81 min actual).
 
-Next: lead review. Do not start Phase 5.
+Lead review — partial. The raw result counts the Approve click as a success in `suggestionRejectedAndConfirmedApproved`. The runner sets that flag even when the card remains unresolved. The persisted date and second user's answer both remained November 15. Approval failed, so the raw check count overstates success. The hosted allowance for this attempt is consumed.
+
+Next — request approval for a scoped milestone matching repair and offline replay of the captured case. Keep ambiguous matches unresolved. Do not start Phase 5.
