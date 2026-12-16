@@ -270,6 +270,7 @@ let admittedSessionId = null;
 let accountingStartAt = null;
 let connectedMinutesRecorded = null;
 let hostedDeadline = null;
+let hardCutoffTimer = null;
 let finalized = false;
 
 async function openUser(name, clipFile, stats) {
@@ -333,22 +334,31 @@ async function finalize(reason) {
   if (finalized) return;
   finalized = true;
   hostedDeadline?.stop();
+  if (hardCutoffTimer) clearTimeout(hardCutoffTimer);
   if (reason) result.harnessError = reason;
   if (accountingStartAt && connectedMinutesRecorded === null) {
     connectedMinutesRecorded = participantMinutesSince(accountingStartAt);
   }
   if (connectedMinutesRecorded && connectedMinutesRecorded > 0) {
-    try {
-      recordHostedUsage({
-        script: "live-run.mjs",
-        runId,
-        connectedMinutesPerParticipant: { maya: connectedMinutesRecorded, arjun: connectedMinutesRecorded },
-        source: "accounted from first join click to disconnect (both Leave after End); hard cap 5min/participant",
-      });
-      result.hostedUsageRecorded = true;
-      result.connectedMinutesPerParticipant = connectedMinutesRecorded;
-    } catch (err) {
-      result.hostedUsageError = String(err?.message ?? err);
+    result.connectedMinutesPerParticipant = connectedMinutesRecorded;
+    if (process.env.VALIDATION_SKIP_USAGE_RECORD === "1") {
+      // The local signer holds the persistent one-use reservation for
+      // this run and reconciles THIS entry in place to the actual
+      // minutes; recording here too would double-count.
+      result.hostedUsageRecorded = false;
+      result.usageRecording = "deferred-to-local-one-use-reservation-reconciliation";
+    } else {
+      try {
+        recordHostedUsage({
+          script: "live-run.mjs",
+          runId,
+          connectedMinutesPerParticipant: { maya: connectedMinutesRecorded, arjun: connectedMinutesRecorded },
+          source: "accounted from first join click to disconnect (both Leave after End); hard cap 5min/participant",
+        });
+        result.hostedUsageRecorded = true;
+      } catch (err) {
+        result.hostedUsageError = String(err?.message ?? err);
+      }
     }
   }
   for (const b of browsers) await b.close().catch(() => {});
@@ -438,7 +448,13 @@ try {
   // Hand the admitted session to the local signer watcher via the
   // exchange dir, then wait for grants (TTL starts at mint).
   const markerPath = join(exchangeDir, "markers", "session.json");
-  writeFileSync(markerPath, JSON.stringify({ sessionId: admittedSessionId, zoneId: "project_room", runId }), { mode: 0o600 });
+  writeFileSync(markerPath, JSON.stringify({
+    sessionId: admittedSessionId,
+    zoneId: "project_room",
+    runId,
+    admissionsOk: true,
+    admissions: result.admissions,
+  }), { mode: 0o600 });
   writeFileSync(join(exchangeDir, "preloaded.json"), JSON.stringify({ atMs: elapsed(), sessionHash: result.sessionIdHash }));
   log("marker written; waiting for signer grants...");
   const grantsPath = join(exchangeDir, "grants", "grants.json");
@@ -459,6 +475,9 @@ try {
   await freeze(arjun.page);
 
   // --- accounting starts at the first join click; hard stop at 5 min ---
+  // Two independent cutoffs (not polling alone): the hosted-guard deadline
+  // timer, plus a dedicated hard timer that closes the browsers directly
+  // and finalizes, whatever stage the poll loops are in.
   accountingStartAt = Date.now();
   hostedDeadline = armHostedDeadline({
     plannedMaxMinutesPerParticipant: 5,
@@ -466,6 +485,15 @@ try {
       void finalize("hosted elapsed cutoff exceeded (planned 5min/participant)").then(() => process.exit(3));
     },
   });
+  hardCutoffTimer = setTimeout(() => {
+    result.hardCutoffFired = true;
+    void (async () => {
+      for (const b of browsers) await b.close().catch(() => {});
+      await finalize("independent hard browser cutoff at 5min (timer, not polling)");
+      process.exit(3);
+    })();
+  }, 300_000);
+  hardCutoffTimer.unref?.();
   const joinStart = Date.now();
   await maya.page.getByRole("button", { name: "Join with microphone" }).click({ force: true });
   await poll(async () => (await callsState(maya.page)).phase === "live", 90_000, "Maya live");
@@ -544,6 +572,7 @@ try {
   await maya.page.waitForTimeout(2000);
   connectedMinutesRecorded = participantMinutesSince(accountingStartAt);
   hostedDeadline?.stop();
+  if (hardCutoffTimer) clearTimeout(hardCutoffTimer);
   result.connectedMinutesPerParticipant = connectedMinutesRecorded;
   log(`disconnected; connectedMinutes=${connectedMinutesRecorded}`);
 

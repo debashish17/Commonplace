@@ -1,0 +1,23 @@
+{
+  "startedAt": "2026-12-16T05:17:11.831Z",
+  "mode": "live",
+  "served": [
+    {
+      "seq": 1,
+      "mode": "live",
+      "ok": true,
+      "chars": 130,
+      "callIndex": 1,
+      "transportAttempts": 1,
+      "totalUsage": {
+        "inputTokens": 2253,
+        "outputTokens": 920,
+        "reasoningTokens": 736
+      },
+      "uploaded": true
+    }
+  ],
+  "classification": "watch-live-ok",
+  "finishedAt": "2026-12-16T05:32:16.429Z",
+  "elapsedMs": 904595
+}

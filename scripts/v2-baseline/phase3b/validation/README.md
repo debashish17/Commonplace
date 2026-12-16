@@ -60,41 +60,25 @@ transfers a secret. The guarded hosted run (below) is a separate, held step.
    fake-mic WAV (`make-clips.mjs` regenerates clips). One bounded attempt;
    a failure is recorded, never loop-retried.
 
-## Guarded live run — resume checkpoint (updated 16 December)
+## Guarded live run — executed 16 December (see report addendum)
 
-Lead authorised ONE hosted attempt (allowance
-`COMMONPLACE_HOSTED_ALLOWANCE_MINUTES_PER_PARTICIPANT=12.4` cumulative:
-existing ledger 7.4/participant + planned 5 = 12.4; dashboard verified
-4982 included minutes remain). The launch aborted BEFORE any LiveKit
-connection: the harness's own `/calls/token` route intercept also caught
-the page-side admission fetch and answered 503 "grants not ready".
-Consumed: 0 connected minutes, 0 mints (signer saw no marker), 0 bridge
-dispatches (agent ready only), ledger unchanged. Per "no hosted second
-attempt" the corrected launch was NOT made; it needs lead re-authorisation
-as a single connected attempt under the same cap.
+First launch aborted pre-connect (own intercept caught the admission
+fetch; 0 minutes/0 mints). Lead re-authorised the original single
+connected attempt from the corrected checkpoint. It ran once
+(`live-partial` 14/16): real hosted audio both directions, real
+recognizer finals with correct speakers, exactly one `live:` meeting,
+actual-transcript mailbox extraction (1 Ember call), suggestion
+rejected in the drawer, outsider denied — but approval of the confirmed
+date was blocked server-side ("no matching record": ASR "go live" did
+not match milestone `Go-live`), so the record/Ask correctly stayed at
+2026-11-15. Connected time 0.81 min/participant.
 
-Fix (proven non-hosted by `diag-admission.mjs`, result
-`diag-admission.json`): admission fetches are issued Node-side with
-`Bearer dev:<name>` (the page intercept only ever fulfils the store's
-join fetch). Resume sequence once re-authorised:
-
-1. Local: start `bridge-watch.mjs --live` and `signer-watch.mjs --live`
-   (latter with `COMMONPLACE_HOSTED_ALLOWANCE_MINUTES_PER_PARTICIPANT=12.4`
-   in its env; guard runs before any credential read).
-2. Sandbox: `launch-live.sh` (isolated checkout at the committed
-   revision), which runs `run-live.sh` -> disposable DB
-   `phase3b3_livevalrun` -> `live-run.mjs`. Admission returns the
-   server-issued `live:` session; the signer mints 300s grants restricted
-   to one unique private room with that session id as metadata; join
-   clicks fulfil with hosted grants; captions/extraction flow through
-   the mailbox bridge; hard stop at 5 connected minutes from the first
-   join click; both Leave right after the End response (connected
-   minutes recorded then).
-3. Verify: two speakers attributed, exactly one meeting, rejection of
-   the suggestion, approval of the confirmed date, fresh cited Ask,
-   outsider denied; record stage timings, participant minutes, model
-   attempts/usage (no tokens/credentials). Clean up grants/markers/
-   mailbox files and the disposable DB (wrapper drops it).
+Guards used: pre-launch rechecks (ledger seed-only, 0 rooms, no
+watchers/grants, ports free); persistent one-use reservation in the
+local ledger (`signer-watch.mjs`, written before minting, only after
+both admissions confirmed, reconciled in place to actual — cumulative
+now 8.21/participant); hosted-guard deadline plus an independent
+300 s timer hard-cutoff in `live-run.mjs`. No retry was made.
 
 ## Bounds
 

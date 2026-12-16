@@ -19,6 +19,10 @@ PW="$(docker exec supabase_db_meta-virtual printenv POSTGRES_PASSWORD)"
 export DATABASE_URL="postgresql://postgres:${PW}@127.0.0.1:54322/${DB_NAME}"
 export SUPABASE_URL="http://127.0.0.1:54321"
 export SUPABASE_ANON_KEY="x" SUPABASE_SERVICE_ROLE_KEY="x"
+# The local signer holds the persistent one-use reservation for this run
+# and reconciles it in place to actual minutes; the sandbox harness must
+# not also record usage (that would double-count).
+export VALIDATION_SKIP_USAGE_RECORD=1
 node scripts/v2-baseline/phase3b/validation/live-run.mjs \
   --clips "$HOME/workspace/liveval-clips" \
   --out docs/benchmarks/v2/phase3b-validation/live-result.json \
