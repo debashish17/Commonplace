@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   CallTokenResponse,
   ZONES,
@@ -7,6 +8,7 @@ import {
 import { AccessToken } from "livekit-server-sdk";
 import type { Env } from "../env.js";
 import { getRoom } from "../room/rooms.js";
+import { roomCallSessions } from "./session.js";
 
 /**
  * The call service (ARCHITECTURE.md 12.9): `POST /calls/token` hands a caller a LiveKit token
@@ -72,6 +74,30 @@ export interface CallTokenArgs {
   claims: AuthClaims;
   zoneId: string;
   playerZone?: PlayerZoneLookup;
+  /** How the logical call session id for this zone is resolved; tests inject a stub. */
+  sessionIdFor?: CallSessionIdLookup;
+}
+
+/** Resolves the server-issued logical call session id for a workspace zone. */
+export type CallSessionIdLookup = (
+  workspaceId: string,
+  zoneId: string,
+  claims: AuthClaims,
+) => string | Promise<string>;
+
+/**
+ * The active call session for the zone from the live office room: every
+ * participant joining the same logical meeting receives the same id.
+ * Without a capable room (bare tests/stubs) an ephemeral id is minted so
+ * token issuance still works; it simply cannot deduplicate across clients.
+ * Ephemeral ids are deliberately unprefixed: with no registry there are
+ * no authoritative finals to protect, so `POST /meetings` treats such a
+ * key as an ordinary submission (the pre-fix behaviour). Real rooms
+ * always mint the prefixed live ids from `session.ts`.
+ */
+export function liveCallSessionId(workspaceId: string, zoneId: string): string {
+  const room = roomCallSessions(getRoom(workspaceId));
+  return room ? room.sessionIdForZone(zoneId) : randomUUID();
 }
 
 /**
@@ -85,7 +111,8 @@ export async function issueCallToken({
   claims,
   zoneId,
   playerZone = livePlayerZone,
-}: CallTokenArgs): Promise<{ url: string; token: string }> {
+  sessionIdFor,
+}: CallTokenArgs): Promise<CallTokenResponse> {
   if (!callsEnabled(env)) {
     throw new CallsOffError();
   }
@@ -96,10 +123,20 @@ export async function issueCallToken({
   if (playerZone(claims.workspaceId, claims.userId) !== zoneId) {
     throw new CallForbiddenError(`caller is not in zone ${zoneId}`);
   }
+  // The logical call session id is surfaced explicitly in the response
+  // (V2-3B.2) and still travels in the token's `metadata` claim for
+  // older clients that read it back from their own token. Never log
+  // the token or metadata.
+  const sessionId = await (sessionIdFor ?? liveCallSessionId)(
+    claims.workspaceId,
+    zoneId,
+    claims,
+  );
   const access = new AccessToken(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET, {
     identity: claims.userId,
     name: claims.name,
     ttl: CALL_TOKEN_TTL_SECONDS,
+    metadata: sessionId,
   });
   access.addGrant({
     roomJoin: true,
@@ -107,5 +144,9 @@ export async function issueCallToken({
     canPublish: true,
     canSubscribe: true,
   });
-  return CallTokenResponse.parse({ url: env.LIVEKIT_URL, token: await access.toJwt() });
+  return CallTokenResponse.parse({
+    url: env.LIVEKIT_URL,
+    token: await access.toJwt(),
+    sessionId,
+  });
 }

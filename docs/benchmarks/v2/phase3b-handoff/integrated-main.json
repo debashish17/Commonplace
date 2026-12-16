@@ -1,0 +1,183 @@
+{
+  "phase": "main",
+  "sessionId": "live:a711f619-f575-42d8-9044-d31e6d508c32",
+  "meetingId": "7b5b7a2b-9407-4ef9-af72-59ead71721b5",
+  "session2": "live:8dc45447-5595-4f0c-9202-df99637a63e6",
+  "session3": "live:6d3817b6-a5ae-40b0-af45-f8cabbf62d9b",
+  "drainingMs": 802,
+  "checks": [
+    {
+      "name": "both participants announced the same session",
+      "pass": true
+    },
+    {
+      "name": "lines 1-4 committed before the end",
+      "pass": true
+    },
+    {
+      "name": "named end saved (201)",
+      "pass": true,
+      "detail": "status=201 {\"meetingId\":\"7b5b7a2b-9407-4ef9-af72-59ead71721b5\",\"proposedChanges\":[{\"id\":\"83f6d62b-e37d-47c6-831b-24498458f550\",\"type\":\"milestone_date\",\"status\":\"pending\",\"targetId\":\"ac0e0004-0004-4004-8004-00000"
+    },
+    {
+      "name": "drained announcement reached the ending participant",
+      "pass": true
+    },
+    {
+      "name": "closed announcement reached the ending participant",
+      "pass": true
+    },
+    {
+      "name": "saved transcript is the exact fixture incl. the in-flight final",
+      "pass": true,
+      "detail": "lines=5"
+    },
+    {
+      "name": "one proposal set from fixture extraction",
+      "pass": true,
+      "detail": "count=4"
+    },
+    {
+      "name": "milestone + task proposals present",
+      "pass": true
+    },
+    {
+      "name": "milestone still 2026-11-15 before decisions",
+      "pass": true,
+      "detail": "{\"project\":{\"id\":\"ac0e0003-0003-4003-8003-000000000003\",\"accountId\":\"ac0e0001-0001-4001-8001-000000000001\",\"name\":\"Acme Payments Integration\",\"ownerId\":\"a000000"
+    },
+    {
+      "name": "suggestion/task rejected by participant",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "record unchanged after rejection",
+      "pass": true
+    },
+    {
+      "name": "milestone approved by participant",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "second participant sees the fresh approved value",
+      "pass": true,
+      "detail": "{\"project\":{\"id\":\"ac0e0003-0003-4003-8003-000000000003\",\"accountId\":\"ac0e0001-0001-4001-8001-000000000001\",\"name\":\"Acme Payments Integration\",\"ownerId\":\"a000000"
+    },
+    {
+      "name": "outsider cannot read the live meeting",
+      "pass": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "outsider named end forbidden or replay-denied (never a new save)",
+      "pass": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "simultaneous ends converge on one meeting id",
+      "pass": true,
+      "detail": "a=201 b=200"
+    },
+    {
+      "name": "retry replays the original meeting",
+      "pass": true
+    },
+    {
+      "name": "exactly one saved meeting for the simultaneous-end session",
+      "pass": true,
+      "detail": "n=1"
+    },
+    {
+      "name": "empty named end answers no-speech and saves nothing",
+      "pass": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "no meeting row for the empty session",
+      "pass": true
+    },
+    {
+      "name": "gapped end refuses with distinct incomplete code",
+      "pass": true,
+      "detail": "status=409 body={\"error\":\"live_transcript_incomplete\",\"message\":\"This live meeting was not saved because its capture is incomplete. Review the preserved transcript and submit it explicitly if it is complete. (kept 2 "
+    },
+    {
+      "name": "no meeting saved for the incomplete capture",
+      "pass": true
+    },
+    {
+      "name": "peer delayed-final session is shared",
+      "pass": true
+    },
+    {
+      "name": "non-ending peer received the drained announcement",
+      "pass": true
+    },
+    {
+      "name": "peer delayed-final end saved (201)",
+      "pass": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "delayed peer final landed inside the drain snapshot",
+      "pass": true,
+      "detail": "Maya: boardroom first line\nArjun: boardroom second line\nArjun: boardroom delayed peer line"
+    },
+    {
+      "name": "dropped-final session is shared",
+      "pass": true
+    },
+    {
+      "name": "unresolved peer confirmation refuses the save (409 incomplete, no partial meeting)",
+      "pass": true,
+      "detail": "status=409 body={\"error\":\"live_transcript_incomplete\",\"message\":\"This live meeting was not saved because its capture is incomplete. Review the preserved transcript and submit it explicitly if it is complete. (kept 4 "
+    },
+    {
+      "name": "no meeting produced while unresolved (stale reply ignored)",
+      "pass": true,
+      "detail": "n=0"
+    },
+    {
+      "name": "retry after recovery saves (201, same session key)",
+      "pass": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "recovered transcript is the exact fixture, final line exactly once",
+      "pass": true,
+      "detail": "lines=5"
+    },
+    {
+      "name": "exactly one meeting for the recovered session",
+      "pass": true
+    },
+    {
+      "name": "zero-response session is shared",
+      "pass": true
+    },
+    {
+      "name": "zero valid confirmations after timeout fail closed (409, no save)",
+      "pass": true,
+      "detail": "status=409 body={\"error\":\"live_transcript_incomplete\",\"message\":\"This live meeting was not saved because its capture is incomplete. Review the preserved transcript and submit it explicitly if it is complete. (kept 1 "
+    },
+    {
+      "name": "no meeting produced on zero responses",
+      "pass": true
+    },
+    {
+      "name": "fresh-attempt retry after zero responses saves (201)",
+      "pass": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "exactly one meeting for the zero-response session",
+      "pass": true
+    },
+    {
+      "name": "every admitted connection was actually asked",
+      "pass": true
+    }
+  ]
+}

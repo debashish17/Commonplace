@@ -1,0 +1,9 @@
+$ node scripts/e2e.mjs -- e2e/demo.spec.ts
+[WebServer] $ tsx watch src/index.ts
+[WebServer] $ vite
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/demo.spec.ts:42:1 › the demo, end to end (4.4m)
+
+  1 passed (4.5m)

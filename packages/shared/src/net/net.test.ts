@@ -17,7 +17,13 @@ import {
   AuthClaims,
   Axis,
   Caption,
+  CaptionAck,
   CaptionSend,
+  CallAdmit,
+  CallEndConfirm,
+  CallEndRequest,
+  CallLeave,
+  CallSessionMessage,
   ChatHistory,
   ChatMessage,
   ChatSend,
@@ -36,6 +42,8 @@ import {
   PlayerView,
   RecordKind,
   RecordsChanged,
+  CLIENT_MESSAGE,
+  SERVER_MESSAGE,
   Seq,
   ServerError,
   Status,
@@ -79,6 +87,55 @@ describe("socket contract", () => {
     expect(HistoryRequest.parse({})).toEqual({});
     expect(TeleportAdmin.parse({ x: 1, z: -2 })).toEqual({ x: 1, z: -2 });
     expect(CaptionSend.parse({ text: "  go live  ", final: false, ts: 1 }).text).toBe("go live");
+    // V2-3B.2 scoped identity group: complete group parses, partial is invalid.
+    expect(CaptionSend.parse({
+      text: "go live", final: true, ts: 2,
+      sessionId: "live:s1", segmentId: "seg-1", trackId: "track-a", clientSeq: 1,
+      startMs: 10, endMs: 40,
+    }).segmentId).toBe("seg-1");
+    expect(CaptionSend.safeParse({
+      text: "go live", final: true, ts: 2, sessionId: "live:s1",
+    }).success).toBe(false);
+    expect(CaptionSend.safeParse({
+      text: "go live", final: true, ts: 2, segmentId: "seg-1", trackId: "track-a",
+    }).success).toBe(false);
+    expect(CaptionSend.safeParse({
+      text: "go live", final: true, ts: 2, clientSeq: 0,
+      sessionId: "live:s1", segmentId: "seg-1", trackId: "track-a",
+    }).success).toBe(false);
+    expect(CaptionSend.safeParse({
+      text: "go live", final: true, ts: 2, startMs: 50, endMs: 40,
+    }).success).toBe(false);
+    expect(Caption.parse({
+      name: "Maya", text: "go live", final: true, ts: 2,
+      userId: "dev-maya", sessionId: "live:s1", segmentId: "seg-1",
+      trackId: "track-a", clientSeq: 1, serverSeq: 3,
+    }).serverSeq).toBe(3);
+    expect(CaptionAck.parse({
+      sessionId: "live:s1", segmentId: "seg-1", status: "duplicate", serverSeq: 3,
+    }).status).toBe("duplicate");
+    expect(CallSessionMessage.parse({
+      zoneId: "acme_room", sessionId: "live:s1", state: "closed",
+    }).state).toBe("closed");
+    expect(CallEndRequest.parse({
+      zoneId: "acme_room", sessionId: "live:s1", attemptId: "attempt-1",
+    }).attemptId).toBe("attempt-1");
+    expect(CallEndConfirm.parse({
+      zoneId: "acme_room", sessionId: "live:s1", attemptId: "attempt-1",
+      status: "unresolved", pendingCount: 2,
+    }).pendingCount).toBe(2);
+    expect(CallEndConfirm.safeParse({
+      zoneId: "acme_room", sessionId: "live:s1", attemptId: "attempt-1",
+      status: "maybe", pendingCount: 0,
+    }).success).toBe(false);
+    expect(SERVER_MESSAGE.callEndRequest).toBe("call_end_request");
+    expect(CLIENT_MESSAGE.callEndConfirm).toBe("call_end_confirm");
+    expect(SERVER_MESSAGE.captionAck).toBe("caption_ack");
+    expect(CallAdmit.parse({ zoneId: "acme_room", sessionId: "live:s1" }).sessionId).toBe("live:s1");
+    expect(CallLeave.parse({ zoneId: "acme_room", sessionId: "live:s1" }).zoneId).toBe("acme_room");
+    expect(CLIENT_MESSAGE.callAdmit).toBe("call_admit");
+    expect(CLIENT_MESSAGE.callLeave).toBe("call_leave");
+    expect(SERVER_MESSAGE.callSession).toBe("call_session");
     expect(StatusSet.parse({ status: "in_meeting" }).status).toBe("in_meeting");
     expect(StatusSet.parse({ status: "working" }).status).toBe("working");
     expect(StatusSet.parse({ status: "on_break" }).status).toBe("on_break");
@@ -228,7 +285,8 @@ describe("socket contract", () => {
       "CHAT_TEXT_MAX", "CHAT_HISTORY_MAX", "Seq", "Axis", "JoinOptions", "AuthClaims", "MoveIntent",
       "MoveTarget", "ActivityStart", "ActivityStop", "ChatSend", "CaptionSend", "HistoryRequest",
       "TeleportAdmin", "Status", "StatusSet", "LookSet", "GoTo", "GoToPlace", "MeetingInvite",
-      "ChatMessage", "ChatHistory", "Caption", "ZoneEvent", "RecordKind", "RecordsChanged", "ErrorCode",
+      "ChatMessage", "ChatHistory", "Caption", "CaptionAck", "CaptionAckStatus", "CallAdmit", "CallLeave", "CallSessionMessage",
+      "CallSessionState", "ZoneEvent", "RecordKind", "RecordsChanged", "ErrorCode",
       "ServerError", "PlayerActivity", "PlayerView", "NpcView", "CLIENT_MESSAGE", "SERVER_MESSAGE",
       "screenToIntent", "WALK_SPEED", "spawnPlayer", "stepPlayer", "PoseSchema", "OFFICE_SPOTS",
       "seatFor", "besideOf", "roundTheChair", "routineAtDesk", "routineAway", "advance", "seatKey",

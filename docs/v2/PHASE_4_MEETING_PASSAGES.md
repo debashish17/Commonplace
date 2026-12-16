@@ -1,0 +1,7 @@
+# Phase 4A.3 — preserve citations from long meetings
+
+Continue the meeting retrieval work in Phase 4. Read AGENTS.md, START_HERE.md, PHASE_4_PERFORMANCE.md and prerequisites, CLOUD_WORKFLOW.md and the meeting freshness delivery and lead review reports. Lead assigns apps/server/src/ask/v2/ground.ts, pipeline.ts, assertions.ts, adjacent focused tests and docs/reports/v2/PHASE_4-MEETING-PASSAGES.md only. Preserve shared contracts, access controls, existing tests and frozen evaluations.
+
+Fix the product issue where the last collected passage for a meeting can suppress an earlier valid cited statement. Check real Ask behaviour with multiple distinct passages of one meeting, plus another linked meeting. Bind claims to the actual authorised passage and revision, including exact excerpt and offsets where supplied. Do not merge unrelated passages into one pool of supporting words or let a fabricated excerpt pass because the meeting ID exists. Preserve structured approvals and historical references. Keep the change narrow, with no new service, dependency or benchmark.
+
+Show a concrete before/after answer using synthetic meeting data through Ask, including a wrong-passage rejection and retention of the original approved deadline. Verify targeted regressions, server typecheck and lint in isolated Docker Cloud. Use the existing Postgres setup for the product check. No paid calls, local heavy work, broad load runs or changes to demo ports or databases. Commit only scoped work and stop for lead review within Phase 4.

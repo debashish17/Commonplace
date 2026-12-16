@@ -1,0 +1,465 @@
+{
+  "startedAt": "2026-12-16T05:17:40.096Z",
+  "task": "V2-3B guarded hosted live validation (ONE attempt, 5min/participant cap)",
+  "runId": "runpoil7f",
+  "commit": "unknown",
+  "guard": {
+    "allowanceMinutesPerParticipant": 12.4,
+    "cumulativeBefore": {
+      "maya": 7.4,
+      "arjun": 7.4
+    },
+    "plannedMaxMinutesPerParticipant": 5
+  },
+  "stages": {
+    "media": "REAL hosted LiveKit audio (unique private test room, audio only, fake-mic synthetic clips, no recording)",
+    "speech": "REAL app recognizer bound to published LiveKit tracks (Chrome speech service via browser; disclosed in product consent UI)",
+    "admission": "REAL server admission fetches (throwaway loopback token discarded) issuing the live: session; hosted grants minted locally carry that session id; store token fetch fulfilled with hosted grant + admitted sessionId",
+    "extraction": "REAL via mailbox bridge to local one-shot muse-ember-1.1 agent (see bridge-watch-live.json); cloud server holds no key",
+    "downstream": "REAL drawer UI reject/approve, approval records, second-user Ask, outsider denial"
+  },
+  "checks": {
+    "originalMilestoneDate": true,
+    "admissionsOk": true,
+    "grantsForAdmittedSession": true,
+    "tokenIntercepts": {
+      "maya": 1,
+      "arjun": 1
+    },
+    "peers": {
+      "mayaSees": [
+        "Arjun"
+      ],
+      "arjunSees": [
+        "Maya"
+      ]
+    },
+    "mutualPeers": true,
+    "micOn": {
+      "maya": true,
+      "arjun": true
+    },
+    "transcription": {
+      "maya": "on",
+      "arjun": "on"
+    },
+    "transcriptionNotices": {
+      "maya": null,
+      "arjun": null
+    },
+    "captionsReceived": {
+      "mayaPageHasSuggest": true,
+      "mayaPageHasConfirm": true,
+      "arjunPageHasSuggest": true,
+      "arjunPageHasConfirm": true,
+      "mayaSuggestSpeaker": "Maya",
+      "arjunConfirmSpeaker": "Arjun"
+    },
+    "remoteAudioBothDirections": true,
+    "distinctMeetingsPosted": 1,
+    "exactlyOneMeeting": true,
+    "noPrematureDateChange": true,
+    "proposalCount": 2,
+    "cardSelection": {
+      "suggestionMatches": 1,
+      "confirmedMatches": 1
+    },
+    "rejectAloneMadeNoDateChange": true,
+    "suggestionRejectedAndConfirmedApproved": true,
+    "recordDateAfterDecisions": false,
+    "askTimeout": "timed out waiting for ask containing 2026-12-12 (last: null)",
+    "askShowsExpectedDate": false,
+    "askHasCitations": true,
+    "outsiderDeniedMeeting": true,
+    "outsiderDeniedEnd": true,
+    "corePassCount": 14,
+    "coreTotal": 16
+  },
+  "timings": {
+    "stackReadyMs": 3115,
+    "pagesOnlineMs": 55246,
+    "signerWaitMs": 13514,
+    "joinMs": {
+      "maya": 2367,
+      "both": 3399
+    },
+    "endToPostMs": 16025
+  },
+  "meetingsPost": [
+    {
+      "by": "Maya",
+      "atMs": 138008,
+      "status": 201,
+      "meetingId": "75a184d2-a6cd-44d6-a89c-a9602861ae25",
+      "proposedChanges": 2
+    },
+    {
+      "by": "Arjun",
+      "atMs": 138939,
+      "status": 200,
+      "meetingId": "75a184d2-a6cd-44d6-a89c-a9602861ae25",
+      "proposedChanges": 2
+    }
+  ],
+  "rms": {
+    "mayaReceivingArjun": {
+      "count": 48,
+      "max": 0.4523,
+      "mean": 0.0436
+    },
+    "arjunReceivingMaya": {
+      "count": 48,
+      "max": 0.519,
+      "mean": 0.0405
+    }
+  },
+  "classification": "live-partial",
+  "stackHealth": "{\"ok\":true,\"version\":\"0.1.0\",\"authMode\":\"dev\",\"llm\":\"fixture\",\"calls\":\"on\"}",
+  "datesBefore": "2026-11-15",
+  "consoleLog": [
+    {
+      "who": "Maya",
+      "tMs": 4282,
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "who": "Arjun",
+      "tMs": 4283,
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "who": "Maya",
+      "tMs": 4472,
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "who": "Arjun",
+      "tMs": 4503,
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "who": "Arjun",
+      "tMs": 5160,
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    },
+    {
+      "who": "Maya",
+      "tMs": 5177,
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 9433,
+      "type": "warning",
+      "text": "[.WebGL-0x3774009b3200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    },
+    {
+      "who": "Maya",
+      "tMs": 9625,
+      "type": "warning",
+      "text": "[.WebGL-0xf0403b5b400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 10197,
+      "type": "warning",
+      "text": "[.WebGL-0x3774009b3200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 10313,
+      "type": "warning",
+      "text": "[.WebGL-0x3774009b3200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 10400,
+      "type": "warning",
+      "text": "[.WebGL-0x3774009b3200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+    },
+    {
+      "who": "Maya",
+      "tMs": 10410,
+      "type": "warning",
+      "text": "[.WebGL-0xf0403b5b400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    },
+    {
+      "who": "Maya",
+      "tMs": 10589,
+      "type": "warning",
+      "text": "[.WebGL-0xf0403b5b400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    },
+    {
+      "who": "Maya",
+      "tMs": 10612,
+      "type": "warning",
+      "text": "[.WebGL-0xf0403b5b400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+    },
+    {
+      "who": "Maya",
+      "tMs": 108755,
+      "type": "info",
+      "text": "connection state changed: disconnected -> connecting {room: , roomID: undefined, participant: , participantID: }"
+    },
+    {
+      "who": "Maya",
+      "tMs": 108928,
+      "type": "info",
+      "text": "signal connecting to wss://commonplace-development-r0thhxuo.livekit.cloud/rtc/v1?access_token=[redacted]&join_request=[redacted] {room: undefined, roomID: undefined, participant: undefined, participantID: undefined, reconnect: undefined}"
+    },
+    {
+      "who": "Maya",
+      "tMs": 109205,
+      "type": "info",
+      "text": "signal connected {room: undefined, roomID: undefined, participant: undefined, participantID: undefined}"
+    },
+    {
+      "who": "Maya",
+      "tMs": 109209,
+      "type": "info",
+      "text": "connected to Livekit Server edition: 1, version: 1.13.11, protocol: 20, region: US West C, nodeId: NM_OSANJOSE1A_LmqMyTYZfvho, debugInfo: , agentProtocol: 2 {room: liveval-3b-runpoil7f, roomID: , participant: maya-runpoil7f, participantID: PA_sarbgGSjBExU}"
+    },
+    {
+      "who": "Maya",
+      "tMs": 109497,
+      "type": "info",
+      "text": "connection setup took 744 ms {room: liveval-3b-runpoil7f, roomID: , participant: maya-runpoil7f, participantID: PA_sarbgGSjBExU}"
+    },
+    {
+      "who": "Maya",
+      "tMs": 109513,
+      "type": "info",
+      "text": "connection state changed: connecting -> connected {room: liveval-3b-runpoil7f, roomID: RM_KczXoVPe3HcE, participant: maya-runpoil7f, participantID: PA_sarbgGSjBExU}"
+    },
+    {
+      "who": "Maya",
+      "tMs": 109525,
+      "type": "info",
+      "text": "publishing track {room: liveval-3b-runpoil7f, roomID: , participant: maya-runpoil7f, participantID: PA_sarbgGSjBExU, trackID: undefined}"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 109738,
+      "type": "info",
+      "text": "connection state changed: disconnected -> connecting {room: , roomID: undefined, participant: , participantID: }"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 109791,
+      "type": "info",
+      "text": "signal connecting to wss://commonplace-development-r0thhxuo.livekit.cloud/rtc/v1?access_token=[redacted]&join_request=[redacted] {room: undefined, roomID: undefined, participant: undefined, participantID: undefined, reconnect: undefined}"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 110008,
+      "type": "info",
+      "text": "signal connected {room: undefined, roomID: undefined, participant: undefined, participantID: undefined}"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 110012,
+      "type": "info",
+      "text": "connected to Livekit Server edition: 1, version: 1.13.11, protocol: 20, region: US West C, nodeId: NM_OSANJOSE1A_LmqMyTYZfvho, debugInfo: , agentProtocol: 2 {room: liveval-3b-runpoil7f, roomID: RM_KczXoVPe3HcE, participant: arjun-runpoil7f, participantID: PA_FoScmLopzado}"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 110287,
+      "type": "info",
+      "text": "connection setup took 554 ms {room: liveval-3b-runpoil7f, roomID: RM_KczXoVPe3HcE, participant: arjun-runpoil7f, participantID: PA_FoScmLopzado}"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 110314,
+      "type": "info",
+      "text": "connection state changed: connecting -> connected {room: liveval-3b-runpoil7f, roomID: RM_KczXoVPe3HcE, participant: arjun-runpoil7f, participantID: PA_FoScmLopzado}"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 110326,
+      "type": "info",
+      "text": "publishing track {room: liveval-3b-runpoil7f, roomID: RM_KczXoVPe3HcE, participant: arjun-runpoil7f, participantID: PA_FoScmLopzado, trackID: undefined}"
+    },
+    {
+      "who": "Maya",
+      "tMs": 138084,
+      "type": "info",
+      "text": "disconnect from room {room: liveval-3b-runpoil7f, roomID: RM_KczXoVPe3HcE, participant: maya-runpoil7f, participantID: PA_sarbgGSjBExU}"
+    },
+    {
+      "who": "Maya",
+      "tMs": 138114,
+      "type": "info",
+      "text": "unpublishing track {room: liveval-3b-runpoil7f, roomID: , participant: maya-runpoil7f, participantID: PA_sarbgGSjBExU, trackID: TR_AMHW4aP9ipXQPP}"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 138116,
+      "type": "info",
+      "text": "final track stats {trackID: TR_AMHW4aP9ipXQPP, source: microphone, muted: false, enabled: false, kind: audio}"
+    },
+    {
+      "who": "Maya",
+      "tMs": 138122,
+      "type": "info",
+      "text": "connection state changed: connected -> disconnected {room: liveval-3b-runpoil7f, roomID: RM_KczXoVPe3HcE, participant: maya-runpoil7f, participantID: PA_sarbgGSjBExU}"
+    },
+    {
+      "who": "Maya",
+      "tMs": 138126,
+      "type": "info",
+      "text": "final track stats {trackID: TR_AMYbRsEJDNBsa9, source: microphone, muted: false, enabled: false, kind: audio}"
+    },
+    {
+      "who": "Maya",
+      "tMs": 138126,
+      "type": "info",
+      "text": "final track stats {room: liveval-3b-runpoil7f, roomID: , participant: maya-runpoil7f, participantID: PA_sarbgGSjBExU, trackID: TR_AMHW4aP9ipXQPP}"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 138911,
+      "type": "info",
+      "text": "disconnect from room {room: liveval-3b-runpoil7f, roomID: RM_KczXoVPe3HcE, participant: arjun-runpoil7f, participantID: PA_FoScmLopzado}"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 138935,
+      "type": "info",
+      "text": "unpublishing track {room: liveval-3b-runpoil7f, roomID: RM_KczXoVPe3HcE, participant: arjun-runpoil7f, participantID: PA_FoScmLopzado, trackID: TR_AMYbRsEJDNBsa9}"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 138936,
+      "type": "info",
+      "text": "connection state changed: connected -> disconnected {room: liveval-3b-runpoil7f, roomID: RM_KczXoVPe3HcE, participant: arjun-runpoil7f, participantID: PA_FoScmLopzado}"
+    },
+    {
+      "who": "Arjun",
+      "tMs": 138938,
+      "type": "info",
+      "text": "final track stats {room: liveval-3b-runpoil7f, roomID: RM_KczXoVPe3HcE, participant: arjun-runpoil7f, participantID: PA_FoScmLopzado, trackID: TR_AMYbRsEJDNBsa9}"
+    }
+  ],
+  "admissions": {
+    "Maya": {
+      "status": 200,
+      "hasSessionId": true,
+      "isLive": true,
+      "errorCode": null
+    },
+    "Arjun": {
+      "status": 200,
+      "hasSessionId": true,
+      "isLive": true,
+      "errorCode": null
+    }
+  },
+  "sessionIdHash": "eacad58516fa",
+  "grantsInfo": {
+    "room": "liveval-3b-runpoil7f",
+    "ttlSec": 300,
+    "expiresAt": "2026-12-16T05:24:19.088Z",
+    "sessionMatches": true
+  },
+  "captions": {
+    "mayaPage": [
+      {
+        "name": "Arjun",
+        "text": "confirmed"
+      },
+      {
+        "name": "Maya",
+        "text": "I suggest we move the Acme go live to December 5th 2026"
+      },
+      {
+        "name": "Arjun",
+        "text": "the Acme go live moves to December 12th 2026"
+      }
+    ],
+    "arjunPage": [
+      {
+        "name": "Arjun",
+        "text": "confirmed"
+      },
+      {
+        "name": "Maya",
+        "text": "I suggest we move the Acme go live to December 5th 2026"
+      },
+      {
+        "name": "Arjun",
+        "text": "the Acme go live moves to December 12th 2026"
+      }
+    ]
+  },
+  "connectedMinutesPerParticipant": 0.81,
+  "datesAfterEnd": "2026-11-15",
+  "savedMeeting": {
+    "status": 200,
+    "zoneId": "project_room",
+    "summary": "Maya suggested moving the Acme go live to December 5th 2026, while Arjun stated it moves to December 12th 2026, leaving conflicting milestone dates without agreement.",
+    "transcript": "Arjun: confirmed\nMaya: I suggest we move the Acme go live to December 5th 2026\nArjun: the Acme go live moves to December 12th 2026"
+  },
+  "proposals": [
+    {
+      "id": "950e24ef-a2d7-4a86-b395-fcfda35ca2ce",
+      "type": "milestone_date",
+      "status": "pending",
+      "kind": "suggestion",
+      "afterTargetDate": null,
+      "evidenceSpeaker": "Maya"
+    },
+    {
+      "id": "9bb18dd6-c8ba-4f1a-96f2-3ec8722e3d90",
+      "type": "milestone_date",
+      "status": "pending",
+      "kind": "decision",
+      "afterTargetDate": null,
+      "evidenceSpeaker": "Arjun"
+    }
+  ],
+  "cardsBeforeDecisions": [
+    {
+      "changeId": "950e24ef-a2d7-4a86-b395-fcfda35ca2ce",
+      "title": "Move milestone date",
+      "kindBadge": "Suggestion — not yet decided",
+      "rowsText": "projectName+ Acme Payments IntegrationmilestoneName+ Acme go livenewTargetDate+ 2026-12-05",
+      "evidenceText": "“I suggest we move the Acme go live to December 5th 2026” — Maya",
+      "approveDisabled": true,
+      "blockedText": "Cannot approve yet: conflicts with another proposal; unresolved milestone needs clarification; no matching record to apply to. Reject one side or clarify it in a later meeting."
+    },
+    {
+      "changeId": "9bb18dd6-c8ba-4f1a-96f2-3ec8722e3d90",
+      "title": "Move milestone date",
+      "kindBadge": "Decision",
+      "rowsText": "projectName+ Acme Payments IntegrationmilestoneName+ Acme go livenewTargetDate+ 2026-12-12",
+      "evidenceText": "“the Acme go live moves to December 12th 2026” — Arjun",
+      "approveDisabled": true,
+      "blockedText": "Cannot approve yet: conflicts with another proposal; unresolved milestone needs clarification; no matching record to apply to. Reject one side or clarify it in a later meeting."
+    }
+  ],
+  "datesAfterDecisions": "2026-11-15",
+  "ask": {
+    "question": "What's the status of the Acme integration?",
+    "expectedDate": "2026-12-12",
+    "observed": {
+      "answerText": "Acme Payments Integration Go-live is 2026-11-15",
+      "sources": [
+        "Acme Payments Integration Go-live is 2026-11-15"
+      ],
+      "fullText": "Acme Payments Integration Go-live is 2026-11-15Acme Payments Integration Go-live is 2026-11-15"
+    }
+  },
+  "hostedUsageRecorded": false,
+  "usageRecording": "deferred-to-local-one-use-reservation-reconciliation",
+  "cleanup": {
+    "browsersClosed": true,
+    "exchangeSecretsDeleted": true
+  },
+  "elapsedMs": 493012
+}

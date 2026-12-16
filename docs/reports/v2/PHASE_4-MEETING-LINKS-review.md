@@ -1,0 +1,7 @@
+# Review of 782b0d8
+
+Accepted for project-linked retrieval, with two lead fixes. The 100-client Postgres artifact recorded five indexed meetings. Four linked to the intended project and the unrelated transcript stayed unlinked. I compared the two expected source IDs against the second user's actual citations, checked both excerpt flags and verified that the unrelated source was absent. The outside user received no answer. A second question returned 22 November 2026 and a current milestone reference. That reference alone does not prove approval provenance. The captured answer also repeats part of one meeting statement.
+
+The original route trusted a new task's proposed project even when mapping had selected the workspace's sole project for human review. Removed that inference. Validated room and existing record links still work. Moved in-memory proposal publication ahead of the first asynchronous link write so a concurrent replay can see the proposals.
+
+Docker Cloud review verification used a fresh frozen-lockfile install after a reused dependency tree resolved an older shared package. All 17 focused HTTP, indexing and memory checks passed, including the new general-room regression. Server typecheck and changed-file lint passed. The Postgres workload was inspected from the committed evidence, not repeated after these small changes. Original server run still had 2 failures across 3 failing files and 15 skips. Live media was not part of this workload. G4 remains open.

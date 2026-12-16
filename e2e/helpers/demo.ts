@@ -147,9 +147,34 @@ export async function waitDrawerHeading(page: Page, who: string, text: string, t
  * Ask through the ask panel (input + Ask button). Clicks and fills use `force`:
  * after `freezeRender`, Playwright's rAF-based stability check would hang, and
  * at the small demo viewport the right drawer overlaps the meeting bar.
+ * Uses evaluate for fill to avoid SwiftShader main-thread contention (previous
+ * fill timed out even though input was visible).
  */
 export async function askQuestion(page: Page, question: string): Promise<void> {
-  await page.getByLabel("Your question").fill(question, { force: true, timeout: 60_000 });
+  await page.evaluate((q) => {
+    const input = document.querySelector('input[aria-label="Your question"]') as HTMLInputElement | null;
+    if (!input) throw new Error("Ask input not found");
+    input.focus();
+    const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
+    if (nativeSetter) nativeSetter.call(input, q);
+    else input.value = q;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }, question);
+  // Let React update disabled state and ensure button enabled
+  await page.waitForTimeout(300);
+  await page
+    .waitForFunction(
+      () => {
+        const btn = Array.from(document.querySelectorAll("button")).find(
+          (b) => b.textContent?.trim() === "Ask",
+        ) as HTMLButtonElement | undefined;
+        return !!btn && !btn.disabled;
+      },
+      null,
+      { timeout: 10_000, polling: 500 },
+    )
+    .catch(() => {});
   await page.getByRole("button", { name: "Ask" }).click({ force: true, timeout: 60_000 });
 }
 

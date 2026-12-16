@@ -1,6 +1,6 @@
 import { z } from "zod";
-import footprints from "./footprints.generated.json";
-import spriteManifest from "./sprites.generated.json";
+import footprints from "./footprints.generated.json" with { type: "json" };
+import spriteManifest from "./sprites.generated.json" with { type: "json" };
 import { footprint, wallPieces } from "./compose.js";
 import { OFFICE } from "./office.js";
 import { World, type Obstacle, type Zone } from "./schema.js";

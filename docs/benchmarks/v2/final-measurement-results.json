@@ -1,0 +1,5324 @@
+{
+  "frozen": {
+    "candidate": "23649a8e3d10dfa01798615ff8f7b8b438de3a58",
+    "headCommit": "3a25f8e96583a681b90d02e4f3a1fd4a4753a57e",
+    "corpusHash": "e2ea3fea2637548d3338649ae5a8d47fd895864d4bfa1bf2c10f726b58ab061b",
+    "questionsHash": "2fad1a5d8a0b3107d97a44139a128751f38efee96601ca5a02b147643043fd68",
+    "labelsHash": "ce801a52daafd632518d0da0fe768011b6bb3a303a938b49c523c3b8b891faf4",
+    "scorerVersion": "v0-corpus-4",
+    "datasetVersion": "v2-corrected-20261127",
+    "model": "muse-spark-1.3-contributor",
+    "baseURL": "https://api.meta.ai/v1"
+  },
+  "ledger": {
+    "startAttempts": 72,
+    "endAttempts": 145,
+    "newAttempts": 73,
+    "reservedUSD": 14.5,
+    "authorizedUSD": 20
+  },
+  "heldOutCount": 40,
+  "rows": [
+    {
+      "id": "eval-q-021",
+      "category": "current_status",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "Initech Core go-live is 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-milestone-09"
+        ]
+      ],
+      "question": "What is the status of Initech Core?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Initech Core Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-project-09",
+          "eval-milestone-09"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Core Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "6d612dc7-88e0-49c7-af6e-274f6970c82d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 11
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Initech Core Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-milestone-09",
+          "eval-project-09"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Core Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "6d612dc7-88e0-49c7-af6e-274f6970c82d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 27631,
+        "providerMs": 27516,
+        "providerCalls": 3,
+        "usage": [
+          {
+            "completion_tokens": 615,
+            "prompt_tokens": 487,
+            "total_tokens": 1102,
+            "completion_tokens_details": {
+              "reasoning_tokens": 568
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 2000,
+            "prompt_tokens": 2010,
+            "total_tokens": 4010,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1215
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1864,
+            "prompt_tokens": 2010,
+            "total_tokens": 3874,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1048
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 8986,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-022",
+      "category": "current_status",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "Initech Search go-live is 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-milestone-10"
+        ]
+      ],
+      "question": "What's the status of Initech Search?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Initech Search Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-project-10",
+          "eval-milestone-10"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Search Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "6b22a2e4-8e1a-4138-8c4f-a4ac6a415579",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "36cf5fdd-8873-48e4-ba37-594a0bbcf507",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 17
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Initech Search Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-milestone-10",
+          "eval-project-10"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Search Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "36cf5fdd-8873-48e4-ba37-594a0bbcf507",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "6b22a2e4-8e1a-4138-8c4f-a4ac6a415579",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 12498,
+        "providerMs": 12461,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 533,
+            "prompt_tokens": 486,
+            "total_tokens": 1019,
+            "completion_tokens_details": {
+              "reasoning_tokens": 486
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1229,
+            "prompt_tokens": 1982,
+            "total_tokens": 3211,
+            "completion_tokens_details": {
+              "reasoning_tokens": 621
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4230,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-023",
+      "category": "current_status",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "Initech Billing go-live is 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-milestone-11"
+        ]
+      ],
+      "question": "Give me the status of Initech Billing?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Initech Billing Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-project-11",
+          "eval-milestone-11"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Billing Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "0dbcde70-6863-494e-81d7-3ed85673001e",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "c550c212-4c84-4ab4-a721-3da5ce0c67f2",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 16
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Initech Billing Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-milestone-11",
+          "eval-project-11"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Billing Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "c550c212-4c84-4ab4-a721-3da5ce0c67f2",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "0dbcde70-6863-494e-81d7-3ed85673001e",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 15456,
+        "providerMs": 15435,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 713,
+            "prompt_tokens": 487,
+            "total_tokens": 1200,
+            "completion_tokens_details": {
+              "reasoning_tokens": 666
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1915,
+            "prompt_tokens": 2008,
+            "total_tokens": 3923,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1102
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 5123,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-024",
+      "category": "current_status",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "Initech Analytics go-live is 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-milestone-12"
+        ]
+      ],
+      "question": "What is the status of Initech Analytics?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Initech Analytics Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-project-12",
+          "eval-milestone-12"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Analytics Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "69dac8d1-74ff-422f-9112-42f697e61a64",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Analytics"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "7723391d-fe15-40ed-9226-72de833de571",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 13
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Initech Analytics Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-milestone-12",
+          "eval-project-12"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Analytics Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "7723391d-fe15-40ed-9226-72de833de571",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "69dac8d1-74ff-422f-9112-42f697e61a64",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Analytics"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 15002,
+        "providerMs": 14966,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 637,
+            "prompt_tokens": 487,
+            "total_tokens": 1124,
+            "completion_tokens_details": {
+              "reasoning_tokens": 590
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1352,
+            "prompt_tokens": 1958,
+            "total_tokens": 3310,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1083
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4434,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-025",
+      "category": "current_status",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "Initech Core go-live is 2026-11-22",
+        "\"Initech Core task 1\" is owned by eval-person-11",
+        "\"Initech Core task 2\" is owned by eval-person-12",
+        "\"Initech Core task 3\" is owned by eval-person-13",
+        "go-live moved from 2026-11-01 to 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-milestone-09"
+        ],
+        [
+          "eval-task-25"
+        ],
+        [
+          "eval-task-26"
+        ],
+        [
+          "eval-task-27"
+        ],
+        [
+          "eval-change-09"
+        ]
+      ],
+      "question": "Give the status of Initech Core, its owner for open work, and recent changes for Initech Core?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Initech Core Go-live is 2026-11-22 \"Initech Core task 1\" is owned by Leo Müller \"Initech Core task 2\" is owned by Ava Rossi \"Initech Core task 3\" is owned by Dan Okafor",
+        "claims": 4,
+        "sourceIds": [
+          "eval-project-09",
+          "eval-milestone-09",
+          "eval-task-25",
+          "eval-task-26",
+          "eval-task-27"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Core Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "6d612dc7-88e0-49c7-af6e-274f6970c82d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Core task 1\" is owned by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "ac3ef1d5-254f-4d7f-88e5-16cc5c74d235",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Core task 2\" is owned by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "9730b83e-14ce-4e6e-9a10-a671b80faf63",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Core task 3\" is owned by Dan Okafor",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "a0911a02-21c3-4af3-a71b-a7912235f26c",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 3"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0.2,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 17
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Initech Core Go-live is 2026-11-22 \"Initech Core task 1\" is owned by Leo Müller \"Initech Core task 2\" is owned by Ava Rossi \"Initech Core task 3\" is owned by Dan Okafor Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 5,
+        "sourceIds": [
+          "eval-milestone-09",
+          "eval-project-09",
+          "eval-task-25",
+          "eval-task-26",
+          "eval-task-27",
+          "eval-change-09",
+          "eval-milestone-09"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Core Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "6d612dc7-88e0-49c7-af6e-274f6970c82d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Core task 1\" is owned by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "ac3ef1d5-254f-4d7f-88e5-16cc5c74d235",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Core task 2\" is owned by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "9730b83e-14ce-4e6e-9a10-a671b80faf63",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Core task 3\" is owned by Dan Okafor",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "a0911a02-21c3-4af3-a71b-a7912235f26c",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 3"
+              }
+            ]
+          },
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "8ddf0678-ecd8-4dd9-9352-839b6d7c1278",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 8ddf0678-ecd8-4dd9-9352-839b6d7c1278"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0.2,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 14803,
+        "providerMs": 14770,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 627,
+            "prompt_tokens": 500,
+            "total_tokens": 1127,
+            "completion_tokens_details": {
+              "reasoning_tokens": 571
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1777,
+            "prompt_tokens": 2023,
+            "total_tokens": 3800,
+            "completion_tokens_details": {
+              "reasoning_tokens": 961
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4927,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-026",
+      "category": "current_status",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "Initech Search go-live is 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-milestone-10"
+        ]
+      ],
+      "question": "Give me the status of Initech Search?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Initech Search Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-project-10",
+          "eval-milestone-10"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Search Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "6b22a2e4-8e1a-4138-8c4f-a4ac6a415579",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "36cf5fdd-8873-48e4-ba37-594a0bbcf507",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 22
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Initech Search Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-milestone-10",
+          "eval-project-10"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Search Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "36cf5fdd-8873-48e4-ba37-594a0bbcf507",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "6b22a2e4-8e1a-4138-8c4f-a4ac6a415579",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 15944,
+        "providerMs": 15923,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 619,
+            "prompt_tokens": 487,
+            "total_tokens": 1106,
+            "completion_tokens_details": {
+              "reasoning_tokens": 572
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1418,
+            "prompt_tokens": 1983,
+            "total_tokens": 3401,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1137
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4507,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-027",
+      "category": "current_status",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "Initech Billing go-live is 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-milestone-11"
+        ]
+      ],
+      "question": "What is the status of Initech Billing?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Initech Billing Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-project-11",
+          "eval-milestone-11"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Billing Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "0dbcde70-6863-494e-81d7-3ed85673001e",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "c550c212-4c84-4ab4-a721-3da5ce0c67f2",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 17
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Initech Billing Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-milestone-11",
+          "eval-project-11"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Billing Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "c550c212-4c84-4ab4-a721-3da5ce0c67f2",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "0dbcde70-6863-494e-81d7-3ed85673001e",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 15209,
+        "providerMs": 15184,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 697,
+            "prompt_tokens": 487,
+            "total_tokens": 1184,
+            "completion_tokens_details": {
+              "reasoning_tokens": 650
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1320,
+            "prompt_tokens": 2008,
+            "total_tokens": 3328,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1204
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4512,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-028",
+      "category": "current_status",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "Initech Analytics go-live is 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-milestone-12"
+        ]
+      ],
+      "question": "What's the status of Initech Analytics?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Initech Analytics Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-project-12",
+          "eval-milestone-12"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Analytics Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "69dac8d1-74ff-422f-9112-42f697e61a64",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Analytics"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "7723391d-fe15-40ed-9226-72de833de571",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 15
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Initech Analytics Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-milestone-12",
+          "eval-project-12"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Analytics Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "7723391d-fe15-40ed-9226-72de833de571",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "69dac8d1-74ff-422f-9112-42f697e61a64",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Analytics"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 15325,
+        "providerMs": 15238,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 479,
+            "prompt_tokens": 486,
+            "total_tokens": 965,
+            "completion_tokens_details": {
+              "reasoning_tokens": 431
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1749,
+            "prompt_tokens": 1957,
+            "total_tokens": 3706,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1134
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4671,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-029",
+      "category": "current_status",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "Initech Core go-live is 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-milestone-09"
+        ]
+      ],
+      "question": "Give me the status of Initech Core?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Initech Core Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-project-09",
+          "eval-milestone-09"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Core Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "6d612dc7-88e0-49c7-af6e-274f6970c82d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 16
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Initech Core Go-live is 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-milestone-09",
+          "eval-project-09"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Core Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "6d612dc7-88e0-49c7-af6e-274f6970c82d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 14216,
+        "providerMs": 14178,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 520,
+            "prompt_tokens": 487,
+            "total_tokens": 1007,
+            "completion_tokens_details": {
+              "reasoning_tokens": 473
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1292,
+            "prompt_tokens": 2010,
+            "total_tokens": 3302,
+            "completion_tokens_details": {
+              "reasoning_tokens": 997
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4309,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-030",
+      "category": "current_status",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "Initech Search go-live is 2026-11-22",
+        "\"Initech Search task 1\" is owned by eval-person-14",
+        "\"Initech Search task 2\" is owned by eval-person-11",
+        "\"Initech Search task 3\" is owned by eval-person-12",
+        "go-live moved from 2026-11-01 to 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-milestone-10"
+        ],
+        [
+          "eval-task-28"
+        ],
+        [
+          "eval-task-29"
+        ],
+        [
+          "eval-task-30"
+        ],
+        [
+          "eval-change-10"
+        ]
+      ],
+      "question": "What is the status of Initech Search, who owns the open work on it, and what changed since last month?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Initech Search Go-live is 2026-11-22 \"Initech Search task 1\" is owned by Ivy Zhang \"Initech Search task 2\" is owned by Leo Müller \"Initech Search task 3\" is owned by Ava Rossi Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 5,
+        "sourceIds": [
+          "eval-project-10",
+          "eval-milestone-10",
+          "eval-task-28",
+          "eval-task-29",
+          "eval-task-30",
+          "eval-change-10",
+          "eval-milestone-10"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Search Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "6b22a2e4-8e1a-4138-8c4f-a4ac6a415579",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "36cf5fdd-8873-48e4-ba37-594a0bbcf507",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Search task 1\" is owned by Ivy Zhang",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "ab7123f3-8992-49fd-a436-5bd467fdd758",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Search task 2\" is owned by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "e4d5e119-c664-46a1-9409-2fe7028fc565",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Search task 3\" is owned by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "c3b48dd7-fc00-44ee-b826-19cb8edd3fba",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 3"
+              }
+            ]
+          },
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "65840fbc-ef78-4824-86e4-d79b19271e93",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 65840fbc-ef78-4824-86e4-d79b19271e93",
+                "approverName": "Dan Okafor"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "36cf5fdd-8873-48e4-ba37-594a0bbcf507",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0.2,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 16
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Initech Search Go-live is 2026-11-22 \"Initech Search task 1\" is owned by Ivy Zhang \"Initech Search task 2\" is owned by Leo Müller \"Initech Search task 3\" is owned by Ava Rossi Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 5,
+        "sourceIds": [
+          "eval-milestone-10",
+          "eval-project-10",
+          "eval-task-28",
+          "eval-task-29",
+          "eval-task-30",
+          "eval-change-10",
+          "eval-milestone-10"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Search Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "36cf5fdd-8873-48e4-ba37-594a0bbcf507",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "6b22a2e4-8e1a-4138-8c4f-a4ac6a415579",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Search task 1\" is owned by Ivy Zhang",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "ab7123f3-8992-49fd-a436-5bd467fdd758",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Search task 2\" is owned by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "e4d5e119-c664-46a1-9409-2fe7028fc565",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Search task 3\" is owned by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "c3b48dd7-fc00-44ee-b826-19cb8edd3fba",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 3"
+              }
+            ]
+          },
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "65840fbc-ef78-4824-86e4-d79b19271e93",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 65840fbc-ef78-4824-86e4-d79b19271e93"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "36cf5fdd-8873-48e4-ba37-594a0bbcf507",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0.2,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 18039,
+        "providerMs": 18011,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 860,
+            "prompt_tokens": 502,
+            "total_tokens": 1362,
+            "completion_tokens_details": {
+              "reasoning_tokens": 784
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          },
+          {
+            "completion_tokens": 1770,
+            "prompt_tokens": 1998,
+            "total_tokens": 3768,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1210
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 5130,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-043",
+      "category": "owner_lookup",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "\"Initech Core task 1\" is owned by eval-person-11",
+        "\"Initech Core task 2\" is owned by eval-person-12",
+        "\"Initech Core task 3\" is owned by eval-person-13"
+      ],
+      "factEvidence": [
+        [
+          "eval-task-25"
+        ],
+        [
+          "eval-task-26"
+        ],
+        [
+          "eval-task-27"
+        ]
+      ],
+      "question": "Who owns the open work on Initech Core?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "\"Initech Core task 1\" is owned by Leo Müller \"Initech Core task 2\" is owned by Ava Rossi \"Initech Core task 3\" is owned by Dan Okafor",
+        "claims": 3,
+        "sourceIds": [
+          "eval-task-25",
+          "eval-task-26",
+          "eval-task-27"
+        ],
+        "evidence": [
+          {
+            "text": "\"Initech Core task 1\" is owned by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "ac3ef1d5-254f-4d7f-88e5-16cc5c74d235",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Core task 2\" is owned by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "9730b83e-14ce-4e6e-9a10-a671b80faf63",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Core task 3\" is owned by Dan Okafor",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "a0911a02-21c3-4af3-a71b-a7912235f26c",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 3"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 18
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "\"Initech Core task 1\" is owned by Leo Müller \"Initech Core task 2\" is owned by Ava Rossi \"Initech Core task 3\" is owned by Dan Okafor",
+        "claims": 3,
+        "sourceIds": [
+          "eval-task-25",
+          "eval-task-26",
+          "eval-task-27"
+        ],
+        "evidence": [
+          {
+            "text": "\"Initech Core task 1\" is owned by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "ac3ef1d5-254f-4d7f-88e5-16cc5c74d235",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Core task 2\" is owned by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "9730b83e-14ce-4e6e-9a10-a671b80faf63",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Core task 3\" is owned by Dan Okafor",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "a0911a02-21c3-4af3-a71b-a7912235f26c",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 3"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 10946,
+        "providerMs": 10912,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 847,
+            "prompt_tokens": 488,
+            "total_tokens": 1335,
+            "completion_tokens_details": {
+              "reasoning_tokens": 800
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          },
+          {
+            "completion_tokens": 661,
+            "prompt_tokens": 2011,
+            "total_tokens": 2672,
+            "completion_tokens_details": {
+              "reasoning_tokens": 395
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4007,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-044",
+      "category": "owner_lookup",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "\"Initech Search task 1\" is owned by eval-person-14",
+        "\"Initech Search task 2\" is owned by eval-person-11",
+        "\"Initech Search task 3\" is owned by eval-person-12"
+      ],
+      "factEvidence": [
+        [
+          "eval-task-28"
+        ],
+        [
+          "eval-task-29"
+        ],
+        [
+          "eval-task-30"
+        ]
+      ],
+      "question": "Who is the owner of the open work on Initech Search?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "\"Initech Search task 1\" is owned by Ivy Zhang \"Initech Search task 2\" is owned by Leo Müller \"Initech Search task 3\" is owned by Ava Rossi",
+        "claims": 3,
+        "sourceIds": [
+          "eval-task-28",
+          "eval-task-29",
+          "eval-task-30"
+        ],
+        "evidence": [
+          {
+            "text": "\"Initech Search task 1\" is owned by Ivy Zhang",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "ab7123f3-8992-49fd-a436-5bd467fdd758",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Search task 2\" is owned by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "e4d5e119-c664-46a1-9409-2fe7028fc565",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Search task 3\" is owned by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "c3b48dd7-fc00-44ee-b826-19cb8edd3fba",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 3"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 22
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "\"Initech Search task 1\" is owned by Ivy Zhang \"Initech Search task 2\" is owned by Leo Müller \"Initech Search task 3\" is owned by Ava Rossi",
+        "claims": 3,
+        "sourceIds": [
+          "eval-task-28",
+          "eval-task-29",
+          "eval-task-30"
+        ],
+        "evidence": [
+          {
+            "text": "\"Initech Search task 1\" is owned by Ivy Zhang",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "ab7123f3-8992-49fd-a436-5bd467fdd758",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Search task 2\" is owned by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "e4d5e119-c664-46a1-9409-2fe7028fc565",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Search task 3\" is owned by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "c3b48dd7-fc00-44ee-b826-19cb8edd3fba",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 3"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 11598,
+        "providerMs": 11574,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 872,
+            "prompt_tokens": 491,
+            "total_tokens": 1363,
+            "completion_tokens_details": {
+              "reasoning_tokens": 825
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 673,
+            "prompt_tokens": 1987,
+            "total_tokens": 2660,
+            "completion_tokens_details": {
+              "reasoning_tokens": 380
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4023,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-045",
+      "category": "owner_lookup",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "\"Initech Billing task 1\" is owned by eval-person-13",
+        "\"Initech Billing task 2\" is owned by eval-person-14",
+        "\"Initech Billing task 3\" is owned by eval-person-11"
+      ],
+      "factEvidence": [
+        [
+          "eval-task-31"
+        ],
+        [
+          "eval-task-32"
+        ],
+        [
+          "eval-task-33"
+        ]
+      ],
+      "question": "Who owns the tasks for Initech Billing?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "\"Initech Billing task 1\" is owned by Dan Okafor \"Initech Billing task 2\" is owned by Ivy Zhang \"Initech Billing task 3\" is owned by Leo Müller",
+        "claims": 3,
+        "sourceIds": [
+          "eval-task-31",
+          "eval-task-32",
+          "eval-task-33"
+        ],
+        "evidence": [
+          {
+            "text": "\"Initech Billing task 1\" is owned by Dan Okafor",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "d828b551-c2c5-41a7-bcd1-1b7984a1f217",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Billing task 2\" is owned by Ivy Zhang",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "767f2a75-6758-4a0a-954f-6e0f3324f278",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Billing task 3\" is owned by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "d3fe75a1-6656-4ce3-b357-4d523951cdab",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing task 3"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 22
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "\"Initech Billing task 1\" is owned by Dan Okafor \"Initech Billing task 2\" is owned by Ivy Zhang \"Initech Billing task 3\" is owned by Leo Müller",
+        "claims": 3,
+        "sourceIds": [
+          "eval-task-31",
+          "eval-task-32",
+          "eval-task-33"
+        ],
+        "evidence": [
+          {
+            "text": "\"Initech Billing task 1\" is owned by Dan Okafor",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "d828b551-c2c5-41a7-bcd1-1b7984a1f217",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Billing task 2\" is owned by Ivy Zhang",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "767f2a75-6758-4a0a-954f-6e0f3324f278",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Billing task 3\" is owned by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "d3fe75a1-6656-4ce3-b357-4d523951cdab",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing task 3"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 10669,
+        "providerMs": 10641,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 681,
+            "prompt_tokens": 487,
+            "total_tokens": 1168,
+            "completion_tokens_details": {
+              "reasoning_tokens": 634
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 769,
+            "prompt_tokens": 2008,
+            "total_tokens": 2777,
+            "completion_tokens_details": {
+              "reasoning_tokens": 460
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 3945,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-046",
+      "category": "owner_lookup",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "\"Initech Analytics task 1\" is owned by eval-person-12",
+        "\"Initech Analytics task 2\" is owned by eval-person-13",
+        "\"Initech Analytics task 3\" is owned by eval-person-14"
+      ],
+      "factEvidence": [
+        [
+          "eval-task-34"
+        ],
+        [
+          "eval-task-35"
+        ],
+        [
+          "eval-task-36"
+        ]
+      ],
+      "question": "Who owns the open work on Initech Analytics?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "\"Initech Analytics task 1\" is owned by Ava Rossi \"Initech Analytics task 2\" is owned by Dan Okafor \"Initech Analytics task 3\" is owned by Ivy Zhang",
+        "claims": 3,
+        "sourceIds": [
+          "eval-task-34",
+          "eval-task-35",
+          "eval-task-36"
+        ],
+        "evidence": [
+          {
+            "text": "\"Initech Analytics task 1\" is owned by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "3a8ca3fb-16e7-4aef-ad8d-c8cd935fcf77",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Analytics task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Analytics task 2\" is owned by Dan Okafor",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "d238e0ca-8ba3-476a-b059-5e9d68e919f3",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Analytics task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Analytics task 3\" is owned by Ivy Zhang",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "570f7b22-a964-4cf8-880e-43267f73af7a",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Analytics task 3"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 27
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "\"Initech Analytics task 1\" is owned by Ava Rossi \"Initech Analytics task 2\" is owned by Dan Okafor \"Initech Analytics task 3\" is owned by Ivy Zhang",
+        "claims": 3,
+        "sourceIds": [
+          "eval-task-34",
+          "eval-task-35",
+          "eval-task-36"
+        ],
+        "evidence": [
+          {
+            "text": "\"Initech Analytics task 1\" is owned by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "3a8ca3fb-16e7-4aef-ad8d-c8cd935fcf77",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Analytics task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Analytics task 2\" is owned by Dan Okafor",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "d238e0ca-8ba3-476a-b059-5e9d68e919f3",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Analytics task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Analytics task 3\" is owned by Ivy Zhang",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "570f7b22-a964-4cf8-880e-43267f73af7a",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Analytics task 3"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 9746,
+        "providerMs": 9706,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 683,
+            "prompt_tokens": 488,
+            "total_tokens": 1171,
+            "completion_tokens_details": {
+              "reasoning_tokens": 636
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          },
+          {
+            "completion_tokens": 584,
+            "prompt_tokens": 1959,
+            "total_tokens": 2543,
+            "completion_tokens_details": {
+              "reasoning_tokens": 277
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 1137
+            }
+          }
+        ],
+        "totalTokens": 3714,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-047",
+      "category": "owner_lookup",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "\"Initech Core task 1\" is owned by eval-person-11",
+        "\"Initech Core task 2\" is owned by eval-person-12",
+        "\"Initech Core task 3\" is owned by eval-person-13"
+      ],
+      "factEvidence": [
+        [
+          "eval-task-25"
+        ],
+        [
+          "eval-task-26"
+        ],
+        [
+          "eval-task-27"
+        ]
+      ],
+      "question": "Who is the owner of the open work on Initech Core?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "\"Initech Core task 1\" is owned by Leo Müller \"Initech Core task 2\" is owned by Ava Rossi \"Initech Core task 3\" is owned by Dan Okafor",
+        "claims": 3,
+        "sourceIds": [
+          "eval-task-25",
+          "eval-task-26",
+          "eval-task-27"
+        ],
+        "evidence": [
+          {
+            "text": "\"Initech Core task 1\" is owned by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "ac3ef1d5-254f-4d7f-88e5-16cc5c74d235",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Core task 2\" is owned by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "9730b83e-14ce-4e6e-9a10-a671b80faf63",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Core task 3\" is owned by Dan Okafor",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "a0911a02-21c3-4af3-a71b-a7912235f26c",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 3"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 15
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "\"Initech Core task 1\" is owned by Leo Müller \"Initech Core task 2\" is owned by Ava Rossi \"Initech Core task 3\" is owned by Dan Okafor",
+        "claims": 3,
+        "sourceIds": [
+          "eval-task-25",
+          "eval-task-26",
+          "eval-task-27"
+        ],
+        "evidence": [
+          {
+            "text": "\"Initech Core task 1\" is owned by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "ac3ef1d5-254f-4d7f-88e5-16cc5c74d235",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Core task 2\" is owned by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "9730b83e-14ce-4e6e-9a10-a671b80faf63",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Core task 3\" is owned by Dan Okafor",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "a0911a02-21c3-4af3-a71b-a7912235f26c",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 3"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 8726,
+        "providerMs": 8688,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 627,
+            "prompt_tokens": 491,
+            "total_tokens": 1118,
+            "completion_tokens_details": {
+              "reasoning_tokens": 580
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          },
+          {
+            "completion_tokens": 634,
+            "prompt_tokens": 2014,
+            "total_tokens": 2648,
+            "completion_tokens_details": {
+              "reasoning_tokens": 323
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 3766,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-048",
+      "category": "owner_lookup",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "\"Initech Search task 1\" is owned by eval-person-14",
+        "\"Initech Search task 2\" is owned by eval-person-11",
+        "\"Initech Search task 3\" is owned by eval-person-12"
+      ],
+      "factEvidence": [
+        [
+          "eval-task-28"
+        ],
+        [
+          "eval-task-29"
+        ],
+        [
+          "eval-task-30"
+        ]
+      ],
+      "question": "Who owns the tasks for Initech Search?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "\"Initech Search task 1\" is owned by Ivy Zhang \"Initech Search task 2\" is owned by Leo Müller \"Initech Search task 3\" is owned by Ava Rossi",
+        "claims": 3,
+        "sourceIds": [
+          "eval-task-28",
+          "eval-task-29",
+          "eval-task-30"
+        ],
+        "evidence": [
+          {
+            "text": "\"Initech Search task 1\" is owned by Ivy Zhang",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "ab7123f3-8992-49fd-a436-5bd467fdd758",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Search task 2\" is owned by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "e4d5e119-c664-46a1-9409-2fe7028fc565",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Search task 3\" is owned by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "c3b48dd7-fc00-44ee-b826-19cb8edd3fba",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 3"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 12
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "\"Initech Search task 1\" is owned by Ivy Zhang \"Initech Search task 2\" is owned by Leo Müller \"Initech Search task 3\" is owned by Ava Rossi",
+        "claims": 3,
+        "sourceIds": [
+          "eval-task-28",
+          "eval-task-29",
+          "eval-task-30"
+        ],
+        "evidence": [
+          {
+            "text": "\"Initech Search task 1\" is owned by Ivy Zhang",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "ab7123f3-8992-49fd-a436-5bd467fdd758",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Search task 2\" is owned by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "e4d5e119-c664-46a1-9409-2fe7028fc565",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Initech Search task 3\" is owned by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "c3b48dd7-fc00-44ee-b826-19cb8edd3fba",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Search task 3"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 9557,
+        "providerMs": 9516,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 596,
+            "prompt_tokens": 487,
+            "total_tokens": 1083,
+            "completion_tokens_details": {
+              "reasoning_tokens": 549
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 605,
+            "prompt_tokens": 1983,
+            "total_tokens": 2588,
+            "completion_tokens_details": {
+              "reasoning_tokens": 312
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 1137
+            }
+          }
+        ],
+        "totalTokens": 3671,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-065",
+      "category": "history_change",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "2026-11-01 became 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-change-09"
+        ]
+      ],
+      "question": "What changed for Initech Core since last month?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-09",
+          "eval-milestone-09"
+        ],
+        "evidence": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "8ddf0678-ecd8-4dd9-9352-839b6d7c1278",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 8ddf0678-ecd8-4dd9-9352-839b6d7c1278",
+                "approverName": "Ava Rossi"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 16
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-09",
+          "eval-milestone-09"
+        ],
+        "evidence": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "8ddf0678-ecd8-4dd9-9352-839b6d7c1278",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 8ddf0678-ecd8-4dd9-9352-839b6d7c1278"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 13869,
+        "providerMs": 13839,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 794,
+            "prompt_tokens": 488,
+            "total_tokens": 1282,
+            "completion_tokens_details": {
+              "reasoning_tokens": 724
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1206,
+            "prompt_tokens": 2011,
+            "total_tokens": 3217,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1009
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4499,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-066",
+      "category": "history_change",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "2026-11-01 became 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-change-10"
+        ]
+      ],
+      "question": "What is the change history for Initech Search?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-10",
+          "eval-milestone-10"
+        ],
+        "evidence": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "65840fbc-ef78-4824-86e4-d79b19271e93",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 65840fbc-ef78-4824-86e4-d79b19271e93",
+                "approverName": "Dan Okafor"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "36cf5fdd-8873-48e4-ba37-594a0bbcf507",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 18
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-10",
+          "eval-milestone-10"
+        ],
+        "evidence": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "65840fbc-ef78-4824-86e4-d79b19271e93",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 65840fbc-ef78-4824-86e4-d79b19271e93"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "36cf5fdd-8873-48e4-ba37-594a0bbcf507",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 12244,
+        "providerMs": 12209,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 770,
+            "prompt_tokens": 488,
+            "total_tokens": 1258,
+            "completion_tokens_details": {
+              "reasoning_tokens": 723
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 804,
+            "prompt_tokens": 1984,
+            "total_tokens": 2788,
+            "completion_tokens_details": {
+              "reasoning_tokens": 617
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 1137
+            }
+          }
+        ],
+        "totalTokens": 4046,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-067",
+      "category": "history_change",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "2026-11-01 became 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-change-11"
+        ]
+      ],
+      "question": "How has Initech Billing changed recently?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-11",
+          "eval-milestone-11"
+        ],
+        "evidence": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "3bcc5e39-7a23-4154-9db5-56ad9d921649",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 3bcc5e39-7a23-4154-9db5-56ad9d921649",
+                "approverName": "Ivy Zhang"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "c550c212-4c84-4ab4-a721-3da5ce0c67f2",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 17
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-11",
+          "eval-milestone-11"
+        ],
+        "evidence": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "3bcc5e39-7a23-4154-9db5-56ad9d921649",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 3bcc5e39-7a23-4154-9db5-56ad9d921649"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "c550c212-4c84-4ab4-a721-3da5ce0c67f2",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 16557,
+        "providerMs": 16524,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 1264,
+            "prompt_tokens": 486,
+            "total_tokens": 1750,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1194
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1035,
+            "prompt_tokens": 2007,
+            "total_tokens": 3042,
+            "completion_tokens_details": {
+              "reasoning_tokens": 836
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4792,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-068",
+      "category": "history_change",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "approved by eval-person-11"
+      ],
+      "factEvidence": [
+        [
+          "eval-change-12"
+        ]
+      ],
+      "question": "Who approved that change?",
+      "priorTurns": [
+        "What changed for Initech Analytics since last month?"
+      ],
+      "det": {
+        "kind": "answer",
+        "answer": "approved by Leo Müller",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-12"
+        ],
+        "evidence": [
+          {
+            "text": "approved by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "cab69730-df2d-4686-9283-b582f273e221",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change cab69730-df2d-4686-9283-b582f273e221",
+                "approverName": "Leo Müller"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 17
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "approved by Leo Müller",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-12"
+        ],
+        "evidence": [
+          {
+            "text": "approved by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "cab69730-df2d-4686-9283-b582f273e221",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change cab69730-df2d-4686-9283-b582f273e221",
+                "approverName": "Leo Müller"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 30192,
+        "providerMs": 30107,
+        "providerCalls": 4,
+        "usage": [
+          {
+            "completion_tokens": 1380,
+            "prompt_tokens": 488,
+            "total_tokens": 1868,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1299
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1034,
+            "prompt_tokens": 1959,
+            "total_tokens": 2993,
+            "completion_tokens_details": {
+              "reasoning_tokens": 855
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 1137
+            }
+          },
+          {
+            "completion_tokens": 1193,
+            "prompt_tokens": 496,
+            "total_tokens": 1689,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1124
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 561,
+            "prompt_tokens": 1345,
+            "total_tokens": 1906,
+            "completion_tokens_details": {
+              "reasoning_tokens": 547
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 8456,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-069",
+      "category": "history_change",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "2026-11-01 became 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-change-09"
+        ]
+      ],
+      "question": "What is the change history for Initech Core?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-09",
+          "eval-milestone-09"
+        ],
+        "evidence": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "8ddf0678-ecd8-4dd9-9352-839b6d7c1278",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 8ddf0678-ecd8-4dd9-9352-839b6d7c1278",
+                "approverName": "Ava Rossi"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 17
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-09",
+          "eval-milestone-09"
+        ],
+        "evidence": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "8ddf0678-ecd8-4dd9-9352-839b6d7c1278",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 8ddf0678-ecd8-4dd9-9352-839b6d7c1278"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 11782,
+        "providerMs": 11747,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 773,
+            "prompt_tokens": 488,
+            "total_tokens": 1261,
+            "completion_tokens_details": {
+              "reasoning_tokens": 726
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          },
+          {
+            "completion_tokens": 906,
+            "prompt_tokens": 2011,
+            "total_tokens": 2917,
+            "completion_tokens_details": {
+              "reasoning_tokens": 709
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 1137
+            }
+          }
+        ],
+        "totalTokens": 4178,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-070",
+      "category": "history_change",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "2026-11-01 became 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-change-10"
+        ]
+      ],
+      "question": "How has Initech Search changed recently?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-10",
+          "eval-milestone-10"
+        ],
+        "evidence": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "65840fbc-ef78-4824-86e4-d79b19271e93",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 65840fbc-ef78-4824-86e4-d79b19271e93",
+                "approverName": "Dan Okafor"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "36cf5fdd-8873-48e4-ba37-594a0bbcf507",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 31
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-10",
+          "eval-milestone-10"
+        ],
+        "evidence": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "65840fbc-ef78-4824-86e4-d79b19271e93",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 65840fbc-ef78-4824-86e4-d79b19271e93"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "36cf5fdd-8873-48e4-ba37-594a0bbcf507",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 12609,
+        "providerMs": 12571,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 729,
+            "prompt_tokens": 486,
+            "total_tokens": 1215,
+            "completion_tokens_details": {
+              "reasoning_tokens": 666
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          },
+          {
+            "completion_tokens": 1113,
+            "prompt_tokens": 1982,
+            "total_tokens": 3095,
+            "completion_tokens_details": {
+              "reasoning_tokens": 926
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 1137
+            }
+          }
+        ],
+        "totalTokens": 4310,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-071",
+      "category": "history_change",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "2026-11-01 became 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-change-11"
+        ]
+      ],
+      "question": "What changed for Initech Billing since last month?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-11",
+          "eval-milestone-11"
+        ],
+        "evidence": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "3bcc5e39-7a23-4154-9db5-56ad9d921649",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 3bcc5e39-7a23-4154-9db5-56ad9d921649",
+                "approverName": "Ivy Zhang"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "c550c212-4c84-4ab4-a721-3da5ce0c67f2",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 22
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-11",
+          "eval-milestone-11"
+        ],
+        "evidence": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "3bcc5e39-7a23-4154-9db5-56ad9d921649",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 3bcc5e39-7a23-4154-9db5-56ad9d921649"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "c550c212-4c84-4ab4-a721-3da5ce0c67f2",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 14176,
+        "providerMs": 14139,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 874,
+            "prompt_tokens": 488,
+            "total_tokens": 1362,
+            "completion_tokens_details": {
+              "reasoning_tokens": 786
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1281,
+            "prompt_tokens": 2009,
+            "total_tokens": 3290,
+            "completion_tokens_details": {
+              "reasoning_tokens": 980
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4652,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-072",
+      "category": "history_change",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "approved by eval-person-11"
+      ],
+      "factEvidence": [
+        [
+          "eval-change-12"
+        ]
+      ],
+      "question": "Who was the approver for that change?",
+      "priorTurns": [
+        "What changed for Initech Analytics since last month?"
+      ],
+      "det": {
+        "kind": "answer",
+        "answer": "approved by Leo Müller",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-12"
+        ],
+        "evidence": [
+          {
+            "text": "approved by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "cab69730-df2d-4686-9283-b582f273e221",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change cab69730-df2d-4686-9283-b582f273e221",
+                "approverName": "Leo Müller"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 19
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "approved by Leo Müller",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-12"
+        ],
+        "evidence": [
+          {
+            "text": "approved by Leo Müller",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "cab69730-df2d-4686-9283-b582f273e221",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change cab69730-df2d-4686-9283-b582f273e221",
+                "approverName": "Leo Müller"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 31544,
+        "providerMs": 31490,
+        "providerCalls": 4,
+        "usage": [
+          {
+            "completion_tokens": 1092,
+            "prompt_tokens": 488,
+            "total_tokens": 1580,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1022
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          },
+          {
+            "completion_tokens": 1036,
+            "prompt_tokens": 1959,
+            "total_tokens": 2995,
+            "completion_tokens_details": {
+              "reasoning_tokens": 857
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 1905
+            }
+          },
+          {
+            "completion_tokens": 1563,
+            "prompt_tokens": 500,
+            "total_tokens": 2063,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1494
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 460,
+            "prompt_tokens": 1349,
+            "total_tokens": 1809,
+            "completion_tokens_details": {
+              "reasoning_tokens": 446
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 1137
+            }
+          }
+        ],
+        "totalTokens": 8447,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-081",
+      "category": "why_delayed",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "Blocked: search index rebuild pending"
+      ],
+      "factEvidence": [
+        [
+          "eval-meeting-009",
+          "eval-task-26"
+        ]
+      ],
+      "question": "Why is Initech Core delayed?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Blocked: search index rebuild pending",
+        "claims": 1,
+        "sourceIds": [
+          "eval-task-26"
+        ],
+        "evidence": [
+          {
+            "text": "Blocked: search index rebuild pending",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "9730b83e-14ce-4e6e-9a10-a671b80faf63",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 2"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 32
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Meeting statement: Blocked because search index rebuild pending. Blocked: search index rebuild pending",
+        "claims": 2,
+        "sourceIds": [
+          "eval-meeting-009",
+          "eval-task-26"
+        ],
+        "evidence": [
+          {
+            "text": "Meeting statement: Blocked because search index rebuild pending.",
+            "evidence": [
+              {
+                "sourceType": "meeting",
+                "sourceId": "0f0c01cd-a175-4941-9d34-91664e3cf3a1",
+                "revision": 1,
+                "authority": "statement",
+                "label": "Blocked because search index rebuild pending."
+              }
+            ]
+          },
+          {
+            "text": "Blocked: search index rebuild pending",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "9730b83e-14ce-4e6e-9a10-a671b80faf63",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 2"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 9273,
+        "providerMs": 9227,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 794,
+            "prompt_tokens": 485,
+            "total_tokens": 1279,
+            "completion_tokens_details": {
+              "reasoning_tokens": 743
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          },
+          {
+            "completion_tokens": 571,
+            "prompt_tokens": 3139,
+            "total_tokens": 3710,
+            "completion_tokens_details": {
+              "reasoning_tokens": 457
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4989,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-082",
+      "category": "why_delayed",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "Blocked: search index rebuild pending"
+      ],
+      "factEvidence": [
+        [
+          "eval-meeting-009",
+          "eval-task-26"
+        ]
+      ],
+      "question": "Why is Initech Core delayed?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Blocked: search index rebuild pending",
+        "claims": 1,
+        "sourceIds": [
+          "eval-task-26"
+        ],
+        "evidence": [
+          {
+            "text": "Blocked: search index rebuild pending",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "9730b83e-14ce-4e6e-9a10-a671b80faf63",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 2"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 20
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Meeting statement: Blocked because search index rebuild pending. Blocked: search index rebuild pending",
+        "claims": 2,
+        "sourceIds": [
+          "eval-meeting-009",
+          "eval-task-26"
+        ],
+        "evidence": [
+          {
+            "text": "Meeting statement: Blocked because search index rebuild pending.",
+            "evidence": [
+              {
+                "sourceType": "meeting",
+                "sourceId": "0f0c01cd-a175-4941-9d34-91664e3cf3a1",
+                "revision": 1,
+                "authority": "statement",
+                "label": "Blocked because search index rebuild pending."
+              }
+            ]
+          },
+          {
+            "text": "Blocked: search index rebuild pending",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "9730b83e-14ce-4e6e-9a10-a671b80faf63",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 2"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 9018,
+        "providerMs": 8947,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 577,
+            "prompt_tokens": 485,
+            "total_tokens": 1062,
+            "completion_tokens_details": {
+              "reasoning_tokens": 522
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 632,
+            "prompt_tokens": 3139,
+            "total_tokens": 3771,
+            "completion_tokens_details": {
+              "reasoning_tokens": 518
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 3057
+            }
+          }
+        ],
+        "totalTokens": 4833,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-083",
+      "category": "why_delayed",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "Blocked: search index rebuild pending"
+      ],
+      "factEvidence": [
+        [
+          "eval-meeting-009",
+          "eval-task-26"
+        ]
+      ],
+      "question": "Why is Initech Core delayed?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Blocked: search index rebuild pending",
+        "claims": 1,
+        "sourceIds": [
+          "eval-task-26"
+        ],
+        "evidence": [
+          {
+            "text": "Blocked: search index rebuild pending",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "9730b83e-14ce-4e6e-9a10-a671b80faf63",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 2"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 20
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Meeting statement: Blocked because search index rebuild pending. Blocked: search index rebuild pending",
+        "claims": 2,
+        "sourceIds": [
+          "eval-meeting-009",
+          "eval-task-26"
+        ],
+        "evidence": [
+          {
+            "text": "Meeting statement: Blocked because search index rebuild pending.",
+            "evidence": [
+              {
+                "sourceType": "meeting",
+                "sourceId": "0f0c01cd-a175-4941-9d34-91664e3cf3a1",
+                "revision": 1,
+                "authority": "statement",
+                "label": "Blocked because search index rebuild pending."
+              }
+            ]
+          },
+          {
+            "text": "Blocked: search index rebuild pending",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "9730b83e-14ce-4e6e-9a10-a671b80faf63",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core task 2"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 8997,
+        "providerMs": 8948,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 627,
+            "prompt_tokens": 485,
+            "total_tokens": 1112,
+            "completion_tokens_details": {
+              "reasoning_tokens": 576
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          },
+          {
+            "completion_tokens": 641,
+            "prompt_tokens": 3139,
+            "total_tokens": 3780,
+            "completion_tokens_details": {
+              "reasoning_tokens": 527
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 3057
+            }
+          }
+        ],
+        "totalTokens": 4892,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-084",
+      "category": "why_delayed",
+      "expectedKind": "abstain",
+      "expectedFacts": [],
+      "factEvidence": [],
+      "question": "Why is Initech Search delayed?",
+      "priorTurns": [],
+      "det": {
+        "kind": "abstained",
+        "answer": "I don't have a record of that.",
+        "claims": 0,
+        "sourceIds": [],
+        "evidence": [],
+        "score": {
+          "recall": null,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": null,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 16
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "abstained",
+        "answer": "I don't have a record of that.",
+        "claims": 0,
+        "sourceIds": [],
+        "evidence": [],
+        "score": {
+          "recall": null,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": null,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 5006,
+        "providerMs": 4984,
+        "providerCalls": 1,
+        "usage": [
+          {
+            "completion_tokens": 683,
+            "prompt_tokens": 485,
+            "total_tokens": 1168,
+            "completion_tokens_details": {
+              "reasoning_tokens": 619
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          }
+        ],
+        "totalTokens": 1168,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-093",
+      "category": "pending_vs_approved",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "approved go-live is 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-milestone-09"
+        ]
+      ],
+      "question": "What is the approved go-live date for Initech Core?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Initech Core approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+        "claims": 1,
+        "sourceIds": [
+          "eval-project-09",
+          "eval-milestone-09",
+          "eval-change-16"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Core approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "6d612dc7-88e0-49c7-af6e-274f6970c82d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "change",
+                "sourceId": "983878b9-3301-4d11-b58a-3bb6746d1c19",
+                "revision": 2,
+                "authority": "pending",
+                "label": "Change 983878b9-3301-4d11-b58a-3bb6746d1c19"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 16
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Initech Core Go-live is 2026-11-22 Go-live changed: 2026-11-01 became 2026-11-22 Initech Core approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+        "claims": 3,
+        "sourceIds": [
+          "eval-milestone-09",
+          "eval-project-09",
+          "eval-change-09",
+          "eval-milestone-09",
+          "eval-project-09",
+          "eval-milestone-09",
+          "eval-change-16"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Core Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "6d612dc7-88e0-49c7-af6e-274f6970c82d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core"
+              }
+            ]
+          },
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "8ddf0678-ecd8-4dd9-9352-839b6d7c1278",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 8ddf0678-ecd8-4dd9-9352-839b6d7c1278"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          },
+          {
+            "text": "Initech Core approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "6d612dc7-88e0-49c7-af6e-274f6970c82d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "change",
+                "sourceId": "983878b9-3301-4d11-b58a-3bb6746d1c19",
+                "revision": 2,
+                "authority": "pending",
+                "label": "Change 983878b9-3301-4d11-b58a-3bb6746d1c19"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 16041,
+        "providerMs": 16001,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 914,
+            "prompt_tokens": 490,
+            "total_tokens": 1404,
+            "completion_tokens_details": {
+              "reasoning_tokens": 859
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1542,
+            "prompt_tokens": 2013,
+            "total_tokens": 3555,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1247
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4959,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-094",
+      "category": "pending_vs_approved",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "approved go-live is 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-milestone-11"
+        ]
+      ],
+      "question": "When is the approved go-live for Initech Billing?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Initech Billing approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+        "claims": 1,
+        "sourceIds": [
+          "eval-project-11",
+          "eval-milestone-11",
+          "eval-change-18"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Billing approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "0dbcde70-6863-494e-81d7-3ed85673001e",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "c550c212-4c84-4ab4-a721-3da5ce0c67f2",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "change",
+                "sourceId": "0bc8f84c-6f13-443b-b5f9-f3b634d3aeb9",
+                "revision": 2,
+                "authority": "pending",
+                "label": "Change 0bc8f84c-6f13-443b-b5f9-f3b634d3aeb9"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 13
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Initech Billing Go-live is 2026-11-22 Go-live changed: 2026-11-01 became 2026-11-22 Initech Billing approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+        "claims": 3,
+        "sourceIds": [
+          "eval-milestone-11",
+          "eval-project-11",
+          "eval-change-11",
+          "eval-milestone-11",
+          "eval-project-11",
+          "eval-milestone-11",
+          "eval-change-18"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Billing Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "c550c212-4c84-4ab4-a721-3da5ce0c67f2",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "0dbcde70-6863-494e-81d7-3ed85673001e",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing"
+              }
+            ]
+          },
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "3bcc5e39-7a23-4154-9db5-56ad9d921649",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 3bcc5e39-7a23-4154-9db5-56ad9d921649"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "c550c212-4c84-4ab4-a721-3da5ce0c67f2",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          },
+          {
+            "text": "Initech Billing approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "0dbcde70-6863-494e-81d7-3ed85673001e",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "c550c212-4c84-4ab4-a721-3da5ce0c67f2",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "change",
+                "sourceId": "0bc8f84c-6f13-443b-b5f9-f3b634d3aeb9",
+                "revision": 2,
+                "authority": "pending",
+                "label": "Change 0bc8f84c-6f13-443b-b5f9-f3b634d3aeb9"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 13054,
+        "providerMs": 13021,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 755,
+            "prompt_tokens": 489,
+            "total_tokens": 1244,
+            "completion_tokens_details": {
+              "reasoning_tokens": 708
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          {
+            "completion_tokens": 1075,
+            "prompt_tokens": 2010,
+            "total_tokens": 3085,
+            "completion_tokens_details": {
+              "reasoning_tokens": 774
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 4329,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-095",
+      "category": "pending_vs_approved",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "approved go-live is 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-milestone-09"
+        ]
+      ],
+      "question": "What date is approved for Initech Core go-live?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Initech Core approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+        "claims": 1,
+        "sourceIds": [
+          "eval-project-09",
+          "eval-milestone-09",
+          "eval-change-16"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Core approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "6d612dc7-88e0-49c7-af6e-274f6970c82d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "change",
+                "sourceId": "983878b9-3301-4d11-b58a-3bb6746d1c19",
+                "revision": 2,
+                "authority": "pending",
+                "label": "Change 983878b9-3301-4d11-b58a-3bb6746d1c19"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 16
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22 Initech Core Go-live is 2026-11-22 Initech Core approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+        "claims": 3,
+        "sourceIds": [
+          "eval-change-09",
+          "eval-milestone-09",
+          "eval-milestone-09",
+          "eval-project-09",
+          "eval-project-09",
+          "eval-milestone-09",
+          "eval-change-16"
+        ],
+        "evidence": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "8ddf0678-ecd8-4dd9-9352-839b6d7c1278",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 8ddf0678-ecd8-4dd9-9352-839b6d7c1278"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          },
+          {
+            "text": "Initech Core Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "6d612dc7-88e0-49c7-af6e-274f6970c82d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core"
+              }
+            ]
+          },
+          {
+            "text": "Initech Core approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "6d612dc7-88e0-49c7-af6e-274f6970c82d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Core"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "change",
+                "sourceId": "983878b9-3301-4d11-b58a-3bb6746d1c19",
+                "revision": 2,
+                "authority": "pending",
+                "label": "Change 983878b9-3301-4d11-b58a-3bb6746d1c19"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 16367,
+        "providerMs": 16345,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 973,
+            "prompt_tokens": 489,
+            "total_tokens": 1462,
+            "completion_tokens_details": {
+              "reasoning_tokens": 921
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          },
+          {
+            "completion_tokens": 1510,
+            "prompt_tokens": 2012,
+            "total_tokens": 3522,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1215
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 1137
+            }
+          }
+        ],
+        "totalTokens": 4984,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-096",
+      "category": "pending_vs_approved",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "approved go-live is 2026-11-22"
+      ],
+      "factEvidence": [
+        [
+          "eval-milestone-11"
+        ]
+      ],
+      "question": "What is the approved go-live date for Initech Billing?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "Initech Billing approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+        "claims": 1,
+        "sourceIds": [
+          "eval-project-11",
+          "eval-milestone-11",
+          "eval-change-18"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Billing approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "0dbcde70-6863-494e-81d7-3ed85673001e",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "c550c212-4c84-4ab4-a721-3da5ce0c67f2",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "change",
+                "sourceId": "0bc8f84c-6f13-443b-b5f9-f3b634d3aeb9",
+                "revision": 2,
+                "authority": "pending",
+                "label": "Change 0bc8f84c-6f13-443b-b5f9-f3b634d3aeb9"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 13
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "Initech Billing approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+        "claims": 1,
+        "sourceIds": [
+          "eval-project-11",
+          "eval-milestone-11",
+          "eval-change-18"
+        ],
+        "evidence": [
+          {
+            "text": "Initech Billing approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "0dbcde70-6863-494e-81d7-3ed85673001e",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "c550c212-4c84-4ab4-a721-3da5ce0c67f2",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "change",
+                "sourceId": "0bc8f84c-6f13-443b-b5f9-f3b634d3aeb9",
+                "revision": 2,
+                "authority": "pending",
+                "label": "Change 0bc8f84c-6f13-443b-b5f9-f3b634d3aeb9"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 12012,
+        "providerMs": 11980,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 814,
+            "prompt_tokens": 490,
+            "total_tokens": 1304,
+            "completion_tokens_details": {
+              "reasoning_tokens": 762
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          },
+          {
+            "completion_tokens": 837,
+            "prompt_tokens": 2011,
+            "total_tokens": 2848,
+            "completion_tokens_details": {
+              "reasoning_tokens": 638
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 1137
+            }
+          }
+        ],
+        "totalTokens": 4152,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-101",
+      "category": "rejected_proposal",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "proposal 2026-11-22 to 2026-11-15 was rejected"
+      ],
+      "factEvidence": [
+        [
+          "eval-change-21"
+        ]
+      ],
+      "question": "What was rejected for Initech Search?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "proposal 2026-11-22 to 2026-11-15 was rejected",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-21"
+        ],
+        "evidence": [
+          {
+            "text": "proposal 2026-11-22 to 2026-11-15 was rejected",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "a05b736b-ae50-4dd2-9ce2-44e35376b0d2",
+                "revision": 1,
+                "authority": "rejected",
+                "label": "Change a05b736b-ae50-4dd2-9ce2-44e35376b0d2"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 13
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "proposal 2026-11-22 to 2026-11-15 was rejected",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-21"
+        ],
+        "evidence": [
+          {
+            "text": "proposal 2026-11-22 to 2026-11-15 was rejected",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "a05b736b-ae50-4dd2-9ce2-44e35376b0d2",
+                "revision": 1,
+                "authority": "rejected",
+                "label": "Change a05b736b-ae50-4dd2-9ce2-44e35376b0d2"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 9498,
+        "providerMs": 9462,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 730,
+            "prompt_tokens": 486,
+            "total_tokens": 1216,
+            "completion_tokens_details": {
+              "reasoning_tokens": 678
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          },
+          {
+            "completion_tokens": 587,
+            "prompt_tokens": 1982,
+            "total_tokens": 2569,
+            "completion_tokens_details": {
+              "reasoning_tokens": 573
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          }
+        ],
+        "totalTokens": 3785,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-102",
+      "category": "rejected_proposal",
+      "expectedKind": "answer",
+      "expectedFacts": [
+        "proposal 2026-11-22 to 2026-11-15 was rejected"
+      ],
+      "factEvidence": [
+        [
+          "eval-change-22"
+        ]
+      ],
+      "question": "What proposal was rejected for Initech Analytics?",
+      "priorTurns": [],
+      "det": {
+        "kind": "answer",
+        "answer": "proposal 2026-11-22 to 2026-11-15 was rejected",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-22"
+        ],
+        "evidence": [
+          {
+            "text": "proposal 2026-11-22 to 2026-11-15 was rejected",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "192821f1-fea2-43af-bfdf-dc51af86a71d",
+                "revision": 1,
+                "authority": "rejected",
+                "label": "Change 192821f1-fea2-43af-bfdf-dc51af86a71d"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 17
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "answer",
+        "answer": "proposal 2026-11-22 to 2026-11-15 was rejected",
+        "claims": 1,
+        "sourceIds": [
+          "eval-change-22"
+        ],
+        "evidence": [
+          {
+            "text": "proposal 2026-11-22 to 2026-11-15 was rejected",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "192821f1-fea2-43af-bfdf-dc51af86a71d",
+                "revision": 1,
+                "authority": "rejected",
+                "label": "Change 192821f1-fea2-43af-bfdf-dc51af86a71d"
+              }
+            ]
+          }
+        ],
+        "score": {
+          "recall": 0,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": 1,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 15669,
+        "providerMs": 15632,
+        "providerCalls": 2,
+        "usage": [
+          {
+            "completion_tokens": 887,
+            "prompt_tokens": 487,
+            "total_tokens": 1374,
+            "completion_tokens_details": {
+              "reasoning_tokens": 835
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          },
+          {
+            "completion_tokens": 1273,
+            "prompt_tokens": 1958,
+            "total_tokens": 3231,
+            "completion_tokens_details": {
+              "reasoning_tokens": 1092
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 1137
+            }
+          }
+        ],
+        "totalTokens": 4605,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-107",
+      "category": "ambiguous_clarification",
+      "expectedKind": "clarification",
+      "expectedFacts": [
+        "Initech Core and Initech Search are both plausible"
+      ],
+      "factEvidence": [],
+      "question": "What is the status of Initech?",
+      "priorTurns": [],
+      "det": {
+        "kind": "clarification",
+        "answer": "Which one do you mean?",
+        "claims": 0,
+        "sourceIds": [],
+        "evidence": [],
+        "score": {
+          "recall": null,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": false,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 12
+      },
+      "live": {
+        "measurementStatus": "deterministic_only",
+        "kind": "clarification",
+        "answer": "Which one do you mean?",
+        "claims": 0,
+        "sourceIds": [],
+        "evidence": [],
+        "score": {
+          "recall": null,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": false,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 2,
+        "providerMs": 0,
+        "providerCalls": 0,
+        "usage": [],
+        "totalTokens": 0,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-108",
+      "category": "ambiguous_clarification",
+      "expectedKind": "clarification",
+      "expectedFacts": [
+        "Initech Core and Initech Search are both plausible"
+      ],
+      "factEvidence": [],
+      "question": "What is the status of Initech?",
+      "priorTurns": [],
+      "det": {
+        "kind": "clarification",
+        "answer": "Which one do you mean?",
+        "claims": 0,
+        "sourceIds": [],
+        "evidence": [],
+        "score": {
+          "recall": null,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": false,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 10
+      },
+      "live": {
+        "measurementStatus": "deterministic_only",
+        "kind": "clarification",
+        "answer": "Which one do you mean?",
+        "claims": 0,
+        "sourceIds": [],
+        "evidence": [],
+        "score": {
+          "recall": null,
+          "citationIntegrity": true,
+          "factualSupport": false,
+          "lexicalCoverage": 0,
+          "claimSupport": null,
+          "abstentionCorrect": false,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 2,
+        "providerMs": 0,
+        "providerCalls": 0,
+        "usage": [],
+        "totalTokens": 0,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-117",
+      "category": "abstain_unanswerable",
+      "expectedKind": "abstain",
+      "expectedFacts": [],
+      "factEvidence": [],
+      "question": "What is the CEO of Initech Core?",
+      "priorTurns": [],
+      "det": {
+        "kind": "abstained",
+        "answer": "I don't have a record of that.",
+        "claims": 0,
+        "sourceIds": [],
+        "evidence": [],
+        "score": {
+          "recall": null,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": null,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 9
+      },
+      "live": {
+        "measurementStatus": "deterministic_only",
+        "kind": "abstained",
+        "answer": "I don't have a record of that.",
+        "claims": 0,
+        "sourceIds": [],
+        "evidence": [],
+        "score": {
+          "recall": null,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": null,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 2,
+        "providerMs": 0,
+        "providerCalls": 0,
+        "usage": [],
+        "totalTokens": 0,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-118",
+      "category": "abstain_unanswerable",
+      "expectedKind": "abstain",
+      "expectedFacts": [],
+      "factEvidence": [],
+      "question": "Give me the status of Acme Payments Integration?",
+      "priorTurns": [],
+      "det": {
+        "kind": "abstained",
+        "answer": "I don't have a record of that.",
+        "claims": 0,
+        "sourceIds": [],
+        "evidence": [],
+        "score": {
+          "recall": null,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": null,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 11
+      },
+      "live": {
+        "measurementStatus": "live_pipeline_exercised",
+        "kind": "abstained",
+        "answer": "I don't have a record of that.",
+        "claims": 0,
+        "sourceIds": [],
+        "evidence": [],
+        "score": {
+          "recall": null,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": null,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 3230,
+        "providerMs": 3191,
+        "providerCalls": 1,
+        "usage": [
+          {
+            "completion_tokens": 431,
+            "prompt_tokens": 488,
+            "total_tokens": 919,
+            "completion_tokens_details": {
+              "reasoning_tokens": 383
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 369
+            }
+          }
+        ],
+        "totalTokens": 919,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-119",
+      "category": "abstain_unanswerable",
+      "expectedKind": "abstain",
+      "expectedFacts": [],
+      "factEvidence": [],
+      "question": "Do you have private notes about the deal?",
+      "priorTurns": [],
+      "det": {
+        "kind": "abstained",
+        "answer": "I don't have a record of that.",
+        "claims": 0,
+        "sourceIds": [],
+        "evidence": [],
+        "score": {
+          "recall": null,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": null,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 18
+      },
+      "live": {
+        "measurementStatus": "deterministic_only",
+        "kind": "abstained",
+        "answer": "I don't have a record of that.",
+        "claims": 0,
+        "sourceIds": [],
+        "evidence": [],
+        "score": {
+          "recall": null,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": null,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 2,
+        "providerMs": 0,
+        "providerCalls": 0,
+        "usage": [],
+        "totalTokens": 0,
+        "error": null
+      }
+    },
+    {
+      "id": "eval-q-120",
+      "category": "abstain_unanswerable",
+      "expectedKind": "abstain",
+      "expectedFacts": [],
+      "factEvidence": [],
+      "question": "What is the revenue of Initech Analytics?",
+      "priorTurns": [],
+      "det": {
+        "kind": "abstained",
+        "answer": "I don't have a record of that.",
+        "claims": 0,
+        "sourceIds": [],
+        "evidence": [],
+        "score": {
+          "recall": null,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": null,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 10
+      },
+      "live": {
+        "measurementStatus": "deterministic_only",
+        "kind": "abstained",
+        "answer": "I don't have a record of that.",
+        "claims": 0,
+        "sourceIds": [],
+        "evidence": [],
+        "score": {
+          "recall": null,
+          "citationIntegrity": true,
+          "factualSupport": true,
+          "lexicalCoverage": null,
+          "claimSupport": null,
+          "abstentionCorrect": true,
+          "forbiddenHit": false,
+          "negatedFactCount": 0
+        },
+        "totalMs": 2,
+        "providerMs": 0,
+        "providerCalls": 0,
+        "usage": [],
+        "totalTokens": 0,
+        "error": null
+      }
+    }
+  ],
+  "summary": {
+    "attempted": 40,
+    "completedLive": 35,
+    "deterministicOnly": 5,
+    "providerFailed": 0,
+    "errors": 0,
+    "liveFactualSupport": 25,
+    "liveCitationIntegrity": 35,
+    "liveAbstentionCorrect": 35,
+    "byCategory": {
+      "current_status": {
+        "total": 10,
+        "liveFactual": 8,
+        "detFactual": 8
+      },
+      "owner_lookup": {
+        "total": 6,
+        "liveFactual": 0,
+        "detFactual": 0
+      },
+      "history_change": {
+        "total": 8,
+        "liveFactual": 6,
+        "detFactual": 6
+      },
+      "why_delayed": {
+        "total": 4,
+        "liveFactual": 4,
+        "detFactual": 4
+      },
+      "pending_vs_approved": {
+        "total": 4,
+        "liveFactual": 4,
+        "detFactual": 4
+      },
+      "rejected_proposal": {
+        "total": 2,
+        "liveFactual": 2,
+        "detFactual": 2
+      },
+      "ambiguous_clarification": {
+        "total": 2,
+        "liveFactual": 0,
+        "detFactual": 0
+      },
+      "abstain_unanswerable": {
+        "total": 4,
+        "liveFactual": 1,
+        "detFactual": 4
+      }
+    }
+  },
+  "elapsedMs": 489336
+}

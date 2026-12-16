@@ -1,5 +1,5 @@
 import { z } from "zod";
-import bodies from "./bodies.generated.json";
+import bodies from "./bodies.generated.json" with { type: "json" };
 
 /**
  * How an employee looks in the office: one of the Mixamo characters (apps/web/scripts/people/

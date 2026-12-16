@@ -1,0 +1,230 @@
+{
+  "date": "2026-12-11",
+  "mode": "live",
+  "askOnly": true,
+  "model": "muse-ember-1.1",
+  "endpoint": "https://api.meta.ai/v1/responses",
+  "transport": "responses",
+  "settings": {
+    "reasoningEffort": "max",
+    "temperature": 1,
+    "topP": 1,
+    "timeoutMsPerAttempt": 30000,
+    "maxOutputTokensPerAttempt": 4000,
+    "maxTransportAttempts": 8,
+    "maxRetries": 1
+  },
+  "path": "createLlm (apps/server/src/llm/factory.ts) -> MetaLlm Responses transport -> askV2Question pipeline; extraction via the same client",
+  "database": "InMemory harness with all-term FTS filter modelling Postgres plainto_tsquery (NOT Postgres). Cloud Postgres replay remains open/unverified.",
+  "records": "synthetic only (Acme Payments Integration, Globex CRM, Initech Portal; Acme blocked task, Globex meeting-only, Initech no blocker evidence) + synthetic extraction transcript",
+  "attempts": [
+    {
+      "n": 1,
+      "url": "https://api.meta.ai/v1/responses",
+      "status": 200,
+      "payloadStatus": "completed",
+      "ok": true,
+      "ms": 7191,
+      "usage": {
+        "inputTokens": 603,
+        "outputTokens": 1249,
+        "reasoningTokens": 1184
+      },
+      "errorCode": null,
+      "errorMessage": null
+    },
+    {
+      "n": 2,
+      "url": "https://api.meta.ai/v1/responses",
+      "status": 200,
+      "payloadStatus": "completed",
+      "ok": true,
+      "ms": 18610,
+      "usage": {
+        "inputTokens": 1799,
+        "outputTokens": 3525,
+        "reasoningTokens": 3333
+      },
+      "errorCode": null,
+      "errorMessage": null
+    },
+    {
+      "n": 3,
+      "url": "https://api.meta.ai/v1/responses",
+      "status": 200,
+      "payloadStatus": "completed",
+      "ok": true,
+      "ms": 9706,
+      "usage": {
+        "inputTokens": 603,
+        "outputTokens": 1559,
+        "reasoningTokens": 1487
+      },
+      "errorCode": null,
+      "errorMessage": null
+    },
+    {
+      "n": 4,
+      "url": "https://api.meta.ai/v1/responses",
+      "status": 200,
+      "payloadStatus": "incomplete",
+      "ok": true,
+      "ms": 20528,
+      "usage": {
+        "inputTokens": 1697,
+        "outputTokens": 4000,
+        "reasoningTokens": 3998
+      },
+      "errorCode": null,
+      "errorMessage": null
+    }
+  ],
+  "totals": {
+    "transportAttempts": 4,
+    "inputTokens": 4702,
+    "outputTokens": 10333,
+    "reasoningTokens": 10002
+  },
+  "adapterTotals": {
+    "inputTokens": 4702,
+    "outputTokens": 10333,
+    "reasoningTokens": 10002
+  },
+  "adapterTransportAttempts": 4,
+  "results": {
+    "twoProject": {
+      "attempted": true,
+      "question": "What is holding up Acme Payments Integration and Globex CRM?",
+      "ms": 25886,
+      "kind": "answer",
+      "answer": "Acme Payments Integration — Blocked: Waiting on the vendor fix Globex CRM — Meeting statement: Globex CRM held up by search reindex — index rebuild hasn't finished.",
+      "claims": [
+        {
+          "text": "Acme Payments Integration — Blocked: Waiting on the vendor fix",
+          "evidence": [
+            {
+              "sourceType": "project",
+              "sourceId": "ac0e0003-0003-4003-8003-000000000003",
+              "revision": 1,
+              "authority": "current",
+              "label": "Acme Payments Integration"
+            },
+            {
+              "sourceType": "task",
+              "sourceId": "ac0e0011-0011-4011-8011-000000000011",
+              "revision": 1,
+              "authority": "current",
+              "label": "Fix webhook signature validation"
+            }
+          ]
+        },
+        {
+          "text": "Globex CRM — Meeting statement: Globex CRM held up by search reindex — index rebuild hasn't finished.",
+          "evidence": [
+            {
+              "sourceType": "project",
+              "sourceId": "ac0e0103-0103-4003-8003-000000000103",
+              "revision": 1,
+              "authority": "current",
+              "label": "Globex CRM"
+            },
+            {
+              "sourceType": "meeting",
+              "sourceId": "ac0e0302-0302-4001-8001-000000000302",
+              "revision": 2,
+              "authority": "statement",
+              "label": "Globex CRM held up by search reindex — index rebuild hasn't finished.",
+              "excerpt": "Globex CRM held up by search reindex — index rebuild hasn't finished.",
+              "startOffset": 0,
+              "endOffset": 69
+            }
+          ]
+        }
+      ]
+    },
+    "partialMissing": {
+      "attempted": true,
+      "question": "What is holding up Acme Payments Integration and Initech Portal?",
+      "ms": 30253,
+      "kind": "partial",
+      "answer": "Acme Payments Integration — Blocked: Waiting on the vendor fix",
+      "missing": [
+        "No blocked reason is recorded for Initech Portal in current records; absence of evidence is not evidence of being unblocked."
+      ],
+      "claims": [
+        {
+          "text": "Acme Payments Integration — Blocked: Waiting on the vendor fix",
+          "evidence": [
+            {
+              "sourceType": "project",
+              "sourceId": "ac0e0003-0003-4003-8003-000000000003",
+              "revision": 1,
+              "authority": "current",
+              "label": "Acme Payments Integration"
+            },
+            {
+              "sourceType": "task",
+              "sourceId": "ac0e0011-0011-4011-8011-000000000011",
+              "revision": 1,
+              "authority": "current",
+              "label": "Fix webhook signature validation"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "extraction": {
+    "attempted": false,
+    "reason": "--ask-only: extraction stage skipped this run"
+  },
+  "stageErrors": {},
+  "assertions": [
+    {
+      "name": "q1 kind=answer",
+      "pass": true
+    },
+    {
+      "name": "q1 cites Acme blocked task",
+      "pass": true
+    },
+    {
+      "name": "q1 cites Globex meeting statement verbatim",
+      "pass": true
+    },
+    {
+      "name": "q1 Globex citation keeps excerpt/offsets/revision",
+      "pass": true
+    },
+    {
+      "name": "q1 excludes unlinked misleading meeting",
+      "pass": true
+    },
+    {
+      "name": "q2 kind=partial",
+      "pass": true
+    },
+    {
+      "name": "q2 preserves Acme blocked reason",
+      "pass": true
+    },
+    {
+      "name": "q2 names Initech missing explicitly",
+      "pass": true
+    },
+    {
+      "name": "attempts within cap (<=8)",
+      "pass": true
+    },
+    {
+      "name": "every transport attempt succeeded (HTTP ok)",
+      "pass": true
+    },
+    {
+      "name": "every transport attempt completed (payload status=completed)",
+      "pass": false
+    }
+  ],
+  "overallPass": false,
+  "budgetNote": "Ember usage labelled in tokens only under the owner's free-week instruction. No USD reservation invented for Ember. Historical Spark ledgers untouched (reviewer-restored total at least USD18.50/20, actual billing unknown); paid Spark runner stays disabled; no ledger/truncation script was run."
+}

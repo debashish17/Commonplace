@@ -1,0 +1,384 @@
+{
+  "kind": "phase4-scenario",
+  "label": "bw-base-clients100-moving-r2",
+  "commit": "afeef8e",
+  "measuredAtEpochMs": 1797111836413,
+  "mode": "moving",
+  "clientsRequested": 100,
+  "joined": 100,
+  "joinFailures": 0,
+  "shards": 4,
+  "shardExitCodes": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "durationS": 20,
+  "windowStartEpochMs": 1797111815451,
+  "v2Enabled": false,
+  "host": {
+    "hostname": "sbx-001m8gx71gkcpwdnhzr24mn3ezg",
+    "platform": "linux",
+    "arch": "x64",
+    "cpus": 4,
+    "totalMemMb": 7964,
+    "nodeVersion": "v22.22.1",
+    "clkTicksPerSecond": 100
+  },
+  "server": {
+    "pid": 14536,
+    "port": 3481,
+    "health": {
+      "ok": true,
+      "version": "afeef8e",
+      "authMode": "dev",
+      "llm": "fixture",
+      "calls": "off"
+    },
+    "envNote": "constructed env: AUTH_MODE=dev, no DATABASE_URL, no LLM_API_KEY (fixture), isolated port",
+    "cpuWindow": {
+      "serverPctOfOneCore": 9.88,
+      "serverPctOfAllCores": 2.47,
+      "clientPctOfOneCore": 22.17
+    },
+    "rss": {
+      "peakMb": 154.27,
+      "meanMb": 153.62
+    },
+    "loopback": {
+      "bytesPerSecond": 8210801.048,
+      "rxBytesPerSecond": 4105400.524,
+      "txBytesPerSecond": 4105400.524,
+      "note": "sandbox netns lo total during window (bench traffic dominant; pre-existing demo idle on other ports)"
+    },
+    "samplesInWindow": 80
+  },
+  "results": {
+    "joinMs": {
+      "n": 100,
+      "min": 245,
+      "p50": 511,
+      "p95": 646,
+      "p99": 656,
+      "max": 755,
+      "mean": 501.58
+    },
+    "ackLatencyMs": {
+      "n": 38825,
+      "min": 2,
+      "p50": 28,
+      "p95": 53,
+      "p99": 59,
+      "max": 85,
+      "mean": 29.49607211848036
+    },
+    "patchGapMs": {
+      "n": 39900,
+      "min": 10.96719800000028,
+      "p50": 49.87685000000056,
+      "p95": 58.31326699999954,
+      "p99": 64.0208109999985,
+      "max": 89.63531200000034,
+      "mean": 49.99797092112778
+    },
+    "patchesPerClientPerSecond": 20,
+    "sentTotal": 60944,
+    "ackedTotal": 38825,
+    "unackedAtEndTotal": 0,
+    "playersSeenMax": 100,
+    "npcsSeenMax": 4,
+    "leavesTotal": 0,
+    "errorCodes": {},
+    "perClientAckP50Ms": [
+      29,
+      30,
+      28,
+      27,
+      27,
+      27,
+      28,
+      32,
+      32,
+      31,
+      31,
+      32,
+      32,
+      31,
+      31,
+      31,
+      31,
+      28,
+      30,
+      29,
+      28,
+      28,
+      31,
+      31,
+      31,
+      27,
+      27,
+      28,
+      29,
+      28,
+      27,
+      26,
+      26,
+      25,
+      25,
+      27,
+      28,
+      28,
+      28,
+      27,
+      27,
+      27,
+      26,
+      26,
+      28,
+      28,
+      25,
+      28,
+      28,
+      26,
+      28,
+      30,
+      29,
+      28,
+      27,
+      29,
+      29,
+      27,
+      27,
+      29,
+      29,
+      29,
+      29,
+      27,
+      29,
+      27,
+      28,
+      29,
+      28,
+      28,
+      28,
+      27,
+      28,
+      27,
+      27,
+      29,
+      29,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      29,
+      27,
+      29,
+      28,
+      28,
+      28,
+      28,
+      28
+    ]
+  },
+  "transport": {
+    "available": true,
+    "mappedClients": 100,
+    "unmappedSockets": 0,
+    "note": "WebSocket payload bytes received per bench client, classified by Colyseus protocol category (transport-count.mjs). Protocol overhead = the code byte (+TIMED/UNRELIABLE prefix), ROOM_DATA message-type encoding, and JOIN_ROOM token/serializer/reflection-length framing; payload = schema / msgpack / reflection bytes. joinWarmup = before the steady window (joins + initial state + warm-up movement); steady = the measured window.",
+    "phases": {
+      "joinWarmup": {
+        "received": {
+          "frames": 42771,
+          "bytes": 37939646,
+          "overheadBytes": 276607,
+          "payloadBytes": 37663039,
+          "categories": {
+            "join_room": {
+              "frames": 100,
+              "bytes": 70900,
+              "overheadBytes": 2100,
+              "payloadBytes": 68800,
+              "trailingBytes": 0,
+              "emptyFrames": 0
+            },
+            "initial_state": {
+              "frames": 100,
+              "bytes": 1015231,
+              "overheadBytes": 100,
+              "payloadBytes": 1015131,
+              "trailingBytes": 0,
+              "emptyFrames": 0
+            },
+            "zone_event": {
+              "frames": 21076,
+              "bytes": 1319728,
+              "overheadBytes": 252912,
+              "payloadBytes": 1066816,
+              "trailingBytes": 0,
+              "emptyFrames": 0
+            },
+            "patch": {
+              "frames": 21495,
+              "bytes": 35533787,
+              "overheadBytes": 21495,
+              "payloadBytes": 35512292,
+              "trailingBytes": 0,
+              "emptyFrames": 0
+            }
+          }
+        },
+        "sent": {
+          "frames": 20840,
+          "bytes": 740440,
+          "byCode": {
+            "10": {
+              "frames": 100,
+              "bytes": 100
+            },
+            "13": {
+              "frames": 20740,
+              "bytes": 740340
+            }
+          }
+        }
+      },
+      "steady": {
+        "received": {
+          "frames": 86300,
+          "bytes": 71534500,
+          "overheadBytes": 595600,
+          "payloadBytes": 70938900,
+          "categories": {
+            "zone_event": {
+              "frames": 46300,
+              "bytes": 2918800,
+              "overheadBytes": 555600,
+              "payloadBytes": 2363200,
+              "trailingBytes": 0,
+              "emptyFrames": 0
+            },
+            "patch": {
+              "frames": 40000,
+              "bytes": 68615700,
+              "overheadBytes": 40000,
+              "payloadBytes": 68575700,
+              "trailingBytes": 0,
+              "emptyFrames": 0
+            }
+          }
+        },
+        "sent": {
+          "frames": 38825,
+          "bytes": 1431765,
+          "byCode": {
+            "13": {
+              "frames": 38825,
+              "bytes": 1431765
+            }
+          }
+        }
+      },
+      "post": {
+        "received": {
+          "frames": 3289,
+          "bytes": 2879221,
+          "overheadBytes": 21109,
+          "payloadBytes": 2858112,
+          "categories": {
+            "patch": {
+              "frames": 1669,
+              "bytes": 2776901,
+              "overheadBytes": 1669,
+              "payloadBytes": 2775232,
+              "trailingBytes": 0,
+              "emptyFrames": 0
+            },
+            "zone_event": {
+              "frames": 1620,
+              "bytes": 102320,
+              "overheadBytes": 19440,
+              "payloadBytes": 82880,
+              "trailingBytes": 0,
+              "emptyFrames": 0
+            }
+          }
+        },
+        "sent": {
+          "frames": 1479,
+          "bytes": 51123,
+          "byCode": {
+            "12": {
+              "frames": 100,
+              "bytes": 100
+            },
+            "13": {
+              "frames": 1379,
+              "bytes": 51023
+            }
+          }
+        }
+      }
+    },
+    "steadyPerConnectedUser": {
+      "receivedBytesPerSecond": 35767.3,
+      "sentBytesPerSecond": 715.9,
+      "receivedOverheadBytesPerSecond": 297.8,
+      "receivedPayloadBytesPerSecond": 35469.5,
+      "categories": {
+        "zone_event": {
+          "frames": 46300,
+          "bytes": 2918800,
+          "overheadBytes": 555600,
+          "payloadBytes": 2363200,
+          "emptyFrames": 0,
+          "bytesPerConnectedUserPerSecond": 1459.4,
+          "framesPerConnectedUserPerSecond": 23.15
+        },
+        "patch": {
+          "frames": 40000,
+          "bytes": 68615700,
+          "overheadBytes": 40000,
+          "payloadBytes": 68575700,
+          "emptyFrames": 0,
+          "bytesPerConnectedUserPerSecond": 34307.9,
+          "framesPerConnectedUserPerSecond": 20
+        }
+      }
+    },
+    "joinControl": {
+      "bytesPerJoinedClientJoinRoomPlusInitialState": 10861,
+      "zoneEventsReceivedTotal": 68976
+    },
+    "crossCheckLoopbackTx": {
+      "steadyClientReceivedBytesPerSecond": 3576725,
+      "steadyClientSentBytesPerSecond": 71588,
+      "steadyClientWebSocketBytesPerSecond": 3648313,
+      "loopbackTxBytesPerSecond": 4105400.524,
+      "clientWebSocketToLoopbackTxRatio": 0.889,
+      "note": "Loopback TX only (never RX+TX, which double-counts on lo). Client WS payload excludes TCP/IP and WebSocket framing, so ratio < 1 is expected; a ratio far from the framing overhead share indicates a counting gap."
+    }
+  },
+  "serverLogTail": [
+    "___      _                                   ___   _  ___  \n  / __\\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \\ / |( _ ) \n / /  / _ \\| | | | / __|/ _ \\ | | / __| \\ \\ / / | | || |/ _ \\ \n/ /__| (_) | | |_| \\__ \\  __/ |_| \\__ \\  \\ V /| |_| || | (_) |\n\\____/\\___/|_|\\__, |___/\\___|\\__,_|___/   \\_/  \\___(_)_|\\___/ \n              |___/                                           \n\n             · Multiplayer Framework for Node.js ·\n\n💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel\n🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus\n☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io",
+    "[server] office listening on :3481 (auth=dev)",
+    "@colyseus/schema buffer overflow. Encoded state is higher than default BUFFER_SIZE. Use the following to increase default BUFFER_SIZE:\n\n    import { Encoder } from \"@colyseus/schema\";\n    Encoder.BUFFER_SIZE = 32 * 1024; // 32 KB"
+  ],
+  "limits": [
+    "loopback inside one sandbox: network latency ~0 by construction; this measures server/tick/patch cost, not WAN behaviour",
+    "server and client shards share the sandbox CPUs; per-process CPU is reported so contention is visible",
+    "20 s steady window after joins; join storms are reported via joinMs, not averaged into the window"
+  ]
+}

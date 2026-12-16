@@ -1,0 +1,136 @@
+﻿pnpm.cmd : $ vitest run
+At line:1 char:292
++ ... ction SilentlyContinue; & pnpm --filter @office/web test *>&1 | Out-F ...
++                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ vitest run:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/Users/hp/Desktop/Commonplace/apps/web[39m
+
+[90mstderr[2m | src/auth/AuthGate.test.tsx[2m > [22m[2mAuthGate dev mode[2m > [22m[2mrejoins with the picked 
+name
+[22m[39m[net] join failed: fetch failed
+
+[90mstderr[2m | src/auth/AuthGate.test.tsx[2m > [22m[2mAuthGate dev mode[2m > [22m[2maccepts a custom name
+[22m[39m[net] join failed: fetch failed
+
+[90mstderr[2m | src/calls/CallPanel.test.tsx[2m > [22m[2mCallPanel[2m > [22m[2mjoins through the mocked room: 
+bar, tiles and leave
+[22m[39mNot implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLMediaElement's play() method
+
+[90mstderr[2m | src/calls/CallPanel.test.tsx[2m > [22m[2mCallPanel[2m > [22m[2mjoins through the mocked room: 
+bar, tiles and leave
+[22m[39mNot implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLMediaElement's play() method
+
+[90mstderr[2m | src/calls/CallPanel.test.tsx[2m > [22m[2mCallPanel[2m > [22m[2mjoins through the mocked room: 
+bar, tiles and leave
+[22m[39mNot implemented: HTMLMediaElement's pause() method
+
+ [32mΓ£ô[39m src/auth/AuthGate.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 1314[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m AuthGate dev mode[2m > [22mjoins straight in and offers a name picker [33m 557[2mms[22m[39m
+[90mstderr[2m | src/calls/CallPanel.test.tsx[2m > [22m[2mCallPanel[2m > [22m[2mjoins through the mocked room: 
+bar, tiles and leave
+[22m[39mNot implemented: HTMLMediaElement's pause() method
+
+[90mstderr[2m | src/calls/CallPanel.test.tsx[2m > [22m[2mCallPanel[2m > [22m[2mshows a screen-share tile while 
+a peer shares
+[22m[39mNot implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLMediaElement's play() method
+
+[90mstderr[2m | src/calls/CallPanel.test.tsx[2m > [22m[2mCallPanel[2m > [22m[2mshows a screen-share tile while 
+a peer shares
+[22m[39mNot implemented: HTMLMediaElement's pause() method
+
+ [32mΓ£ô[39m src/calls/CallPanel.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 1205[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m CallPanel[2m > [22mshows Calls unavailable with a dismiss button [33m 475[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m CallPanel[2m > [22mjoins through the mocked room: bar, tiles and leave [33m 333[2mms[22m[39m
+ [32mΓ£ô[39m src/calls/store.test.tsx [2m([22m[2m22 tests[22m[2m)[22m[33m 2431[2mms[22m[39m
+ [32mΓ£ô[39m src/notes/NotesPanel.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 2008[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m NotesPanel[2m > [22mshows an empty state, then adds a note in the chosen colour [33m 1085[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m NotesPanel[2m > [22medits text and colour, and cancels without changing [33m 401[2mms[22m[39m
+ [32mΓ£ô[39m src/bookings/BookingPanel.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1787[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m BookingPanel[2m > [22mbooks a room with an invitee and walks there [33m 1000[2mms[22m[39m
+ [32mΓ£ô[39m src/board/BoardOverlay.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1732[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m BoardOverlay[2m > [22mstays closed until the cork board or ideas wall opens it [33m 605[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m BoardOverlay[2m > [22mshows an empty state, then pins in the chosen colour [33m 747[2mms[22m[39m
+ [32mΓ£ô[39m src/calls/captions/TranscriptPanel.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1545[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m TranscriptPanel[2m > [22mends the meeting from the final segments and clears them [33m 997[2mms[22m[39m
+[90mstderr[2m | src/calls/liveShare.test.tsx[2m > [22m[2mLiveShareOverlay[2m > [22m[2mattaches the shared 
+screen and closes on button, backdrop and Escape
+[22m[39mNot implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLMediaElement's play() method
+
+[90mstderr[2m | src/calls/liveShare.test.tsx[2m > [22m[2mLiveShareOverlay[2m > [22m[2mattaches the shared 
+screen and closes on button, backdrop and Escape
+[22m[39mNot implemented: HTMLMediaElement's pause() method
+
+ [32mΓ£ô[39m src/calls/liveShare.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 667[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m LiveShareOverlay[2m > [22mattaches the shared screen and closes on button, backdrop and Escape [33m 650[2mms[22m[39m
+[90mstderr[2m | src/ui/panels.test.tsx
+[22m[39mWARNING: Multiple instances of Three.js being imported.
+
+ [32mΓ£ô[39m src/ui/panels.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1568[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m Panels[2m > [22mrenders every panel with the mock records [33m 346[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m Panels[2m > [22mcollapses and reopens panels [33m 550[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m Panels[2m > [22mshows Process meeting only in the Acme room and opens approvals [33m 442[2mms[22m[39m
+ [32mΓ£ô[39m src/office/LoadingScreen.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 544[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m LoadingScreen[2m > [22mreplaces the blank screen with the name, a progress bar and the step [33m 477[2mms[22m[39m
+ [32mΓ£ô[39m src/ui/ApprovalsPanel.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1236[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m RightDrawer[2m > [22m1. shows My day when nothing is pending [33m 530[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m RightDrawer[2m > [22m3. approves three changes and rejects one; My day then shows the result [33m 488[2mms[22m[39m
+ [32mΓ£ô[39m src/ui/Notices.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 4938[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m Notices[2m > [22mshows Demo data in mock mode [33m 2094[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m Notices[2m > [22mshows Fixture AI on http once the server reports the fixture LLM [33m 966[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m Notices[2m > [22mshows no fixture pill on http against a live model [33m 952[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m Notices[2m > [22mstays quiet when /health cannot be reached [33m 921[2mms[22m[39m
+ [32mΓ£ô[39m src/receipts/askChips.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 664[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m ask receipt chips[2m > [22mkeeps the Ask button unique even when a source label contains 'task' [33m 660[2mms[22m[39m
+[90mstderr[2m | src/officeLife/OfficeLifeBar.test.tsx
+[22m[39mWARNING: Multiple instances of Three.js being imported.
+
+ [32mΓ£ô[39m src/officeLife/OfficeLifeBar.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 667[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m OfficeLifeBar[2m > [22moffers Check in offline and walks home on click [33m 517[2mms[22m[39m
+ [32mΓ£ô[39m src/ui/AskPanel.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 863[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m AskPanel[2m > [22mshows a cited answer to the status question [33m 622[2mms[22m[39m
+ [32mΓ£ô[39m src/bookings/MeetingAgenda.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 576[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m MeetingAgenda[2m > [22mshows the cached agenda above the summary [33m 485[2mms[22m[39m
+ [32mΓ£ô[39m src/office/displays/DisplayOverlay.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 601[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m DisplayOverlay[2m > [22mshows the same content as the wall screen, every line [33m 505[2mms[22m[39m
+ [32mΓ£ô[39m src/ui/Participants.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 229[2mms[22m[39m
+ [32mΓ£ô[39m src/net/pageLifecycle.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 47[2mms[22m[39m
+ [32mΓ£ô[39m src/ui/approvalConflict.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 1007[2mms[22m[39m
+   [33m[2mΓ£ô[22m[39m approval conflict[2m > [22mrefreshes the list when a change was decided elsewhere [33m 1003[2mms[22m[39m
+ [32mΓ£ô[39m src/net/predict.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32mΓ£ô[39m src/api/http.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 115[2mms[22m[39m
+ [32mΓ£ô[39m src/office/displays/screens.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 72[2mms[22m[39m
+ [32mΓ£ô[39m src/net/interp.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32mΓ£ô[39m src/receipts/format.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32mΓ£ô[39m src/net/invites.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32mΓ£ô[39m src/office/action.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32mΓ£ô[39m src/office/deskReach.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32mΓ£ô[39m src/calls/captions/recognizer.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32mΓ£ô[39m src/calls/tokens.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+ [32mΓ£ô[39m src/calls/captions/endMeeting.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32mΓ£ô[39m src/ui/format.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32mΓ£ô[39m src/api/records.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32mΓ£ô[39m src/office/chairs.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32mΓ£ô[39m src/calls/captions/store.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32mΓ£ô[39m src/board/draw.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32mΓ£ô[39m src/auth/session.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32mΓ£ô[39m src/net/remoteAppearance.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32mΓ£ô[39m src/calls/zones.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32mΓ£ô[39m src/calls/captions/sender.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32mΓ£ô[39m src/calls/captions/assembly.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [2m[90mΓåô[39m[22m src/api/http.contract.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m
+ [32mΓ£ô[39m src/receipts/store.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32mΓ£ô[39m src/shared-hello.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32mΓ£ô[39m src/api/mock.contract.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m44 passed[39m[22m[2m | [22m[33m1 skipped[39m[90m (45)[39m
+[2m      Tests [22m [1m[32m246 passed[39m[22m[2m | [22m[33m4 skipped[39m[90m (250)[39m
+[2m   Start at [22m 11:30:18
+[2m   Duration [22m 121.39s[2m (transform 5.80s, setup 0ms, collect 123.34s, tests 26.32s, environment 159.20s, prepare 21.89s)[22m
+

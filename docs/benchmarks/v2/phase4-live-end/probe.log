@@ -1,0 +1,33 @@
+[check] PASS server_health_calls_on_fixture: {"health":{"ok":true,"version":"91d2ea3+9209cca+live-end-wip","authMode":"dev","llm":"fixture","calls":"on"}}
+[live-end] phase_a_load_and_join (51253ms) ok
+[live-end] phase_a_captions (418ms) ok
+[check] PASS lost_response_after_commit_keeps_call_and_session: {"phase":"live","notice":"Could not post the transcript.","committedStatus":201,"committedMeetingIdPresent":true}
+[check] PASS concurrent_end_same_key_all_attempts: {"attempts":[{"from":"Maya","zoneId":"acme_room","keyPresent":true,"abortedAfterCommit":true},{"from":"Maya","zoneId":"acme_room","keyPresent":true,"abortedAfterCommit":false},{"from":"Arjun","zoneId":"acme_room","keyPresent":true,"abortedAfterCommit":false}],
+[check] PASS lost_after_commit_retry_and_peer_replay_exactly_one_meeting: {"visibleStatuses":[200,200],"committedStatus":201,"distinctMeetingIds":["931ec4e1-0efa-4566-a3ae-bba6859cc115"]}
+[check] PASS complete_server_finals_win_over_partial_client: {"status":200,"zoneId":"acme_room","lineCount":2,"markersPresent":{"LIVEEND-A-101":true,"LIVEEND-A-202":true},"speakerPrefixedLines":true}
+[check] PASS proposal_set_single_count: {"note":"FixtureLlm extracts 0 proposals for arbitrary transcripts; exactly-one is proven by the single meeting id above and the POST statuses.","pendingChanges":0}
+[live-end] phase_a_retry_then_concurrent_end (744ms) ok
+[check] PASS leave_with_peer_posts_nothing: {"postsBefore":3,"postsAfter":3,"mayaPhase":"idle"}
+[check] PASS last_person_out_posts_shared_session: {"status":201,"keyPresent":true,"keyDiffersFromPhaseA":true}
+[check] PASS last_out_saved_source_fidelity: {"status":200,"zoneId":"project_room","lineCount":1,"markersPresent":{"LIVEEND-B-317":true},"speakerPrefixedLines":true}
+[live-end] phase_b_leave_vs_last_out (3199ms) ok
+[check] PASS independent_meeting_new_key_one_meeting: {"allKeysEqualWithinC":true,"keyDiffersFromPhaseA":true,"statuses":[200,201],"distinctMeetingIds":["1061f61b-33ec-4e82-97c8-e8c54ad78f3b"]}
+[check] PASS independent_meeting_saved_identical_words: {"status":200,"zoneId":"acme_room","lineCount":2,"markersPresent":{"LIVEEND-A-101":true,"LIVEEND-A-202":true},"speakerPrefixedLines":true}
+[live-end] phase_c_independent_same_zone (1565ms) ok
+[check] PASS acme_live_end_one_meeting_four_proposals: {"allKeysEqual":true,"statuses":[200,201],"distinctMeetingIds":["51c2c164-9f32-48e5-bc4a-5b9fc5f84aa5"],"proposalCounts":[4,4],"sameProposalSet":true}
+[check] PASS acme_live_end_saved_source_and_proposal_count: {"pendingChanges":4,"zoneId":"meeting_b","lineCount":5,"markersPresent":{"22 November":true,"vendor fix":true},"speakerPrefixedLines":true}
+[live-end] phase_f_acme_live_captions (2457ms) ok
+[check] PASS closing_snapshot_survives_room_reuse: {"held":true,"status":201,"zoneId":"boardroom","lineCount":2,"markersPresent":{"LIVEEND-G-111":true,"LIVEEND-G-222":true},"speakerPrefixedLines":true}
+[check] PASS successor_session_saves_only_its_own_words: {"status":201,"keyDiffersFromHeld":true,"zoneId":"boardroom","lineCount":1,"markersPresent":{"LIVEEND-G-333":true,"LIVEEND-G-111":false},"speakerPrefixedLines":true}
+[live-end] phase_g_held_post_room_reuse (3731ms) ok
+[check] PASS pre_restart_token_carries_next_session: {"status":200,"metadataPresent":true,"differsFromSavedKeyG":true}
+[check] PASS phase_b_meeting_indexed: {"meetingId":"d4d58722-4b4e-407e-915d-efdb754feaf5"}
+[check] PASS ask_v2_second_user_retrieves_linked_meeting: {"status":200,"kind":"answer","citedPhaseB":true,"excerptHasMarker":true}
+[check] PASS ask_v2_non_member_no_leak: {"status":200,"kind":"abstained","markerLeaked":false}
+[check] PASS db_meeting_count_exactly_six_live_meetings: {"meetings":6,"expected":6,"phaseA":"931ec4e1-0efa-4566-a3ae-bba6859cc115","phaseB":"d4d58722-4b4e-407e-915d-efdb754feaf5","phaseC":"1061f61b-33ec-4e82-97c8-e8c54ad78f3b","phaseF":"51c2c164-9f32-48e5-bc4a-5b9fc5f84aa5","phaseG1":"d9471ae6-331b-4b8f-9119-c43625
+[live-end] phase_d_indexing_and_history (108ms) ok
+[check] PASS restart_health: {"health":{"ok":true,"version":"91d2ea3+9209cca+live-end-wip","authMode":"dev","llm":"fixture","calls":"on"}}
+[check] PASS saved_key_replays_after_restart_from_postgres: {"status":200,"sameMeeting":true}
+[check] PASS pre_restart_session_forgotten_no_substitution: {"status":201,"saved":{"zoneId":"boardroom","lineCount":1,"markersPresent":{"LIVEEND-R-909":false},"speakerPrefixedLines":true},"note":"In-memory registry/buffer were lost with the old process; the persisted key replay above still works, buffered finals do not
+[live-end] phase_e_restart_limits (6742ms) ok
+[live-end] verdict={"pass":23,"fail":0,"observed":0,"totalMs":72384} -> docs/benchmarks/v2/phase4-live-end/probe.json

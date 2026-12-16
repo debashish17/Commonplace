@@ -1,0 +1,57 @@
+[check] PASS server_health_fixture_llm: {"health":{"ok":true,"version":"8b703ad-plus-links","authMode":"dev","llm":"fixture","calls":"off"}}
+[combined] server_start_1 (1592ms) ok
+[check] PASS join_100: {"joined":100,"requested":100,"failures":[],"joinMsP50":97}
+[combined] join_100 (1447ms) ok
+[check] PASS zone_placement_5_zones: {"placedTotal":100,"requested":100,"perZone":{"meeting_a":20,"acme_room":20,"project_room":20,"meeting_b":20,"boardroom":20},"sampleErrors":[]}
+[combined] zone_placement (518ms) ok
+[check] PASS steady_movement_acks: {"ackMs":{"n":3885,"p50":30,"p95":53,"p99":59,"max":119},"playersSeenMax":100,"errorsTotal":0,"leavesTotal":0}
+[combined] steady_movement_10s (10002ms) ok
+[check] PASS submit_k1_fixture: {"status":201,"meetingId":"faa6c202-2c52-4aa5-9f0a-702579878734","changes":[{"id":"cbc3aa6b-1bcf-44ad-a99c-3335fba52654","type":"milestone_date","conflictsWith":null},{"id":"420d2818-a18e-4e92-be0e-341a26183d5f","type":"
+[check] PASS duplicate_end_submission_same_key: {"statuses":[200,200],"meetingIds":["faa6c202-2c52-4aa5-9f0a-702579878734","faa6c202-2c52-4aa5-9f0a-702579878734"],"winner":"faa6c202-2c52-4aa5-9f0a-702579878734"}
+[check] PASS submit_k2_same_project_independent: {"status":201,"meetingId":"42bc0685-0234-4460-807d-8ba919b627de","changes":[{"id":"2430467e-a5de-4b24-99c0-687b837a660c","type":"milestone_date","conflictsWith":null},{"id":"47dfb8b4-a937-417c-b9e8-5165207204c6","type":"
+[check] PASS submit_k3_arbitrary_transcript_saved: {"status":201,"meetingId":"6d40a7d5-07e4-4780-86ca-a8e564476803","proposalCount":0}
+[check] GAP arbitrary_transcript_fixture_extraction: {"note":"FixtureLlm extracts summary-only for arbitrary transcripts (0 proposals) — no paid/provider call in this task; real-model extraction is out of scope.","proposals":0}
+[check] PASS submit_k4_synthetic_statement_a: {"status":201,"meetingId":"2480d967-4ce8-4fc4-a31a-a91a7fb76009","proposals":0}
+[check] PASS submit_k5_synthetic_statement_b: {"status":201,"meetingId":"f167424a-1425-488b-8d32-800a619f39fd","proposals":0}
+[combined] transcript_submissions (494ms) ok
+[check] PASS k3_saved_source_exact: {"status":200,"zoneId":"meeting_a","markerPresent":true}
+[check] PASS no_cross_meeting_source_leak: {"leakedInto":[]}
+[check] PASS k1_no_double_proposals_after_dup: {"status":200,"count":4}
+[combined] saved_sources_verify (66ms) ok
+[check] PASS concurrent_double_approve_single_winner: {"statuses":[200,409],"winnerStatus":"maya","bodies":[null,"conflict"]}
+[check] PASS milestone_applied_once: {"targetDate":"2026-11-22"}
+[check] PASS stale_k2_approval_rejected: {"status":409,"error":"stale_conflict"}
+[check] PASS unrelated_approval_applies_then_replay_409: {"first":200,"replay":409}
+[check] PASS task_owner_applied: {"ownerId":"a0000002-0002-4002-8002-000000000002","expectedOneOf":["arjun","a0000002-0002-4002-8002-000000000002"]}
+[check] PASS reject_then_replay_409: {"first":200,"replay":409}
+[check] PASS no_silent_overwrite_after_contest: {"targetDate":"2026-11-22"}
+[combined] contested_approvals (128ms) ok
+[check] PASS indexing_jobs_done: {"jobs":[{"type":"commitment","status":"done","attempts":1},{"type":"meeting","status":"done","attempts":1},{"type":"meeting","status":"done","attempts":1},{"type":"meeting","status":"done","attempts":1},{"type":"meeting
+[check] PASS evidence_documents_per_meeting: {"evidenceByMeeting":{"2480d967-4ce8-4fc4-a31a-a91a7fb76009":2,"42bc0685-0234-4460-807d-8ba919b627de":12,"6d40a7d5-07e4-4780-86ca-a8e564476803":2,"f167424a-1425-488b-8d32-800a619f39fd":2,"faa6c202-2c52-4aa5-9f0a-70257987
+[check] PASS fresh_evidence_markers_only_in_own_meeting: {"a":["2480d967-4ce8-4fc4-a31a-a91a7fb76009"],"b":["f167424a-1425-488b-8d32-800a619f39fd"],"u":["6d40a7d5-07e4-4780-86ca-a8e564476803"],"k3":"6d40a7d5-07e4-4780-86ca-a8e564476803","k4":"2480d967-4ce8-4fc4-a31a-a91a7fb760
+[check] PASS entity_links_exact_per_meeting: {"note":"Links must be created by POST /meetings itself (never seeded by this probe): k1 target-derived, k2 deduped room+target, k3 unlinked, k4/k5 room-derived.","linksByMeeting":{"faa6c202-2c52-4aa5-9f0a-702579878734":
+[check] PASS audit_exactly_one_approve_for_raced_change: {"approveRows":[1],"auditSummary":[{"action":"reject","n":1},{"action":"approve","n":1},{"action":"approve","n":1}]}
+[check] PASS db_meeting_count: {"meetings":5,"expected":5}
+[combined] indexing_and_db_verify (1154ms) ok
+[check] PASS ask_legacy_second_user_fresh_record: {"status":200,"ms":75,"sourceIds":[],"answerMentionsAppliedDate":true,"answerExcerpt":"Project Acme Payments Integration. Go-live is due 2026-11-22 (upcoming). Commitment: Go-live by 15 Nov (due 2026-11-15). \"Fix webhoo
+[check] OBSERVED ask_legacy_cites_new_meetings: {"status":200,"sourceIds":[],"citesK1":false,"citesK2":false}
+[check] PASS ask_v2_second_user: {"status":200,"kind":"answer","ms":119,"note":"No provider calls in this task (FixtureLlm). V2 answer/partial here rests on structured records + indexed evidence; live-model V2 answering remains prior-artifact evidence."
+[check] PASS ask_v2_second_user_retrieves_both_linked_meetings: {"status":200,"kind":"answer","ms":113,"citedMeetingIds":["2480d967-4ce8-4fc4-a31a-a91a7fb76009","f167424a-1425-488b-8d32-800a619f39fd"],"expected":{"k4":"2480d967-4ce8-4fc4-a31a-a91a7fb76009","k5":"f167424a-1425-488b-8d
+[check] PASS ask_v2_excludes_unrelated_unlinked_meeting: {"status":200,"unrelatedMeetingId":"6d40a7d5-07e4-4780-86ca-a8e564476803","leaked":false}
+[check] PASS ask_v2_fresh_approved_value_with_provenance: {"status":200,"kind":"answer","datePresent":true,"provenanceRefs":[{"sourceType":"milestone","sourceId":"ac0e0004-0004-4004-8004-000000000004","revision":1,"authority":"current","label":"Go-live"}],"claimTexts":["Acme Pa
+[check] PASS ask_v2_non_member_no_leak: {"status":200,"kind":"abstained","claims":0,"leaked":false,"note":"dev:Zoe is not a seeded member: RLS yields no rows, so Ask V2 abstains (200 abstained) rather than leaking records."}
+[check] PASS non_member_isolation: {"status":404,"leakedProject":null}
+[combined] ask_second_user_and_isolation (395ms) ok
+[check] PASS degradation_pause_then_resume: {"simulated":"client-side send pause (loopback unaffected; labelled simulated, not network degradation)","idleClientPatchesDuringPause":120,"totalAcksAfterResume":5926}
+[combined] degradation_simulated_send_pause (9001ms) ok
+[check] PASS resume_within_window_same_session: {"resumedSame":10,"attempted":10,"detail":[{"idx":20,"sameSession":true},{"idx":21,"sameSession":true},{"idx":22,"sameSession":true},{"idx":23,"sameSession":true},{"idx":24,"sameSession":true},{"idx":25,"sameSession":tru
+[combined] disconnect_resume_within_window (4133ms) ok
+[check] PASS expired_reconnect_fails_then_fresh_join: {"expiredError":"reconnection token invalid or expired.","oldSession":"Zu0GGDihC","newSession":"JlJrpzxRi","freshJoined":true}
+[combined] expired_reconnect_then_fresh_join (23033ms) ok
+[check] PASS restart_health: {"health":{"ok":true,"version":"8b703ad-plus-links","authMode":"dev","llm":"fixture","calls":"off"}}
+[check] PASS restart_rejoin_100: {"joined":100,"playersSeenMax":100,"rejoinMs":5298}
+[check] PASS restart_data_persisted_meeting: {"status":200,"markerPresent":true}
+[check] PASS restart_data_persisted_approval: {"targetDate":"2026-11-22"}
+[check] PASS post_restart_movement_acks: {"ackMs":{"n":3117,"p50":30,"p95":55,"p99":65,"max":94}}
+[combined] server_restart_fresh_rejoin (16379ms) ok
+[combined] verdict={"pass":41,"fail":0,"gap":1,"observed":1,"totalMs":68938} -> docs/benchmarks/v2/phase4-links/combined.json

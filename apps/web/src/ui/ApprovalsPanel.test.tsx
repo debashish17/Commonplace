@@ -54,5 +54,7 @@ describe("RightDrawer", () => {
     fireEvent.click(within(drawer()).getByRole("button", { name: "Reject" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "My day" })).toBeTruthy());
     expect(screen.getByText(/Go-live by 22 Nov/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Approvals" }));
+    expect(screen.getByRole("heading", { name: "Approvals" })).toBeTruthy();
   });
 });

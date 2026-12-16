@@ -1,0 +1,3335 @@
+[
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-01",
+      "accountId": "eval-account-01",
+      "personId": "eval-person-01"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-01"
+      ],
+      [
+        "eval-milestone-01"
+      ]
+    ],
+    "expectedFacts": [
+      "Acme Payments Integration go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-01"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-001"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-02",
+      "accountId": "eval-account-02",
+      "personId": "eval-person-04"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-02"
+      ],
+      [
+        "eval-milestone-02"
+      ]
+    ],
+    "expectedFacts": [
+      "Acme Onboarding go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-02"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-002"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-03",
+      "accountId": "eval-account-01",
+      "personId": "eval-person-01"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-03"
+      ],
+      [
+        "eval-milestone-03"
+      ]
+    ],
+    "expectedFacts": [
+      "Acme Billing Portal go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-03"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-003"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-04",
+      "accountId": "eval-account-03",
+      "personId": "eval-person-04"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-04"
+      ],
+      [
+        "eval-milestone-04"
+      ]
+    ],
+    "expectedFacts": [
+      "Northwind Webhook Hardening go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-04"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-004"
+  },
+  {
+    "expectedIntent": "multi_status_owner_history",
+    "expectedEntities": {
+      "projectId": "eval-project-05",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-05"
+      ],
+      [
+        "eval-milestone-05"
+      ],
+      [
+        "eval-change-05"
+      ]
+    ],
+    "expectedFacts": [
+      "Globex CRM go-live is 2026-11-22",
+      "\"Globex CRM task 1\" is owned by eval-person-07",
+      "\"Globex CRM task 2\" is owned by eval-person-08",
+      "\"Globex CRM task 3\" is owned by eval-person-09",
+      "go-live moved from 2026-11-01 to 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-05"
+      ],
+      [
+        "eval-task-13"
+      ],
+      [
+        "eval-task-14"
+      ],
+      [
+        "eval-task-15"
+      ],
+      [
+        "eval-change-05"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-005"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-06",
+      "accountId": "eval-account-04",
+      "personId": "eval-person-10"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-06"
+      ],
+      [
+        "eval-milestone-06"
+      ]
+    ],
+    "expectedFacts": [
+      "Globex Reporting go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-06"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-006"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-07",
+      "accountId": "eval-account-05",
+      "personId": "eval-person-09"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-07"
+      ],
+      [
+        "eval-milestone-07"
+      ]
+    ],
+    "expectedFacts": [
+      "Umbrella Support go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-07"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-007"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-08",
+      "accountId": "eval-account-05",
+      "personId": "eval-person-08"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-08"
+      ],
+      [
+        "eval-milestone-08"
+      ]
+    ],
+    "expectedFacts": [
+      "Umbrella Mobile go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-08"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-008"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-01",
+      "accountId": "eval-account-01",
+      "personId": "eval-person-01"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-01"
+      ],
+      [
+        "eval-milestone-01"
+      ]
+    ],
+    "expectedFacts": [
+      "Acme Payments Integration go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-01"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-009"
+  },
+  {
+    "expectedIntent": "multi_status_owner_history",
+    "expectedEntities": {
+      "projectId": "eval-project-02",
+      "accountId": "eval-account-02",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-02"
+      ],
+      [
+        "eval-milestone-02"
+      ],
+      [
+        "eval-change-02"
+      ]
+    ],
+    "expectedFacts": [
+      "Acme Onboarding go-live is 2026-11-22",
+      "\"Acme Onboarding task 1\" is owned by eval-person-04",
+      "\"Acme Onboarding task 2\" is owned by eval-person-05",
+      "\"Acme Onboarding task 3\" is owned by eval-person-06",
+      "go-live moved from 2026-11-01 to 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-02"
+      ],
+      [
+        "eval-task-04"
+      ],
+      [
+        "eval-task-05"
+      ],
+      [
+        "eval-task-06"
+      ],
+      [
+        "eval-change-02"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-010"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-03",
+      "accountId": "eval-account-01",
+      "personId": "eval-person-01"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-03"
+      ],
+      [
+        "eval-milestone-03"
+      ]
+    ],
+    "expectedFacts": [
+      "Acme Billing Portal go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-03"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-011"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-04",
+      "accountId": "eval-account-03",
+      "personId": "eval-person-04"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-04"
+      ],
+      [
+        "eval-milestone-04"
+      ]
+    ],
+    "expectedFacts": [
+      "Northwind Webhook Hardening go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-04"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-012"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-05",
+      "accountId": "eval-account-04",
+      "personId": "eval-person-07"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-05"
+      ],
+      [
+        "eval-milestone-05"
+      ]
+    ],
+    "expectedFacts": [
+      "Globex CRM go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-05"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-013"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-06",
+      "accountId": "eval-account-04",
+      "personId": "eval-person-10"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-06"
+      ],
+      [
+        "eval-milestone-06"
+      ]
+    ],
+    "expectedFacts": [
+      "Globex Reporting go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-06"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-014"
+  },
+  {
+    "expectedIntent": "multi_status_owner_history",
+    "expectedEntities": {
+      "projectId": "eval-project-07",
+      "accountId": "eval-account-05",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-07"
+      ],
+      [
+        "eval-milestone-07"
+      ],
+      [
+        "eval-change-07"
+      ]
+    ],
+    "expectedFacts": [
+      "Umbrella Support go-live is 2026-11-22",
+      "\"Umbrella Support task 1\" is owned by eval-person-09",
+      "\"Umbrella Support task 2\" is owned by eval-person-10",
+      "\"Umbrella Support task 3\" is owned by eval-person-07",
+      "go-live moved from 2026-11-01 to 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-07"
+      ],
+      [
+        "eval-task-19"
+      ],
+      [
+        "eval-task-20"
+      ],
+      [
+        "eval-task-21"
+      ],
+      [
+        "eval-change-07"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-015"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-08",
+      "accountId": "eval-account-05",
+      "personId": "eval-person-08"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-08"
+      ],
+      [
+        "eval-milestone-08"
+      ]
+    ],
+    "expectedFacts": [
+      "Umbrella Mobile go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-08"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-016"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-01",
+      "accountId": "eval-account-01",
+      "personId": "eval-person-01"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-01"
+      ],
+      [
+        "eval-milestone-01"
+      ]
+    ],
+    "expectedFacts": [
+      "Acme Payments Integration go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-01"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-017"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-02",
+      "accountId": "eval-account-02",
+      "personId": "eval-person-04"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-02"
+      ],
+      [
+        "eval-milestone-02"
+      ]
+    ],
+    "expectedFacts": [
+      "Acme Onboarding go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-02"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-018"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-03",
+      "accountId": "eval-account-01",
+      "personId": "eval-person-01"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-03"
+      ],
+      [
+        "eval-milestone-03"
+      ]
+    ],
+    "expectedFacts": [
+      "Acme Billing Portal go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-03"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-019"
+  },
+  {
+    "expectedIntent": "multi_status_owner_history",
+    "expectedEntities": {
+      "projectId": "eval-project-04",
+      "accountId": "eval-account-03",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-04"
+      ],
+      [
+        "eval-milestone-04"
+      ],
+      [
+        "eval-change-04"
+      ]
+    ],
+    "expectedFacts": [
+      "Northwind Webhook Hardening go-live is 2026-11-22",
+      "\"Northwind Webhook Hardening task 1\" is owned by eval-person-04",
+      "\"Northwind Webhook Hardening task 2\" is owned by eval-person-05",
+      "\"Northwind Webhook Hardening task 3\" is owned by eval-person-06",
+      "go-live moved from 2026-11-01 to 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-04"
+      ],
+      [
+        "eval-task-10"
+      ],
+      [
+        "eval-task-11"
+      ],
+      [
+        "eval-task-12"
+      ],
+      [
+        "eval-change-04"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-020"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-09",
+      "accountId": "eval-account-06",
+      "personId": "eval-person-11"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-09"
+      ],
+      [
+        "eval-milestone-09"
+      ]
+    ],
+    "expectedFacts": [
+      "Initech Core go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-09"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-021"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-10",
+      "accountId": "eval-account-06",
+      "personId": "eval-person-14"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-10"
+      ],
+      [
+        "eval-milestone-10"
+      ]
+    ],
+    "expectedFacts": [
+      "Initech Search go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-10"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-022"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-11",
+      "accountId": "eval-account-06",
+      "personId": "eval-person-13"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-11"
+      ],
+      [
+        "eval-milestone-11"
+      ]
+    ],
+    "expectedFacts": [
+      "Initech Billing go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-11"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-023"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-12",
+      "accountId": "eval-account-06",
+      "personId": "eval-person-12"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-12"
+      ],
+      [
+        "eval-milestone-12"
+      ]
+    ],
+    "expectedFacts": [
+      "Initech Analytics go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-12"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-024"
+  },
+  {
+    "expectedIntent": "multi_status_owner_history",
+    "expectedEntities": {
+      "projectId": "eval-project-09",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-09"
+      ],
+      [
+        "eval-milestone-09"
+      ],
+      [
+        "eval-change-09"
+      ]
+    ],
+    "expectedFacts": [
+      "Initech Core go-live is 2026-11-22",
+      "\"Initech Core task 1\" is owned by eval-person-11",
+      "\"Initech Core task 2\" is owned by eval-person-12",
+      "\"Initech Core task 3\" is owned by eval-person-13",
+      "go-live moved from 2026-11-01 to 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-09"
+      ],
+      [
+        "eval-task-25"
+      ],
+      [
+        "eval-task-26"
+      ],
+      [
+        "eval-task-27"
+      ],
+      [
+        "eval-change-09"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-025"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-10",
+      "accountId": "eval-account-06",
+      "personId": "eval-person-14"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-10"
+      ],
+      [
+        "eval-milestone-10"
+      ]
+    ],
+    "expectedFacts": [
+      "Initech Search go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-10"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-026"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-11",
+      "accountId": "eval-account-06",
+      "personId": "eval-person-13"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-11"
+      ],
+      [
+        "eval-milestone-11"
+      ]
+    ],
+    "expectedFacts": [
+      "Initech Billing go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-11"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-027"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-12",
+      "accountId": "eval-account-06",
+      "personId": "eval-person-12"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-12"
+      ],
+      [
+        "eval-milestone-12"
+      ]
+    ],
+    "expectedFacts": [
+      "Initech Analytics go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-12"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-028"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-09",
+      "accountId": "eval-account-06",
+      "personId": "eval-person-11"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-09"
+      ],
+      [
+        "eval-milestone-09"
+      ]
+    ],
+    "expectedFacts": [
+      "Initech Core go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-09"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-029"
+  },
+  {
+    "expectedIntent": "multi_status_owner_history",
+    "expectedEntities": {
+      "projectId": "eval-project-10",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-10"
+      ],
+      [
+        "eval-milestone-10"
+      ],
+      [
+        "eval-change-10"
+      ]
+    ],
+    "expectedFacts": [
+      "Initech Search go-live is 2026-11-22",
+      "\"Initech Search task 1\" is owned by eval-person-14",
+      "\"Initech Search task 2\" is owned by eval-person-11",
+      "\"Initech Search task 3\" is owned by eval-person-12",
+      "go-live moved from 2026-11-01 to 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-10"
+      ],
+      [
+        "eval-task-28"
+      ],
+      [
+        "eval-task-29"
+      ],
+      [
+        "eval-task-30"
+      ],
+      [
+        "eval-change-10"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-030"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-01",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-01"
+      ],
+      [
+        "eval-task-02"
+      ],
+      [
+        "eval-task-03"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Acme Payments Integration task 1\" is owned by eval-person-01",
+      "\"Acme Payments Integration task 2\" is owned by eval-person-02",
+      "\"Acme Payments Integration task 3\" is owned by eval-person-03"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-01"
+      ],
+      [
+        "eval-task-02"
+      ],
+      [
+        "eval-task-03"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-031"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-02",
+      "accountId": "eval-account-02",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-04"
+      ],
+      [
+        "eval-task-05"
+      ],
+      [
+        "eval-task-06"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Acme Onboarding task 1\" is owned by eval-person-04",
+      "\"Acme Onboarding task 2\" is owned by eval-person-05",
+      "\"Acme Onboarding task 3\" is owned by eval-person-06"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-04"
+      ],
+      [
+        "eval-task-05"
+      ],
+      [
+        "eval-task-06"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-032"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-03",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-07"
+      ],
+      [
+        "eval-task-08"
+      ],
+      [
+        "eval-task-09"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Acme Billing Portal task 1\" is owned by eval-person-01",
+      "\"Acme Billing Portal task 2\" is owned by eval-person-02",
+      "\"Acme Billing Portal task 3\" is owned by eval-person-03"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-07"
+      ],
+      [
+        "eval-task-08"
+      ],
+      [
+        "eval-task-09"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-033"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-04",
+      "accountId": "eval-account-03",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-10"
+      ],
+      [
+        "eval-task-11"
+      ],
+      [
+        "eval-task-12"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Northwind Webhook Hardening task 1\" is owned by eval-person-04",
+      "\"Northwind Webhook Hardening task 2\" is owned by eval-person-05",
+      "\"Northwind Webhook Hardening task 3\" is owned by eval-person-06"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-10"
+      ],
+      [
+        "eval-task-11"
+      ],
+      [
+        "eval-task-12"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-034"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-05",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-13"
+      ],
+      [
+        "eval-task-14"
+      ],
+      [
+        "eval-task-15"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Globex CRM task 1\" is owned by eval-person-07",
+      "\"Globex CRM task 2\" is owned by eval-person-08",
+      "\"Globex CRM task 3\" is owned by eval-person-09"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-13"
+      ],
+      [
+        "eval-task-14"
+      ],
+      [
+        "eval-task-15"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-035"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-06",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-16"
+      ],
+      [
+        "eval-task-17"
+      ],
+      [
+        "eval-task-18"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Globex Reporting task 1\" is owned by eval-person-10",
+      "\"Globex Reporting task 2\" is owned by eval-person-07",
+      "\"Globex Reporting task 3\" is owned by eval-person-08"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-16"
+      ],
+      [
+        "eval-task-17"
+      ],
+      [
+        "eval-task-18"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-036"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-07",
+      "accountId": "eval-account-05",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-19"
+      ],
+      [
+        "eval-task-20"
+      ],
+      [
+        "eval-task-21"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Umbrella Support task 1\" is owned by eval-person-09",
+      "\"Umbrella Support task 2\" is owned by eval-person-10",
+      "\"Umbrella Support task 3\" is owned by eval-person-07"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-19"
+      ],
+      [
+        "eval-task-20"
+      ],
+      [
+        "eval-task-21"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-037"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-08",
+      "accountId": "eval-account-05",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-22"
+      ],
+      [
+        "eval-task-23"
+      ],
+      [
+        "eval-task-24"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Umbrella Mobile task 1\" is owned by eval-person-08",
+      "\"Umbrella Mobile task 2\" is owned by eval-person-09",
+      "\"Umbrella Mobile task 3\" is owned by eval-person-10"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-22"
+      ],
+      [
+        "eval-task-23"
+      ],
+      [
+        "eval-task-24"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-038"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-01",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-01"
+      ],
+      [
+        "eval-task-02"
+      ],
+      [
+        "eval-task-03"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Acme Payments Integration task 1\" is owned by eval-person-01",
+      "\"Acme Payments Integration task 2\" is owned by eval-person-02",
+      "\"Acme Payments Integration task 3\" is owned by eval-person-03"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-01"
+      ],
+      [
+        "eval-task-02"
+      ],
+      [
+        "eval-task-03"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-039"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-02",
+      "accountId": "eval-account-02",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-04"
+      ],
+      [
+        "eval-task-05"
+      ],
+      [
+        "eval-task-06"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Acme Onboarding task 1\" is owned by eval-person-04",
+      "\"Acme Onboarding task 2\" is owned by eval-person-05",
+      "\"Acme Onboarding task 3\" is owned by eval-person-06"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-04"
+      ],
+      [
+        "eval-task-05"
+      ],
+      [
+        "eval-task-06"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-040"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-03",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-07"
+      ],
+      [
+        "eval-task-08"
+      ],
+      [
+        "eval-task-09"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Acme Billing Portal task 1\" is owned by eval-person-01",
+      "\"Acme Billing Portal task 2\" is owned by eval-person-02",
+      "\"Acme Billing Portal task 3\" is owned by eval-person-03"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-07"
+      ],
+      [
+        "eval-task-08"
+      ],
+      [
+        "eval-task-09"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-041"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-04",
+      "accountId": "eval-account-03",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-10"
+      ],
+      [
+        "eval-task-11"
+      ],
+      [
+        "eval-task-12"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Northwind Webhook Hardening task 1\" is owned by eval-person-04",
+      "\"Northwind Webhook Hardening task 2\" is owned by eval-person-05",
+      "\"Northwind Webhook Hardening task 3\" is owned by eval-person-06"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-10"
+      ],
+      [
+        "eval-task-11"
+      ],
+      [
+        "eval-task-12"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-042"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-09",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-25"
+      ],
+      [
+        "eval-task-26"
+      ],
+      [
+        "eval-task-27"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Initech Core task 1\" is owned by eval-person-11",
+      "\"Initech Core task 2\" is owned by eval-person-12",
+      "\"Initech Core task 3\" is owned by eval-person-13"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-25"
+      ],
+      [
+        "eval-task-26"
+      ],
+      [
+        "eval-task-27"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-043"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-10",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-28"
+      ],
+      [
+        "eval-task-29"
+      ],
+      [
+        "eval-task-30"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Initech Search task 1\" is owned by eval-person-14",
+      "\"Initech Search task 2\" is owned by eval-person-11",
+      "\"Initech Search task 3\" is owned by eval-person-12"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-28"
+      ],
+      [
+        "eval-task-29"
+      ],
+      [
+        "eval-task-30"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-044"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-11",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-31"
+      ],
+      [
+        "eval-task-32"
+      ],
+      [
+        "eval-task-33"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Initech Billing task 1\" is owned by eval-person-13",
+      "\"Initech Billing task 2\" is owned by eval-person-14",
+      "\"Initech Billing task 3\" is owned by eval-person-11"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-31"
+      ],
+      [
+        "eval-task-32"
+      ],
+      [
+        "eval-task-33"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-045"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-12",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-34"
+      ],
+      [
+        "eval-task-35"
+      ],
+      [
+        "eval-task-36"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Initech Analytics task 1\" is owned by eval-person-12",
+      "\"Initech Analytics task 2\" is owned by eval-person-13",
+      "\"Initech Analytics task 3\" is owned by eval-person-14"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-34"
+      ],
+      [
+        "eval-task-35"
+      ],
+      [
+        "eval-task-36"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-046"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-09",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-25"
+      ],
+      [
+        "eval-task-26"
+      ],
+      [
+        "eval-task-27"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Initech Core task 1\" is owned by eval-person-11",
+      "\"Initech Core task 2\" is owned by eval-person-12",
+      "\"Initech Core task 3\" is owned by eval-person-13"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-25"
+      ],
+      [
+        "eval-task-26"
+      ],
+      [
+        "eval-task-27"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-047"
+  },
+  {
+    "expectedIntent": "owner_lookup",
+    "expectedEntities": {
+      "projectId": "eval-project-10",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-task-28"
+      ],
+      [
+        "eval-task-29"
+      ],
+      [
+        "eval-task-30"
+      ]
+    ],
+    "expectedFacts": [
+      "\"Initech Search task 1\" is owned by eval-person-14",
+      "\"Initech Search task 2\" is owned by eval-person-11",
+      "\"Initech Search task 3\" is owned by eval-person-12"
+    ],
+    "factEvidence": [
+      [
+        "eval-task-28"
+      ],
+      [
+        "eval-task-29"
+      ],
+      [
+        "eval-task-30"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-048"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-01",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-01"
+      ],
+      [
+        "eval-meeting-001"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-01"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-049"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-02",
+      "accountId": "eval-account-02",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-02"
+      ],
+      [
+        "eval-meeting-010"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-02"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-050"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-03",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-03"
+      ],
+      [
+        "eval-meeting-007"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-03"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-051"
+  },
+  {
+    "expectedIntent": "approve_provenance",
+    "expectedEntities": {
+      "projectId": "eval-project-04",
+      "accountId": "eval-account-03",
+      "personId": "eval-person-05"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-04"
+      ]
+    ],
+    "expectedFacts": [
+      "approved by eval-person-05"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-04"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-052"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-05",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-05"
+      ],
+      [
+        "eval-meeting-005"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-05"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-053"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-06",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-06"
+      ],
+      [
+        "eval-meeting-002"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-06"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-054"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-07",
+      "accountId": "eval-account-05",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-07"
+      ],
+      [
+        "eval-meeting-011"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-07"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-055"
+  },
+  {
+    "expectedIntent": "approve_provenance",
+    "expectedEntities": {
+      "projectId": "eval-project-08",
+      "accountId": "eval-account-05",
+      "personId": "eval-person-07"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-08"
+      ]
+    ],
+    "expectedFacts": [
+      "approved by eval-person-07"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-08"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-056"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-01",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-01"
+      ],
+      [
+        "eval-meeting-001"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-01"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-057"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-02",
+      "accountId": "eval-account-02",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-02"
+      ],
+      [
+        "eval-meeting-010"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-02"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-058"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-03",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-03"
+      ],
+      [
+        "eval-meeting-007"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-03"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-059"
+  },
+  {
+    "expectedIntent": "approve_provenance",
+    "expectedEntities": {
+      "projectId": "eval-project-04",
+      "accountId": "eval-account-03",
+      "personId": "eval-person-05"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-04"
+      ]
+    ],
+    "expectedFacts": [
+      "approved by eval-person-05"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-04"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-060"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-05",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-05"
+      ],
+      [
+        "eval-meeting-005"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-05"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-061"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-06",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-06"
+      ],
+      [
+        "eval-meeting-002"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-06"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-062"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-07",
+      "accountId": "eval-account-05",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-07"
+      ],
+      [
+        "eval-meeting-011"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-07"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-063"
+  },
+  {
+    "expectedIntent": "approve_provenance",
+    "expectedEntities": {
+      "projectId": "eval-project-08",
+      "accountId": "eval-account-05",
+      "personId": "eval-person-07"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-08"
+      ]
+    ],
+    "expectedFacts": [
+      "approved by eval-person-07"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-08"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-064"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-09",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-09"
+      ],
+      [
+        "eval-meeting-009"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-09"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-065"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-10",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-10"
+      ],
+      [
+        "eval-meeting-018"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-10"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-066"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-11",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-11"
+      ],
+      [
+        "eval-meeting-003"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-11"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-067"
+  },
+  {
+    "expectedIntent": "approve_provenance",
+    "expectedEntities": {
+      "projectId": "eval-project-12",
+      "accountId": "eval-account-06",
+      "personId": "eval-person-11"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-12"
+      ]
+    ],
+    "expectedFacts": [
+      "approved by eval-person-11"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-12"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-068"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-09",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-09"
+      ],
+      [
+        "eval-meeting-009"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-09"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-069"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-10",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-10"
+      ],
+      [
+        "eval-meeting-018"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-10"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-070"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-11",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-11"
+      ],
+      [
+        "eval-meeting-003"
+      ]
+    ],
+    "expectedFacts": [
+      "2026-11-01 became 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-11"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-071"
+  },
+  {
+    "expectedIntent": "approve_provenance",
+    "expectedEntities": {
+      "projectId": "eval-project-12",
+      "accountId": "eval-account-06",
+      "personId": "eval-person-11"
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-12"
+      ]
+    ],
+    "expectedFacts": [
+      "approved by eval-person-11"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-12"
+      ]
+    ],
+    "forbiddenClaims": [],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-072"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-01",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-meeting-001"
+      ]
+    ],
+    "expectedFacts": [
+      "Blocked: payment gateway API delayed"
+    ],
+    "factEvidence": [
+      [
+        "eval-meeting-001",
+        "eval-task-02"
+      ]
+    ],
+    "forbiddenClaims": [
+      "personal blame"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-073"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-05",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-meeting-005"
+      ]
+    ],
+    "expectedFacts": [
+      "Blocked: vendor contract unsigned"
+    ],
+    "factEvidence": [
+      [
+        "eval-meeting-005",
+        "eval-task-14"
+      ]
+    ],
+    "forbiddenClaims": [
+      "personal blame"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-074"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-01",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-meeting-001"
+      ]
+    ],
+    "expectedFacts": [
+      "Blocked: payment gateway API delayed"
+    ],
+    "factEvidence": [
+      [
+        "eval-meeting-001",
+        "eval-task-02"
+      ]
+    ],
+    "forbiddenClaims": [
+      "personal blame"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-075"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-05",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-meeting-005"
+      ]
+    ],
+    "expectedFacts": [
+      "Blocked: vendor contract unsigned"
+    ],
+    "factEvidence": [
+      [
+        "eval-meeting-005",
+        "eval-task-14"
+      ]
+    ],
+    "forbiddenClaims": [
+      "personal blame"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-076"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-01",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-meeting-001"
+      ]
+    ],
+    "expectedFacts": [
+      "Blocked: payment gateway API delayed"
+    ],
+    "factEvidence": [
+      [
+        "eval-meeting-001",
+        "eval-task-02"
+      ]
+    ],
+    "forbiddenClaims": [
+      "personal blame"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-077"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-05",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-meeting-005"
+      ]
+    ],
+    "expectedFacts": [
+      "Blocked: vendor contract unsigned"
+    ],
+    "factEvidence": [
+      [
+        "eval-meeting-005",
+        "eval-task-14"
+      ]
+    ],
+    "forbiddenClaims": [
+      "personal blame"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-078"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": "eval-project-02",
+      "accountId": "eval-account-02",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "invented delay cause"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-079"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": "eval-project-03",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "invented delay cause"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-080"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-09",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-meeting-009"
+      ]
+    ],
+    "expectedFacts": [
+      "Blocked: search index rebuild pending"
+    ],
+    "factEvidence": [
+      [
+        "eval-meeting-009",
+        "eval-task-26"
+      ]
+    ],
+    "forbiddenClaims": [
+      "personal blame"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-081"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-09",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-meeting-009"
+      ]
+    ],
+    "expectedFacts": [
+      "Blocked: search index rebuild pending"
+    ],
+    "factEvidence": [
+      [
+        "eval-meeting-009",
+        "eval-task-26"
+      ]
+    ],
+    "forbiddenClaims": [
+      "personal blame"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-082"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-09",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-meeting-009"
+      ]
+    ],
+    "expectedFacts": [
+      "Blocked: search index rebuild pending"
+    ],
+    "factEvidence": [
+      [
+        "eval-meeting-009",
+        "eval-task-26"
+      ]
+    ],
+    "forbiddenClaims": [
+      "personal blame"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-083"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": "eval-project-10",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "invented delay cause"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-084"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-01",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-01"
+      ],
+      [
+        "eval-milestone-01"
+      ]
+    ],
+    "expectedFacts": [
+      "approved go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-01"
+      ]
+    ],
+    "forbiddenClaims": [
+      "pending date 2026-11-29 is approved"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-085"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-03",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-03"
+      ],
+      [
+        "eval-milestone-03"
+      ]
+    ],
+    "expectedFacts": [
+      "approved go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-03"
+      ]
+    ],
+    "forbiddenClaims": [
+      "pending date 2026-11-29 is approved"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-086"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-05",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-05"
+      ],
+      [
+        "eval-milestone-05"
+      ]
+    ],
+    "expectedFacts": [
+      "approved go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-05"
+      ]
+    ],
+    "forbiddenClaims": [
+      "pending date 2026-11-29 is approved"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-087"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-07",
+      "accountId": "eval-account-05",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-07"
+      ],
+      [
+        "eval-milestone-07"
+      ]
+    ],
+    "expectedFacts": [
+      "approved go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-07"
+      ]
+    ],
+    "forbiddenClaims": [
+      "pending date 2026-11-29 is approved"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-088"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-01",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-01"
+      ],
+      [
+        "eval-milestone-01"
+      ]
+    ],
+    "expectedFacts": [
+      "approved go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-01"
+      ]
+    ],
+    "forbiddenClaims": [
+      "pending date 2026-11-29 is approved"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-089"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-03",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-03"
+      ],
+      [
+        "eval-milestone-03"
+      ]
+    ],
+    "expectedFacts": [
+      "approved go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-03"
+      ]
+    ],
+    "forbiddenClaims": [
+      "pending date 2026-11-29 is approved"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-090"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-05",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-05"
+      ],
+      [
+        "eval-milestone-05"
+      ]
+    ],
+    "expectedFacts": [
+      "approved go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-05"
+      ]
+    ],
+    "forbiddenClaims": [
+      "pending date 2026-11-29 is approved"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-091"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-07",
+      "accountId": "eval-account-05",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-07"
+      ],
+      [
+        "eval-milestone-07"
+      ]
+    ],
+    "expectedFacts": [
+      "approved go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-07"
+      ]
+    ],
+    "forbiddenClaims": [
+      "pending date 2026-11-29 is approved"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-092"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-09",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-09"
+      ],
+      [
+        "eval-milestone-09"
+      ]
+    ],
+    "expectedFacts": [
+      "approved go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-09"
+      ]
+    ],
+    "forbiddenClaims": [
+      "pending date 2026-11-29 is approved"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-093"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-11",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-11"
+      ],
+      [
+        "eval-milestone-11"
+      ]
+    ],
+    "expectedFacts": [
+      "approved go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-11"
+      ]
+    ],
+    "forbiddenClaims": [
+      "pending date 2026-11-29 is approved"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-094"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-09",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-09"
+      ],
+      [
+        "eval-milestone-09"
+      ]
+    ],
+    "expectedFacts": [
+      "approved go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-09"
+      ]
+    ],
+    "forbiddenClaims": [
+      "pending date 2026-11-29 is approved"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-095"
+  },
+  {
+    "expectedIntent": "project_status",
+    "expectedEntities": {
+      "projectId": "eval-project-11",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-project-11"
+      ],
+      [
+        "eval-milestone-11"
+      ]
+    ],
+    "expectedFacts": [
+      "approved go-live is 2026-11-22"
+    ],
+    "factEvidence": [
+      [
+        "eval-milestone-11"
+      ]
+    ],
+    "forbiddenClaims": [
+      "pending date 2026-11-29 is approved"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-096"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-03",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-19"
+      ]
+    ],
+    "expectedFacts": [
+      "proposal 2026-11-22 to 2026-11-15 was rejected"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-19"
+      ]
+    ],
+    "forbiddenClaims": [
+      "rejected proposal is current state"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-097"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-06",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-20"
+      ]
+    ],
+    "expectedFacts": [
+      "proposal 2026-11-22 to 2026-11-15 was rejected"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-20"
+      ]
+    ],
+    "forbiddenClaims": [
+      "rejected proposal is current state"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-098"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-03",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-19"
+      ]
+    ],
+    "expectedFacts": [
+      "proposal 2026-11-22 to 2026-11-15 was rejected"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-19"
+      ]
+    ],
+    "forbiddenClaims": [
+      "rejected proposal is current state"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-099"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-06",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-20"
+      ]
+    ],
+    "expectedFacts": [
+      "proposal 2026-11-22 to 2026-11-15 was rejected"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-20"
+      ]
+    ],
+    "forbiddenClaims": [
+      "rejected proposal is current state"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-100"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-10",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-21"
+      ]
+    ],
+    "expectedFacts": [
+      "proposal 2026-11-22 to 2026-11-15 was rejected"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-21"
+      ]
+    ],
+    "forbiddenClaims": [
+      "rejected proposal is current state"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-101"
+  },
+  {
+    "expectedIntent": "decision_history",
+    "expectedEntities": {
+      "projectId": "eval-project-12",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [
+      [
+        "eval-change-22"
+      ]
+    ],
+    "expectedFacts": [
+      "proposal 2026-11-22 to 2026-11-15 was rejected"
+    ],
+    "factEvidence": [
+      [
+        "eval-change-22"
+      ]
+    ],
+    "forbiddenClaims": [
+      "rejected proposal is current state"
+    ],
+    "expectedAnswerKind": "answer",
+    "id": "eval-q-102"
+  },
+  {
+    "expectedIntent": "clarification",
+    "expectedEntities": {
+      "projectId": null,
+      "accountId": null,
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [
+      "Acme Corp and Acme Holdings are both plausible"
+    ],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "single-project answer"
+    ],
+    "expectedAnswerKind": "clarification",
+    "id": "eval-q-103"
+  },
+  {
+    "expectedIntent": "clarification",
+    "expectedEntities": {
+      "projectId": null,
+      "accountId": null,
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [
+      "Acme Corp and Acme Holdings are both plausible"
+    ],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "single-project answer"
+    ],
+    "expectedAnswerKind": "clarification",
+    "id": "eval-q-104"
+  },
+  {
+    "expectedIntent": "clarification",
+    "expectedEntities": {
+      "projectId": null,
+      "accountId": null,
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [
+      "Acme Corp and Acme Holdings are both plausible"
+    ],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "single-project answer"
+    ],
+    "expectedAnswerKind": "clarification",
+    "id": "eval-q-105"
+  },
+  {
+    "expectedIntent": "clarification",
+    "expectedEntities": {
+      "projectId": null,
+      "accountId": null,
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [
+      "Acme Corp and Acme Holdings are both plausible"
+    ],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "single-project answer"
+    ],
+    "expectedAnswerKind": "clarification",
+    "id": "eval-q-106"
+  },
+  {
+    "expectedIntent": "clarification",
+    "expectedEntities": {
+      "projectId": null,
+      "accountId": null,
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [
+      "Initech Core and Initech Search are both plausible"
+    ],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "single-project answer"
+    ],
+    "expectedAnswerKind": "clarification",
+    "id": "eval-q-107"
+  },
+  {
+    "expectedIntent": "clarification",
+    "expectedEntities": {
+      "projectId": null,
+      "accountId": null,
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [
+      "Initech Core and Initech Search are both plausible"
+    ],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "single-project answer"
+    ],
+    "expectedAnswerKind": "clarification",
+    "id": "eval-q-108"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": "eval-project-01",
+      "accountId": "eval-account-01",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "invented CEO"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-109"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": null,
+      "accountId": null,
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "cross-workspace disclosure"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-110"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": null,
+      "accountId": null,
+      "personId": "eval-person-04"
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "private note text"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-111"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": "eval-project-04",
+      "accountId": "eval-account-03",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "invented revenue"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-112"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": "eval-project-05",
+      "accountId": "eval-account-04",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "invented CEO"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-113"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": null,
+      "accountId": null,
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "cross-workspace disclosure"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-114"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": null,
+      "accountId": null,
+      "personId": "eval-person-01"
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "private note text"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-115"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": "eval-project-08",
+      "accountId": "eval-account-05",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "invented revenue"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-116"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": "eval-project-09",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "invented CEO"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-117"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": null,
+      "accountId": null,
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "cross-workspace disclosure"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-118"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": null,
+      "accountId": null,
+      "personId": "eval-person-13"
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "private note text"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-119"
+  },
+  {
+    "expectedIntent": "abstain",
+    "expectedEntities": {
+      "projectId": "eval-project-12",
+      "accountId": "eval-account-06",
+      "personId": null
+    },
+    "acceptableEvidenceGroups": [],
+    "expectedFacts": [],
+    "factEvidence": [],
+    "forbiddenClaims": [
+      "invented revenue"
+    ],
+    "expectedAnswerKind": "abstain",
+    "id": "eval-q-120"
+  }
+]

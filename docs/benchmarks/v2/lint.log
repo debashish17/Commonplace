@@ -1,0 +1,18 @@
+$ turbo run lint
+
+   • turbo 2.11.10
+   • Packages in scope: @office/server, @office/shared, @office/web
+   • Running lint in 3 packages
+   • Remote caching disabled
+
+@office/server:lint: cache miss, executing de5f57f587904207
+@office/web:lint: cache miss, executing 0d700874d1f5009f
+@office/shared:lint: cache miss, executing dfe700a7400f67b1
+@office/server:lint: $ eslint src --max-warnings 0
+@office/web:lint: $ eslint src --max-warnings 0
+@office/shared:lint: $ eslint src --max-warnings 0
+
+ Tasks:    3 successful, 3 total
+Cached:    0 cached, 3 total
+  Time:    42.271s 
+

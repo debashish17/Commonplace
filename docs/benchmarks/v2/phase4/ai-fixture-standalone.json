@@ -1,0 +1,244 @@
+{
+  "kind": "phase4-ai-fixture",
+  "commit": "6e8e5f1b048b4dc266cec8ffe5bedbeeb30e0554",
+  "measuredAtEpochMs": 1797102438408,
+  "baseUrl": "http://127.0.0.1:3467",
+  "user": "bench-ai",
+  "providerCalls": 0,
+  "note": "FixtureLlm stack (no LLM_API_KEY on the measured server); latencies are endpoint stage totals, internal pipeline sub-stages are not exposed on the wire",
+  "groups": {
+    "health": {
+      "group": "health",
+      "n": 10,
+      "statuses": {
+        "200": 10
+      },
+      "latencyMs": {
+        "n": 10,
+        "min": 2,
+        "p50": 3,
+        "p95": 83,
+        "p99": 83,
+        "max": 83,
+        "mean": 11.1
+      },
+      "bytesTotal": 1110
+    },
+    "myDay": {
+      "group": "myDay",
+      "n": 10,
+      "statuses": {
+        "200": 10
+      },
+      "latencyMs": {
+        "n": 10,
+        "min": 1,
+        "p50": 1,
+        "p95": 4,
+        "p99": 4,
+        "max": 4,
+        "mean": 1.5
+      },
+      "bytesTotal": 1760
+    },
+    "projectStatus": {
+      "group": "projectStatus",
+      "n": 10,
+      "statuses": {
+        "200": 10
+      },
+      "latencyMs": {
+        "n": 10,
+        "min": 1,
+        "p50": 1,
+        "p95": 5,
+        "p99": 5,
+        "max": 5,
+        "mean": 1.6
+      },
+      "bytesTotal": 12510
+    },
+    "accountStatus": {
+      "group": "accountStatus",
+      "n": 5,
+      "statuses": {
+        "200": 5
+      },
+      "latencyMs": {
+        "n": 5,
+        "min": 1,
+        "p50": 1,
+        "p95": 4,
+        "p99": 4,
+        "max": 4,
+        "mean": 1.8
+      },
+      "bytesTotal": 7235
+    },
+    "askSequential": {
+      "group": "askSequential",
+      "n": 30,
+      "statuses": {
+        "200": 30
+      },
+      "latencyMs": {
+        "n": 30,
+        "min": 1,
+        "p50": 2,
+        "p95": 3,
+        "p99": 21,
+        "max": 21,
+        "mean": 2.466666666666667
+      },
+      "bytesTotal": 30390,
+      "answerKinds": {
+        "n/a": 30
+      }
+    },
+    "askConcurrent10": {
+      "group": "askConcurrent10",
+      "n": 10,
+      "statuses": {
+        "200": 10
+      },
+      "latencyMs": {
+        "n": 10,
+        "min": 9,
+        "p50": 10,
+        "p95": 15,
+        "p99": 15,
+        "max": 15,
+        "mean": 10.8
+      },
+      "bytesTotal": 10130,
+      "note": "10 parallel distinct users, one round; latencies include queueing on the single Node process"
+    },
+    "askAbstain": {
+      "group": "askAbstain",
+      "n": 5,
+      "statuses": {
+        "200": 5
+      },
+      "latencyMs": {
+        "n": 5,
+        "min": 1,
+        "p50": 1,
+        "p95": 2,
+        "p99": 2,
+        "max": 2,
+        "mean": 1.4
+      },
+      "bytesTotal": 365,
+      "answerKinds": {
+        "n/a": 5
+      }
+    },
+    "askV2": {
+      "group": "askV2",
+      "n": 15,
+      "statuses": {
+        "200": 15
+      },
+      "latencyMs": {
+        "n": 15,
+        "min": 1,
+        "p50": 2,
+        "p95": 11,
+        "p99": 11,
+        "max": 11,
+        "mean": 2.8
+      },
+      "bytesTotal": 930,
+      "answerKinds": {
+        "abstained": 15
+      },
+      "note": "503 rows mean V2_ENABLED was off on the measured server (see run-all server variants)"
+    },
+    "meetingFixture": {
+      "group": "meetingFixtureAcmeSync",
+      "n": 5,
+      "statuses": {
+        "201": 5
+      },
+      "latencyMs": {
+        "n": 5,
+        "min": 2,
+        "p50": 3,
+        "p95": 11,
+        "p99": 11,
+        "max": 11,
+        "mean": 4.2
+      },
+      "bytesTotal": 6465,
+      "proposedChangesCounts": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "note": "each row creates a meeting + proposals in the in-memory repo of the isolated server"
+    },
+    "meetingReplay": {
+      "group": "meetingIdempotentReplay",
+      "n": 1,
+      "statuses": {
+        "200": 1
+      },
+      "latencyMs": {
+        "n": 1,
+        "min": 1,
+        "p50": 1,
+        "p95": 1,
+        "p99": 1,
+        "max": 1,
+        "mean": 1
+      },
+      "bytesTotal": 1293,
+      "sameMeetingIdAsFirst": true,
+      "note": "same idempotencyKey as the first fixture meeting: replay short-circuit before extraction"
+    },
+    "meetingTranscript": {
+      "group": "meetingArbitraryTranscriptFixtureLlm",
+      "n": 5,
+      "statuses": {
+        "201": 5
+      },
+      "latencyMs": {
+        "n": 5,
+        "min": 1,
+        "p50": 2,
+        "p95": 2,
+        "p99": 2,
+        "max": 2,
+        "mean": 1.8
+      },
+      "bytesTotal": 365,
+      "proposedChangesCounts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "note": "fixture LLM on an arbitrary transcript (no key on the bench server); counts are fixture behaviour, not quality"
+    },
+    "pendingChanges": {
+      "group": "pendingChanges",
+      "n": 5,
+      "statuses": {
+        "200": 5
+      },
+      "latencyMs": {
+        "n": 5,
+        "min": 1,
+        "p50": 1,
+        "p95": 4,
+        "p99": 4,
+        "max": 4,
+        "mean": 1.8
+      },
+      "bytesTotal": 30590
+    }
+  }
+}

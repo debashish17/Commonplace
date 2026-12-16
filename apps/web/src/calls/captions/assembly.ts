@@ -3,6 +3,11 @@ export interface CaptionSegment {
   name: string;
   text: string;
   ts: number;
+  /** Durable identity when the broadcast carried it (V2-3B.2). */
+  segmentId?: string;
+  sessionId?: string;
+  trackId?: string;
+  clientSeq?: number;
 }
 
 /**

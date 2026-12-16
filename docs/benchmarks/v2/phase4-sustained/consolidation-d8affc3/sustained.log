@@ -1,0 +1,103 @@
+== drop-if-exists + create phase4_recovery_main301 in supabase_db_meta-virtual ==
+NOTICE:  database "phase4_recovery_main301" does not exist, skipping
+== auth stub ==
+== migrations ==
+applied supabase/migrations/20261101000000_office_core.sql
+applied supabase/migrations/20261101000001_office_rls.sql
+applied supabase/migrations/20261103000100_bookings.sql
+applied supabase/migrations/20261103000200_notes.sql
+applied supabase/migrations/20261103000300_board.sql
+psql:<stdin>:25: NOTICE:  policy "history_coverage_member_select" for relation "public.history_coverage" does not exist, skipping
+applied supabase/migrations/20261127000000_v2_provenance.sql
+psql:<stdin>:41: NOTICE:  policy "evidence_documents_member_select" for relation "public.evidence_documents" does not exist, skipping
+psql:<stdin>:42: NOTICE:  policy "entity_links_member_select" for relation "public.entity_links" does not exist, skipping
+applied supabase/migrations/20261127000001_v2_documents.sql
+psql:<stdin>:27: NOTICE:  policy "indexing_jobs_member_select" for relation "public.indexing_jobs" does not exist, skipping
+applied supabase/migrations/20261127000002_v2_jobs.sql
+applied supabase/migrations/20261127000003_v2_vector.sql
+psql:<stdin>:23: NOTICE:  policy "history_snapshots_member_select" for relation "public.history_snapshots" does not exist, skipping
+applied supabase/migrations/20261127000004_v2_completion.sql
+psql:<stdin>:16: NOTICE:  policy "indexing_sources_member_select" for relation "public.indexing_sources" does not exist, skipping
+applied supabase/migrations/20261202000000_indexing_sources.sql
+applied supabase/migrations/20261202000001_indexing_lifecycle.sql
+applied supabase/migrations/20261212000000_phase3_meeting_evidence.sql
+psql:<stdin>:139: NOTICE:  policy "meeting_session_admissions_self_select" for relation "public.meeting_session_admissions" does not exist, skipping
+psql:<stdin>:144: NOTICE:  policy "meeting_sessions_participant_select" for relation "public.meeting_sessions" does not exist, skipping
+psql:<stdin>:145: NOTICE:  policy "meeting_session_participants_self_select" for relation "public.meeting_session_participants" does not exist, skipping
+psql:<stdin>:146: NOTICE:  policy "meeting_session_tracks_self_select" for relation "public.meeting_session_tracks" does not exist, skipping
+psql:<stdin>:147: NOTICE:  policy "meeting_transcript_segments_participant_select" for relation "public.meeting_transcript_segments" does not exist, skipping
+psql:<stdin>:281: NOTICE:  trigger "meetings_purge_derived_trg" for relation "public.meetings" does not exist, skipping
+applied supabase/migrations/20261215000000_durable_live_transcripts.sql
+== seed ==
+== verify ==
+tables=27
+meetings_client_request_id=1
+proposed_expected_revision=1
+indexing_jobs=1
+seed_projects=1
+seed_memberships=2
+migration_files=14
+DB_SETUP_OK db=phase4_recovery_main301
+== seed consolidation personas (disposable DB only) ==
+[check] PASS server_health_fixture_calls_on: {"health":{"ok":true,"version":"d8affc3663d2e2a4e055fa57ddda09028b78c9ca","authMode":"dev","llm":"fixture","calls":"on"}}
+[sustained] server_start (1046ms) ok
+[check] PASS aligned_warmup_smoke_server_finals_win: {"joined":true,"placedSmoke":1,"tokenStatus":200,"sessionKeyPresent":true,"confirmations":{"requests":1,"ready":1,"unresolved":0},"postStatus":201,"postMs":54,"meetingId":"3c880a12-af30-4a6f-8ad5-b02a2bf80bc1","proposalCount":0,"savedHasSer
+[sustained] aligned_warmup_smoke_boardroom (1806ms) ok
+[check] PASS join_100: {"joined":100,"requested":100,"failures":[],"joinMsP50":48}
+[sustained] join_100 (1023ms) ok
+[check] PASS zone_placement_4_groups_of_10: {"perGroup":[10,10,10,10],"zones":["meeting_a","acme_room","project_room","meeting_b"]}
+[sustained] zone_placement_groups (403ms) ok
+[check] PASS warmup_tokens_shared_session_per_group: {"sessionPrints":["430d4c4b5fad","0f1ad81130d4","0a1e79e58a60","cae9f8b482a5"],"secondMemberSame":true}
+[check] PASS warmup_token_wrong_zone_forbidden: {"status":403}
+[sustained] warmup_token_precheck (34ms) ok
+[check] PASS warmup_movement_acks: {"ackMs":{"n":40147,"p50":32,"p95":54,"p99":57,"max":31204}}
+[sustained] warmup_done (0ms) ok
+[sustained] steady_window_start (0ms) ok
+[check] PASS wave0_participant_confirmations: {"groups":[{"g":0,"confirmations":{"requests":8,"ready":8,"unresolved":0},"ackWaitMs":3,"pendingAfterWait":0},{"g":1,"confirmations":{"requests":8,"ready":8,"unresolved":0},"ackWaitMs":3,"pendingAfterWait":0},{"g":2,"confirmations":{"reques
+[check] PASS wave0_marker_concurrent_duplicate_ends: {"groups":[{"g":0,"placed":10,"tokenStatus":200,"sameSessionForSecondMember":true,"statuses":[201,200,200],"latenciesMs":[97,100,7],"proposalCounts":[0,0,0],"distinctMeetingIds":1,"sessionPrint":"430d4c4b5fad"},{"g":1,"placed":10,"tokenStat
+[check] PASS wave0_distinct_session_per_group: {"sessionPrints":["430d4c4b5fad","0f1ad81130d4","0a1e79e58a60","cae9f8b482a5"]}
+[check] PASS wave0_indexed_under_load: {"indexedLatencyMs":{"g0":13335,"g1":13335,"g2":13335,"g3":13334},"pollTimeoutMs":72000}
+[check] OBSERVED wave0_ask_under_load: {"status":200,"kind":"answer","ms":57,"citedByGroup":{"g0":false,"g1":false,"g2":true,"g3":false},"refsCount":2,"note":"Booleans only; no claim or excerpt text retained."}
+[sustained] wave_0_marker (13392ms) ok
+[check] PASS wave1_participant_confirmations: {"groups":[{"g":0,"confirmations":{"requests":8,"ready":8,"unresolved":0},"ackWaitMs":3,"pendingAfterWait":0},{"g":1,"confirmations":{"requests":8,"ready":8,"unresolved":0},"ackWaitMs":3,"pendingAfterWait":0},{"g":2,"confirmations":{"reques
+[check] PASS wave1_marker_concurrent_duplicate_ends: {"groups":[{"g":0,"placed":10,"tokenStatus":200,"sameSessionForSecondMember":true,"statuses":[200,201,200],"latenciesMs":[64,57,8],"proposalCounts":[0,0,0],"distinctMeetingIds":1,"sessionPrint":"85b0483509a7"},{"g":1,"placed":10,"tokenStatu
+[check] PASS wave1_distinct_session_per_group: {"sessionPrints":["85b0483509a7","7e6ebf4406f9","88164d4bd7d2","a05f572c2a17"]}
+[check] PASS wave1_indexed_under_load: {"indexedLatencyMs":{"g0":12248,"g1":12248,"g2":12248,"g3":12248},"pollTimeoutMs":72000}
+[check] OBSERVED wave1_ask_under_load: {"status":200,"kind":"answer","ms":41,"citedByGroup":{"g0":false,"g1":false,"g2":true,"g3":false},"refsCount":3,"note":"Booleans only; no claim or excerpt text retained."}
+[sustained] wave_1_marker (12290ms) ok
+[check] PASS wave2_participant_confirmations: {"groups":[{"g":0,"confirmations":{"requests":8,"ready":8,"unresolved":0},"ackWaitMs":3,"pendingAfterWait":0},{"g":1,"confirmations":{"requests":4,"ready":4,"unresolved":0},"ackWaitMs":3,"pendingAfterWait":0},{"g":2,"confirmations":{"reques
+[check] PASS wave2_marker_concurrent_duplicate_ends: {"groups":[{"g":0,"placed":10,"tokenStatus":200,"sameSessionForSecondMember":true,"statuses":[201,200,200],"latenciesMs":[69,76,7],"proposalCounts":[0,0,0],"distinctMeetingIds":1,"sessionPrint":"fa4c5ab6be83"},{"g":1,"placed":10,"tokenStatu
+[check] PASS wave2_distinct_session_per_group: {"sessionPrints":["fa4c5ab6be83","b7c05012ea3f","bbe3fc99dd21","27171c8ef08c"]}
+[check] PASS wave2_indexed_under_load: {"indexedLatencyMs":{"g0":13251,"g1":13251,"g2":13251,"g3":13251},"pollTimeoutMs":72000}
+[check] OBSERVED wave2_ask_under_load: {"status":200,"kind":"answer","ms":65,"citedByGroup":{"g0":false,"g1":false,"g2":true,"g3":false},"refsCount":4,"note":"Booleans only; no claim or excerpt text retained."}
+[sustained] wave_2_marker (13318ms) ok
+[check] PASS wave3_participant_confirmations: {"groups":[{"g":0,"confirmations":{"requests":8,"ready":8,"unresolved":0},"ackWaitMs":5,"pendingAfterWait":0},{"g":1,"confirmations":{"requests":8,"ready":8,"unresolved":0},"ackWaitMs":5,"pendingAfterWait":0},{"g":2,"confirmations":{"reques
+[check] PASS wave3_fixture_concurrent_duplicate_ends: {"groups":[{"g":0,"placed":10,"tokenStatus":200,"sameSessionForSecondMember":true,"statuses":[200,201,200],"latenciesMs":[86,76,10],"proposalCounts":[4,4,4],"distinctMeetingIds":1,"sessionPrint":"c650c04e43dd"},{"g":1,"placed":10,"tokenStat
+[check] PASS wave3_distinct_session_per_group: {"sessionPrints":["c650c04e43dd","ba2b205caebf","e799109e6b4d","2db8f9660576"]}
+[check] PASS wave3_indexed_under_load: {"indexedLatencyMs":{"g0":14215,"g1":14215,"g2":14215,"g3":14215},"pollTimeoutMs":72000}
+[check] OBSERVED wave3_ask_under_load: {"status":200,"kind":"answer","ms":105,"citedByGroup":{"g0":false,"g1":false,"g2":false,"g3":true},"refsCount":4,"note":"Booleans only; no claim or excerpt text retained."}
+[sustained] wave_3_fixture (14322ms) ok
+[check] PASS wave4_participant_confirmations: {"groups":[{"g":0,"confirmations":{"requests":4,"ready":4,"unresolved":0},"ackWaitMs":3,"pendingAfterWait":0},{"g":1,"confirmations":{"requests":4,"ready":4,"unresolved":0},"ackWaitMs":3,"pendingAfterWait":0},{"g":2,"confirmations":{"reques
+[check] PASS wave4_marker_concurrent_duplicate_ends: {"groups":[{"g":0,"placed":10,"tokenStatus":200,"sameSessionForSecondMember":true,"statuses":[200,201,200],"latenciesMs":[93,89,10],"proposalCounts":[0,0,0],"distinctMeetingIds":1,"sessionPrint":"2beef8875008"},{"g":1,"placed":10,"tokenStat
+[check] PASS wave4_distinct_session_per_group: {"sessionPrints":["2beef8875008","54020de04f6b","1dea3c47923e","4f017957dc93"]}
+[check] PASS wave4_indexed_under_load: {"indexedLatencyMs":{"g0":13274,"g1":13274,"g2":13274,"g3":13274},"pollTimeoutMs":72000}
+[check] OBSERVED wave4_ask_under_load: {"status":200,"kind":"answer","ms":112,"citedByGroup":{"g0":false,"g1":false,"g2":true,"g3":false},"refsCount":4,"note":"Booleans only; no claim or excerpt text retained."}
+[sustained] wave_4_marker (13387ms) ok
+[check] PASS post_indexing_all_wave_meetings_done: {"indexed":20,"expected":20}
+[check] PASS saved_transcripts_separation_and_server_finals: {"meetings":[{"wave":0,"g":0,"kind":"marker","status":200,"lineCount":3,"transcriptPrint":"f003d55b1a4f","partialLeaked":false,"ownMarkerPresent":true,"otherGroupMarkersPresent":false,"expectedLines":3},{"wave":0,"g":1,"kind":"marker","stat
+[check] PASS db_evidence_and_exact_links_per_meeting: {"meetingsTotal":21,"expectedMeetings":21,"jobsDone":21,"markerEvidence":[{"wave":0,"g":0,"onlyOwnMeeting":true},{"wave":0,"g":1,"onlyOwnMeeting":true},{"wave":0,"g":2,"onlyOwnMeeting":true},{"wave":0,"g":3,"onlyOwnMeeting":true},{"wave":1,
+[check] PASS ask_second_user_retrieves_linked_project_room_marker: {"status":200,"kind":"answer","ms":113,"citedMeetingIdsCount":3,"g2MarkerWavesFound":[1,2,4],"otherGroupMarkerExcerptsFound":[],"citedByGroupLastWave":{"g0":false,"g1":false,"g2":true,"g3":false}}
+[check] PASS ask_non_member_no_leak: {"status":200,"kind":"abstained","markerLeaked":false}
+[check] FAIL ask_marker_attribution_w0_g0: {"status":200,"kind":"answer","ms":105,"ownMeetingCited":false,"ownMarkerExcerpt":false,"otherMarkerLeaked":false,"refsCount":4}
+[check] FAIL ask_marker_attribution_w0_g1: {"status":200,"kind":"answer","ms":102,"ownMeetingCited":false,"ownMarkerExcerpt":false,"otherMarkerLeaked":false,"refsCount":4}
+[check] FAIL ask_marker_attribution_w0_g2: {"status":200,"kind":"answer","ms":103,"ownMeetingCited":false,"ownMarkerExcerpt":false,"otherMarkerLeaked":false,"refsCount":4}
+[check] FAIL ask_marker_attribution_w0_g3: {"status":200,"kind":"answer","ms":111,"ownMeetingCited":false,"ownMarkerExcerpt":false,"otherMarkerLeaked":false,"refsCount":4}
+[check] FAIL ask_marker_attribution_w4_g0: {"status":200,"kind":"answer","ms":102,"ownMeetingCited":false,"ownMarkerExcerpt":false,"otherMarkerLeaked":true,"refsCount":4}
+[check] FAIL ask_marker_attribution_w4_g1: {"status":200,"kind":"answer","ms":117,"ownMeetingCited":false,"ownMarkerExcerpt":false,"otherMarkerLeaked":true,"refsCount":4}
+[check] PASS ask_marker_attribution_w4_g2: {"status":200,"kind":"answer","ms":104,"ownMeetingCited":true,"ownMarkerExcerpt":true,"otherMarkerLeaked":false,"refsCount":4}
+[check] FAIL ask_marker_attribution_w4_g3: {"status":200,"kind":"answer","ms":118,"ownMeetingCited":false,"ownMarkerExcerpt":false,"otherMarkerLeaked":true,"refsCount":4}
+[sustained] post_window_verification (1072ms) ok
+[sustained] verdict={"pass":33,"fail":7,"gap":0,"observed":5,"totalMs":1000619} -> docs/benchmarks/v2/phase4-sustained/consolidation-d8affc3/sustained.json
+== drop disposable DB phase4_recovery_main301 ==
+DB_DROPPED db=phase4_recovery_main301
+CONSOL_RC=3 db=phase4_recovery_main301 out=docs/benchmarks/v2/phase4-sustained/consolidation-d8affc3/sustained.json

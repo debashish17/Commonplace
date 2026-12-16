@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
-import catalogue from "../catalogue/catalogue.generated.json";
-import sprites from "./sprites.generated.json";
+﻿import { describe, expect, it } from "vitest";
+import catalogue from "../catalogue/catalogue.generated.json" with { type: "json" };
+import sprites from "./sprites.generated.json" with { type: "json" };
 import { FURNITURE, OBSTACLES, SPRITES, WORLD, ZONES, partSize, wallPieces, zoneAt } from "./index.js";
 import { footprint } from "./compose.js";
 import { World } from "./schema.js";

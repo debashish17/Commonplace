@@ -1,0 +1,202 @@
+﻿
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/Users/hp/Desktop/Commonplace/apps/server[39m
+
+ [31mΓ¥»[39m src/eval/corpus.test.ts [2m([22m[2m15 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 327[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B synthetic corpus fixtures[2m > [22mmeets the published minimum sizes[32m 23[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B synthetic corpus fixtures[2m > [22mis deterministic: the same seed gives the same hash and names[32m 12[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B synthetic corpus fixtures[2m > [22mkeeps every relationship inside the same workspace (no cross-workspace links)[32m 71[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B synthetic corpus fixtures[2m > [22mpublishes the exact dev/held-out split and category counts[32m 15[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B synthetic corpus fixtures[2m > [22mcarries the injected clock and timezone on every question[32m 20[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B synthetic corpus fixtures[2m > [22mincludes ambiguous names, conflicting history and private records[32m 2[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B synthetic corpus fixtures[2m > [22mkeeps labels separate from model input[32m 66[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > [22mR2: owners, proposers, approvers, meetings and actors stay in-workspace[32m 18[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > [22mR2: every gold evidence reference is inside the question workspace[32m 22[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > [22mR3: dev and held-out share no exact context and no project family[32m 8[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > [22mR4: blocker histories, multi-intent, follow-ups and denial scenarios exist[32m 4[2mms[22m[39m
+[31m   [31m├ù[31m V2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > [22mR4 rereview: owner gold requires every relevant owner[39m[32m 33[2mms[22m[39m
+[31m     ΓåÆ eval-q-031 missing owner eval-person-02: expected false to be true // Object.is equality[39m
+[31m   [31m├ù[31m V2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > [22mR4 rereview: factEvidence is parallel to expectedFacts on answer labels[39m[32m 10[2mms[22m[39m
+[31m     ΓåÆ eval-q-073 alignment: expected 2 to be 1 // Object.is equality[39m
+[31m   [31m├ù[31m V2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > [22mR4 rereview: multi-intent templates ask for every required intent[39m[32m 10[2mms[22m[39m
+[31m     ΓåÆ eval-q-015 template: expected 'what is the status of umbrella supporΓÇª' to match /owner|own/[39m
+[31m   [31m├ù[31m V2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > [22mR4 rereview: follow-ups carry a prior turn and anaphoric reference[39m[32m 6[2mms[22m[39m
+[31m     ΓåÆ eval-q-052 prior: expected undefined to be defined[39m
+ [31mΓ¥»[39m src/eval/score.test.ts [2m([22m[2m13 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 76[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B scorer rejects bad systems[2m > [22mscores a known-good answer (fact evidence cited) as factually supported[32m 9[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B scorer rejects bad systems[2m > [22mrejects an always-abstain system on answerable questions[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B scorer rejects bad systems[2m > [22mrejects valid-but-irrelevant citations (integrity passes, support fails)[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B scorer rejects bad systems[2m > [22mrejects answers with missing intents (facts uncovered)[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B scorer rejects bad systems[2m > [22mfails fabricated citations[32m 0[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B R1 regression ΓÇö negation, fabrication, required evidence[2m > [22mrejects negated facts[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B R1 regression ΓÇö negation, fabrication, required evidence[2m > [22mrejects forbidden fabrication even with a relevant citation[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B R1 regression ΓÇö negation, fabrication, required evidence[2m > [22mrejects wrong dates (literal facts missing)[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B R1 regression ΓÇö negation, fabrication, required evidence[2m > [22mrequires the fact evidence (project alone cannot support a date fact)[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B R1 regression ΓÇö negation, fabrication, required evidence[2m > [22mkeeps extra unlisted sentences out of certified support (human judgment)[32m 1[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B R1 regression ΓÇö negation, fabrication, required evidence[2m > [22mscores partial multi-intent coverage as failure[32m 2[2mms[22m[39m
+[31m   [31m├ù[31m V2-0B R1 regression ΓÇö negation, fabrication, required evidence[2m > [22mrejects contradictory status (wrong date + negated correct date) [eval-q-001 probe][39m[32m 44[2mms[22m[39m
+[31m     ΓåÆ expected true to be false // Object.is equality[39m
+[31m   [31m├ù[31m V2-0B R1 regression ΓÇö negation, fabrication, required evidence[2m > [22mrejects reversed history (2026-11-22 became 2026-11-01) [eval-q-049 probe][39m[32m 9[2mms[22m[39m
+[31m     ΓåÆ expected true to be false // Object.is equality[39m
+ [32mΓ£ô[39m src/eval/repo.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 57[2mms[22m[39m
+ [31mΓ¥»[39m src/eval/run.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 125[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B baseline runner[2m > [22manswers a current-status question from retrieved records[32m 54[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B baseline runner[2m > [22mabstains on the unsupported CEO question[32m 15[2mms[22m[39m
+   [32mΓ£ô[39m V2-0B baseline runner[2m > [22mexercises an injection-bearing retrieval without disclosing it[32m 35[2mms[22m[39m
+[31m   [31m├ù[31m V2-0B baseline runner[2m > [22mmarks conversational follow-up unsupported by the single-turn runner[39m[32m 18[2mms[22m[39m
+[31m     ΓåÆ expected 0 to be greater than 0[39m
+pnpm.cmd : 
+At line:1 char:165
++ ... lyContinue; & pnpm --filter @office/server exec vitest run src/eval/  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[39m[1m[41m Failed Tests 7 [49m[22m[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[39m
+
+[41m[1m FAIL [22m[49m src/eval/corpus.test.ts[2m > [22mV2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > 
+[22mR4 rereview: owner gold requires every relevant owner
+[31m[1mAssertionError[22m: eval-q-031 missing owner eval-person-02: expected false to be true // Object.is 
+equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- true[39m
+[31m+ false[39m
+
+[36m [2mΓ¥»[22m src/eval/corpus.test.ts:[2m238:88[22m[39m
+    [90m236| [39m      [35mconst[39m facts [33m=[39m label[33m?.[39mexpectedFacts [33m??[39m [][33m;[39m
+    [90m237| [39m      [35mfor[39m ([35mconst[39m owner [35mof[39m owners) {
+    [90m238| [39m        expect(facts.some((f) => f.includes(owner)), `${q.id} missing ΓÇª
+    [90m   | [39m                                                                                       [31m^[39m
+    [90m239| [39m      }
+    [90m240| [39m    }
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/7]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m src/eval/corpus.test.ts[2m > [22mV2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > 
+[22mR4 rereview: factEvidence is parallel to expectedFacts on answer labels
+[31m[1mAssertionError[22m: eval-q-073 alignment: expected 2 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 2[39m
+
+[36m [2mΓ¥»[22m src/eval/corpus.test.ts:[2m246:66[22m[39m
+    [90m244| [39m    [35mconst[39m { labels } [33m=[39m 
+[34mbuildQuestionSet[39m([34mbuildCorpus[39m())[33m;[39m
+    [90m245| [39m    for (const label of labels.filter((l) => l.expectedAnswerKind === ΓÇª
+    [90m246| [39m      expect(label.factEvidence.length, `${label.id} alignment`).toBe(ΓÇª
+    [90m   | [39m                                                                 [31m^[39m
+    [90m247| [39m    }
+    [90m248| [39m  })[33m;[39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/7]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m src/eval/corpus.test.ts[2m > [22mV2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > 
+[22mR4 rereview: multi-intent templates ask for every required intent
+[31m[1mAssertionError[22m: eval-q-015 template: expected 'what is the status of umbrella supporΓÇª' to match 
+/owner|own/[39m
+
+[32m- Expected:[39m 
+/owner|own/
+
+[31m+ Received:[39m 
+"what is the status of umbrella support and its change history?"
+
+[36m [2mΓ¥»[22m src/eval/corpus.test.ts:[2m258:60[22m[39m
+    [90m256| [39m      if (label?.expectedIntent !== "multi_status_owner_history") contΓÇª
+    [90m257| [39m      expect(q.question.toLowerCase(), `${q.id} template`).toMatch(/stΓÇª
+    [90m258| [39m      expect(q.question.toLowerCase(), `${q.id} template`).toMatch(/owΓÇª
+    [90m   | [39m                                                           [31m^[39m
+    [90m259| [39m      expect(q.question.toLowerCase(), `${q.id} template`).toMatch(/chΓÇª
+    [90m260| [39m    }
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/7]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m src/eval/corpus.test.ts[2m > [22mV2-0B R2/R3/R4 regression ΓÇö corpus integrity[2m > 
+[22mR4 rereview: follow-ups carry a prior turn and anaphoric reference
+[31m[1mAssertionError[22m: eval-q-052 prior: expected undefined to be defined[39m
+[36m [2mΓ¥»[22m src/eval/corpus.test.ts:[2m272:45[22m[39m
+    [90m270| [39m    
+[34mexpect[39m(followUps[33m.[39mlength)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+    [90m271| [39m    [35mfor[39m ([35mconst[39m q [35mof[39m followUps) {
+    [90m272| [39m      [34mexpect[39m(q[33m.[39mpriorTurns[33m,[39m 
+[32m`[39m[36m${[39mq[33m.[39mid[36m}[39m[32m prior`[39m)[33m.[39m[34mtoBeDefined[39m()[33m;[39m
+    [90m   | [39m                                            [31m^[39m
+    [90m273| [39m      [34mexpect[39m(q[33m.[39mpriorTurns[33m?.[39mlength [33m??[39m 
+[34m0[39m)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+    [90m274| [39m      [34mexpect[39m(q[33m.[39mquestion)[33m.[39m[34mtoMatch[39m([36m/that 
+change/[39m)[33m;[39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/7]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m src/eval/run.test.ts[2m > [22mV2-0B baseline runner[2m > [22mmarks conversational 
+follow-up unsupported by the single-turn runner
+[31m[1mAssertionError[22m: expected 0 to be greater than 0[39m
+[36m [2mΓ¥»[22m src/eval/run.test.ts:[2m68:39[22m[39m
+    [90m 66| [39m    const q = questions.find((x) => labelById.get(x.id)?.expectedIntenΓÇª
+    [90m 67| [39m    [35mif[39m ([33m![39mq) [35mthrow[39m [35mnew[39m [33mError[39m([32m"missing 
+approve_provenance case"[39m)[33m;[39m
+    [90m 68| [39m    [34mexpect[39m(q[33m.[39mpriorTurns[33m?.[39mlength [33m??[39m 
+[34m0[39m)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+    [90m   | [39m                                      [31m^[39m
+    [90m 69| [39m    [34mexpect[39m(q[33m.[39mquestion)[33m.[39m[34mtoMatch[39m([36m/that 
+change/[39m)[33m;[39m
+    [90m 70| [39m    // The baseline runner makes one independent Ask call (no conversaΓÇª
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/7]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m src/eval/score.test.ts[2m > [22mV2-0B R1 regression ΓÇö negation, fabrication, required 
+evidence[2m > [22mrejects contradictory status (wrong date + negated correct date) [eval-q-001 probe]
+[31m[1mAssertionError[22m: expected true to be false // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- false[39m
+[31m+ true[39m
+
+[36m [2mΓ¥»[22m src/eval/score.test.ts:[2m186:76[22m[39m
+
+[2m Test Files [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[31m7 failed[39m[22m[2m | [22m[1m[32m28 passed[39m[22m[90m (35)[39m
+[2m   Start at [22m 12:25:00
+[2m   Duration [22m 4.74s[2m (transform 1.75s, setup 0ms, collect 6.76s, tests 586ms, environment 3ms, prepare 2.65s)[22m
+
+    [90m184| [39m      sourceIds[33m:[39m 
+[[33m...[39mlabel[33m.[39mfactEvidence[33m.[39m[34mflat[39m()][33m,[39m
+    [90m185| [39m    }[33m;[39m
+    [90m186| [39m    expect(scoreCase(output, label, RETRIEVED, authorised).factualSuppΓÇª
+    [90m   | [39m                                                                           [31m^[39m
+    [90m187| [39m  })[33m;[39m
+    [90m188| [39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[6/7]ΓÄ»[22m[39m
+
+[41m[1m FAIL [22m[49m src/eval/score.test.ts[2m > [22mV2-0B R1 regression ΓÇö negation, fabrication, required 
+evidence[2m > [22mrejects reversed history (2026-11-22 became 2026-11-01) [eval-q-049 probe]
+[31m[1mAssertionError[22m: expected true to be false // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- false[39m
+[31m+ true[39m
+
+[36m [2mΓ¥»[22m src/eval/score.test.ts:[2m199:76[22m[39m
+    [90m197| [39m      sourceIds[33m:[39m 
+[[33m...[39mlabel[33m.[39mfactEvidence[33m.[39m[34mflat[39m()][33m,[39m
+    [90m198| [39m    }[33m;[39m
+    [90m199| [39m    expect(scoreCase(output, label, RETRIEVED, authorised).factualSuppΓÇª
+    [90m   | [39m                                                                           [31m^[39m
+    [90m200| [39m  })[33m;[39m
+    [90m201| [39m})[33m;[39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[7/7]ΓÄ»[22m[39m
+
+undefined
+C:\Users\hp\Desktop\Commonplace\apps\server:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run src/eval/

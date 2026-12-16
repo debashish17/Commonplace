@@ -128,12 +128,45 @@ export const TeleportAdmin = z.object({
 }).strict();
 export type TeleportAdmin = z.infer<typeof TeleportAdmin>;
 
-/** One caption segment from the browser speech recognizer (Phase 5). */
+/**
+ * One caption segment from the browser speech recognizer (Phase 5).
+ *
+ * Durable live sessions (V2-3B.2): a scoped send carries the complete
+ * session identity group — server-issued `sessionId`, a stable per-
+ * utterance `segmentId` (interims and the final of one utterance share
+ * it), the sending `trackId`, and the per-(session, track) `clientSeq`
+ * (1-based, assigned at utterance start and reused verbatim on retry).
+ * The group is all-or-nothing: a partial group is invalid, never
+ * silently completed server-side. Absent group = legacy send: it may
+ * broadcast live and buffer in non-call zones exactly as before, but in
+ * a callable zone it is never stored as a durable segment and never
+ * satisfies a live session check. `startMs`/`endMs` are recognizer
+ * offsets when the engine supplies real ones; absent means unknown —
+ * the server flags gaps rather than fabricating times.
+ */
 export const CaptionSend = z.object({
   text: z.string().trim().min(1).max(CHAT_TEXT_MAX),
   final: z.boolean(),
   ts: z.number().int().nonnegative(),
-}).strict();
+  sessionId: z.string().min(1).max(120).optional(),
+  segmentId: z.string().min(1).max(120).optional(),
+  trackId: z.string().min(1).max(120).optional(),
+  clientSeq: z.number().int().positive().optional(),
+  startMs: z.number().int().nonnegative().optional(),
+  endMs: z.number().int().nonnegative().optional(),
+}).strict().superRefine((value, ctx) => {
+  const group = [value.sessionId, value.segmentId, value.trackId, value.clientSeq];
+  const present = group.filter((field) => field !== undefined).length;
+  if (present !== 0 && present !== group.length) {
+    ctx.addIssue({
+      code: "custom",
+      message: "scoped captions require sessionId, segmentId, trackId and clientSeq together",
+    });
+  }
+  if (value.startMs !== undefined && value.endMs !== undefined && value.endMs < value.startMs) {
+    ctx.addIssue({ code: "custom", message: "endMs must not precede startMs" });
+  }
+});
 export type CaptionSend = z.infer<typeof CaptionSend>;
 
 export const Status = z.enum(["available", "working", "on_break", "in_meeting", "away"]);
@@ -142,6 +175,35 @@ export type Status = z.infer<typeof Status>;
 export const StatusSet = z.object({
   status: Status,
 }).strict();
+
+/**
+ * Explicit call admission (V2-3B.2 lead correction): the client sends
+ * this only after an explicit Join (microphone or listen-only) for the
+ * named zone/session. The server binds admission to the current
+ * authenticated connection; movement into a room, knowledge of the
+ * session id, or a first caption never grants it. `call_leave` revokes
+ * admission for that connection (participant history for saved records
+ * is kept; live delivery and caption acceptance stop immediately).
+ */
+export const CallAdmit = z.object({
+  zoneId: z.string().min(1),
+  sessionId: z.string().min(1).max(120),
+  /**
+   * Capability declaration (V2-3B.3 completion): this client implements
+   * the end-confirmation reply (`call_end_confirm`) and must be asked
+   * before a live save. Declared EXPLICITLY at admission — the server
+   * never infers legacy support from silence. Absent/false = legacy
+   * client (stability-drain fallback applies to its ends).
+   */
+  endConfirm: z.boolean().optional(),
+}).strict();
+export type CallAdmit = z.infer<typeof CallAdmit>;
+
+export const CallLeave = z.object({
+  zoneId: z.string().min(1),
+  sessionId: z.string().min(1).max(120),
+}).strict();
+export type CallLeave = z.infer<typeof CallLeave>;
 export type StatusSet = z.infer<typeof StatusSet>;
 
 export const LookSet = z.object({
@@ -182,14 +244,119 @@ export const ChatHistory = z.object({
 }).strict();
 export type ChatHistory = z.infer<typeof ChatHistory>;
 
-/** A caption broadcast to the people in the speaker's zone (Phase 5). */
+/**
+ * A caption broadcast to the people in the speaker's zone (Phase 5).
+ * Scoped broadcasts additionally carry the authenticated `userId`
+ * (server-derived, never client-supplied), the session/segment/track
+ * identity and the server-assigned `serverSeq`; legacy broadcasts omit
+ * them so older clients keep parsing exactly the old shape.
+ */
 export const Caption = z.object({
   name: z.string().min(1),
   text: z.string().min(1).max(CHAT_TEXT_MAX),
   final: z.boolean(),
   ts: z.number().int().nonnegative(),
+  userId: z.string().min(1).optional(),
+  sessionId: z.string().min(1).max(120).optional(),
+  segmentId: z.string().min(1).max(120).optional(),
+  trackId: z.string().min(1).max(120).optional(),
+  clientSeq: z.number().int().positive().optional(),
+  serverSeq: z.number().int().positive().optional(),
 }).strict();
 export type Caption = z.infer<typeof Caption>;
+
+/**
+ * Server acknowledgement for one scoped final segment, sent only after
+ * the durable commit (or the in-memory equivalent) decides its fate.
+ * `stored` = newly committed with `serverSeq`; `duplicate` = the same
+ * segment identity already committed (retry-safe, no second row);
+ * `overflow` = size bound refused it (session incomplete, counts are
+ * safe metadata only); `conflict` = segment/sequence identity reused
+ * with different content; `rejected` = session/zone/participant/track
+ * check failed; `unscoped` = legacy send in a callable zone (broadcast
+ * live only, never stored). Acknowledgements never carry caption text.
+ */
+export const CaptionAckStatus = z.enum([
+  "stored",
+  "duplicate",
+  "overflow",
+  "conflict",
+  "rejected",
+  "unscoped",
+]);
+export type CaptionAckStatus = z.infer<typeof CaptionAckStatus>;
+
+export const CaptionAck = z.object({
+  sessionId: z.string().min(1),
+  segmentId: z.string().min(1),
+  trackId: z.string().min(1).optional(),
+  clientSeq: z.number().int().positive().optional(),
+  serverSeq: z.number().int().positive().optional(),
+  status: CaptionAckStatus,
+  /** Machine-readable refusal reason for conflict/rejected; never text. */
+  reason: z.string().min(1).max(120).optional(),
+  incomplete: z.boolean().optional(),
+  gap: z.boolean().optional(),
+  keptSegments: z.number().int().nonnegative().optional(),
+  overflowSegments: z.number().int().nonnegative().optional(),
+}).strict();
+export type CaptionAck = z.infer<typeof CaptionAck>;
+
+/**
+ * Call-session state announcement (V2-3B.2): the server-issued logical
+ * session for a callable zone, sent when it is minted/adopted/reopened
+ * (`active`), when the zone empties (`drained` — the session can still
+ * be ended within the drain window but accepts no new finals), and
+ * after a successful live save (`closed` — clients must stop capture
+ * for that session immediately). This replaces reading the session id
+ * out of the LiveKit token for the office-room caption path; the token
+ * still carries it as metadata for older clients.
+ */
+export const CallSessionState = z.enum(["active", "drained", "closed"]);
+export type CallSessionState = z.infer<typeof CallSessionState>;
+
+export const CallSessionMessage = z.object({
+  zoneId: z.string().min(1),
+  sessionId: z.string().min(1),
+  state: CallSessionState,
+}).strict();
+export type CallSessionMessage = z.infer<typeof CallSessionMessage>;
+
+/**
+ * End-of-meeting participant confirmation (V2-3B.3 completion, owner
+ * approved 16 December): when a live end is posted, the server starts
+ * ONE attempt (fresh `attemptId`, original session key unchanged),
+ * snapshots the admitted connections for the session, and sends each
+ * a scoped `CallEndRequest`. After stopping capture and flushing its
+ * pending finals to a post-commit ack, each connection replies
+ * `CallEndConfirm` with `ready` (nothing pending) or `unresolved`
+ * (with the still-pending count) — never speech text. Only a matching
+ * session/zone/attempt reply from a snapshotted connection counts;
+ * silence, departure, rejection or a stale attempt can never
+ * substitute for a positive confirmation. Additive message types:
+ * `PROTOCOL_VERSION` stays 2 — older servers never send the request
+ * (clients fall back to the stability-drain end) and older clients
+ * ignore it (their ends use that same legacy path server-side).
+ */
+export const CallEndRequest = z.object({
+  zoneId: z.string().min(1),
+  sessionId: z.string().min(1).max(120),
+  attemptId: z.string().min(1).max(120),
+}).strict();
+export type CallEndRequest = z.infer<typeof CallEndRequest>;
+
+export const CallEndConfirmStatus = z.enum(["ready", "unresolved"]);
+export type CallEndConfirmStatus = z.infer<typeof CallEndConfirmStatus>;
+
+export const CallEndConfirm = z.object({
+  zoneId: z.string().min(1),
+  sessionId: z.string().min(1).max(120),
+  attemptId: z.string().min(1).max(120),
+  status: CallEndConfirmStatus,
+  /** Finals still unconfirmed at reply time (0 when ready; counts only). */
+  pendingCount: z.number().int().nonnegative(),
+}).strict();
+export type CallEndConfirm = z.infer<typeof CallEndConfirm>;
 
 /** Someone entered or left a named zone (`zoneId` is the zone entered or left). */
 export const ZoneEvent = z.object({
@@ -285,6 +452,9 @@ export const CLIENT_MESSAGE = {
   historyRequest: "history_request",
   teleportAdmin: "teleport_admin",
   captionSend: "caption_send",
+  callAdmit: "call_admit",
+  callLeave: "call_leave",
+  callEndConfirm: "call_end_confirm",
   statusSet: "status_set",
   lookSet: "look_set",
   goTo: "go_to",
@@ -294,6 +464,9 @@ export const SERVER_MESSAGE = {
   chat: "chat",
   chatHistory: "chat_history",
   caption: "caption",
+  captionAck: "caption_ack",
+  callSession: "call_session",
+  callEndRequest: "call_end_request",
   zoneEvent: "zone_event",
   recordsChanged: "records_changed",
   meetingInvite: "meeting_invite",
