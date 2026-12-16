@@ -1,0 +1,72 @@
+{
+  "startedAt": "2026-12-16T04:41:15.885Z",
+  "task": "V2-3B live validation — one-shot Meta bridge exercise (synthetic transcript only)",
+  "liveFlag": true,
+  "model": "muse-ember-1.1 (forced family check in bridge agent; exact configured value not recorded)",
+  "transcript": "Maya: I suggest we move the Acme go-live to December 5, 2026.\nArjun: Confirmed. The Acme go-live moves to December 12, 2026.",
+  "classification": "bridge-live-pass",
+  "elapsedMs": 9833,
+  "bridgeCalls": 1,
+  "transportAttempts": 1,
+  "totalUsage": {
+    "inputTokens": 2241,
+    "outputTokens": 877,
+    "reasoningTokens": 693
+  },
+  "fallback": false,
+  "changes": [
+    {
+      "type": "milestone_date",
+      "kind": "suggestion",
+      "needsReview": true,
+      "unresolvedFields": [
+        "conflict"
+      ],
+      "conflictsWith": [
+        "825df058-1906-402e-9a3b-674ae61d2216"
+      ],
+      "evidenceValid": true,
+      "hasEvidence": true,
+      "after": {
+        "targetDate": "2026-12-05"
+      }
+    },
+    {
+      "type": "milestone_date",
+      "kind": "decision",
+      "needsReview": true,
+      "unresolvedFields": [
+        "conflict"
+      ],
+      "conflictsWith": [
+        "c8581747-81a9-41fa-9531-f4837319dba2"
+      ],
+      "evidenceValid": true,
+      "hasEvidence": true,
+      "after": {
+        "targetDate": "2026-12-12"
+      }
+    }
+  ],
+  "extractionSummary": {
+    "summary": "Maya suggested moving the Acme go-live to December 5, 2026, while Arjun stated it moves to December 12, 2026. The conflicting dates were recorded separately with no single agreed date selected.",
+    "milestoneChanges": [
+      {
+        "projectName": "Acme",
+        "milestoneName": "go-live",
+        "newTargetDate": "2026-12-05",
+        "kind": "suggestion"
+      },
+      {
+        "projectName": "Acme",
+        "milestoneName": "go-live",
+        "newTargetDate": "2026-12-12",
+        "kind": "decision"
+      }
+    ],
+    "decisions": [],
+    "tasks": [],
+    "commitments": []
+  },
+  "finishedAt": "2026-12-16T04:41:27.241Z"
+}

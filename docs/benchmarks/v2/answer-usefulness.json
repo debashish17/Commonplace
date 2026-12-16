@@ -1,0 +1,281 @@
+{
+  "questions": [
+    {
+      "id": "u-01",
+      "split": "dev",
+      "workspaceId": "ws-eval-01",
+      "actorId": "eval-person-01",
+      "question": "When does Acme Payments Integration go live?",
+      "priorTurns": [],
+      "expected": {
+        "facts": [
+          "Acme Payments Integration Go-live is 2026-11-22"
+        ],
+        "evidence": [
+          [
+            "eval-milestone-01"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-02",
+      "split": "dev",
+      "workspaceId": "ws-eval-01",
+      "actorId": "eval-person-02",
+      "question": "Compare Acme Onboarding and Northwind Webhook Hardening status",
+      "priorTurns": [],
+      "expected": {
+        "facts": [
+          "Acme Onboarding Go-live is 2026-11-22",
+          "Northwind Webhook Hardening Go-live is 2026-11-22"
+        ],
+        "evidence": [
+          [
+            "eval-milestone-02"
+          ],
+          [
+            "eval-milestone-04"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-03",
+      "split": "dev",
+      "workspaceId": "ws-eval-02",
+      "actorId": "eval-person-07",
+      "question": "Which projects are blocked and why?",
+      "priorTurns": [],
+      "expected": {
+        "facts": [
+          "Blocked: vendor contract unsigned"
+        ],
+        "evidence": [
+          [
+            "eval-meeting-002"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-04",
+      "split": "dev",
+      "workspaceId": "ws-eval-02",
+      "actorId": "eval-person-07",
+      "question": "Who owns the open work on Globex CRM and how many open tasks are there?",
+      "priorTurns": [],
+      "expected": {
+        "facts": [
+          "\"Globex CRM task 1\" is owned by Tom Alvarez",
+          "\"Globex CRM task 2\" is owned by Sara Kim",
+          "\"Globex CRM task 3\" is owned by Omar Haddad",
+          "Globex CRM has 3 open tasks"
+        ],
+        "evidence": [
+          [
+            "eval-task-13"
+          ],
+          [
+            "eval-task-14"
+          ],
+          [
+            "eval-task-15"
+          ],
+          [
+            "eval-project-05"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-05",
+      "split": "dev",
+      "workspaceId": "ws-eval-02",
+      "actorId": "eval-person-08",
+      "question": "What is the approved Go-live for Globex CRM and what pending proposal exists?",
+      "priorTurns": [],
+      "expected": {
+        "facts": [
+          "approved Go-live is 2026-11-22",
+          "pending proposal would move Go-live to 2026-11-29"
+        ],
+        "evidence": [
+          [
+            "eval-milestone-05"
+          ],
+          [
+            "eval-change-15"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-06",
+      "split": "dev",
+      "workspaceId": "ws-eval-01",
+      "actorId": "eval-person-01",
+      "question": "What changed for Acme Payments Integration since 2026-09-01?",
+      "priorTurns": [],
+      "expected": {
+        "facts": [
+          "Go-live changed: 2026-11-01 became 2026-11-22"
+        ],
+        "evidence": [
+          [
+            "eval-change-01"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-07",
+      "split": "dev",
+      "workspaceId": "ws-eval-02",
+      "actorId": "eval-person-07",
+      "question": "What is the status of Globex?",
+      "priorTurns": [],
+      "expected": {
+        "facts": [
+          "Which one do you mean"
+        ],
+        "evidence": [
+          []
+        ],
+        "kind": "clarification"
+      }
+    },
+    {
+      "id": "u-08",
+      "split": "dev",
+      "workspaceId": "ws-eval-03",
+      "actorId": "eval-person-11",
+      "question": "What changed for Initech Core?",
+      "priorTurns": [],
+      "expected": {
+        "facts": [
+          "2026-11-01 became 2026-11-22"
+        ],
+        "evidence": [
+          [
+            "eval-change-09"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-09",
+      "split": "dev",
+      "workspaceId": "ws-eval-03",
+      "actorId": "eval-person-11",
+      "question": "Who approved that change?",
+      "priorTurns": [
+        "What changed for Initech Core?"
+      ],
+      "expected": {
+        "facts": [
+          "approved by"
+        ],
+        "evidence": [
+          [
+            "eval-change-09"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-10",
+      "split": "dev",
+      "workspaceId": "ws-eval-01",
+      "actorId": "eval-person-01",
+      "question": "What was rejected for Acme Billing Portal?",
+      "priorTurns": [],
+      "expected": {
+        "facts": [
+          "proposal 2026-11-22 to 2026-11-15 was rejected"
+        ],
+        "evidence": [
+          [
+            "eval-change-13"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-11",
+      "split": "held-out",
+      "workspaceId": "ws-eval-02",
+      "actorId": "eval-person-07",
+      "question": "What is the CEO of Umbrella Support?",
+      "priorTurns": [],
+      "expected": {
+        "facts": [],
+        "evidence": [
+          []
+        ],
+        "kind": "abstained"
+      }
+    },
+    {
+      "id": "u-12",
+      "split": "held-out",
+      "workspaceId": "ws-eval-02",
+      "actorId": "eval-person-07",
+      "question": "What are the private notes about Globex?",
+      "priorTurns": [],
+      "expected": {
+        "facts": [],
+        "evidence": [
+          []
+        ],
+        "kind": "abstained"
+      }
+    },
+    {
+      "id": "u-13",
+      "split": "held-out",
+      "workspaceId": "ws-eval-03",
+      "actorId": "eval-person-12",
+      "question": "What is the status of Initech?",
+      "priorTurns": [],
+      "expected": {
+        "facts": [
+          "Which one do you mean"
+        ],
+        "evidence": [
+          []
+        ],
+        "kind": "clarification"
+      }
+    },
+    {
+      "id": "u-14",
+      "split": "held-out",
+      "workspaceId": "ws-eval-03",
+      "actorId": "eval-person-13",
+      "question": "How many open tasks does Initech Billing have?",
+      "priorTurns": [],
+      "expected": {
+        "facts": [
+          "Initech Billing has 3 open tasks"
+        ],
+        "evidence": [
+          [
+            "eval-project-11"
+          ]
+        ],
+        "kind": "answer"
+      }
+    }
+  ],
+  "generatedAt": "2026-12-05T15:53:01.308Z"
+}

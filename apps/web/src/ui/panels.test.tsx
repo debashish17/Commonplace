@@ -50,6 +50,16 @@ describe("Panels", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: /Process/ })).toBeNull());
   });
 
+  it("opens the collapsed drawer on Approvals when a saved meeting asks for review (V2-3B.3)", async () => {
+    render(<Panels />);
+    await waitFor(() => expect(document.querySelector(".pan-drawer")).toBeTruthy());
+    fireEvent.click(document.querySelector(".pan-drawer .pan-collapse")!);
+    expect(screen.queryByLabelText("Approvals")).toBeNull();
+
+    window.dispatchEvent(new CustomEvent("commonplace:open-approvals"));
+    await waitFor(() => expect(screen.getByLabelText("Approvals")).toBeTruthy());
+  });
+
   it("swallows movement keydowns in panels but never keyups", async () => {
     render(<Panels />);
     await waitFor(() => expect(screen.getByRole("heading", { name: "People" })).toBeTruthy());

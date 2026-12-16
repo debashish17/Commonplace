@@ -1,0 +1,18 @@
+{
+  "endByOther": {
+    "status": 201,
+    "meetingId": "2b9d7657-6a46-486b-a11d-7d31229b14c9"
+  },
+  "savedTranscript": "Maya: deadline moves to 22 Nov\nArjun: confirmed",
+  "extractionSaw": [
+    "Maya: deadline moves to 22 Nov\nArjun: confirmed"
+  ],
+  "overflow": {
+    "status": 409,
+    "error": "live_session_expired"
+  },
+  "keptLinesAfterReject": "Maya: kept line",
+  "meetingsBefore": 0,
+  "meetingsAfter": 1,
+  "inferenceCalls": 1
+}

@@ -299,6 +299,18 @@ describe("http contract", () => {
     expect(MeetingCreateFixture.parse({ zoneId: "acme_room", fixture: "acme-sync" })).toBeTruthy();
     expect(MeetingCreate.parse({ zoneId: "project_room", fixture: "acme-sync" })).toBeTruthy();
     expect(MeetingCreate.parse({ zoneId: "project_room", transcript: "hello" })).toBeTruthy();
+    // V2-3B.2 named live end: no transcript text, session named explicitly.
+    const liveEnd = MeetingCreate.parse({
+      zoneId: "acme_room",
+      liveEnd: { sessionId: "live:11111111-1111-4111-8111-111111111111" },
+    });
+    expect(liveEnd).toMatchObject({ zoneId: "acme_room" });
+    expect("liveEnd" in liveEnd && liveEnd.liveEnd.sessionId).toBe(
+      "live:11111111-1111-4111-8111-111111111111",
+    );
+    expect(CallTokenResponse.parse({
+      url: "https://calls.example.test", token: "t", sessionId: "live:s1",
+    }).sessionId).toBe("live:s1");
   });
 
   it("rejects bad meeting creates", () => {
@@ -307,6 +319,9 @@ describe("http contract", () => {
     expect(MeetingCreate.safeParse({ zoneId: "z", fixture: "other" }).success).toBe(false);
     expect(MeetingCreate.safeParse({ zoneId: "z" }).success).toBe(false);
     expect(MeetingCreate.safeParse({ zoneId: "z", transcript: "x", fixture: "acme-sync" }).success).toBe(false);
+    expect(MeetingCreate.safeParse({ zoneId: "z", liveEnd: { sessionId: "" } }).success).toBe(false);
+    expect(MeetingCreate.safeParse({ zoneId: "z", liveEnd: { sessionId: "live:s", transcript: "smuggled" } }).success).toBe(false);
+    expect(MeetingCreate.safeParse({ zoneId: "z", liveEnd: { sessionId: "live:s" }, transcript: "x" }).success).toBe(false);
   });
 
   it("accepts the endpoint envelopes", () => {
@@ -488,7 +503,7 @@ describe("http contract", () => {
       "ChangeStatus", "ProposedChange", "ExtractionResult", "DayItemKind", "DayItem", "MyDay",
       "PersonRef", "StatusDecision", "ProjectStatus", "AccountStatus", "ASK_QUESTION_MAX",
       "AskRequest", "AskSourceType", "AskSource", "AskResult", "MeetingFixture",
-      "MeetingCreateTranscript", "MeetingCreateFixture", "MeetingCreate", "MeetingProcessResult",
+      "MeetingCreateTranscript", "MeetingCreateFixture", "MeetingCreateLiveEnd", "MeetingCreate", "MeetingProcessResult",
       "ProposedChangeQuery", "ProposedChangeList", "OkResult", "CallTokenRequest",
       "CallTokenResponse", "RecordKind", "BOOKING_TITLE_MAX", "BOOKING_AGENDA_MAX",
       "BOOKING_INVITEES_MAX", "BookingStatus", "Booking", "BookingCreate", "BookingList",

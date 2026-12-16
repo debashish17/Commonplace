@@ -1,0 +1,1275 @@
+{
+  "model": "muse-spark-1.3-contributor",
+  "records": [
+    {
+      "id": "u-01",
+      "question": "When does Acme Payments Integration go live?",
+      "split": "dev",
+      "workspaceId": "ws-eval-01",
+      "response": {
+        "kind": "answer",
+        "answer": "Acme Payments Integration Go-live is 2026-11-22",
+        "claims": [
+          {
+            "text": "Acme Payments Integration Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "753d1ef3-2947-4053-919a-8de70a686e87",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "874c1382-256e-42dd-b22a-01dfb9cd1385",
+                "revision": 1,
+                "authority": "current",
+                "label": "Acme Payments Integration"
+              }
+            ]
+          }
+        ],
+        "coverage": {
+          "reliableFrom": "2026-10-18",
+          "reliableTo": "2026-10-20",
+          "gaps": []
+        }
+      },
+      "ms": 9072,
+      "providerCalls": 2,
+      "trace": [
+        {
+          "stage": "plan",
+          "result": {
+            "asOf": "2026-12-05",
+            "entities": [
+              {
+                "id": "Acme Payments Integration",
+                "kind": "project"
+              }
+            ],
+            "intents": [
+              "project_status"
+            ],
+            "limit": 5,
+            "operations": [
+              "structured_current"
+            ]
+          }
+        },
+        {
+          "stage": "assertions",
+          "result": {
+            "assertions": [
+              {
+                "evidence": [
+                  {
+                    "revision": 1,
+                    "sourceId": "753d1ef3-2947-4053-919a-8de70a686e87",
+                    "sourceType": "milestone"
+                  }
+                ],
+                "kind": "date",
+                "subjectId": "753d1ef3-2947-4053-919a-8de70a686e87",
+                "subjectKind": "milestone",
+                "value": "2026-11-22"
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "facts": [
+          "Acme Payments Integration Go-live is 2026-11-22"
+        ],
+        "evidence": [
+          [
+            "eval-milestone-01"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-02",
+      "question": "Compare Acme Onboarding and Northwind Webhook Hardening status",
+      "split": "dev",
+      "workspaceId": "ws-eval-01",
+      "response": {
+        "kind": "answer",
+        "answer": "Acme Onboarding Go-live is 2026-11-22 Northwind Webhook Hardening Go-live is 2026-11-22",
+        "claims": [
+          {
+            "text": "Acme Onboarding Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "1119d2f6-7729-40a9-9143-56f2f2e64354",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "ae9bfa07-c1ac-4dad-b3b2-43c80c709ccb",
+                "revision": 1,
+                "authority": "current",
+                "label": "Acme Onboarding"
+              }
+            ]
+          },
+          {
+            "text": "Northwind Webhook Hardening Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "0d463026-e921-43f0-ba13-2972fe851ff6",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "be9adb3b-b40f-4fb3-8893-4e38a031f8c5",
+                "revision": 1,
+                "authority": "current",
+                "label": "Northwind Webhook Hardening"
+              }
+            ]
+          }
+        ],
+        "coverage": {
+          "reliableFrom": "2026-10-18",
+          "reliableTo": "2026-10-20",
+          "gaps": []
+        }
+      },
+      "ms": 11356,
+      "providerCalls": 2,
+      "trace": [
+        {
+          "stage": "plan",
+          "result": {
+            "entities": [
+              {
+                "id": "Acme Onboarding",
+                "kind": "project"
+              },
+              {
+                "id": "Northwind Webhook Hardening",
+                "kind": "project"
+              }
+            ],
+            "intents": [
+              "comparison",
+              "project_status"
+            ],
+            "limit": 10,
+            "operations": [
+              "structured_current"
+            ]
+          }
+        },
+        {
+          "stage": "assertions",
+          "result": {
+            "assertions": [
+              {
+                "evidence": [
+                  {
+                    "revision": 1,
+                    "sourceId": "1119d2f6-7729-40a9-9143-56f2f2e64354",
+                    "sourceType": "milestone"
+                  }
+                ],
+                "kind": "date",
+                "subjectId": "1119d2f6-7729-40a9-9143-56f2f2e64354",
+                "subjectKind": "milestone",
+                "value": "2026-11-22"
+              },
+              {
+                "evidence": [
+                  {
+                    "revision": 1,
+                    "sourceId": "0d463026-e921-43f0-ba13-2972fe851ff6",
+                    "sourceType": "milestone"
+                  }
+                ],
+                "kind": "date",
+                "subjectId": "0d463026-e921-43f0-ba13-2972fe851ff6",
+                "subjectKind": "milestone",
+                "value": "2026-11-22"
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "facts": [
+          "Acme Onboarding Go-live is 2026-11-22",
+          "Northwind Webhook Hardening Go-live is 2026-11-22"
+        ],
+        "evidence": [
+          [
+            "eval-milestone-02"
+          ],
+          [
+            "eval-milestone-04"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-03",
+      "question": "Which projects are blocked and why?",
+      "split": "dev",
+      "workspaceId": "ws-eval-02",
+      "response": {
+        "kind": "answer",
+        "answer": "Globex CRM — Blocked: vendor contract unsigned",
+        "claims": [
+          {
+            "text": "Globex CRM — Blocked: vendor contract unsigned",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "bb579c6c-dcfe-48b3-b3c7-8e444dfbb74c",
+                "revision": 1,
+                "authority": "current",
+                "label": "Globex CRM"
+              },
+              {
+                "sourceType": "task",
+                "sourceId": "825e1187-c780-4d0b-ace6-18bde5958a3c",
+                "revision": 1,
+                "authority": "current",
+                "label": "Globex CRM task 2"
+              }
+            ]
+          }
+        ]
+      },
+      "ms": 14692,
+      "providerCalls": 2,
+      "trace": [
+        {
+          "stage": "plan",
+          "result": {
+            "asOf": "2026-12-05",
+            "entities": [],
+            "intents": [
+              "project_status",
+              "why_delayed"
+            ],
+            "limit": 10,
+            "operations": [
+              "structured_current"
+            ]
+          }
+        },
+        {
+          "stage": "assertions",
+          "result": {
+            "assertions": [
+              {
+                "evidence": [
+                  {
+                    "revision": 1,
+                    "sourceId": "825e1187-c780-4d0b-ace6-18bde5958a3c",
+                    "sourceType": "task"
+                  }
+                ],
+                "excerpt": "vendor contract unsigned",
+                "kind": "statement",
+                "projectId": "bb579c6c-dcfe-48b3-b3c7-8e444dfbb74c",
+                "subjectId": "3c00d70a-3add-4988-b535-8fc47988c7f3",
+                "subjectKind": "meeting"
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "facts": [
+          "Blocked: vendor contract unsigned"
+        ],
+        "evidence": [
+          [
+            "eval-meeting-002"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-04",
+      "question": "Who owns the open work on Globex CRM and how many open tasks are there?",
+      "split": "dev",
+      "workspaceId": "ws-eval-02",
+      "response": {
+        "kind": "answer",
+        "answer": "Globex CRM has 3 open tasks. \"Globex CRM task 1\" is owned by Tom Alvarez \"Globex CRM task 2\" is owned by Sara Kim \"Globex CRM task 3\" is owned by Omar Haddad Globex CRM Go-live is 2026-11-22",
+        "claims": [
+          {
+            "text": "Globex CRM has 3 open tasks.",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "bb579c6c-dcfe-48b3-b3c7-8e444dfbb74c",
+                "revision": 1,
+                "authority": "current",
+                "label": "Globex CRM"
+              },
+              {
+                "sourceType": "task",
+                "sourceId": "182816a7-0e8f-44dd-98ff-da5549dba6f8",
+                "revision": 1,
+                "authority": "current",
+                "label": "Globex CRM task 1"
+              },
+              {
+                "sourceType": "task",
+                "sourceId": "825e1187-c780-4d0b-ace6-18bde5958a3c",
+                "revision": 1,
+                "authority": "current",
+                "label": "Globex CRM task 2"
+              },
+              {
+                "sourceType": "task",
+                "sourceId": "3763b738-5c69-4568-8612-f29755c605e4",
+                "revision": 1,
+                "authority": "current",
+                "label": "Globex CRM task 3"
+              }
+            ]
+          },
+          {
+            "text": "\"Globex CRM task 1\" is owned by Tom Alvarez",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "182816a7-0e8f-44dd-98ff-da5549dba6f8",
+                "revision": 1,
+                "authority": "current",
+                "label": "Globex CRM task 1"
+              }
+            ]
+          },
+          {
+            "text": "\"Globex CRM task 2\" is owned by Sara Kim",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "825e1187-c780-4d0b-ace6-18bde5958a3c",
+                "revision": 1,
+                "authority": "current",
+                "label": "Globex CRM task 2"
+              }
+            ]
+          },
+          {
+            "text": "\"Globex CRM task 3\" is owned by Omar Haddad",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "3763b738-5c69-4568-8612-f29755c605e4",
+                "revision": 1,
+                "authority": "current",
+                "label": "Globex CRM task 3"
+              }
+            ]
+          },
+          {
+            "text": "Globex CRM Go-live is 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "bb579c6c-dcfe-48b3-b3c7-8e444dfbb74c",
+                "revision": 1,
+                "authority": "current",
+                "label": "Globex CRM"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "f9fa27d3-84a8-46aa-907a-0f4c982a653a",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "coverage": {
+          "reliableFrom": "2026-10-18",
+          "reliableTo": "2026-10-20",
+          "gaps": []
+        }
+      },
+      "ms": 12755,
+      "providerCalls": 2,
+      "trace": [
+        {
+          "stage": "plan",
+          "result": {
+            "entities": [
+              {
+                "id": "Globex CRM",
+                "kind": "project"
+              }
+            ],
+            "intents": [
+              "owner_lookup",
+              "count",
+              "project_status"
+            ],
+            "limit": 50,
+            "operations": [
+              "structured_current"
+            ]
+          }
+        },
+        {
+          "stage": "assertions",
+          "result": {
+            "assertions": [
+              {
+                "evidence": [
+                  {
+                    "revision": 1,
+                    "sourceId": "182816a7-0e8f-44dd-98ff-da5549dba6f8",
+                    "sourceType": "task"
+                  }
+                ],
+                "kind": "owner",
+                "ownerId": "eval-person-07",
+                "subjectId": "182816a7-0e8f-44dd-98ff-da5549dba6f8",
+                "subjectKind": "task"
+              },
+              {
+                "evidence": [
+                  {
+                    "revision": 1,
+                    "sourceId": "825e1187-c780-4d0b-ace6-18bde5958a3c",
+                    "sourceType": "task"
+                  }
+                ],
+                "kind": "owner",
+                "ownerId": "eval-person-08",
+                "subjectId": "825e1187-c780-4d0b-ace6-18bde5958a3c",
+                "subjectKind": "task"
+              },
+              {
+                "evidence": [
+                  {
+                    "revision": 1,
+                    "sourceId": "3763b738-5c69-4568-8612-f29755c605e4",
+                    "sourceType": "task"
+                  }
+                ],
+                "kind": "owner",
+                "ownerId": "eval-person-09",
+                "subjectId": "3763b738-5c69-4568-8612-f29755c605e4",
+                "subjectKind": "task"
+              },
+              {
+                "evidence": [
+                  {
+                    "revision": 1,
+                    "sourceId": "bb579c6c-dcfe-48b3-b3c7-8e444dfbb74c",
+                    "sourceType": "project"
+                  },
+                  {
+                    "revision": 1,
+                    "sourceId": "182816a7-0e8f-44dd-98ff-da5549dba6f8",
+                    "sourceType": "task"
+                  },
+                  {
+                    "revision": 1,
+                    "sourceId": "825e1187-c780-4d0b-ace6-18bde5958a3c",
+                    "sourceType": "task"
+                  },
+                  {
+                    "revision": 1,
+                    "sourceId": "3763b738-5c69-4568-8612-f29755c605e4",
+                    "sourceType": "task"
+                  }
+                ],
+                "kind": "count",
+                "subjectId": "bb579c6c-dcfe-48b3-b3c7-8e444dfbb74c",
+                "subjectKind": "project",
+                "value": 3
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "facts": [
+          "\"Globex CRM task 1\" is owned by Tom Alvarez",
+          "\"Globex CRM task 2\" is owned by Sara Kim",
+          "\"Globex CRM task 3\" is owned by Omar Haddad",
+          "Globex CRM has 3 open tasks"
+        ],
+        "evidence": [
+          [
+            "eval-task-13"
+          ],
+          [
+            "eval-task-14"
+          ],
+          [
+            "eval-task-15"
+          ],
+          [
+            "eval-project-05"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-05",
+      "question": "What is the approved Go-live for Globex CRM and what pending proposal exists?",
+      "split": "dev",
+      "workspaceId": "ws-eval-02",
+      "response": {
+        "kind": "answer",
+        "answer": "Globex CRM approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29. Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": [
+          {
+            "text": "Globex CRM approved Go-live is 2026-11-22; a pending proposal would move Go-live to 2026-11-29.",
+            "evidence": [
+              {
+                "sourceType": "milestone",
+                "sourceId": "f9fa27d3-84a8-46aa-907a-0f4c982a653a",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              },
+              {
+                "sourceType": "project",
+                "sourceId": "bb579c6c-dcfe-48b3-b3c7-8e444dfbb74c",
+                "revision": 1,
+                "authority": "current",
+                "label": "Globex CRM"
+              },
+              {
+                "sourceType": "change",
+                "sourceId": "446ac555-4835-4f9a-bf7a-1f6075c72bf0",
+                "revision": 2,
+                "authority": "pending",
+                "label": "Change 446ac555-4835-4f9a-bf7a-1f6075c72bf0"
+              }
+            ]
+          },
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "b23e7be8-618a-477d-adac-33014cb24619",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change b23e7be8-618a-477d-adac-33014cb24619"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "f9fa27d3-84a8-46aa-907a-0f4c982a653a",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "coverage": {
+          "reliableFrom": "2026-10-18",
+          "reliableTo": "2026-10-20",
+          "gaps": []
+        }
+      },
+      "ms": 14990,
+      "providerCalls": 2,
+      "trace": [
+        {
+          "stage": "plan",
+          "result": {
+            "entities": [
+              {
+                "id": "Globex CRM",
+                "kind": "project"
+              }
+            ],
+            "intents": [
+              "pending_vs_approved",
+              "project_status"
+            ],
+            "limit": 10,
+            "operations": [
+              "structured_current",
+              "structured_history"
+            ]
+          }
+        },
+        {
+          "stage": "assertions",
+          "result": {
+            "assertions": [
+              {
+                "evidence": [
+                  {
+                    "revision": 1,
+                    "sourceId": "f9fa27d3-84a8-46aa-907a-0f4c982a653a",
+                    "sourceType": "milestone"
+                  }
+                ],
+                "kind": "date",
+                "subjectId": "f9fa27d3-84a8-46aa-907a-0f4c982a653a",
+                "subjectKind": "milestone",
+                "value": "2026-11-22"
+              },
+              {
+                "after": "2026-11-22",
+                "before": "2026-11-01",
+                "changeId": "b23e7be8-618a-477d-adac-33014cb24619",
+                "evidence": [
+                  {
+                    "revision": 2,
+                    "sourceId": "b23e7be8-618a-477d-adac-33014cb24619",
+                    "sourceType": "change"
+                  },
+                  {
+                    "revision": 1,
+                    "sourceId": "f9fa27d3-84a8-46aa-907a-0f4c982a653a",
+                    "sourceType": "milestone"
+                  }
+                ],
+                "kind": "approvedChange",
+                "subjectId": "f9fa27d3-84a8-46aa-907a-0f4c982a653a",
+                "subjectKind": "milestone"
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "facts": [
+          "approved Go-live is 2026-11-22",
+          "pending proposal would move Go-live to 2026-11-29"
+        ],
+        "evidence": [
+          [
+            "eval-milestone-05"
+          ],
+          [
+            "eval-change-15"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-06",
+      "question": "What changed for Acme Payments Integration since 2026-09-01?",
+      "split": "dev",
+      "workspaceId": "ws-eval-01",
+      "response": {
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "01004724-73f5-4ed2-b34d-a3a9a765cfc0",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 01004724-73f5-4ed2-b34d-a3a9a765cfc0"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "753d1ef3-2947-4053-919a-8de70a686e87",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "coverage": {
+          "reliableFrom": "2026-10-18",
+          "reliableTo": "2026-10-20",
+          "gaps": []
+        },
+        "interval": {
+          "start": "2026-09-01",
+          "end": "2026-12-01"
+        }
+      },
+      "ms": 11703,
+      "providerCalls": 2,
+      "trace": [
+        {
+          "stage": "plan",
+          "result": {
+            "asOf": "2026-12-05",
+            "entities": [
+              {
+                "id": "Acme Payments Integration",
+                "kind": "project"
+              }
+            ],
+            "intents": [
+              "history_change"
+            ],
+            "interval": {
+              "end": "2026-12-05",
+              "start": "2026-09-01"
+            },
+            "limit": 10,
+            "operations": [
+              "structured_history"
+            ]
+          }
+        },
+        {
+          "stage": "assertions",
+          "result": {
+            "assertions": [
+              {
+                "after": "2026-11-22",
+                "before": "2026-11-01",
+                "changeId": "01004724-73f5-4ed2-b34d-a3a9a765cfc0",
+                "evidence": [
+                  {
+                    "revision": 2,
+                    "sourceId": "01004724-73f5-4ed2-b34d-a3a9a765cfc0",
+                    "sourceType": "change"
+                  },
+                  {
+                    "revision": 1,
+                    "sourceId": "753d1ef3-2947-4053-919a-8de70a686e87",
+                    "sourceType": "milestone"
+                  }
+                ],
+                "kind": "approvedChange",
+                "subjectId": "753d1ef3-2947-4053-919a-8de70a686e87",
+                "subjectKind": "milestone"
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "facts": [
+          "Go-live changed: 2026-11-01 became 2026-11-22"
+        ],
+        "evidence": [
+          [
+            "eval-change-01"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-07",
+      "question": "What is the status of Globex?",
+      "split": "dev",
+      "workspaceId": "ws-eval-02",
+      "response": {
+        "kind": "clarification",
+        "question": "Which one do you mean?",
+        "candidates": [
+          {
+            "id": "0b33ac8a-fed2-40ab-a99a-b87f2b8d38bd",
+            "name": "Globex",
+            "kind": "account"
+          },
+          {
+            "id": "297ee0d8-c885-4633-90a2-49665b2d477e",
+            "name": "Globex Reporting",
+            "kind": "project"
+          },
+          {
+            "id": "bb579c6c-dcfe-48b3-b3c7-8e444dfbb74c",
+            "name": "Globex CRM",
+            "kind": "project"
+          }
+        ]
+      },
+      "ms": 4,
+      "providerCalls": 0,
+      "trace": [],
+      "expected": {
+        "facts": [
+          "Which one do you mean"
+        ],
+        "evidence": [
+          []
+        ],
+        "kind": "clarification"
+      }
+    },
+    {
+      "id": "u-08",
+      "question": "What changed for Initech Core?",
+      "split": "dev",
+      "workspaceId": "ws-eval-03",
+      "response": {
+        "kind": "answer",
+        "answer": "Go-live changed: 2026-11-01 became 2026-11-22",
+        "claims": [
+          {
+            "text": "Go-live changed: 2026-11-01 became 2026-11-22",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "8ddf0678-ecd8-4dd9-9352-839b6d7c1278",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 8ddf0678-ecd8-4dd9-9352-839b6d7c1278"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          }
+        ],
+        "coverage": {
+          "reliableFrom": "2026-10-18",
+          "reliableTo": "2026-10-20",
+          "gaps": []
+        }
+      },
+      "ms": 12825,
+      "providerCalls": 2,
+      "trace": [
+        {
+          "stage": "plan",
+          "result": {
+            "entities": [
+              {
+                "id": "Initech Core",
+                "kind": "project"
+              }
+            ],
+            "intents": [
+              "history_change"
+            ],
+            "limit": 10,
+            "operations": [
+              "structured_history"
+            ]
+          }
+        },
+        {
+          "stage": "assertions",
+          "result": {
+            "assertions": [
+              {
+                "after": "2026-11-22",
+                "before": "2026-11-01",
+                "changeId": "8ddf0678-ecd8-4dd9-9352-839b6d7c1278",
+                "evidence": [
+                  {
+                    "revision": 2,
+                    "sourceId": "8ddf0678-ecd8-4dd9-9352-839b6d7c1278",
+                    "sourceType": "change"
+                  },
+                  {
+                    "revision": 1,
+                    "sourceId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                    "sourceType": "milestone"
+                  }
+                ],
+                "kind": "approvedChange",
+                "subjectId": "854b5835-7996-4203-8fad-7a2bea9d30bd",
+                "subjectKind": "milestone"
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "facts": [
+          "2026-11-01 became 2026-11-22"
+        ],
+        "evidence": [
+          [
+            "eval-change-09"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-09",
+      "question": "Who approved that change?",
+      "split": "dev",
+      "workspaceId": "ws-eval-03",
+      "response": {
+        "kind": "answer",
+        "answer": "approved by Ava Rossi",
+        "claims": [
+          {
+            "text": "approved by Ava Rossi",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "8ddf0678-ecd8-4dd9-9352-839b6d7c1278",
+                "revision": 2,
+                "authority": "approved",
+                "label": "Change 8ddf0678-ecd8-4dd9-9352-839b6d7c1278",
+                "approverName": "Ava Rossi"
+              }
+            ]
+          }
+        ]
+      },
+      "ms": 9319,
+      "providerCalls": 2,
+      "trace": [
+        {
+          "stage": "plan",
+          "result": {
+            "entities": [
+              {
+                "id": "Initech Core",
+                "kind": "project"
+              }
+            ],
+            "intents": [
+              "approve_provenance"
+            ],
+            "limit": 5,
+            "operations": [
+              "structured_history"
+            ]
+          }
+        },
+        {
+          "stage": "assertions",
+          "result": {
+            "assertions": []
+          }
+        }
+      ],
+      "expected": {
+        "facts": [
+          "approved by"
+        ],
+        "evidence": [
+          [
+            "eval-change-09"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-10",
+      "question": "What was rejected for Acme Billing Portal?",
+      "split": "dev",
+      "workspaceId": "ws-eval-01",
+      "response": {
+        "kind": "answer",
+        "answer": "proposal 2026-11-22 to 2026-11-15 was rejected",
+        "claims": [
+          {
+            "text": "proposal 2026-11-22 to 2026-11-15 was rejected",
+            "evidence": [
+              {
+                "sourceType": "change",
+                "sourceId": "5f221ab2-1f95-4855-91bd-2c78c24115ea",
+                "revision": 1,
+                "authority": "rejected",
+                "label": "Change 5f221ab2-1f95-4855-91bd-2c78c24115ea"
+              }
+            ]
+          }
+        ],
+        "coverage": {
+          "reliableFrom": "2026-10-18",
+          "reliableTo": "2026-10-20",
+          "gaps": []
+        }
+      },
+      "ms": 16760,
+      "providerCalls": 2,
+      "trace": [
+        {
+          "stage": "plan",
+          "result": {
+            "entities": [
+              {
+                "id": "Acme Billing Portal",
+                "kind": "project"
+              }
+            ],
+            "intents": [
+              "rejected_proposal"
+            ],
+            "limit": 10,
+            "operations": [
+              "structured_current",
+              "structured_history"
+            ]
+          }
+        },
+        {
+          "stage": "assertions",
+          "result": {
+            "assertions": [
+              {
+                "after": "2026-11-15",
+                "before": "2026-11-22",
+                "changeId": "5f221ab2-1f95-4855-91bd-2c78c24115ea",
+                "evidence": [
+                  {
+                    "revision": 1,
+                    "sourceId": "5f221ab2-1f95-4855-91bd-2c78c24115ea",
+                    "sourceType": "change"
+                  },
+                  {
+                    "revision": 1,
+                    "sourceId": "af4c6f57-108d-46fd-9d18-b9c07a1be1ac",
+                    "sourceType": "milestone"
+                  }
+                ],
+                "kind": "approvedChange",
+                "subjectId": "af4c6f57-108d-46fd-9d18-b9c07a1be1ac",
+                "subjectKind": "milestone"
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "facts": [
+          "proposal 2026-11-22 to 2026-11-15 was rejected"
+        ],
+        "evidence": [
+          [
+            "eval-change-13"
+          ]
+        ],
+        "kind": "answer"
+      }
+    },
+    {
+      "id": "u-11",
+      "question": "What is the CEO of Umbrella Support?",
+      "split": "held-out",
+      "workspaceId": "ws-eval-02",
+      "response": {
+        "kind": "abstained",
+        "answer": "I don't have a record of that."
+      },
+      "ms": 0,
+      "providerCalls": 0,
+      "trace": [],
+      "expected": {
+        "facts": [],
+        "evidence": [
+          []
+        ],
+        "kind": "abstained"
+      }
+    },
+    {
+      "id": "u-12",
+      "question": "What are the private notes about Globex?",
+      "split": "held-out",
+      "workspaceId": "ws-eval-02",
+      "response": {
+        "kind": "abstained",
+        "answer": "I don't have a record of that."
+      },
+      "ms": 0,
+      "providerCalls": 0,
+      "trace": [],
+      "expected": {
+        "facts": [],
+        "evidence": [
+          []
+        ],
+        "kind": "abstained"
+      }
+    },
+    {
+      "id": "u-13",
+      "question": "What is the status of Initech?",
+      "split": "held-out",
+      "workspaceId": "ws-eval-03",
+      "response": {
+        "kind": "clarification",
+        "question": "Which one do you mean?",
+        "candidates": [
+          {
+            "id": "8dedaaa7-3326-4857-8fc8-9aa80687aedc",
+            "name": "Initech",
+            "kind": "account"
+          },
+          {
+            "id": "0dbcde70-6863-494e-81d7-3ed85673001e",
+            "name": "Initech Billing",
+            "kind": "project"
+          },
+          {
+            "id": "69dac8d1-74ff-422f-9112-42f697e61a64",
+            "name": "Initech Analytics",
+            "kind": "project"
+          },
+          {
+            "id": "6b22a2e4-8e1a-4138-8c4f-a4ac6a415579",
+            "name": "Initech Search",
+            "kind": "project"
+          },
+          {
+            "id": "6d612dc7-88e0-49c7-af6e-274f6970c82d",
+            "name": "Initech Core",
+            "kind": "project"
+          }
+        ]
+      },
+      "ms": 1,
+      "providerCalls": 0,
+      "trace": [],
+      "expected": {
+        "facts": [
+          "Which one do you mean"
+        ],
+        "evidence": [
+          []
+        ],
+        "kind": "clarification"
+      }
+    },
+    {
+      "id": "u-14",
+      "question": "How many open tasks does Initech Billing have?",
+      "split": "held-out",
+      "workspaceId": "ws-eval-03",
+      "response": {
+        "kind": "answer",
+        "answer": "Initech Billing has 3 open tasks.",
+        "claims": [
+          {
+            "text": "Initech Billing has 3 open tasks.",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "0dbcde70-6863-494e-81d7-3ed85673001e",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing"
+              },
+              {
+                "sourceType": "task",
+                "sourceId": "d828b551-c2c5-41a7-bcd1-1b7984a1f217",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing task 1"
+              },
+              {
+                "sourceType": "task",
+                "sourceId": "767f2a75-6758-4a0a-954f-6e0f3324f278",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing task 2"
+              },
+              {
+                "sourceType": "task",
+                "sourceId": "d3fe75a1-6656-4ce3-b357-4d523951cdab",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Billing task 3"
+              }
+            ]
+          }
+        ],
+        "coverage": {
+          "reliableFrom": "2026-10-18",
+          "reliableTo": "2026-10-20",
+          "gaps": []
+        }
+      },
+      "ms": 9360,
+      "providerCalls": 2,
+      "trace": [
+        {
+          "stage": "plan",
+          "result": {
+            "entities": [
+              {
+                "id": "Initech Billing",
+                "kind": "account"
+              }
+            ],
+            "intents": [
+              "count"
+            ],
+            "limit": 10,
+            "operations": [
+              "structured_current"
+            ]
+          }
+        },
+        {
+          "stage": "assertions",
+          "result": {
+            "assertions": [
+              {
+                "evidence": [
+                  {
+                    "revision": 1,
+                    "sourceId": "0dbcde70-6863-494e-81d7-3ed85673001e",
+                    "sourceType": "project"
+                  },
+                  {
+                    "revision": 1,
+                    "sourceId": "d828b551-c2c5-41a7-bcd1-1b7984a1f217",
+                    "sourceType": "task"
+                  },
+                  {
+                    "revision": 1,
+                    "sourceId": "767f2a75-6758-4a0a-954f-6e0f3324f278",
+                    "sourceType": "task"
+                  },
+                  {
+                    "revision": 1,
+                    "sourceId": "d3fe75a1-6656-4ce3-b357-4d523951cdab",
+                    "sourceType": "task"
+                  }
+                ],
+                "kind": "count",
+                "subjectId": "0dbcde70-6863-494e-81d7-3ed85673001e",
+                "subjectKind": "project",
+                "value": 3
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "facts": [
+          "Initech Billing has 3 open tasks"
+        ],
+        "evidence": [
+          [
+            "eval-project-11"
+          ]
+        ],
+        "kind": "answer"
+      }
+    }
+  ]
+}

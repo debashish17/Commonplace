@@ -1,0 +1,52 @@
+$ turbo run build
+
+   • turbo 2.11.10
+   • Packages in scope: @office/server, @office/shared, @office/web
+   • Running build in 3 packages
+   • Remote caching disabled
+
+@office/web:build: cache miss, executing eca52f5ef05dd351
+@office/server:build: cache miss, executing 01a373d5f0b3f4e4
+@office/web:build: $ tsc --noEmit -p tsconfig.json && vite build
+@office/server:build: $ tsup
+@office/server:build: CLI Building entry: src/index.ts
+@office/server:build: CLI Using tsconfig: tsconfig.json
+@office/server:build: CLI tsup v8.5.1
+@office/server:build: CLI Using tsup config: C:\Users\hp\Desktop\Commonplace\apps\server\tsup.config.ts
+@office/server:build: CLI Target: node22
+@office/server:build: CLI Cleaning output folder
+@office/server:build: ESM Build start
+@office/server:build: ESM dist\index.js 1.03 MB
+@office/server:build: ESM ⚡️ Build success in 2636ms
+@office/web:build: vite v7.3.7 building client environment for production...
+@office/web:build: transforming...
+@office/web:build: ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/util.js (400:0): A comment
+@office/web:build: 
+@office/web:build: "// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+@office/web:build: 
+@office/web:build: in "../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+@office/web:build: ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/regexes.js (74:0): A comment
+@office/web:build: 
+@office/web:build: "/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+@office/web:build:  * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+@office/web:build:  * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+@office/web:build: 
+@office/web:build: in "../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+@office/web:build: ✓ 906 modules transformed.
+@office/web:build: rendering chunks...
+@office/web:build: computing gzip size...
+@office/web:build: dist/index.html                                 2.10 kB │ gzip:   1.06 kB
+@office/web:build: dist/assets/index-CxklSy3D.css                 25.76 kB │ gzip:   5.10 kB
+@office/web:build: dist/assets/livekit-client.esm-BTpR54Br.js    599.01 kB │ gzip: 157.24 kB
+@office/web:build: dist/assets/index-CA9nV6Vl.js               2,177.15 kB │ gzip: 657.64 kB
+@office/web:build: 
+@office/web:build: (!) Some chunks are larger than 500 kB after minification. Consider:
+@office/web:build: - Using dynamic import() to code-split the application
+@office/web:build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+@office/web:build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+@office/web:build: ✓ built in 48.14s
+
+ Tasks:    2 successful, 2 total
+Cached:    0 cached, 2 total
+  Time:    1m27.257s 
+

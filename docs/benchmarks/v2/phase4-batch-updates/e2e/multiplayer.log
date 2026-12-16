@@ -1,0 +1,9 @@
+$ node scripts/e2e.mjs -- e2e/multiplayer.spec.ts
+[WebServer] $ tsx watch src/index.ts
+[WebServer] $ vite
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/multiplayer.spec.ts:16:1 › two browsers see each other move (2.3m)
+
+  1 passed (2.4m)

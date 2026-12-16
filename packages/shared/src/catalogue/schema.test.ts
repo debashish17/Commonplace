@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import generated from "./catalogue.generated.json";
+﻿import { describe, expect, it } from "vitest";
+import generated from "./catalogue.generated.json" with { type: "json" };
 import { Catalogue, CatalogueItem } from "./schema.js";
 
 const item = {

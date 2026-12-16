@@ -1,0 +1,303 @@
+{
+  "startedAt": "2026-12-16T04:48:45.086Z",
+  "wav": "/home/agent/workspace/spoken-clips/probe.wav",
+  "waitMs": 30000,
+  "events": [
+    {
+      "tMs": 116,
+      "type": "started",
+      "withTrack": "audio"
+    },
+    {
+      "tMs": 364,
+      "type": "rms",
+      "rms": 0
+    },
+    {
+      "tMs": 613,
+      "type": "rms",
+      "rms": 0
+    },
+    {
+      "tMs": 863,
+      "type": "rms",
+      "rms": 0
+    },
+    {
+      "tMs": 1113,
+      "type": "rms",
+      "rms": 0
+    },
+    {
+      "tMs": 1363,
+      "type": "rms",
+      "rms": 0
+    },
+    {
+      "tMs": 1613,
+      "type": "rms",
+      "rms": 0
+    },
+    {
+      "tMs": 1864,
+      "type": "rms",
+      "rms": 0
+    },
+    {
+      "tMs": 2113,
+      "type": "rms",
+      "rms": 0
+    },
+    {
+      "tMs": 2363,
+      "type": "rms",
+      "rms": 0.4935
+    },
+    {
+      "tMs": 2613,
+      "type": "rms",
+      "rms": 0.0946
+    },
+    {
+      "tMs": 2676,
+      "type": "interim",
+      "text": "the"
+    },
+    {
+      "tMs": 2863,
+      "type": "rms",
+      "rms": 0.1177
+    },
+    {
+      "tMs": 2911,
+      "type": "interim",
+      "text": "the Dead"
+    },
+    {
+      "tMs": 3083,
+      "type": "interim",
+      "text": "the deadline"
+    },
+    {
+      "tMs": 3113,
+      "type": "rms",
+      "rms": 0.3306
+    },
+    {
+      "tMs": 3271,
+      "type": "interim",
+      "text": "the"
+    },
+    {
+      "tMs": 3271,
+      "type": "interim",
+      "text": " deadline is"
+    },
+    {
+      "tMs": 3363,
+      "type": "rms",
+      "rms": 0.1348
+    },
+    {
+      "tMs": 3462,
+      "type": "interim",
+      "text": "the"
+    },
+    {
+      "tMs": 3462,
+      "type": "interim",
+      "text": " deadline is no"
+    },
+    {
+      "tMs": 3532,
+      "type": "interim",
+      "text": "the"
+    },
+    {
+      "tMs": 3532,
+      "type": "interim",
+      "text": " deadline is November"
+    },
+    {
+      "tMs": 3613,
+      "type": "rms",
+      "rms": 0.3163
+    },
+    {
+      "tMs": 3675,
+      "type": "interim",
+      "text": "the deadline"
+    },
+    {
+      "tMs": 3675,
+      "type": "interim",
+      "text": " is November"
+    },
+    {
+      "tMs": 3863,
+      "type": "rms",
+      "rms": 0.0459
+    },
+    {
+      "tMs": 3865,
+      "type": "interim",
+      "text": "the deadline is"
+    },
+    {
+      "tMs": 3865,
+      "type": "interim",
+      "text": " November"
+    },
+    {
+      "tMs": 4113,
+      "type": "rms",
+      "rms": 0.0526
+    },
+    {
+      "tMs": 4113,
+      "type": "interim",
+      "text": "the deadline is November"
+    },
+    {
+      "tMs": 4165,
+      "type": "interim",
+      "text": "the deadline is November"
+    },
+    {
+      "tMs": 4165,
+      "type": "interim",
+      "text": " 2"
+    },
+    {
+      "tMs": 4226,
+      "type": "interim",
+      "text": "the deadline is November"
+    },
+    {
+      "tMs": 4226,
+      "type": "interim",
+      "text": " 22"
+    },
+    {
+      "tMs": 4363,
+      "type": "rms",
+      "rms": 0
+    },
+    {
+      "tMs": 4408,
+      "type": "interim",
+      "text": "the deadline is November"
+    },
+    {
+      "tMs": 4408,
+      "type": "interim",
+      "text": " 22nd"
+    },
+    {
+      "tMs": 4613,
+      "type": "rms",
+      "rms": 0.0168
+    },
+    {
+      "tMs": 4863,
+      "type": "rms",
+      "rms": 0.1214
+    },
+    {
+      "tMs": 5001,
+      "type": "interim",
+      "text": "the deadline is November 22nd"
+    },
+    {
+      "tMs": 5077,
+      "type": "interim",
+      "text": "the deadline is November 22nd"
+    },
+    {
+      "tMs": 5077,
+      "type": "interim",
+      "text": " 20"
+    },
+    {
+      "tMs": 5113,
+      "type": "rms",
+      "rms": 0.0231
+    },
+    {
+      "tMs": 5317,
+      "type": "interim",
+      "text": "the deadline is November 22nd"
+    },
+    {
+      "tMs": 5317,
+      "type": "interim",
+      "text": " 202"
+    },
+    {
+      "tMs": 5363,
+      "type": "rms",
+      "rms": 0.0181
+    },
+    {
+      "tMs": 5435,
+      "type": "interim",
+      "text": "the deadline is November 22nd"
+    },
+    {
+      "tMs": 5435,
+      "type": "interim",
+      "text": " 2026"
+    },
+    {
+      "tMs": 5613,
+      "type": "rms",
+      "rms": 0
+    },
+    {
+      "tMs": 5863,
+      "type": "rms",
+      "rms": 0
+    },
+    {
+      "tMs": 6024,
+      "type": "interim",
+      "text": "the deadline is November 22nd 2026"
+    },
+    {
+      "tMs": 6113,
+      "type": "rms",
+      "rms": 0
+    },
+    {
+      "tMs": 6224,
+      "type": "final",
+      "text": "the deadline is November 22nd 2026"
+    }
+  ],
+  "rmsSamples": [],
+  "info": {
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+    "hasCtor": true,
+    "ctorName": "SpeechRecognition",
+    "startLength": 0,
+    "gatePass": true,
+    "secureContext": true
+  },
+  "trackInfo": {
+    "kind": "audio",
+    "readyState": "live",
+    "enabled": true,
+    "muted": false,
+    "settings": {
+      "sampleRate": 48000,
+      "channelCount": 1
+    }
+  },
+  "firstFinal": {
+    "tMs": 6224,
+    "text": "the deadline is November 22nd 2026"
+  },
+  "error": null,
+  "elapsedMs": 7226,
+  "classification": "final-received"
+}

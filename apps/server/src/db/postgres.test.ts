@@ -4,7 +4,7 @@ import postgres, { type Sql } from "postgres";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { UnauthorizedError } from "../auth/verify.js";
 import { localSupabase } from "./local.js";
-import { NotFoundError, NotPendingError } from "./repo.js";
+import { NotFoundError, NotPendingError, StaleConflictError } from "./repo.js";
 import { PostgresRepo, createPostgresRepo, isPoolerUrl } from "./postgres.js";
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -152,6 +152,73 @@ describe.runIf(DATABASE_URL !== null)("PostgresRepo", () => {
     expect(await repo.member({ userId: b.userId, name: "b", workspaceId: a.workspaceId })).toBeNull();
   });
 
+  it("persists validated meeting links in the save transaction, exactly once across replay", async () => {
+    const fx = await makeFixture("links-a");
+    const other = await makeFixture("links-b");
+    if (repo.saveMeetingWithChanges === undefined || repo.linksForMeeting === undefined) {
+      throw new Error("repo must implement atomic save with links");
+    }
+    const meetingId = randomUUID();
+    const input = {
+      id: meetingId,
+      zoneId: "project_room",
+      transcript: "Maya: blocked",
+      summary: "Blocked.",
+      decisions: [],
+      clientRequestId: `links-${meetingId}`,
+      entityLinks: [
+        {
+          workspaceId: fx.workspaceId,
+          meetingId,
+          entityKind: "project" as const,
+          entityId: fx.projectId,
+          confidence: "explicit" as const,
+          source: "validated-context" as const,
+        },
+        {
+          workspaceId: fx.workspaceId,
+          meetingId,
+          entityKind: "project" as const,
+          entityId: fx.projectId,
+          confidence: "explicit" as const,
+          source: "validated-context" as const,
+        },
+        {
+          workspaceId: fx.workspaceId,
+          meetingId,
+          entityKind: "project" as const,
+          entityId: randomUUID(),
+          confidence: "explicit" as const,
+          source: "validated-context" as const,
+        },
+      ],
+    };
+    const first = await repo.saveMeetingWithChanges(fx.claims, input, []);
+    expect(first.created).toBe(true);
+    expect(first.meeting.id).toBe(meetingId);
+    const rows = await admin`
+      SELECT entity_kind, entity_id, confidence, source FROM entity_links
+      WHERE workspace_id = ${fx.workspaceId} AND meeting_id = ${meetingId}
+    `;
+    expect(rows).toHaveLength(1);
+    expect(String(rows[0]?.["entity_id"])).toBe(fx.projectId);
+    expect(String(rows[0]?.["source"])).toBe("validated-context");
+    expect(await repo.linksForMeeting(fx.claims, meetingId)).toEqual([
+      expect.objectContaining({ entityKind: "project", entityId: fx.projectId, confidence: "explicit" }),
+    ]);
+    // Workspace isolation on the repo read.
+    expect(await repo.linksForMeeting(other.claims, meetingId)).toEqual([]);
+
+    const replay = await repo.saveMeetingWithChanges(fx.claims, input, []);
+    expect(replay.created).toBe(false);
+    expect(replay.meeting.id).toBe(meetingId);
+    const rowsAfter = await admin`
+      SELECT count(*)::int AS n FROM entity_links
+      WHERE workspace_id = ${fx.workspaceId} AND meeting_id = ${meetingId}
+    `;
+    expect(rowsAfter[0]?.["n"]).toBe(1);
+  });
+
   it("enforces RLS on unfiltered reads: only the caller's rows are visible", async () => {
     const a = await makeFixture("rls-a");
     const b = await makeFixture("rls-b");
@@ -212,7 +279,7 @@ describe.runIf(DATABASE_URL !== null)("PostgresRepo", () => {
 
   it("applies every change type", async () => {
     const fx = await makeFixture("alltypes");
-    await repo.saveChanges(fx.claims, [
+    const changes = [
       pendingChange(fx, {
         type: "commitment_update",
         targetId: fx.commitmentId,
@@ -246,8 +313,11 @@ describe.runIf(DATABASE_URL !== null)("PostgresRepo", () => {
           status: "todo",
         },
       }),
-    ]);
-    for (const change of await repo.changes(fx.claims, { status: "pending" })) {
+    ];
+    for (const change of changes) {
+      // Each independent operation proposes against the latest target revision.
+      // Competing proposals saved together are covered by the stale test below.
+      await repo.saveChanges(fx.claims, [change]);
       await repo.approveChange(fx.claims, change.id);
     }
     const commitment = await repo.commitment(fx.claims, fx.commitmentId);
@@ -261,6 +331,42 @@ describe.runIf(DATABASE_URL !== null)("PostgresRepo", () => {
     const created = (await repo.tasks(fx.claims)).find((t) => t.title === "Notify customer");
     expect(created?.ownerId).toBe(fx.userId);
     expect(await repo.audit(fx.claims)).toHaveLength(5);
+  });
+
+  it("rejects a stale proposal on another task field without partial writes", async () => {
+    const fx = await makeFixture("stale-fields");
+    const reassign = pendingChange(fx, {
+      type: "task_reassign",
+      targetId: fx.taskId,
+      before: { ownerId: fx.userId },
+      after: { ownerId: "someone-else" },
+    });
+    const update = pendingChange(fx, {
+      type: "task_update",
+      targetId: fx.taskId,
+      before: { status: "blocked" },
+      after: { status: "in_progress", blockedReason: null },
+    });
+    await repo.saveChanges(fx.claims, [reassign, update]);
+    await repo.approveChange(fx.claims, reassign.id);
+    const taskBefore = await repo.task(fx.claims, fx.taskId);
+    const auditBefore = await repo.audit(fx.claims);
+    const jobsBefore = await admin`SELECT * FROM indexing_jobs WHERE workspace_id = ${fx.workspaceId} ORDER BY id`;
+    const snapshotsBefore = await admin`SELECT * FROM history_snapshots WHERE workspace_id = ${fx.workspaceId} ORDER BY id`;
+
+    await expect(repo.approveChange(fx.claims, update.id)).rejects.toMatchObject({
+      name: new StaleConflictError(update.id, 2, 1).name,
+      currentRevision: 2,
+      expectedRevision: 1,
+    });
+    expect(await repo.task(fx.claims, fx.taskId)).toEqual(taskBefore);
+    expect(taskBefore).toMatchObject({ ownerId: "someone-else", status: "blocked", blockedReason: "Waiting on vendor" });
+    expect((await repo.change(fx.claims, update.id))?.status).toBe("pending");
+    expect(await repo.audit(fx.claims)).toEqual(auditBefore);
+    expect(await admin`SELECT * FROM indexing_jobs WHERE workspace_id = ${fx.workspaceId} ORDER BY id`).toEqual(jobsBefore);
+    expect(await admin`SELECT * FROM history_snapshots WHERE workspace_id = ${fx.workspaceId} ORDER BY id`).toEqual(snapshotsBefore);
+    const [row] = await admin`SELECT revision FROM tasks WHERE workspace_id = ${fx.workspaceId} AND id = ${fx.taskId}`;
+    expect(Number(row["revision"])).toBe(2);
   });
 
   it("rejects a second decision on the same change", async () => {

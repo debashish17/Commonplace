@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  approvalBlockers,
   DEMO_ACCOUNT,
   DEMO_COMMITMENT,
   DEMO_CONTACT,
@@ -23,6 +24,8 @@ import {
   type Task,
 } from "@office/shared";
 import { UnauthorizedError } from "../auth/verify.js";
+import { InMemoryJobBackend, type JobBackend } from "../indexing/jobs.js";
+import { contentHash as memoryContentHash, type EntityLink } from "../memory/documents.js";
 
 export class NotFoundError extends Error {
   constructor(message: string) {
@@ -42,6 +45,56 @@ export class NotPendingError extends Error {
   }
 }
 
+/**
+ * V2 stale conflict (Phase 1, task 1B.2; 1A.1 D11): the proposal's
+ * expected state no longer matches the target's stored state. HTTP 409
+ * `stale_conflict`; the caller must review afresh. Distinct from
+ * `NotPendingError` (change no longer pending).
+ */
+/**
+ * Phase 3: approving a proposal that still needs clarification (a
+ * conflicting proposal exists, or its target record was never resolved).
+ * HTTP 409 `approval_blocked`; reject it or resolve the conflict first.
+ */
+export class ApprovalBlockedError extends Error {
+  readonly changeId: string;
+  readonly blockers: string[];
+
+  constructor(changeId: string, blockers: string[]) {
+    super(`change ${changeId} needs clarification before approval (${blockers.join("; ")})`);
+    this.name = "ApprovalBlockedError";
+    this.changeId = changeId;
+    this.blockers = blockers;
+  }
+}
+
+/** Apply the same approval error semantics before either repository mutates a record. */
+export function assertApprovable(change: ProposedChange, pendingIds?: ReadonlySet<string>): void {
+  const blockers = approvalBlockers(change, pendingIds);
+  if (blockers.length === 0) return;
+  // A legacy update with no target and no review context is a missing
+  // record (404). New creates may also lack a target but pass the guard above.
+  if (change.targetId === null && !change.needsReview &&
+      !change.unresolvedFields?.length && !change.conflictsWith?.length && !change.evidence?.length) {
+    throw new NotFoundError(`change ${change.id} matches no target`);
+  }
+  throw new ApprovalBlockedError(change.id, blockers);
+}
+
+export class StaleConflictError extends Error {
+  readonly changeId: string;
+  readonly currentRevision: number;
+  readonly expectedRevision: number;
+
+  constructor(changeId: string, currentRevision: number, expectedRevision: number) {
+    super(`change ${changeId} is stale (current ${currentRevision}, expected ${expectedRevision})`);
+    this.name = "StaleConflictError";
+    this.changeId = changeId;
+    this.currentRevision = currentRevision;
+    this.expectedRevision = expectedRevision;
+  }
+}
+
 export interface Membership {
   userId: string;
   workspaceId: string;
@@ -55,8 +108,13 @@ export interface AuditRow {
   action: "approve" | "reject";
   table: string;
   rowId: string;
+  /** Actual stored before/after (V2-1B), never a copy of the proposal. */
   before: unknown;
   after: unknown;
+  /** Owning change id; null for pre-V2 legacy rows (unknown provenance). */
+  changeId: string | null;
+  /** Target revision after the event; null for legacy rows. */
+  revision?: number | null;
   ts: number;
 }
 
@@ -67,6 +125,8 @@ export interface TaskFilter {
 }
 
 export interface MeetingInput {
+  /** Caller-chosen meeting id (Phase 3 keyed submissions); random when omitted. */
+  id?: string;
   zoneId: string;
   transcript: string;
   summary: string;
@@ -75,6 +135,34 @@ export interface MeetingInput {
   agenda?: string;
   /** Phase 6 (P6-B): the booking this meeting was processed from, if any. */
   bookingId?: string;
+  /** Phase 3: client idempotency key; a replay returns the original meeting. */
+  clientRequestId?: string;
+  /**
+   * Phase 4 meeting-links repair: validated meeting→entity links resolved
+   * by the HTTP route from authorised, unambiguous context (room record
+   * or an existing proposal target's project). Persisted atomically with
+   * the meeting — never as a post-commit repair. Unresolved contexts
+   * pass no links and stay unlinked.
+   */
+  entityLinks?: EntityLink[];
+  /**
+   * V2-3B.2: the durable live session this meeting was saved from.
+   * Live-origin meetings are participant-readable only; fixture/paste/
+   * legacy meetings (no session) keep workspace-member reads.
+   */
+  liveSessionId?: string;
+  /** In-memory parity for the Postgres participant bindings. */
+  liveParticipantUserIds?: string[];
+}
+
+/** Mirror for meeting links when the in-memory memory store is wired (deps). */
+export interface MeetingLinkSink {
+  registerSource?(
+    claims: AuthClaims,
+    kind: "meeting" | "project" | "account" | "task" | "milestone" | "commitment",
+    id: string,
+  ): Promise<void>;
+  addLink(claims: AuthClaims, link: EntityLink): Promise<void>;
 }
 
 /**
@@ -97,14 +185,31 @@ export interface Repo {
   commitment(claims: AuthClaims, id: string): Promise<Commitment | null>;
   commitments(claims: AuthClaims, accountId: string): Promise<Commitment[]>;
   createMeeting(claims: AuthClaims, input: MeetingInput): Promise<Meeting>;
+  /**
+   * Phase 3: persist a meeting and its proposals atomically, single-winner
+   * per clientRequestId. Concurrent or replayed submissions with the same
+   * key return the original meeting with `created: false` and save nothing
+   * new, even if the winner's caller died after choosing fresh proposal
+   * ids — the meeting only exists together with its original proposals.
+   */
+  saveMeetingWithChanges?(
+    claims: AuthClaims,
+    input: MeetingInput,
+    changes: ProposedChange[],
+  ): Promise<{ meeting: Meeting; created: boolean }>;
   meeting(claims: AuthClaims, id: string): Promise<Meeting | null>;
   meetings(claims: AuthClaims): Promise<Meeting[]>;
+  /** Links persisted atomically with a meeting (Phase 4 meeting-links repair). */
+  linksForMeeting?(claims: AuthClaims, meetingId: string): Promise<EntityLink[]>;
   saveChanges(claims: AuthClaims, changes: ProposedChange[]): Promise<void>;
   change(claims: AuthClaims, id: string): Promise<ProposedChange | null>;
   changes(claims: AuthClaims, query?: ProposedChangeQuery): Promise<ProposedChange[]>;
   approveChange(claims: AuthClaims, id: string): Promise<void>;
   rejectChange(claims: AuthClaims, id: string): Promise<void>;
   audit(claims: AuthClaims): Promise<AuditRow[]>;
+  snapshots?(claims: AuthClaims): Promise<import("../memory/history.js").Snapshot[]>;
+  /** Idempotent initial capture of current milestone state for history (V2-1B). */
+  captureInitialMilestones?(claims: AuthClaims): Promise<number>;
   saveChat(claims: AuthClaims, input: { name: string; text: string }): Promise<ChatMessage>;
   chat(claims: AuthClaims, limit?: number): Promise<ChatMessage[]>;
 }
@@ -121,6 +226,12 @@ function tableFor(type: ProposedChange["type"]): ChangeTable {
   return "tasks";
 }
 
+function kindFor(type: ProposedChange["type"]): "milestone" | "commitment" | "task" {
+  if (type === "milestone_date") return "milestone";
+  if (type === "commitment_update" || type === "commitment_create") return "commitment";
+  return "task";
+}
+
 /** In-memory repo over the shared demo data, used until P2-C lands the Postgres repo. */
 export class InMemoryRepo implements Repo {
   private readonly accountsById = new Map<string, Account>();
@@ -133,8 +244,25 @@ export class InMemoryRepo implements Repo {
   private readonly changesById = new Map<string, ProposedChange>();
   private readonly auditRows: AuditRow[] = [];
   private readonly chatMessages: ChatMessage[] = [];
+  /** Per-record revision (V2-1B); seeded records start at 1. */
+  private readonly revisions = new Map<string, number>();
+  /** Target revision captured when each proposal was saved (1B.2 stale check). */
+  private readonly expectedAtProposal = new Map<string, number>();
+  /** Initial + per-approval snapshots for as-of history (1B.3). */
+  private readonly historySnapshots: Array<{ id: string; workspaceId: string; rowId: string; revision: number; values: Record<string, unknown>; ts: number }> = [];
+  /** Indexing outbox (transactional enqueue, task 1D.1 mirror). */
+  private readonly jobs: JobBackend;
+  private readonly jobModelKey: string;
+  /** Meeting→entity links saved with their meeting (Phase 4 repair). */
+  private readonly meetingLinks = new Map<string, EntityLink>();
+  /** Live-origin meetings (V2-3B.2): participant-only reads, keyed by meeting id. */
+  private readonly liveAccess = new Map<string, { sessionId: string; participants: Set<string> }>();
+  private readonly linkSink?: MeetingLinkSink;
 
-  constructor() {
+  constructor(opts?: { jobs?: JobBackend; modelKey?: string; linkSink?: MeetingLinkSink }) {
+    this.jobs = opts?.jobs ?? new InMemoryJobBackend();
+    this.jobModelKey = opts?.modelKey ?? "fake-1";
+    this.linkSink = opts?.linkSink;
     this.accountsById.set(DEMO_ACCOUNT.id, structuredClone(DEMO_ACCOUNT));
     this.contactsList.push(structuredClone(DEMO_CONTACT));
     this.projectsById.set(DEMO_PROJECT.id, structuredClone(DEMO_PROJECT));
@@ -143,10 +271,26 @@ export class InMemoryRepo implements Repo {
       this.tasksById.set(task.id, structuredClone(task));
     }
     this.commitmentsById.set(DEMO_COMMITMENT.id, structuredClone(DEMO_COMMITMENT));
+    for (const id of [DEMO_MILESTONE.id, ...DEMO_TASKS.map((t) => t.id), DEMO_COMMITMENT.id]) {
+      this.revisions.set(id, 1);
+    }
   }
 
   private allowed(claims: AuthClaims): boolean {
     return claims.workspaceId === WORKSPACE_ID;
+  }
+
+  /** Live-origin meetings are visible only to their session participants. */
+  private visibleLiveMeeting(claims: AuthClaims, meetingId: string): boolean {
+    const entry = this.liveAccess.get(meetingId);
+    return entry === undefined || entry.participants.has(claims.userId);
+  }
+
+  private recordLiveAccess(claims: AuthClaims, meeting: Meeting, input: MeetingInput): void {
+    if (input.liveSessionId === undefined) return;
+    const participants = new Set(input.liveParticipantUserIds ?? []);
+    participants.add(claims.userId);
+    this.liveAccess.set(meeting.id, { sessionId: input.liveSessionId, participants });
   }
 
   private checkMember(claims: AuthClaims): void {
@@ -255,23 +399,144 @@ export class InMemoryRepo implements Repo {
     );
   }
 
+  /**
+   * Validates and records a meeting's links before any indexing job for
+   * the meeting is enqueued. Workspace/meeting are normalised from the
+   * claims and the saved meeting; unknown or unresolved entities are
+   * skipped (unresolved contexts stay unlinked), duplicates collapse.
+   */
+  private async persistMeetingLinks(
+    claims: AuthClaims,
+    meeting: Meeting,
+    links: EntityLink[] | undefined,
+  ): Promise<void> {
+    if (!links || links.length === 0) {
+      return;
+    }
+    const seen = new Set<string>();
+    for (const link of links) {
+      if (link.confidence === "unresolved") continue;
+      const key = `${link.entityKind}|${link.entityId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const known =
+        link.entityKind === "project"
+          ? this.projectsById.has(link.entityId)
+          : link.entityKind === "account"
+            ? this.accountsById.has(link.entityId)
+            : this.tasksById.has(link.entityId);
+      if (!known) continue;
+      const normalized: EntityLink = {
+        workspaceId: claims.workspaceId,
+        meetingId: meeting.id,
+        entityKind: link.entityKind,
+        entityId: link.entityId,
+        confidence: link.confidence,
+        source: link.source,
+      };
+      this.meetingLinks.set(`${claims.workspaceId}|${meeting.id}|${key}`, structuredClone(normalized));
+      if (this.linkSink) {
+        await this.linkSink.registerSource?.(claims, "meeting", meeting.id);
+        await this.linkSink.registerSource?.(claims, link.entityKind, link.entityId);
+        await this.linkSink.addLink(claims, normalized);
+      }
+    }
+  }
+
+  async linksForMeeting(claims: AuthClaims, meetingId: string): Promise<EntityLink[]> {
+    if (!this.allowed(claims)) {
+      return [];
+    }
+    return structuredClone(
+      [...this.meetingLinks.values()].filter(
+        (l) => l.workspaceId === claims.workspaceId && l.meetingId === meetingId,
+      ),
+    );
+  }
+
   async createMeeting(claims: AuthClaims, input: MeetingInput): Promise<Meeting> {
     this.checkMember(claims);
+    if (input.clientRequestId !== undefined) {
+      const replay = [...this.meetingsById.values()].find(
+        (m) => m.clientRequestId === input.clientRequestId,
+      );
+      if (replay !== undefined) {
+        return structuredClone(replay);
+      }
+    }
     const meeting: Meeting = {
-      id: randomUUID(),
+      id: input.id ?? randomUUID(),
       zoneId: input.zoneId,
       startedAt: Date.now(),
       transcript: input.transcript,
       summary: input.summary,
       decisions: structuredClone(input.decisions),
       ...(input.agenda !== undefined ? { agenda: input.agenda } : {}),
+      ...(input.clientRequestId !== undefined ? { clientRequestId: input.clientRequestId } : {}),
     };
     this.meetingsById.set(meeting.id, meeting);
+    this.recordLiveAccess(claims, meeting, input);
+    await this.persistMeetingLinks(claims, meeting, input.entityLinks);
+    void this.jobs.enqueue(claims.workspaceId, {
+      id: meeting.id,
+      sourceType: "meeting",
+      sourceId: meeting.id,
+      revision: 1,
+      contentHash: memoryContentHash(meeting.transcript),
+      modelKey: this.jobModelKey,
+    });
     return structuredClone(meeting);
+  }
+
+  async saveMeetingWithChanges(
+    claims: AuthClaims,
+    input: MeetingInput,
+    changes: ProposedChange[],
+  ): Promise<{ meeting: Meeting; created: boolean }> {
+    this.checkMember(claims);
+    // Single-winner check and insert happen with no await between them, so
+    // concurrent callers cannot both win: the loser sees the original
+    // meeting and its freshly generated proposals are never saved.
+    if (input.clientRequestId !== undefined) {
+      const replay = [...this.meetingsById.values()].find(
+        (m) => m.clientRequestId === input.clientRequestId,
+      );
+      if (replay !== undefined) {
+        return { meeting: structuredClone(replay), created: false };
+      }
+    }
+    const meeting: Meeting = {
+      id: input.id ?? randomUUID(),
+      zoneId: input.zoneId,
+      startedAt: Date.now(),
+      transcript: input.transcript,
+      summary: input.summary,
+      decisions: structuredClone(input.decisions),
+      ...(input.agenda !== undefined ? { agenda: input.agenda } : {}),
+      ...(input.clientRequestId !== undefined ? { clientRequestId: input.clientRequestId } : {}),
+    };
+    this.meetingsById.set(meeting.id, meeting);
+    this.recordLiveAccess(claims, meeting, input);
+    // Publish the proposals synchronously before yielding to the link sink.
+    // A concurrent keyed replay can already see the meeting at that point.
+    await this.saveChanges(claims, changes);
+    await this.persistMeetingLinks(claims, meeting, input.entityLinks);
+    void this.jobs.enqueue(claims.workspaceId, {
+      id: meeting.id,
+      sourceType: "meeting",
+      sourceId: meeting.id,
+      revision: 1,
+      contentHash: memoryContentHash(meeting.transcript),
+      modelKey: this.jobModelKey,
+    });
+    return { meeting: structuredClone(meeting), created: true };
   }
 
   async meeting(claims: AuthClaims, id: string): Promise<Meeting | null> {
     if (!this.allowed(claims)) {
+      return null;
+    }
+    if (!this.visibleLiveMeeting(claims, id)) {
       return null;
     }
     return structuredClone(this.meetingsById.get(id) ?? null);
@@ -281,13 +546,27 @@ export class InMemoryRepo implements Repo {
     if (!this.allowed(claims)) {
       return [];
     }
-    return structuredClone([...this.meetingsById.values()]);
+    return structuredClone(
+      [...this.meetingsById.values()].filter((m) => this.visibleLiveMeeting(claims, m.id)),
+    );
   }
 
   async saveChanges(claims: AuthClaims, changes: ProposedChange[]): Promise<void> {
     this.checkMember(claims);
     for (const change of changes) {
       this.changesById.set(change.id, structuredClone(change));
+      if (change.targetId !== null) {
+        this.expectedAtProposal.set(change.id, this.revisions.get(change.targetId) ?? 1);
+        // Transactional outbox: queued with the proposal, before approval.
+        void this.jobs.enqueue(claims.workspaceId, {
+          id: change.id,
+          sourceType: kindFor(change.type),
+          sourceId: change.targetId,
+          revision: this.expectedAtProposal.get(change.id) ?? 1,
+          contentHash: memoryContentHash(JSON.stringify(change.after)),
+          modelKey: this.jobModelKey,
+        });
+      }
     }
   }
 
@@ -320,8 +599,54 @@ export class InMemoryRepo implements Repo {
     if (change.status !== "pending") {
       throw new NotPendingError(id);
     }
+    // Phase 3: conflicting or unresolved-target proposals cannot be
+    // approved until one side is rejected (no mutation, no audit row).
+    const pendingIds = new Set(
+      [...this.changesById.values()].filter((c) => c.status === "pending").map((c) => c.id),
+    );
+    assertApprovable(change, pendingIds);
+    // V2-1B stale guard: expected revision must match the stored revision
+    // before ANY mutation (rollback = no mutation, no audit).
+    if (change.targetId !== null) {
+      const expected = this.expectedAtProposal.get(change.id) ?? this.revisions.get(change.targetId) ?? 1;
+      const current = this.revisions.get(change.targetId) ?? 1;
+      if (current !== expected) {
+        throw new StaleConflictError(change.id, current, expected);
+      }
+      const target = this.targetRecord(change);
+      if (target === null) {
+        throw new NotFoundError(`change ${change.id} matches no target`);
+      }
+      if (change.before !== null) {
+        for (const [key, value] of Object.entries(change.before)) {
+          if ((target as Record<string, unknown>)[key] !== value) {
+            throw new StaleConflictError(change.id, current, expected);
+          }
+        }
+      }
+    }
+    const actualBefore = this.snapshotFor(change);
     const rowId = this.applyChange(change);
+    this.revisions.set(rowId, (this.revisions.get(rowId) ?? 0) + 1);
+    void this.jobs.enqueue(claims.workspaceId, {
+      id: `${change.id}:${rowId}`,
+      sourceType: kindFor(change.type),
+      sourceId: rowId,
+      revision: this.revisions.get(rowId) ?? 1,
+      contentHash: memoryContentHash(JSON.stringify(change.after)),
+      modelKey: this.jobModelKey,
+    });
     change.status = "approved";
+    // Initial snapshot + per-approval snapshot for scoped as-of reads.
+    const snapshotValues = this.snapshotAfter(change, rowId);
+    this.historySnapshots.push({
+      id: randomUUID(),
+      workspaceId: claims.workspaceId,
+      rowId,
+      revision: this.revisions.get(rowId) ?? 1,
+      values: (snapshotValues as Record<string, unknown> | unknown) as Record<string, unknown>,
+      ts: Date.now(),
+    });
     this.auditRows.push({
       id: randomUUID(),
       workspaceId: claims.workspaceId,
@@ -329,10 +654,73 @@ export class InMemoryRepo implements Repo {
       action: "approve",
       table: tableFor(change.type),
       rowId,
-      before: change.before,
-      after: change.after,
+      before: actualBefore,
+      after: this.snapshotAfter(change, rowId),
+      changeId: change.id,
+      revision: this.revisions.get(rowId) ?? 1,
       ts: Date.now(),
     });
+  }
+
+  /** Current stored record for a change target (null for creates). */
+  private targetRecord(change: ProposedChange): Milestone | Task | Commitment | null {
+    if (change.targetId === null) {
+      return null;
+    }
+    switch (change.type) {
+      case "milestone_date":
+        return this.milestonesById.get(change.targetId) ?? null;
+      case "commitment_update":
+      case "commitment_create":
+        return change.type === "commitment_update"
+          ? (this.commitmentsById.get(change.targetId) ?? null)
+          : null;
+      default:
+        return this.tasksById.get(change.targetId) ?? null;
+    }
+  }
+
+  private pickKeys(record: unknown, keys: string[]): Record<string, unknown> | null {
+    if (record === null || typeof record !== "object") {
+      return null;
+    }
+    const source = record as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const key of keys) out[key] = source[key];
+    return out;
+  }
+
+  /** Actual stored before-values for the audit row (never a proposal copy). */
+  private snapshotFor(change: ProposedChange): unknown {
+    const target = this.targetRecord(change);
+    if (target === null) {
+      return change.before;
+    }
+    if (change.before === null) {
+      return null;
+    }
+    return this.pickKeys(target, Object.keys(change.before));
+  }
+
+  /** Actual stored after-values for the audit row. */
+  private snapshotAfter(change: ProposedChange, rowId: string): unknown {
+    const afterObj = change.after as Record<string, unknown>;
+    const keys = Object.keys(afterObj);
+    switch (change.type) {
+      case "milestone_date": {
+        const record = this.milestonesById.get(rowId);
+        return this.pickKeys(record, keys) ?? change.after;
+      }
+      case "commitment_update":
+      case "commitment_create": {
+        const record = this.commitmentsById.get(rowId);
+        return this.pickKeys(record, keys) ?? change.after;
+      }
+      default: {
+        const record = this.tasksById.get(rowId);
+        return this.pickKeys(record, keys) ?? change.after;
+      }
+    }
   }
 
   async rejectChange(claims: AuthClaims, id: string): Promise<void> {
@@ -352,8 +740,9 @@ export class InMemoryRepo implements Repo {
       action: "reject",
       table: tableFor(change.type),
       rowId: change.targetId ?? "",
-      before: change.before,
+      before: this.snapshotFor(change) ?? change.before,
       after: change.after,
+      changeId: change.id,
       ts: Date.now(),
     });
   }
@@ -363,6 +752,49 @@ export class InMemoryRepo implements Repo {
       return [];
     }
     return structuredClone(this.auditRows);
+  }
+
+  async snapshots(claims: AuthClaims): Promise<import("../memory/history.js").Snapshot[]> {
+    if (!this.allowed(claims)) {
+      return [];
+    }
+    return structuredClone(
+      this.historySnapshots
+        .filter((s) => s.workspaceId === claims.workspaceId)
+        .map((s) => ({
+          id: s.id,
+          workspaceId: s.workspaceId,
+          table: "milestones" as const,
+          rowId: s.rowId,
+          revision: s.revision,
+          values: s.values,
+          ts: s.ts,
+        })),
+    );
+  }
+
+  async captureInitialMilestones(claims: AuthClaims): Promise<number> {
+    this.checkMember(claims);
+    let captured = 0;
+    const now = Date.now();
+    for (const milestone of this.milestonesById.values()) {
+      // Workspace isolation: only milestones whose project belongs to this workspace
+      // InMemoryRepo uses single WORKSPACE_ID, but we still check via allowed.
+      if (!this.allowed(claims)) continue;
+      const exists = this.historySnapshots.some((s) => s.workspaceId === claims.workspaceId && s.rowId === milestone.id);
+      if (exists) continue;
+      const revision = this.revisions.get(milestone.id) ?? 1;
+      this.historySnapshots.push({
+        id: randomUUID(),
+        workspaceId: claims.workspaceId,
+        rowId: milestone.id,
+        revision,
+        values: { targetDate: milestone.targetDate } as Record<string, unknown>,
+        ts: now,
+      });
+      captured += 1;
+    }
+    return captured;
   }
 
   async saveChat(claims: AuthClaims, input: { name: string; text: string }): Promise<ChatMessage> {
@@ -482,6 +914,6 @@ export class InMemoryRepo implements Repo {
   }
 }
 
-export function createInMemoryRepo(): Repo {
-  return new InMemoryRepo();
+export function createInMemoryRepo(opts?: { jobs?: JobBackend; modelKey?: string; linkSink?: MeetingLinkSink }): Repo {
+  return new InMemoryRepo(opts);
 }

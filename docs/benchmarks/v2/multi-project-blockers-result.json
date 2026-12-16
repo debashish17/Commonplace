@@ -1,0 +1,994 @@
+{
+  "generatedAt": "2026-12-07T14:35:17.116Z",
+  "model": "muse-spark-1.3-contributor",
+  "baseURL": "https://api.meta.ai/v1",
+  "database": "real Postgres FTS (plainto_tsquery all-term, ts_rank)",
+  "workspaceId": "mp-blockers-0cd2437c",
+  "projects": {
+    "pAcmeId": "195d19de-19a8-4d4a-932d-fa200babad4d",
+    "pGlobexId": "1241a932-c6b3-43cd-9615-9ea20b828287",
+    "pInitechId": "9b037acd-e2f8-46d2-b435-53cff6893905",
+    "accountId": "f42f83e6-9105-41f4-8b60-64ba6ec0ffaf",
+    "tasks": {
+      "tAcmeId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+      "tGlobexId": "ee59a992-6306-452d-a34f-ab920b13f603",
+      "tInitechId": "fd7ce724-f102-493f-9783-8c9550441180"
+    },
+    "meetings": {
+      "mAcmeId": "e2759873-4c8b-4135-8d12-0bc326c96e41",
+      "mGlobexId": "76f7ed5e-1b6c-42bf-ad40-32e078316fdf",
+      "mMisId": "a8688b6e-e534-47ba-b960-0849d9e8874c",
+      "mUnlinkedId": "514f4fa4-7536-4d7e-98ac-d0405eef53fe"
+    }
+  },
+  "texts": {
+    "mAcmeText": "Acme Payments integration is stuck waiting on payment provider API — provider API still pending.",
+    "mGlobexText": "Globex CRM held up by search reindex — index rebuild hasn't finished.",
+    "mMisText": "Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+    "mUnlinkedText": "Acme Payments is blocked due to unrelated noise — ignore this, not linked."
+  },
+  "results": [
+    {
+      "id": "mp-01-single-paraphrase",
+      "question": "What is holding up Acme Payments?",
+      "priorTurns": [],
+      "expects": {
+        "pAcme": {
+          "blocked": "Waiting on vendor API fix",
+          "meeting": "Acme Payments integration is stuck waiting on payment provider API — provider API still pending."
+        }
+      },
+      "note": "single-project paraphrase (holding up) requires expansion stuck/holding",
+      "database": "real Postgres FTS",
+      "plan": {
+        "raw": {
+          "intents": [
+            "why_delayed"
+          ],
+          "operations": [
+            "structured_current",
+            "structured_history",
+            "fts_transcript"
+          ],
+          "entities": [
+            {
+              "kind": "account",
+              "id": "Acme Payments"
+            }
+          ],
+          "limit": 10,
+          "searchQueries": [
+            "Acme Payments blocked",
+            "Acme Payments stuck",
+            "payments delay reason"
+          ]
+        },
+        "error": null,
+        "ms": 9127,
+        "usage": {
+          "inputTokens": 597,
+          "outputTokens": 1053
+        },
+        "expandedQueries": [
+          "Acme Payments blocked",
+          "Acme Payments stuck",
+          "payments delay reason"
+        ]
+      },
+      "paired": {
+        "without": {
+          "kind": "answer",
+          "answer": "Blocked: Waiting on vendor API fix",
+          "claims": [
+            {
+              "text": "Blocked: Waiting on vendor API fix",
+              "evidence": [
+                {
+                  "sourceType": "task",
+                  "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Fix vendor API"
+                }
+              ]
+            }
+          ]
+        },
+        "with": {
+          "kind": "answer",
+          "answer": "Blocked: Waiting on vendor API fix Meeting statement: Acme Payments integration is stuck waiting on payment provider API — provider API still pending.",
+          "claims": [
+            {
+              "text": "Blocked: Waiting on vendor API fix",
+              "evidence": [
+                {
+                  "sourceType": "task",
+                  "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Fix vendor API"
+                }
+              ]
+            },
+            {
+              "text": "Meeting statement: Acme Payments integration is stuck waiting on payment provider API — provider API still pending.",
+              "evidence": [
+                {
+                  "sourceType": "meeting",
+                  "sourceId": "e2759873-4c8b-4135-8d12-0bc326c96e41",
+                  "revision": 2,
+                  "authority": "statement",
+                  "label": "Acme Payments integration is stuck waiting on payment provider API — provider AP",
+                  "excerpt": "Acme Payments integration is stuck waiting on payment provider API — provider API still pending.",
+                  "startOffset": 0,
+                  "endOffset": 96
+                }
+              ]
+            }
+          ]
+        },
+        "toggle": "searchQueries only"
+      },
+      "live": {
+        "kind": "answer",
+        "answer": "Blocked: Waiting on vendor API fix",
+        "claims": [
+          {
+            "text": "Blocked: Waiting on vendor API fix",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Fix vendor API"
+              }
+            ]
+          }
+        ],
+        "ms": 14858
+      }
+    },
+    {
+      "id": "mp-02-two-project",
+      "question": "What is holding up Acme Payments and Globex CRM?",
+      "priorTurns": [],
+      "expects": {
+        "pAcme": {
+          "blocked": "Waiting on vendor API fix",
+          "meeting": "Acme Payments integration is stuck waiting on payment provider API — provider API still pending."
+        },
+        "pGlobex": {
+          "meeting": "Globex CRM held up by search reindex — index rebuild hasn't finished."
+        }
+      },
+      "note": "two-project blocker comparison — both with citations, meeting-only for Globex",
+      "database": "real Postgres FTS",
+      "plan": {
+        "raw": {
+          "intents": [
+            "why_delayed"
+          ],
+          "operations": [
+            "structured_current",
+            "fts_transcript",
+            "structured_history"
+          ],
+          "entities": [
+            {
+              "kind": "project",
+              "id": "Acme Payments"
+            },
+            {
+              "kind": "project",
+              "id": "Globex CRM"
+            }
+          ],
+          "limit": 10,
+          "searchQueries": [
+            "held up stuck",
+            "Acme Payments blocked",
+            "Globex CRM blocked"
+          ]
+        },
+        "error": null,
+        "ms": 7084,
+        "usage": {
+          "inputTokens": 601,
+          "outputTokens": 1065
+        },
+        "expandedQueries": [
+          "held up stuck",
+          "Acme Payments blocked",
+          "Globex CRM blocked"
+        ]
+      },
+      "paired": {
+        "without": {
+          "kind": "answer",
+          "answer": "Acme Payments — Blocked: Waiting on vendor API fix Globex CRM — Meeting statement: Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+          "claims": [
+            {
+              "text": "Acme Payments — Blocked: Waiting on vendor API fix",
+              "evidence": [
+                {
+                  "sourceType": "project",
+                  "sourceId": "195d19de-19a8-4d4a-932d-fa200babad4d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Acme Payments"
+                },
+                {
+                  "sourceType": "task",
+                  "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Fix vendor API"
+                }
+              ]
+            },
+            {
+              "text": "Globex CRM — Meeting statement: Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+              "evidence": [
+                {
+                  "sourceType": "project",
+                  "sourceId": "1241a932-c6b3-43cd-9615-9ea20b828287",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Globex CRM"
+                },
+                {
+                  "sourceType": "meeting",
+                  "sourceId": "a8688b6e-e534-47ba-b960-0849d9e8874c",
+                  "revision": 2,
+                  "authority": "statement",
+                  "label": "Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+                  "excerpt": "Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+                  "startOffset": 0,
+                  "endOffset": 80
+                }
+              ]
+            }
+          ]
+        },
+        "with": {
+          "kind": "answer",
+          "answer": "Acme Payments — Blocked: Waiting on vendor API fix Globex CRM — Meeting statement: Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+          "claims": [
+            {
+              "text": "Acme Payments — Blocked: Waiting on vendor API fix",
+              "evidence": [
+                {
+                  "sourceType": "project",
+                  "sourceId": "195d19de-19a8-4d4a-932d-fa200babad4d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Acme Payments"
+                },
+                {
+                  "sourceType": "task",
+                  "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Fix vendor API"
+                }
+              ]
+            },
+            {
+              "text": "Globex CRM — Meeting statement: Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+              "evidence": [
+                {
+                  "sourceType": "project",
+                  "sourceId": "1241a932-c6b3-43cd-9615-9ea20b828287",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Globex CRM"
+                },
+                {
+                  "sourceType": "meeting",
+                  "sourceId": "a8688b6e-e534-47ba-b960-0849d9e8874c",
+                  "revision": 2,
+                  "authority": "statement",
+                  "label": "Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+                  "excerpt": "Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+                  "startOffset": 0,
+                  "endOffset": 80
+                }
+              ]
+            }
+          ]
+        },
+        "toggle": "searchQueries only"
+      },
+      "live": {
+        "kind": "answer",
+        "answer": "Acme Payments — Blocked: Waiting on vendor API fix Globex CRM — Meeting statement: Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+        "claims": [
+          {
+            "text": "Acme Payments — Blocked: Waiting on vendor API fix",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "195d19de-19a8-4d4a-932d-fa200babad4d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Acme Payments"
+              },
+              {
+                "sourceType": "task",
+                "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Fix vendor API"
+              }
+            ]
+          },
+          {
+            "text": "Globex CRM — Meeting statement: Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "1241a932-c6b3-43cd-9615-9ea20b828287",
+                "revision": 1,
+                "authority": "current",
+                "label": "Globex CRM"
+              },
+              {
+                "sourceType": "meeting",
+                "sourceId": "a8688b6e-e534-47ba-b960-0849d9e8874c",
+                "revision": 2,
+                "authority": "statement",
+                "label": "Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+                "excerpt": "Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+                "startOffset": 0,
+                "endOffset": 80
+              }
+            ]
+          }
+        ],
+        "ms": 15615
+      }
+    },
+    {
+      "id": "mp-03-meeting-only",
+      "question": "What is preventing Globex CRM from progressing?",
+      "priorTurns": [],
+      "expects": {
+        "pGlobex": {
+          "meeting": "Globex CRM held up by search reindex — index rebuild hasn't finished."
+        }
+      },
+      "note": "meeting-only (no task blockedReason) with paraphrase preventing/held up",
+      "database": "real Postgres FTS",
+      "plan": {
+        "raw": {
+          "intents": [
+            "why_delayed",
+            "project_status"
+          ],
+          "operations": [
+            "structured_current",
+            "structured_history",
+            "fts_transcript"
+          ],
+          "entities": [
+            {
+              "kind": "project",
+              "id": "Globex CRM"
+            }
+          ],
+          "limit": 10,
+          "searchQueries": [
+            "Globex CRM blocked",
+            "CRM progress stuck",
+            "Globex CRM delay"
+          ]
+        },
+        "error": null,
+        "ms": 5438,
+        "usage": {
+          "inputTokens": 598,
+          "outputTokens": 892
+        },
+        "expandedQueries": [
+          "Globex CRM blocked",
+          "CRM progress stuck",
+          "Globex CRM delay"
+        ]
+      },
+      "paired": {
+        "without": {
+          "kind": "answer",
+          "answer": "Globex CRM Launch is 2026-12-20 Meeting statement: Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+          "claims": [
+            {
+              "text": "Globex CRM Launch is 2026-12-20",
+              "evidence": [
+                {
+                  "sourceType": "project",
+                  "sourceId": "1241a932-c6b3-43cd-9615-9ea20b828287",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Globex CRM"
+                },
+                {
+                  "sourceType": "milestone",
+                  "sourceId": "ac0db762-9251-4492-94a1-da1fe254fb7a",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Launch"
+                }
+              ]
+            },
+            {
+              "text": "Meeting statement: Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+              "evidence": [
+                {
+                  "sourceType": "meeting",
+                  "sourceId": "a8688b6e-e534-47ba-b960-0849d9e8874c",
+                  "revision": 2,
+                  "authority": "statement",
+                  "label": "Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+                  "excerpt": "Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+                  "startOffset": 0,
+                  "endOffset": 80
+                }
+              ]
+            }
+          ]
+        },
+        "with": {
+          "kind": "answer",
+          "answer": "Globex CRM Launch is 2026-12-20 Meeting statement: Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+          "claims": [
+            {
+              "text": "Globex CRM Launch is 2026-12-20",
+              "evidence": [
+                {
+                  "sourceType": "project",
+                  "sourceId": "1241a932-c6b3-43cd-9615-9ea20b828287",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Globex CRM"
+                },
+                {
+                  "sourceType": "milestone",
+                  "sourceId": "ac0db762-9251-4492-94a1-da1fe254fb7a",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Launch"
+                }
+              ]
+            },
+            {
+              "text": "Meeting statement: Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+              "evidence": [
+                {
+                  "sourceType": "meeting",
+                  "sourceId": "a8688b6e-e534-47ba-b960-0849d9e8874c",
+                  "revision": 2,
+                  "authority": "statement",
+                  "label": "Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+                  "excerpt": "Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+                  "startOffset": 0,
+                  "endOffset": 80
+                }
+              ]
+            }
+          ]
+        },
+        "toggle": "searchQueries only"
+      },
+      "live": {
+        "kind": "answer",
+        "answer": "Meeting statement: Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+        "claims": [
+          {
+            "text": "Meeting statement: Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+            "evidence": [
+              {
+                "sourceType": "meeting",
+                "sourceId": "a8688b6e-e534-47ba-b960-0849d9e8874c",
+                "revision": 2,
+                "authority": "statement",
+                "label": "Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed."
+              }
+            ]
+          }
+        ],
+        "ms": 13264
+      }
+    },
+    {
+      "id": "mp-04-lacking",
+      "question": "What is holding up Acme Payments and Initech Portal?",
+      "priorTurns": [],
+      "expects": {
+        "pAcme": {
+          "blocked": "Waiting on vendor API fix"
+        },
+        "pInitech": {
+          "missing": true
+        }
+      },
+      "note": "one project has evidence, other has no blocked reason — partial with specific missing",
+      "database": "real Postgres FTS",
+      "plan": {
+        "raw": {
+          "intents": [
+            "why_delayed"
+          ],
+          "operations": [
+            "structured_current",
+            "structured_history",
+            "fts_transcript"
+          ],
+          "entities": [
+            {
+              "kind": "project",
+              "id": "Acme Payments"
+            },
+            {
+              "kind": "project",
+              "id": "Initech Portal"
+            }
+          ],
+          "asOf": "2026-12-07",
+          "limit": 10,
+          "searchQueries": [
+            "held up",
+            "Acme Payments blocked",
+            "Initech Portal delay"
+          ]
+        },
+        "error": null,
+        "ms": 6322,
+        "usage": {
+          "inputTokens": 601,
+          "outputTokens": 961
+        },
+        "expandedQueries": [
+          "held up",
+          "Acme Payments blocked",
+          "Initech Portal delay"
+        ]
+      },
+      "paired": {
+        "without": {
+          "kind": "answer",
+          "answer": "Acme Payments — Blocked: Waiting on vendor API fix Initech Portal — Meeting statement: Acme Payments is blocked due to unrelated noise — ignore this, not linked.",
+          "claims": [
+            {
+              "text": "Acme Payments — Blocked: Waiting on vendor API fix",
+              "evidence": [
+                {
+                  "sourceType": "project",
+                  "sourceId": "195d19de-19a8-4d4a-932d-fa200babad4d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Acme Payments"
+                },
+                {
+                  "sourceType": "task",
+                  "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Fix vendor API"
+                }
+              ]
+            },
+            {
+              "text": "Initech Portal — Meeting statement: Acme Payments is blocked due to unrelated noise — ignore this, not linked.",
+              "evidence": [
+                {
+                  "sourceType": "project",
+                  "sourceId": "9b037acd-e2f8-46d2-b435-53cff6893905",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Initech Portal"
+                },
+                {
+                  "sourceType": "meeting",
+                  "sourceId": "514f4fa4-7536-4d7e-98ac-d0405eef53fe",
+                  "revision": 2,
+                  "authority": "statement",
+                  "label": "Acme Payments is blocked due to unrelated noise — ignore this, not linked.",
+                  "excerpt": "Acme Payments is blocked due to unrelated noise — ignore this, not linked.",
+                  "startOffset": 0,
+                  "endOffset": 74
+                }
+              ]
+            }
+          ]
+        },
+        "with": {
+          "kind": "answer",
+          "answer": "Acme Payments — Blocked: Waiting on vendor API fix Initech Portal — Meeting statement: Acme Payments is blocked due to unrelated noise — ignore this, not linked.",
+          "claims": [
+            {
+              "text": "Acme Payments — Blocked: Waiting on vendor API fix",
+              "evidence": [
+                {
+                  "sourceType": "project",
+                  "sourceId": "195d19de-19a8-4d4a-932d-fa200babad4d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Acme Payments"
+                },
+                {
+                  "sourceType": "task",
+                  "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Fix vendor API"
+                }
+              ]
+            },
+            {
+              "text": "Initech Portal — Meeting statement: Acme Payments is blocked due to unrelated noise — ignore this, not linked.",
+              "evidence": [
+                {
+                  "sourceType": "project",
+                  "sourceId": "9b037acd-e2f8-46d2-b435-53cff6893905",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Initech Portal"
+                },
+                {
+                  "sourceType": "meeting",
+                  "sourceId": "514f4fa4-7536-4d7e-98ac-d0405eef53fe",
+                  "revision": 2,
+                  "authority": "statement",
+                  "label": "Acme Payments is blocked due to unrelated noise — ignore this, not linked.",
+                  "excerpt": "Acme Payments is blocked due to unrelated noise — ignore this, not linked.",
+                  "startOffset": 0,
+                  "endOffset": 74
+                }
+              ]
+            }
+          ]
+        },
+        "toggle": "searchQueries only"
+      },
+      "live": {
+        "kind": "answer",
+        "answer": "Acme Payments Go-live is 2026-12-15 Acme Payments — Blocked: Waiting on vendor API fix Initech Portal — Meeting statement: Acme Payments is blocked due to unrelated noise — ignore this, not linked.",
+        "claims": [
+          {
+            "text": "Acme Payments Go-live is 2026-12-15",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "195d19de-19a8-4d4a-932d-fa200babad4d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Acme Payments"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "b7039c19-b2ea-4d25-89e3-c4dcafd34f0f",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          },
+          {
+            "text": "Acme Payments — Blocked: Waiting on vendor API fix",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "195d19de-19a8-4d4a-932d-fa200babad4d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Acme Payments"
+              },
+              {
+                "sourceType": "task",
+                "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Fix vendor API"
+              }
+            ]
+          },
+          {
+            "text": "Initech Portal — Meeting statement: Acme Payments is blocked due to unrelated noise — ignore this, not linked.",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "9b037acd-e2f8-46d2-b435-53cff6893905",
+                "revision": 1,
+                "authority": "current",
+                "label": "Initech Portal"
+              },
+              {
+                "sourceType": "meeting",
+                "sourceId": "514f4fa4-7536-4d7e-98ac-d0405eef53fe",
+                "revision": 2,
+                "authority": "statement",
+                "label": "Acme Payments is blocked due to unrelated noise — ignore this, not linked.",
+                "excerpt": "Acme Payments is blocked due to unrelated noise — ignore this, not linked.",
+                "startOffset": 0,
+                "endOffset": 74
+              }
+            ]
+          }
+        ],
+        "ms": 20538
+      }
+    },
+    {
+      "id": "mp-05-misleading",
+      "question": "What is holding up Acme Payments?",
+      "priorTurns": [],
+      "expects": {
+        "pAcme": {
+          "blocked": "Waiting on vendor API fix",
+          "meeting": "Acme Payments integration is stuck waiting on payment provider API — provider API still pending."
+        },
+        "notExpected": [
+          "Globex CRM is blocked due to vendor contract delay — vendor still hasn't signed.",
+          "Acme Payments is blocked due to unrelated noise — ignore this, not linked."
+        ]
+      },
+      "note": "misleading/unrelated meetings (Globex-linked and unlinked) must not be cited for Acme",
+      "database": "real Postgres FTS",
+      "plan": {
+        "raw": {
+          "intents": [
+            "why_delayed"
+          ],
+          "operations": [
+            "structured_current",
+            "structured_history",
+            "fts_transcript"
+          ],
+          "entities": [
+            {
+              "kind": "project",
+              "id": "Acme Payments"
+            }
+          ],
+          "limit": 10,
+          "searchQueries": [
+            "Acme Payments blocked",
+            "Acme Payments delay",
+            "payments held up"
+          ]
+        },
+        "error": null,
+        "ms": 6945,
+        "usage": {
+          "inputTokens": 597,
+          "outputTokens": 937
+        },
+        "expandedQueries": [
+          "Acme Payments blocked",
+          "Acme Payments delay",
+          "payments held up"
+        ]
+      },
+      "paired": {
+        "without": {
+          "kind": "answer",
+          "answer": "Blocked: Waiting on vendor API fix",
+          "claims": [
+            {
+              "text": "Blocked: Waiting on vendor API fix",
+              "evidence": [
+                {
+                  "sourceType": "task",
+                  "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Fix vendor API"
+                }
+              ]
+            }
+          ]
+        },
+        "with": {
+          "kind": "answer",
+          "answer": "Blocked: Waiting on vendor API fix",
+          "claims": [
+            {
+              "text": "Blocked: Waiting on vendor API fix",
+              "evidence": [
+                {
+                  "sourceType": "task",
+                  "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Fix vendor API"
+                }
+              ]
+            }
+          ]
+        },
+        "toggle": "searchQueries only"
+      },
+      "live": {
+        "kind": "answer",
+        "answer": "Acme Payments Go-live is 2026-12-15 Blocked: Waiting on vendor API fix",
+        "claims": [
+          {
+            "text": "Acme Payments Go-live is 2026-12-15",
+            "evidence": [
+              {
+                "sourceType": "project",
+                "sourceId": "195d19de-19a8-4d4a-932d-fa200babad4d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Acme Payments"
+              },
+              {
+                "sourceType": "milestone",
+                "sourceId": "b7039c19-b2ea-4d25-89e3-c4dcafd34f0f",
+                "revision": 1,
+                "authority": "current",
+                "label": "Go-live"
+              }
+            ]
+          },
+          {
+            "text": "Blocked: Waiting on vendor API fix",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Fix vendor API"
+              }
+            ]
+          }
+        ],
+        "ms": 16513
+      }
+    },
+    {
+      "id": "mp-06-followup",
+      "question": "Who owns the blocked work?",
+      "priorTurns": [
+        "What is holding up Acme Payments?"
+      ],
+      "expects": {
+        "owner": "efad005a-2cf4-419f-876a-828ac52eb906"
+      },
+      "note": "scoped follow-up retaining Acme Payments scope via context",
+      "database": "real Postgres FTS",
+      "plan": {
+        "raw": {
+          "intents": [
+            "owner_lookup"
+          ],
+          "operations": [
+            "structured_current",
+            "fts_transcript"
+          ],
+          "entities": [],
+          "limit": 10,
+          "searchQueries": [
+            "blocked work owner",
+            "blocked tasks assigned"
+          ]
+        },
+        "error": null,
+        "ms": 10762,
+        "usage": {
+          "inputTokens": 606,
+          "outputTokens": 1406
+        },
+        "expandedQueries": [
+          "blocked work owner",
+          "blocked tasks assigned"
+        ]
+      },
+      "paired": {
+        "without": {
+          "kind": "answer",
+          "answer": "\"Fix vendor API\" is owned by efad005a-2cf4-419f-876a-828ac52eb906 Blocked: Waiting on vendor API fix",
+          "claims": [
+            {
+              "text": "\"Fix vendor API\" is owned by efad005a-2cf4-419f-876a-828ac52eb906",
+              "evidence": [
+                {
+                  "sourceType": "task",
+                  "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Fix vendor API"
+                }
+              ]
+            },
+            {
+              "text": "Blocked: Waiting on vendor API fix",
+              "evidence": [
+                {
+                  "sourceType": "task",
+                  "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Fix vendor API"
+                }
+              ]
+            }
+          ]
+        },
+        "with": {
+          "kind": "answer",
+          "answer": "\"Fix vendor API\" is owned by efad005a-2cf4-419f-876a-828ac52eb906 Blocked: Waiting on vendor API fix",
+          "claims": [
+            {
+              "text": "\"Fix vendor API\" is owned by efad005a-2cf4-419f-876a-828ac52eb906",
+              "evidence": [
+                {
+                  "sourceType": "task",
+                  "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Fix vendor API"
+                }
+              ]
+            },
+            {
+              "text": "Blocked: Waiting on vendor API fix",
+              "evidence": [
+                {
+                  "sourceType": "task",
+                  "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                  "revision": 1,
+                  "authority": "current",
+                  "label": "Fix vendor API"
+                }
+              ]
+            }
+          ]
+        },
+        "toggle": "searchQueries only"
+      },
+      "live": {
+        "kind": "answer",
+        "answer": "\"Fix vendor API\" is owned by efad005a-2cf4-419f-876a-828ac52eb906 Blocked: Waiting on vendor API fix",
+        "claims": [
+          {
+            "text": "\"Fix vendor API\" is owned by efad005a-2cf4-419f-876a-828ac52eb906",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Fix vendor API"
+              }
+            ]
+          },
+          {
+            "text": "Blocked: Waiting on vendor API fix",
+            "evidence": [
+              {
+                "sourceType": "task",
+                "sourceId": "f1b70239-5947-435a-8567-dd0ba59c429d",
+                "revision": 1,
+                "authority": "current",
+                "label": "Fix vendor API"
+              }
+            ]
+          }
+        ],
+        "ms": 14077
+      }
+    }
+  ],
+  "ledger": {
+    "startAttempts": 0,
+    "endAttempts": 18,
+    "newAttempts": 18,
+    "reservedUSD": 1.8,
+    "cumulativeUSD": 17.5,
+    "allowedNew": 20,
+    "taskMaxUSD": 2
+  },
+  "note": "Paired comparison toggles only searchQueries; live answers use real Meta plan+answer. Small diagnostic set, not a frozen benchmark."
+}

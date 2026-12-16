@@ -351,9 +351,25 @@ Checked against the installed libraries: Colyseus 0.18 (`@colyseus/core` 0.18.24
   `type: "json_schema"` and `z.toJSONSchema(<the shared Zod schema>)` if the API accepts it,
   otherwise with the schema in the system prompt and an instruction to reply with JSON only. Either
   way it then goes through the same Zod validation as the fixture path.
-- Reasoning effort `low` for extraction and answers (Muse Spark offers minimal, low, medium, high,
-  extra high and max; more effort is not reliably better). `timeout` 30 000 ms (milliseconds in the
-  TypeScript SDK), `maxRetries` 1.
+- Owner-selected Ember 1.1 (`LLM_MODEL=muse-ember-1.1`) uses the Meta Responses API
+  (`POST <LLM_BASE_URL>/responses`) through the same `LlmClient` and factory: system prompt as
+  `instructions`, messages as `input`, the shared schema as `text.format` (`json_schema`,
+  `strict: false`), `reasoning.effort`, optional `temperature`/`top_p` (unset unless configured),
+  and `max_output_tokens` from the call's cap or the adapter default. `LLM_TRANSPORT` (`responses`
+  | `chat_completions`) overrides the model-derived default (Ember models → Responses, Spark
+  configs → Chat Completions, unchanged); `LLM_REASONING_EFFORT` overrides the effort default.
+  The Responses transport uses built-in `fetch` with a bounded per-attempt timeout (30 000 ms)
+  and retry (network/408/429/5xx only, `maxRetries` 1 by default). Only `message` items'
+  `output_text` is final text — reasoning items are never parsed as JSON. `completed` returns
+  that text; `incomplete`/failed/error responses throw (the pipeline then falls back exactly as
+  for an invalid reply) and every attempt's reported usage — including failed attempts — is
+  recorded on the client (`lastUsage`, cumulative `totalUsage`, `transportAttempts`). The same
+  prompts, schemas, Zod validation, retry-with-feedback and approval rules serve both transports;
+  there is no fallback to another model/provider. (Added 2026-12-11, PHASE_2_EMBER_SERVER.)
+- Reasoning effort `low` for extraction and answers on Chat Completions (Muse Spark offers
+  minimal, low, medium, high, extra high and max; more effort is not reliably better); `max` is
+  the Responses/Ember default (owner curl: temperature 1, top_p 1, `reasoning.effort=max`).
+  `timeout` 30 000 ms (milliseconds in the TypeScript SDK), `maxRetries` 1.
 - Not yet verified against the API; P2-D checks each with one real call and records the result in
   its report: whether `response_format` with a JSON schema is accepted, the name and values of the
   reasoning-effort parameter (the OpenAI SDK calls it `reasoning_effort`), and how long an

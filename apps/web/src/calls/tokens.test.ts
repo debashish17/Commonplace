@@ -1,5 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
+import { sessionIdFromToken } from "./room.js";
 import { CallsOffError, CallTokenError, fetchCallToken } from "./tokens.js";
+
+/** A fake JWT (unsigned segments are enough: only the payload claim is read). */
+function fakeJwt(payload: Record<string, unknown>): string {
+  const segment = (value: unknown): string =>
+    globalThis
+      .btoa(JSON.stringify(value))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/g, "");
+  return `${segment({ alg: "none" })}.${segment(payload)}.signature`;
+}
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -7,6 +19,23 @@ function jsonResponse(status: number, body: unknown): Response {
     headers: { "Content-Type": "application/json" },
   });
 }
+
+describe("sessionIdFromToken", () => {
+  it("reads the logical call session id from the metadata claim", () => {
+    expect(sessionIdFromToken(fakeJwt({ metadata: "session-abc", sub: "dev-maya" }))).toBe(
+      "session-abc",
+    );
+  });
+
+  it("returns null for opaque, malformed or metadata-less tokens", () => {
+    expect(sessionIdFromToken("mock-token")).toBeNull();
+    expect(sessionIdFromToken("")).toBeNull();
+    expect(sessionIdFromToken("a.b")).toBeNull();
+    expect(sessionIdFromToken(fakeJwt({ sub: "dev-maya" }))).toBeNull();
+    expect(sessionIdFromToken(fakeJwt({ metadata: "   " }))).toBeNull();
+    expect(sessionIdFromToken(fakeJwt({ metadata: 42 }))).toBeNull();
+  });
+});
 
 describe("fetchCallToken", () => {
   it("posts the zone with the bearer token and parses the response", async () => {

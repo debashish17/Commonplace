@@ -1,0 +1,332 @@
+{
+  "task": "V2-3B.1 camera and screen sharing across meetings (docs/v2/PHASE_3B_MEDIA_CONTROLS.md)",
+  "classification": "media-controls-pass",
+  "checks": {
+    "shareStop": {
+      "peerTileVisible": true,
+      "sharingOnWithPeer": true,
+      "stopButtonStops": true,
+      "browserStopSyncsShareControl": true,
+      "browserStopSyncsCameraControl": true,
+      "transcriptionStayedOff": true
+    },
+    "lateConsent": {
+      "pendingFeedbackVisible": true,
+      "lateConsentFencedAfterSwitch": true,
+      "cleanReentrySharing": true
+    },
+    "lateDenial": {
+      "leaveAvailableWhilePending": true,
+      "lateDenialFencedInIdle": true,
+      "cleanReentryCameraWorks": true
+    },
+    "corePassCount": 12,
+    "coreTotal": 12
+  },
+  "scenarios": {
+    "shareStop": {
+      "peerTileVisible": true,
+      "sharingOn": {
+        "phase": "live",
+        "zoneId": "project_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": true,
+        "camOn": false,
+        "sharing": true,
+        "camPending": false,
+        "sharePending": false,
+        "peers": [
+          "Arjun"
+        ],
+        "screen": "MayaMedia",
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "peerStillVisible": true,
+      "afterStopButton": {
+        "phase": "live",
+        "zoneId": "project_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": true,
+        "camOn": false,
+        "sharing": false,
+        "camPending": false,
+        "sharePending": false,
+        "peers": [
+          "Arjun"
+        ],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "afterBrowserStop": {
+        "phase": "live",
+        "zoneId": "project_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": true,
+        "camOn": false,
+        "sharing": false,
+        "camPending": false,
+        "sharePending": false,
+        "peers": [
+          "Arjun"
+        ],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "shareButtonAfterBrowserStop": "false",
+      "afterCameraBrowserStop": {
+        "phase": "live",
+        "zoneId": "project_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": true,
+        "camOn": false,
+        "sharing": false,
+        "camPending": false,
+        "sharePending": false,
+        "peers": [
+          "Arjun"
+        ],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      }
+    },
+    "lateConsent": {
+      "pending": {
+        "phase": "live",
+        "zoneId": "project_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": true,
+        "camOn": false,
+        "sharing": false,
+        "camPending": false,
+        "sharePending": true,
+        "peers": [
+          "Arjun"
+        ],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "pendingText": "Waiting for your screen choice… Leave stays available.",
+      "shareButtonDisabled": true,
+      "leaveDisabled": false,
+      "newRoom": {
+        "phase": "live",
+        "zoneId": "acme_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": true,
+        "camOn": false,
+        "sharing": false,
+        "camPending": false,
+        "sharePending": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "afterLateConsent": {
+        "phase": "live",
+        "zoneId": "acme_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": true,
+        "camOn": false,
+        "sharing": false,
+        "camPending": false,
+        "sharePending": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "reentrySharing": {
+        "phase": "live",
+        "zoneId": "acme_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": true,
+        "camOn": false,
+        "sharing": true,
+        "camPending": false,
+        "sharePending": false,
+        "peers": [],
+        "screen": "MayaMedia",
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "afterReentryStop": {
+        "phase": "live",
+        "zoneId": "acme_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": true,
+        "camOn": false,
+        "sharing": false,
+        "camPending": false,
+        "sharePending": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      }
+    },
+    "lateDenial": {
+      "backInProject": {
+        "phase": "live",
+        "zoneId": "project_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": true,
+        "camOn": false,
+        "sharing": false,
+        "camPending": false,
+        "sharePending": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "pending": {
+        "phase": "live",
+        "zoneId": "project_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": true,
+        "camOn": false,
+        "sharing": false,
+        "camPending": true,
+        "sharePending": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "afterLeave": {
+        "phase": "idle",
+        "zoneId": null,
+        "notice": null,
+        "listenOnly": false,
+        "micOn": false,
+        "camOn": false,
+        "sharing": false,
+        "camPending": false,
+        "sharePending": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "afterLateDenial": {
+        "phase": "idle",
+        "zoneId": null,
+        "notice": null,
+        "listenOnly": false,
+        "micOn": false,
+        "camOn": false,
+        "sharing": false,
+        "camPending": false,
+        "sharePending": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "reentryViaAcme": {
+        "phase": "live",
+        "zoneId": "acme_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": true,
+        "camOn": false,
+        "sharing": false,
+        "camPending": false,
+        "sharePending": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "reentry": {
+        "phase": "live",
+        "zoneId": "project_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": true,
+        "camOn": false,
+        "sharing": false,
+        "camPending": false,
+        "sharePending": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      },
+      "reentryCamera": {
+        "phase": "live",
+        "zoneId": "project_room",
+        "notice": null,
+        "listenOnly": false,
+        "micOn": true,
+        "camOn": true,
+        "sharing": false,
+        "camPending": false,
+        "sharePending": false,
+        "peers": [],
+        "screen": null,
+        "collapsed": false,
+        "recoveries": 0,
+        "transcription": "off",
+        "transcriptionNotice": null
+      }
+    }
+  },
+  "timings": {
+    "stackReadyMs": 2098
+  },
+  "limits": "Browser run uses the DEV MockRoom media adapter with a real isolated server's token endpoint. Simulated, not real devices: the picker/permission waits are harness gates on the mock room's setters (debugGateNextMedia), the browser-side stops are the mock's stop-from-browser seams (debugBrowserStopShare/Camera), and the second participant is a debug-injected peer snapshot (the mock room is per-page in-memory, so a second page would not share a room). The native getDisplayMedia picker UI is never driven, and no hosted LiveKit room is contacted — real picker behaviour, real device stops and LiveKit publication events behind the localDevices sync are unverified here (the live adapter is covered by controlled-fake unit tests in liveRoom.test.ts). Token values are never logged; the throwaway LiveKit secret exists only in the harness process env.",
+  "health": {
+    "ok": true,
+    "calls": "on",
+    "authMode": "dev"
+  },
+  "elapsedMs": 559270
+}

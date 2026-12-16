@@ -1,0 +1,19 @@
+# Next: demonstrate Ask with two users and persistent cloud data
+
+Owner authorizes automatic next tasks and wants product milestones. Read AGENTS.md, START_HERE.md, PHASE_2_ASK.md and named prerequisites; PHASE_2_CLOUD_DATABASE_RUN.md has verified SSH details. Read docs/reports/v2/PHASE_2-a1031aa-review.md. Reviewer independently ran cloud 5e93d5ef Postgres suite: 5 passed. Stop rerunning isolated pipeline tests as the main deliverable.
+
+Deliver the remaining end-to-end product story on the running cloud sandbox using real Postgres and real Supabase authentication. Use the isolated Commonplace-verify checkout, preserve old dirty Commonplace checkout and existing data. Cert valid until 2026-12-07T11:39:47Z; target user@ssh.sandboxes-cloud.docker.com with saved pinned host/cert/key paths in prior brief. Never print credentials or dump environment files. Transfer committed changes by bundle/patch as before, no push.
+
+1. Reuse existing server/web/auth configuration and test helpers. Create only uniquely tagged test workspace/users and synthetic records through supported setup. Seed proper user profiles so people/approver display names are verified; do not change production identity rules or bypass authentication/RLS. Keep keys server-side. No hosted reset, no new service or dependency. This is existing cloud-local Supabase, not a production deployment.
+2. Launch a dedicated server+web pair on unused ports, HTTP web API, V2 enabled, deterministic FixtureLlm (no paid model calls). This time do NOT use HISTORICAL_FIXTURE in-memory server. Show in browser at readable viewport:
+   - user B sees original approved date;
+   - user A approves a pending date change through existing Approvals UI;
+   - user B asks again WITHOUT PAGE RELOAD and sees new approved date with evidence;
+   - history and follow-up identify actual approver name;
+   - a past-date query between two recorded approvals returns the actual intermediate value, current remains newest;
+   - another workspace cannot see private records/history, and missing historical coverage is stated honestly.
+3. Preserve timestamps honestly: controlled historical setup belongs only to isolated synthetic test data, not backdating existing app data. Reopening the app should retain approved data in Postgres. Distinguish backend storage persistence from process-local conversational context; don't claim conversation survives restart.
+4. Capture a focused e2e scenario/screenshots and actual pass/fail output. Use browser interactions plus supported auth setup; do not inject fake API responses, substitute direct pipeline calls, or assert only hidden DOM strings. If network/certificate/tool access blocks browser execution, complete useful setup and provide precise sanitized failure; do not silently return to in-memory proof.
+5. Fix material integration issues found in this path within existing server/web API/AskPanel/records-notification/auth integration. No broad redesign, shared-contract changes unless essential and explicitly proposed, new features, paid calls, ledger edits, Phase3, public deployment or subagents. No repeated prompt-quality tuning. Cleanup only explicitly tagged test data after evidence collection, or keep a clearly documented isolated demo dataset if needed for owner walkthrough.
+
+Output one report docs/reports/v2/PHASE_2-PERSISTENT-BROWSER.md and START_HERE checkpoint: exact tested commit, route/auth/DB modes, observed browser results, readable screenshots, safe reproducible owner commands, and remaining release limitations. Correct stale no-DB test counts in prior DB report (5 skipped when absent, 5 passed present; no Supabase CLI access token required for direct Postgres). Run relevant focused checks and typecheck/lint for touched packages. Commit and stop after collecting run completion. Do not declare all V2 gates closed solely from this slice.

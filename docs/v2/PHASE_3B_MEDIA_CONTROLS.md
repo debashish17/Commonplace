@@ -1,0 +1,7 @@
+# V2-3B.1 camera and screen sharing across meetings
+
+Read AGENTS.md, START_HERE.md, PHASE_3B_LIVE_MEETINGS.md, CLOUD_WORKFLOW.md, architecture §12.5 and §12.9, the Phase 3 meeting report and PHASE_3B-JOIN-RECOVERY-review.md. Own apps/web/src/calls/**, docs/benchmarks/v2/phase3b-media-controls/** and docs/reports/v2/PHASE_3B-MEDIA-CONTROLS.md.
+
+Make camera and screen sharing reliable when switching rooms or leaving while a picker is open. The current toggleCamera and toggleShare write success and error state to whichever meeting is current when a promise settles. Fence both paths, keep controls accurate when browser sharing stops, prevent duplicate pending requests and release stale media. Give users a clear way to stop sharing and visible feedback while waiting. Leave must remain available. No automatic capture. Preserve prior consent, mute, transcription and join recovery behavior.
+
+Exercise sharing and stopping, late consent or denial after a room switch, and clean re-entry with controlled devices. Show the visible result in a browser using the existing mock path. Use two participants where available. Record what was simulated and any limits. Keep tests focused and preserve existing checks. Only use existing Docker Cloud sbx_001m8gx71gkcpwdnhzr24mn3ezg for all heavy work, browsers and tests. No personal devices, hosted LiveKit, keys, provider evaluation, new services, machines, dependencies, shared contracts or deployment. Clean up own processes. Commit scoped changes and report, then stop for lead review. No 3B.2 or Phase 5.

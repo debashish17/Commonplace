@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "runId": "spoken-demo-attempts-1-5-reported",
+      "script": "spoken-demo.mjs (pre-guard pilot)",
+      "recordedAt": "2026-12-14T00:00:00.000Z",
+      "connectedMinutesPerParticipant": {
+        "maya": 7.4,
+        "arjun": 7.4
+      },
+      "source": "Seeded from docs/reports/v2/PHASE_3B-SPOKEN.md cumulative estimate across attempts 1-5 plus media probe (~7.4min/participant, conservative). Pre-guard usage; never reset per attempt."
+    },
+    {
+      "runId": "runpoil7f",
+      "script": "signer-watch.mjs#reservation",
+      "recordedAt": "2026-12-16T05:19:17.379Z",
+      "connectedMinutesPerParticipant": {
+        "maya": 0.81,
+        "arjun": 0.81
+      },
+      "reservation": {
+        "status": "reconciled",
+        "runId": "runpoil7f",
+        "plannedMaxMinutesPerParticipant": 5,
+        "reservedAt": "2026-12-16T05:19:17.379Z",
+        "allowanceMinutesPerParticipant": 12.4,
+        "note": "One-use reservation consumed at mint time. Reconciled in place to actual connected minutes after the run; a crash leaves this entry at the full planned maximum (fail-closed, never double-spent).",
+        "reconciledAt": "2026-12-16T05:28:40.063Z",
+        "actualConnectedMinutesPerParticipant": 0.81,
+        "reconciliation": "Edited in place from the 5-minute reservation to actual connected minutes (first join click to both Leave); single entry, no double count."
+      }
+    },
+    {
+      "runId": "runpyjbst",
+      "script": "signer-watch.mjs#reservation",
+      "recordedAt": "2026-12-16T09:59:48.042Z",
+      "connectedMinutesPerParticipant": {
+        "maya": 0.85,
+        "arjun": 0.85
+      },
+      "reservation": {
+        "status": "reconciled",
+        "runId": "runpyjbst",
+        "plannedMaxMinutesPerParticipant": 5,
+        "reservedAt": "2026-12-16T09:59:48.042Z",
+        "allowanceMinutesPerParticipant": 13.21,
+        "note": "One-use reservation consumed at mint time. Reconciled in place to actual connected minutes after the run; a crash leaves this entry at the full planned maximum (fail-closed, never double-spent).",
+        "reconciledAt": "2026-12-16T10:04:47.020Z",
+        "actualConnectedMinutesPerParticipant": 0.85,
+        "reconciliation": "Edited in place from the 5-minute reservation to actual connected minutes (first join click to both Leave); single entry, no double count."
+      }
+    }
+  ]
+}

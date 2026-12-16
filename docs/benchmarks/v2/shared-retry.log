@@ -1,0 +1,13 @@
+
+ RUN  v3.2.7 C:/Users/hp/Desktop/Commonplace/packages/shared
+
+ ✓ src/net/net.test.ts (11 tests) 2687ms
+   ✓ socket contract > is re-exported from the package root (no `export *` name is dropped)  2594ms
+ ✓ src/api/api.test.ts (25 tests) 1899ms
+   ✓ http contract > is re-exported from the package root (no `export *` name is dropped)  1668ms
+
+ Test Files  2 passed (2)
+      Tests  36 passed (36)
+   Start at  21:49:36
+   Duration  9.38s (transform 1.39s, setup 0ms, collect 1.71s, tests 4.59s, environment 1ms, prepare 1.32s)
+

@@ -1,0 +1,49 @@
+{
+  "startedAt": "2026-12-14T10:44:31.793Z",
+  "room": "spoken-3b-r20261214161419",
+  "steps": {
+    "Maya": {
+      "tImport": 1776,
+      "tConnect": 13624,
+      "tPublish": 13569,
+      "identity": "maya-r20261214161419",
+      "sessionId": "1b908809-07a8-4170-a72f-f974120cc804"
+    },
+    "Arjun": {
+      "tImport": 3065,
+      "tConnect": 27547,
+      "tPublish": 23967,
+      "identity": "arjun-r20261214161419",
+      "sessionId": "1b908809-07a8-4170-a72f-f974120cc804"
+    }
+  },
+  "rms": {
+    "MayaSetup": {
+      "ok": false,
+      "elements": 0
+    },
+    "ArjunSetup": {
+      "ok": true,
+      "elements": 1
+    },
+    "MayaReceivingRemoteMax": {
+      "max": 0,
+      "samples": 0
+    },
+    "ArjunReceivingRemoteMax": {
+      "max": 0.1281,
+      "samples": 9
+    }
+  },
+  "checks": {
+    "mayaReceivesArjun": false,
+    "arjunReceivesMaya": true
+  },
+  "connectedSec": 36,
+  "elapsedMs": 200832,
+  "cleanup": {
+    "browsersClosed": true,
+    "tokensFileDeleted": true
+  },
+  "note": "Independent media probe via app LiveCallRoom adapter. Maya RMS setup raced Arjun track subscription (elements=0, no samples) so mayaReceivesArjun=false is a harness race, superseded by spoken-demo both-direction RMS. Console log excluded (signal URLs)."
+}

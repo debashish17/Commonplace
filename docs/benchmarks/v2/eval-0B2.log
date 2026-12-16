@@ -1,0 +1,12 @@
+﻿
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/Users/hp/Desktop/Commonplace/apps/server[39m
+
+ [32mΓ£ô[39m src/eval/score.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32mΓ£ô[39m src/eval/corpus.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 167[2mms[22m[39m
+ [32mΓ£ô[39m src/eval/repo.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m15 passed[39m[22m[90m (15)[39m
+[2m   Start at [22m 11:50:27
+[2m   Duration [22m 3.57s[2m (transform 1.20s, setup 0ms, collect 2.89s, tests 226ms, environment 2ms, prepare 1.56s)[22m
+

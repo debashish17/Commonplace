@@ -1,0 +1,67 @@
+{
+  "sdkWarning": "[Colyseus reconnection]: ❌ Room has not been up for long enough for automatic reconnection. (min uptime: 5000ms)",
+  "phase": "token-admission",
+  "sessionId": "live:be05ce7d-40c5-4385-8717-061d3e1bcce5",
+  "reconnectMode": "same-session",
+  "checks": [
+    {
+      "name": "session announced to zone occupants (knowledge alone grants nothing)",
+      "pass": true
+    },
+    {
+      "name": "admitted speaker stores (serverSeq 1)",
+      "pass": true
+    },
+    {
+      "name": "token issued via real route with sessionId",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "token issuance binds no participant history",
+      "pass": true,
+      "detail": "participants=11111111-1111-4111-8111-111111111111"
+    },
+    {
+      "name": "token issuance grants no admission",
+      "pass": true
+    },
+    {
+      "name": "token-only joiner receives no live captions",
+      "pass": true,
+      "detail": "zedCaptions=0"
+    },
+    {
+      "name": "listen-only admitted participant receives live captions",
+      "pass": true
+    },
+    {
+      "name": "token-only joiner still receives nothing",
+      "pass": true
+    },
+    {
+      "name": "admitted speaker still stores after office reconnect",
+      "pass": true,
+      "detail": "mode=same-session status=stored"
+    },
+    {
+      "name": "named live end saves (201)",
+      "pass": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "token-only joiner has no meeting history (404, no proposals)",
+      "pass": true,
+      "detail": "get=404"
+    },
+    {
+      "name": "listen-only admission alone grants history (200, exact transcript)",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "speaker history intact",
+      "pass": true
+    }
+  ]
+}

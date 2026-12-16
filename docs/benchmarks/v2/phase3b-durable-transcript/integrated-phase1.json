@@ -1,0 +1,36 @@
+{
+  "phase": "phase1",
+  "sessionId": "live:40d207df-029f-480d-852e-e1bc38e3a77f",
+  "checks": [
+    {
+      "name": "same session announced to both participants",
+      "pass": true
+    },
+    {
+      "name": "line1 stored serverSeq 1",
+      "pass": true
+    },
+    {
+      "name": "line2 stored serverSeq 2",
+      "pass": true
+    },
+    {
+      "name": "duplicate retry acked",
+      "pass": true
+    },
+    {
+      "name": "conflicting reuse rejected",
+      "pass": true
+    },
+    {
+      "name": "draft segments committed pre-restart (2, retry deduped)",
+      "pass": true,
+      "detail": "n=2"
+    },
+    {
+      "name": "no indexing of unapproved draft speech",
+      "pass": true,
+      "detail": "documents=0"
+    }
+  ]
+}

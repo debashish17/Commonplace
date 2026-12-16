@@ -1,0 +1,6777 @@
+{
+  "kind": "phase4a3-populated-browser",
+  "commit": "d895f12743958da28ea156e60e0e14edfbad1b49",
+  "startedAtEpochMs": 1797174758998,
+  "viewport": {
+    "width": 1440,
+    "height": 810,
+    "deviceScaleFactor": 1
+  },
+  "clientsRequested": 99,
+  "windowMsRequested": 25000,
+  "machine": {
+    "host": {
+      "hostname": "sbx-001m8gx71gkcpwdnhzr24mn3ezg",
+      "platform": "linux",
+      "arch": "x64",
+      "cpus": 4,
+      "totalMemMb": 7964,
+      "nodeVersion": "v22.22.1"
+    },
+    "cpuModel": "AMD EPYC",
+    "memTotalMb": 7964
+  },
+  "labelling": {
+    "renderer": "headless Chromium SwiftShader software rendering in sandbox (NOT a GPU benchmark)",
+    "server": "built server, constructed env: AUTH_MODE=dev, NODE_ENV=development, no DATABASE_URL (in-memory), no LLM_API_KEY (FixtureLlm), isolated loopback port; health recorded",
+    "web": "production build (vite build with VITE_SERVER_URL at the bench server) served by vite preview; ordinary assets/camera/animation/quality preserved (no ?noao/?noshadow, no zoom/quality changes)",
+    "placement": "dev-only teleport_admin (labelled synthetic placement); movement is real 20 Hz move_intent from SDK clients",
+    "looks": "all SDK clients use the product DEFAULT_LOOK transcribed from packages/shared/src/people/look.ts (same convention as earlier phase4 harnesses)",
+    "network": "loopback inside one sandbox; server + SDK clients + Chromium share the sandbox CPUs (per-process CPU reported)",
+    "glCounters": "harness-injected WebGL prototype counters via CDP (draw calls incl. postprocessing passes; tris = index/vertex count/3 for TRIANGLES modes, instanced multiplied); no product instrumentation",
+    "avatarCounts": "server player-map size from SDK state; mounted remote avatars = [data-testid=remote-name] DOM pills split by pill text (bench pb-<idx> vs preset-name NPCs — Players.tsx uses the same testid for both); in-viewport = pill bounding rect intersects the viewport; geometric cross-check projects observer-seen server positions through the walking-camera model (zoom 62) in Node. Divergence between DOM and geometric counts at a static settle measures browser rendering lag vs server truth on this hardware."
+  },
+  "steps": [
+    {
+      "name": "server_start",
+      "ms": 1032,
+      "atEpochMs": 1797174759033,
+      "ok": true
+    },
+    {
+      "name": "web_preview_start",
+      "ms": 524,
+      "atEpochMs": 1797174760065,
+      "ok": true,
+      "previewPid": 31687
+    },
+    {
+      "name": "chromium_launch_and_ready",
+      "ms": 86952,
+      "atEpochMs": 1797174760589,
+      "ok": true,
+      "readyWaitMs": 86409
+    },
+    {
+      "name": "baseline_probe_verify",
+      "ms": 1861,
+      "atEpochMs": 1797174863459,
+      "ok": true
+    },
+    {
+      "name": "baseline_window",
+      "ms": 38957,
+      "atEpochMs": 1797174866321,
+      "ok": true,
+      "frameP50": 3216.600000000006
+    },
+    {
+      "name": "baseline_input_test_probe",
+      "ms": 7887,
+      "atEpochMs": 1797174905278,
+      "ok": true
+    },
+    {
+      "name": "join_99_clients",
+      "ms": 2934,
+      "atEpochMs": 1797174913166,
+      "ok": true,
+      "joined": 99
+    },
+    {
+      "name": "crowded_placement",
+      "ms": 70224,
+      "atEpochMs": 1797174916100,
+      "ok": true
+    },
+    {
+      "name": "crowded_window",
+      "ms": 83323,
+      "atEpochMs": 1797174986324,
+      "ok": true,
+      "frameP50": 7566.3000000000175
+    },
+    {
+      "name": "dispersed_placement",
+      "ms": 63804,
+      "atEpochMs": 1797175069647,
+      "ok": true
+    },
+    {
+      "name": "dispersed_window",
+      "ms": 52917,
+      "atEpochMs": 1797175133452,
+      "ok": true,
+      "frameP50": 4166.5
+    }
+  ],
+  "checks": [
+    {
+      "name": "server_health_fixture",
+      "status": "pass",
+      "evidence": {
+        "health": {
+          "ok": true,
+          "version": "d895f12743958da28ea156e60e0e14edfbad1b49",
+          "authMode": "dev",
+          "llm": "fixture",
+          "calls": "off"
+        }
+      }
+    },
+    {
+      "name": "browser_office_ready",
+      "status": "pass",
+      "evidence": {
+        "readyWaitMs": 86409,
+        "readyTimeoutMs": 240000,
+        "joinedAs": "Join as Maya",
+        "chromeBinary": "chrome"
+      }
+    },
+    {
+      "name": "baseline_probe_sees_only_browser_plus_probe",
+      "status": "pass",
+      "evidence": {
+        "label": "baseline_before_window",
+        "probeJoined": true,
+        "playersSize": 2,
+        "npcsSize": 4,
+        "mayaPresent": true,
+        "mayaPos": {
+          "x": 14.75,
+          "z": 37.400001525878906
+        }
+      }
+    },
+    {
+      "name": "baseline_input_responsiveness_observed",
+      "status": "observed",
+      "evidence": {
+        "label": "baseline",
+        "key": "ArrowUp (screen up) held via CDP Input",
+        "startPos": {
+          "x": 14.75,
+          "z": 37.400001525878906,
+          "speed": 0
+        },
+        "movedPos": {
+          "x": 14.91263484954834,
+          "z": 37.23736572265625,
+          "speed": 2.299999952316284
+        },
+        "firstMovementLatencyMs": 2467,
+        "timeoutMs": null,
+        "pollGranularityMs": 100,
+        "stopLatencyMs": 152,
+        "note": "Latency = CDP dispatch -> observer SDK patch showing Maya moved >0.1 m or speed>0.05 (includes page frame cadence at 20 Hz intent ticks and patch broadcast)."
+      }
+    },
+    {
+      "name": "sdk_99_joined_and_players100",
+      "status": "pass",
+      "evidence": {
+        "joined": 99,
+        "requested": 99,
+        "joinMs": {
+          "n": 99,
+          "min": 13,
+          "p50": 74,
+          "p95": 179,
+          "p99": 188,
+          "max": 188,
+          "mean": 81.63636363636364
+        },
+        "playersSizeObservedByFirstClient": 100,
+        "failures": []
+      }
+    },
+    {
+      "name": "crowded_placement_placed",
+      "status": "pass",
+      "evidence": {
+        "placed": 99,
+        "requested": 99,
+        "failedIdx": [],
+        "viewTarget": {
+          "x": 14.75,
+          "z": 34
+        }
+      }
+    },
+    {
+      "name": "crowded_dom_bench_mounted_99",
+      "status": "pass",
+      "evidence": {
+        "remoteMountedTotal": 103,
+        "benchMounted": 99,
+        "benchInViewport": 99,
+        "npcMounted": 4,
+        "npcInViewport": 1,
+        "npcNames": [
+          "Lena",
+          "Omar",
+          "Kenji",
+          "Sofia"
+        ],
+        "colleagueMountedTotal": 103,
+        "localPills": 1,
+        "localNames": [
+          "Maya"
+        ],
+        "benchInViewportSample": [
+          "pb-6",
+          "pb-7",
+          "pb-8",
+          "pb-9",
+          "pb-4"
+        ]
+      }
+    },
+    {
+      "name": "crowded_browser_converged_to_server_positions",
+      "status": "pass",
+      "evidence": {
+        "converged": true,
+        "series": 2,
+        "pillRectMatch": {
+          "matchedWithin60px": 96,
+          "totalCompared": 99,
+          "mismatchedSample": [
+            {
+              "name": "pb-96",
+              "actual": {
+                "cx": 862,
+                "cy": 394.9
+              },
+              "predicted": {
+                "sx": 1271,
+                "sy": 194.4
+              },
+              "distPx": 455.5
+            },
+            {
+              "name": "pb-97",
+              "actual": {
+                "cx": 862,
+                "cy": 394.9
+              },
+              "predicted": {
+                "sx": 1271,
+                "sy": 137.2
+              },
+              "distPx": 483.4
+            },
+            {
+              "name": "pb-98",
+              "actual": {
+                "cx": 862,
+                "cy": 394.9
+              },
+              "predicted": {
+                "sx": 1306,
+                "sy": 59.8
+              },
+              "distPx": 556.3
+            }
+          ],
+          "mismatchedCount": 3
+        },
+        "note": "Static phase (clients idle): DOM in-viewport vs geometric-from-server-positions pill counts should agree within 10, and per-person pill rects should sit within 60 px of camera-model predictions. Non-convergence within 180 s is recorded as measured browser lag on this renderer/CPU, not hidden."
+      }
+    },
+    {
+      "name": "crowded_in_viewport_at_settle",
+      "status": "pass",
+      "evidence": {
+        "benchInViewport": 99,
+        "benchMounted": 99,
+        "geometricPillCentreInViewportStatic": 99,
+        "threshold": ">=90 of 99 bench pills intersecting the viewport at static settle (before movement starts)"
+      }
+    },
+    {
+      "name": "crowded_input_responsiveness_observed",
+      "status": "observed",
+      "evidence": {
+        "label": "crowded",
+        "key": "ArrowUp (screen up) held via CDP Input",
+        "startPos": {
+          "x": 14.91263484954834,
+          "z": 37.23736572265625,
+          "speed": 0
+        },
+        "movedPos": {
+          "x": 15.075268745422363,
+          "z": 37.074729919433594,
+          "speed": 2.299999952316284
+        },
+        "firstMovementLatencyMs": 108,
+        "timeoutMs": null,
+        "pollGranularityMs": 100,
+        "stopLatencyMs": 152,
+        "note": "Latency = CDP dispatch -> observer SDK patch showing Maya moved >0.1 m or speed>0.05 (includes page frame cadence at 20 Hz intent ticks and patch broadcast)."
+      }
+    },
+    {
+      "name": "dispersed_placement_placed",
+      "status": "pass",
+      "evidence": {
+        "placed": 99,
+        "requested": 99,
+        "failedIdx": []
+      }
+    },
+    {
+      "name": "dispersed_dom_bench_mounted_99",
+      "status": "pass",
+      "evidence": {
+        "remoteMountedTotal": 103,
+        "benchMounted": 99,
+        "benchInViewport": 23,
+        "npcMounted": 4,
+        "npcInViewport": 1,
+        "npcNames": [
+          "Lena",
+          "Omar",
+          "Kenji",
+          "Sofia"
+        ],
+        "colleagueMountedTotal": 103,
+        "localPills": 1,
+        "localNames": [
+          "Maya"
+        ],
+        "benchInViewportSample": [
+          "pb-5",
+          "pb-2",
+          "pb-27",
+          "pb-43",
+          "pb-50"
+        ]
+      }
+    },
+    {
+      "name": "dispersed_browser_converged_to_server_positions",
+      "status": "pass",
+      "evidence": {
+        "converged": true,
+        "series": 7,
+        "waitedMs": 52084,
+        "note": "If false, the dispersed moving window's rendered state lagged server truth (DOM-vs-geometric divergence recorded per count in the scenario); its frame/GL numbers then describe the lagged rendering, labelled as such in the report."
+      }
+    },
+    {
+      "name": "dispersed_input_responsiveness_observed",
+      "status": "observed",
+      "evidence": {
+        "label": "dispersed",
+        "key": "ArrowUp (screen up) held via CDP Input",
+        "startPos": {
+          "x": 15.075268745422363,
+          "z": 37.074729919433594,
+          "speed": 0
+        },
+        "movedPos": {
+          "x": 15.237903594970703,
+          "z": 36.9120979309082,
+          "speed": 2.299999952316284
+        },
+        "firstMovementLatencyMs": 4467,
+        "timeoutMs": null,
+        "pollGranularityMs": 100,
+        "stopLatencyMs": 151,
+        "note": "Latency = CDP dispatch -> observer SDK patch showing Maya moved >0.1 m or speed>0.05 (includes page frame cadence at 20 Hz intent ticks and patch broadcast)."
+      }
+    },
+    {
+      "name": "sdk_no_unexpected_errors_no_leaves",
+      "status": "pass",
+      "evidence": {
+        "sdkLeaves": 0,
+        "sdkErrorCodes": {
+          "unwalkable": 117
+        },
+        "unexpectedCodes": [],
+        "note": "unwalkable = teleport_admin placement probes rejected by the server (expected, counted); leaves must stay 0."
+      }
+    },
+    {
+      "name": "browser_no_exceptions",
+      "status": "pass",
+      "evidence": {
+        "consoleError": 0,
+        "consoleWarning": 0,
+        "exceptions": 0,
+        "logErrors": 1
+      }
+    }
+  ],
+  "firstFailures": [],
+  "scenarios": {
+    "baseline": {
+      "name": "baseline",
+      "windowStartEpochMs": 1797174866322,
+      "windowEndEpochMs": 1797174899085,
+      "windowActualMs": 32763,
+      "playersObserved": {
+        "size": 1,
+        "npcsSize": null,
+        "note": "no SDK clients joined yet (one-person baseline by construction; probe verified separately)"
+      },
+      "counts": {
+        "before": {
+          "remoteMountedTotal": 4,
+          "benchMounted": 0,
+          "benchInViewport": 0,
+          "npcMounted": 4,
+          "npcInViewport": 0,
+          "npcNames": [
+            "Lena",
+            "Omar",
+            "Kenji",
+            "Sofia"
+          ],
+          "colleagueMountedTotal": 4,
+          "localPills": 1,
+          "localNames": [
+            "Maya"
+          ],
+          "benchInViewportSample": []
+        },
+        "mid": {
+          "remoteMountedTotal": 4,
+          "benchMounted": 0,
+          "benchInViewport": 0,
+          "npcMounted": 4,
+          "npcInViewport": 0,
+          "npcNames": [
+            "Lena",
+            "Omar",
+            "Kenji",
+            "Sofia"
+          ],
+          "colleagueMountedTotal": 4,
+          "localPills": 1,
+          "localNames": [
+            "Maya"
+          ],
+          "benchInViewportSample": []
+        },
+        "after": {
+          "remoteMountedTotal": 4,
+          "benchMounted": 0,
+          "benchInViewport": 0,
+          "npcMounted": 4,
+          "npcInViewport": 0,
+          "npcNames": [
+            "Lena",
+            "Omar",
+            "Kenji",
+            "Sofia"
+          ],
+          "colleagueMountedTotal": 4,
+          "localPills": 1,
+          "localNames": [
+            "Maya"
+          ],
+          "benchInViewportSample": []
+        }
+      },
+      "positions": {
+        "before": null,
+        "mid": null,
+        "after": null,
+        "geometricBefore": null,
+        "geometricAfter": null,
+        "mayaBefore": null,
+        "mayaAfter": null
+      },
+      "frameMs": {
+        "n": 8,
+        "min": 3149.899999999994,
+        "p50": 3216.600000000006,
+        "p95": 3349.9000000000233,
+        "p99": 3349.9000000000233,
+        "max": 3349.9000000000233,
+        "mean": 3241.5499999999993
+      },
+      "frameFpsMean": 0.308,
+      "glCountersWindow": {
+        "calls": 2917,
+        "tris": 25313003,
+        "drawElements": 370,
+        "drawArrays": 234,
+        "drawElementsInstanced": 2160,
+        "drawArraysInstanced": 153,
+        "perFrame": {
+          "calls": 324.11,
+          "tris": 2812555.9
+        },
+        "framesInWindow": 9,
+        "note": "Includes every pipeline pass (scene + shadows + postprocessing composer); delta vs baseline attributes the added persons pipeline share."
+      },
+      "frameSamplerError": null,
+      "heapMb": {
+        "before": 61.29,
+        "after": 62.46
+      },
+      "cpu": {
+        "serverPctOfOneCore": 1.25,
+        "harnessPctOfOneCore": 0.19,
+        "chromeMainPidPctOfOneCore": 1.37,
+        "loadavgMean": 3.94,
+        "note": "100 ticks/s /proc deltas over the window samples; chrome figure is the main browser pid only (children excluded)."
+      },
+      "browserErrorsDelta": {
+        "consoleError": 0,
+        "consoleWarning": 0,
+        "exceptions": 0,
+        "logErrors": 0
+      },
+      "inputResponsiveness": {
+        "label": "baseline",
+        "key": "ArrowUp (screen up) held via CDP Input",
+        "startPos": {
+          "x": 14.75,
+          "z": 37.400001525878906,
+          "speed": 0
+        },
+        "movedPos": {
+          "x": 14.91263484954834,
+          "z": 37.23736572265625,
+          "speed": 2.299999952316284
+        },
+        "firstMovementLatencyMs": 2467,
+        "timeoutMs": null,
+        "pollGranularityMs": 100,
+        "stopLatencyMs": 152,
+        "note": "Latency = CDP dispatch -> observer SDK patch showing Maya moved >0.1 m or speed>0.05 (includes page frame cadence at 20 Hz intent ticks and patch broadcast)."
+      },
+      "screenshot": {
+        "file": "docs/benchmarks/v2/phase4-batch-updates/shots/baseline.png",
+        "bytes": 1280550
+      },
+      "inputResponsivenessNote": "Baseline input test ran with a temporary probe client joined as observer (players=2 during the test only); see baselineInputTest."
+    },
+    "crowded": {
+      "name": "crowded",
+      "windowStartEpochMs": 1797174986324,
+      "windowEndEpochMs": 1797175042419,
+      "windowActualMs": 56095,
+      "playersObserved": {
+        "size": 100,
+        "npcsSize": 4
+      },
+      "counts": {
+        "before": {
+          "remoteMountedTotal": 103,
+          "benchMounted": 99,
+          "benchInViewport": 99,
+          "npcMounted": 4,
+          "npcInViewport": 0,
+          "npcNames": [
+            "Lena",
+            "Omar",
+            "Kenji",
+            "Sofia"
+          ],
+          "colleagueMountedTotal": 103,
+          "localPills": 1,
+          "localNames": [
+            "Maya"
+          ],
+          "benchInViewportSample": [
+            "pb-6",
+            "pb-7",
+            "pb-8",
+            "pb-9",
+            "pb-4"
+          ]
+        },
+        "mid": {
+          "remoteMountedTotal": 103,
+          "benchMounted": 99,
+          "benchInViewport": 93,
+          "npcMounted": 4,
+          "npcInViewport": 0,
+          "npcNames": [
+            "Lena",
+            "Omar",
+            "Kenji",
+            "Sofia"
+          ],
+          "colleagueMountedTotal": 103,
+          "localPills": 1,
+          "localNames": [
+            "Maya"
+          ],
+          "benchInViewportSample": [
+            "pb-6",
+            "pb-7",
+            "pb-8",
+            "pb-9",
+            "pb-4"
+          ]
+        },
+        "after": {
+          "remoteMountedTotal": 103,
+          "benchMounted": 99,
+          "benchInViewport": 87,
+          "npcMounted": 4,
+          "npcInViewport": 0,
+          "npcNames": [
+            "Lena",
+            "Omar",
+            "Kenji",
+            "Sofia"
+          ],
+          "colleagueMountedTotal": 103,
+          "localPills": 1,
+          "localNames": [
+            "Maya"
+          ],
+          "benchInViewportSample": [
+            "pb-7",
+            "pb-9",
+            "pb-4",
+            "pb-5",
+            "pb-10"
+          ]
+        }
+      },
+      "positions": {
+        "before": [
+          {
+            "name": "pb-6",
+            "x": 7.02,
+            "z": 32.54
+          },
+          {
+            "name": "pb-7",
+            "x": 18.18,
+            "z": 22.95
+          },
+          {
+            "name": "pb-8",
+            "x": 16.24,
+            "z": 17.65
+          },
+          {
+            "name": "pb-9",
+            "x": 9.95,
+            "z": 24.81
+          },
+          {
+            "name": "pb-4",
+            "x": 5.67,
+            "z": 34.15
+          },
+          {
+            "name": "pb-5",
+            "x": 6.9,
+            "z": 36.95
+          },
+          {
+            "name": "pb-10",
+            "x": 7.71,
+            "z": 33.2
+          },
+          {
+            "name": "pb-12",
+            "x": 9.78,
+            "z": 26.45
+          },
+          {
+            "name": "pb-13",
+            "x": 9.53,
+            "z": 34.29
+          },
+          {
+            "name": "pb-0",
+            "x": 4.98,
+            "z": 32.24
+          },
+          {
+            "name": "pb-1",
+            "x": 3.57,
+            "z": 32.56
+          },
+          {
+            "name": "pb-2",
+            "x": 7.51,
+            "z": 32.04
+          },
+          {
+            "name": "pb-3",
+            "x": 5.58,
+            "z": 31.89
+          },
+          {
+            "name": "pb-11",
+            "x": 11.21,
+            "z": 35.27
+          },
+          {
+            "name": "pb-14",
+            "x": 6.13,
+            "z": 32.78
+          },
+          {
+            "name": "pb-15",
+            "x": 8.6,
+            "z": 32.53
+          },
+          {
+            "name": "pb-16",
+            "x": 8.18,
+            "z": 32.14
+          },
+          {
+            "name": "pb-17",
+            "x": 8.61,
+            "z": 26.52
+          },
+          {
+            "name": "pb-18",
+            "x": 15.12,
+            "z": 24.24
+          },
+          {
+            "name": "pb-19",
+            "x": 15.16,
+            "z": 36.79
+          },
+          {
+            "name": "pb-34",
+            "x": 10.11,
+            "z": 31.7
+          },
+          {
+            "name": "pb-35",
+            "x": 9.68,
+            "z": 25.95
+          },
+          {
+            "name": "pb-36",
+            "x": 14.48,
+            "z": 30.48
+          },
+          {
+            "name": "pb-37",
+            "x": 23.36,
+            "z": 24.37
+          },
+          {
+            "name": "pb-38",
+            "x": 5.2,
+            "z": 36.91
+          },
+          {
+            "name": "pb-39",
+            "x": 5.54,
+            "z": 36.53
+          },
+          {
+            "name": "pb-20",
+            "x": 5.86,
+            "z": 39.65
+          },
+          {
+            "name": "pb-21",
+            "x": 6.9,
+            "z": 34.13
+          },
+          {
+            "name": "pb-22",
+            "x": 11.86,
+            "z": 37.63
+          },
+          {
+            "name": "pb-29",
+            "x": 7.54,
+            "z": 39.67
+          },
+          {
+            "name": "pb-24",
+            "x": 4.93,
+            "z": 31.63
+          },
+          {
+            "name": "pb-26",
+            "x": 6.77,
+            "z": 23.25
+          },
+          {
+            "name": "pb-27",
+            "x": 12.8,
+            "z": 30.04
+          },
+          {
+            "name": "pb-28",
+            "x": 15.2,
+            "z": 30.18
+          },
+          {
+            "name": "pb-30",
+            "x": 8.28,
+            "z": 38.2
+          },
+          {
+            "name": "pb-31",
+            "x": 11.79,
+            "z": 36.5
+          },
+          {
+            "name": "pb-32",
+            "x": 11.77,
+            "z": 31.94
+          },
+          {
+            "name": "pb-33",
+            "x": 7.21,
+            "z": 30.03
+          },
+          {
+            "name": "pb-23",
+            "x": 16.53,
+            "z": 26.12
+          },
+          {
+            "name": "pb-25",
+            "x": 8.14,
+            "z": 27.33
+          },
+          {
+            "name": "pb-40",
+            "x": 5.15,
+            "z": 32.71
+          },
+          {
+            "name": "pb-46",
+            "x": 25.14,
+            "z": 24.55
+          },
+          {
+            "name": "pb-47",
+            "x": 15.22,
+            "z": 30.94
+          },
+          {
+            "name": "pb-48",
+            "x": 12.19,
+            "z": 32.4
+          },
+          {
+            "name": "pb-56",
+            "x": 16.26,
+            "z": 26.58
+          },
+          {
+            "name": "pb-57",
+            "x": 6.98,
+            "z": 28.93
+          },
+          {
+            "name": "pb-52",
+            "x": 10.4,
+            "z": 34.11
+          },
+          {
+            "name": "pb-53",
+            "x": 12.68,
+            "z": 31.47
+          },
+          {
+            "name": "pb-54",
+            "x": 18.46,
+            "z": 33.74
+          },
+          {
+            "name": "pb-55",
+            "x": 25.12,
+            "z": 26
+          },
+          {
+            "name": "pb-58",
+            "x": 7.48,
+            "z": 28.96
+          },
+          {
+            "name": "pb-59",
+            "x": 13.9,
+            "z": 31.66
+          },
+          {
+            "name": "pb-41",
+            "x": 6.77,
+            "z": 29.58
+          },
+          {
+            "name": "pb-42",
+            "x": 7.27,
+            "z": 29.53
+          },
+          {
+            "name": "pb-43",
+            "x": 7.92,
+            "z": 26.85
+          },
+          {
+            "name": "pb-44",
+            "x": 17.58,
+            "z": 29.58
+          },
+          {
+            "name": "pb-45",
+            "x": 23.59,
+            "z": 23.92
+          },
+          {
+            "name": "pb-49",
+            "x": 10.12,
+            "z": 30.59
+          },
+          {
+            "name": "pb-50",
+            "x": 9.76,
+            "z": 26.95
+          },
+          {
+            "name": "pb-51",
+            "x": 21.76,
+            "z": 36.27
+          },
+          {
+            "name": "pb-72",
+            "x": 11.73,
+            "z": 30.31
+          },
+          {
+            "name": "pb-73",
+            "x": 17.03,
+            "z": 22.54
+          },
+          {
+            "name": "pb-74",
+            "x": 18.29,
+            "z": 28.3
+          },
+          {
+            "name": "pb-71",
+            "x": 16.71,
+            "z": 36.5
+          },
+          {
+            "name": "pb-75",
+            "x": 17.88,
+            "z": 31.67
+          },
+          {
+            "name": "pb-61",
+            "x": 14.44,
+            "z": 31.57
+          },
+          {
+            "name": "pb-64",
+            "x": 15.94,
+            "z": 33.89
+          },
+          {
+            "name": "pb-66",
+            "x": 7.48,
+            "z": 30.74
+          },
+          {
+            "name": "pb-65",
+            "x": 15.73,
+            "z": 24.1
+          },
+          {
+            "name": "pb-69",
+            "x": 15.63,
+            "z": 27.17
+          },
+          {
+            "name": "pb-70",
+            "x": 17,
+            "z": 39.66
+          },
+          {
+            "name": "pb-60",
+            "x": 17.46,
+            "z": 34.78
+          },
+          {
+            "name": "pb-62",
+            "x": 20.45,
+            "z": 29.17
+          },
+          {
+            "name": "pb-63",
+            "x": 15.5,
+            "z": 35.37
+          },
+          {
+            "name": "pb-77",
+            "x": 23.36,
+            "z": 29.16
+          },
+          {
+            "name": "pb-78",
+            "x": 29.43,
+            "z": 29.7
+          },
+          {
+            "name": "pb-67",
+            "x": 15.64,
+            "z": 30.63
+          },
+          {
+            "name": "pb-79",
+            "x": 18.2,
+            "z": 32.79
+          },
+          {
+            "name": "pb-68",
+            "x": 15.87,
+            "z": 33.4
+          },
+          {
+            "name": "pb-76",
+            "x": 13.89,
+            "z": 33.64
+          },
+          {
+            "name": "pb-80",
+            "x": 11.53,
+            "z": 30.78
+          },
+          {
+            "name": "pb-83",
+            "x": 17.58,
+            "z": 30.08
+          },
+          {
+            "name": "pb-84",
+            "x": 18.6,
+            "z": 28.7
+          },
+          {
+            "name": "pb-85",
+            "x": 20.41,
+            "z": 37.13
+          },
+          {
+            "name": "pb-86",
+            "x": 18.7,
+            "z": 39.67
+          },
+          {
+            "name": "pb-89",
+            "x": 17.95,
+            "z": 31.03
+          },
+          {
+            "name": "pb-90",
+            "x": 15.74,
+            "z": 29.79
+          },
+          {
+            "name": "pb-91",
+            "x": 20.67,
+            "z": 34.12
+          },
+          {
+            "name": "pb-92",
+            "x": 24.67,
+            "z": 28.68
+          },
+          {
+            "name": "pb-81",
+            "x": 19.19,
+            "z": 32.01
+          },
+          {
+            "name": "pb-82",
+            "x": 17.55,
+            "z": 30.59
+          },
+          {
+            "name": "pb-87",
+            "x": 17.81,
+            "z": 36.5
+          },
+          {
+            "name": "pb-88",
+            "x": 14.41,
+            "z": 33.97
+          },
+          {
+            "name": "pb-93",
+            "x": 21,
+            "z": 36.86
+          },
+          {
+            "name": "pb-94",
+            "x": 32.37,
+            "z": 31.22
+          },
+          {
+            "name": "pb-95",
+            "x": 20.52,
+            "z": 37.66
+          },
+          {
+            "name": "pb-96",
+            "x": 21.54,
+            "z": 32.38
+          },
+          {
+            "name": "pb-97",
+            "x": 23.06,
+            "z": 34.08
+          },
+          {
+            "name": "pb-98",
+            "x": 17.93,
+            "z": 29.04
+          }
+        ],
+        "mid": [
+          {
+            "name": "pb-6",
+            "x": 0.67,
+            "z": 26.35
+          },
+          {
+            "name": "pb-7",
+            "x": 6.73,
+            "z": 29.87
+          },
+          {
+            "name": "pb-8",
+            "x": 29.02,
+            "z": 15.38
+          },
+          {
+            "name": "pb-9",
+            "x": 24.29,
+            "z": 23.9
+          },
+          {
+            "name": "pb-4",
+            "x": 0.33,
+            "z": 32.73
+          },
+          {
+            "name": "pb-5",
+            "x": 0.81,
+            "z": 37.92
+          },
+          {
+            "name": "pb-10",
+            "x": 14.7,
+            "z": 33.76
+          },
+          {
+            "name": "pb-12",
+            "x": 0.33,
+            "z": 37.71
+          },
+          {
+            "name": "pb-13",
+            "x": 0.33,
+            "z": 34.1
+          },
+          {
+            "name": "pb-0",
+            "x": 17.13,
+            "z": 32.52
+          },
+          {
+            "name": "pb-1",
+            "x": 11.84,
+            "z": 33.43
+          },
+          {
+            "name": "pb-2",
+            "x": 15.84,
+            "z": 37.07
+          },
+          {
+            "name": "pb-3",
+            "x": 0.83,
+            "z": 39.68
+          },
+          {
+            "name": "pb-11",
+            "x": 17.72,
+            "z": 35.4
+          },
+          {
+            "name": "pb-14",
+            "x": 12.64,
+            "z": 27.03
+          },
+          {
+            "name": "pb-15",
+            "x": 7.17,
+            "z": 28.85
+          },
+          {
+            "name": "pb-16",
+            "x": 10.18,
+            "z": 27.42
+          },
+          {
+            "name": "pb-17",
+            "x": 6.27,
+            "z": 38.09
+          },
+          {
+            "name": "pb-18",
+            "x": 8.97,
+            "z": 32.13
+          },
+          {
+            "name": "pb-19",
+            "x": 11.83,
+            "z": 34.06
+          },
+          {
+            "name": "pb-34",
+            "x": 14.03,
+            "z": 39.68
+          },
+          {
+            "name": "pb-35",
+            "x": 23.37,
+            "z": 24.37
+          },
+          {
+            "name": "pb-36",
+            "x": 5.18,
+            "z": 37.5
+          },
+          {
+            "name": "pb-37",
+            "x": 20.84,
+            "z": 17.22
+          },
+          {
+            "name": "pb-38",
+            "x": 4.87,
+            "z": 36.73
+          },
+          {
+            "name": "pb-39",
+            "x": 16.51,
+            "z": 27.57
+          },
+          {
+            "name": "pb-20",
+            "x": 0.97,
+            "z": 38.39
+          },
+          {
+            "name": "pb-21",
+            "x": 0.32,
+            "z": 34.6
+          },
+          {
+            "name": "pb-22",
+            "x": 10.71,
+            "z": 29.73
+          },
+          {
+            "name": "pb-29",
+            "x": 16.51,
+            "z": 26.14
+          },
+          {
+            "name": "pb-24",
+            "x": 20.17,
+            "z": 33.64
+          },
+          {
+            "name": "pb-26",
+            "x": 8.22,
+            "z": 35.63
+          },
+          {
+            "name": "pb-27",
+            "x": 3.86,
+            "z": 31.32
+          },
+          {
+            "name": "pb-28",
+            "x": 5.35,
+            "z": 36.44
+          },
+          {
+            "name": "pb-30",
+            "x": 4.88,
+            "z": 36.26
+          },
+          {
+            "name": "pb-31",
+            "x": 20.69,
+            "z": 14.95
+          },
+          {
+            "name": "pb-32",
+            "x": 16.69,
+            "z": 34.65
+          },
+          {
+            "name": "pb-33",
+            "x": 7.28,
+            "z": 30.01
+          },
+          {
+            "name": "pb-23",
+            "x": 17.94,
+            "z": 17.73
+          },
+          {
+            "name": "pb-25",
+            "x": 21.26,
+            "z": 38.14
+          },
+          {
+            "name": "pb-40",
+            "x": 17.48,
+            "z": 29.34
+          },
+          {
+            "name": "pb-46",
+            "x": 26.16,
+            "z": 11.2
+          },
+          {
+            "name": "pb-47",
+            "x": 6.24,
+            "z": 30.81
+          },
+          {
+            "name": "pb-48",
+            "x": 23.33,
+            "z": 20.18
+          },
+          {
+            "name": "pb-56",
+            "x": 7.1,
+            "z": 29.53
+          },
+          {
+            "name": "pb-57",
+            "x": 21.72,
+            "z": 32.99
+          },
+          {
+            "name": "pb-52",
+            "x": 5.92,
+            "z": 35.92
+          },
+          {
+            "name": "pb-53",
+            "x": 0.81,
+            "z": 32.58
+          },
+          {
+            "name": "pb-54",
+            "x": 19.33,
+            "z": 26.24
+          },
+          {
+            "name": "pb-55",
+            "x": 34.41,
+            "z": 14.36
+          },
+          {
+            "name": "pb-58",
+            "x": 4.24,
+            "z": 39.67
+          },
+          {
+            "name": "pb-59",
+            "x": 1.33,
+            "z": 39.62
+          },
+          {
+            "name": "pb-41",
+            "x": 12.9,
+            "z": 37.49
+          },
+          {
+            "name": "pb-42",
+            "x": 7.62,
+            "z": 36.26
+          },
+          {
+            "name": "pb-43",
+            "x": 0.33,
+            "z": 39.68
+          },
+          {
+            "name": "pb-44",
+            "x": 17.72,
+            "z": 33.8
+          },
+          {
+            "name": "pb-45",
+            "x": 26.77,
+            "z": 7.14
+          },
+          {
+            "name": "pb-49",
+            "x": 23.64,
+            "z": 23.95
+          },
+          {
+            "name": "pb-50",
+            "x": 8.73,
+            "z": 35.17
+          },
+          {
+            "name": "pb-51",
+            "x": 13.88,
+            "z": 38.69
+          },
+          {
+            "name": "pb-72",
+            "x": 17.93,
+            "z": 24.37
+          },
+          {
+            "name": "pb-73",
+            "x": 30.72,
+            "z": 23.26
+          },
+          {
+            "name": "pb-74",
+            "x": 25.26,
+            "z": 34.7
+          },
+          {
+            "name": "pb-71",
+            "x": 17.57,
+            "z": 29.86
+          },
+          {
+            "name": "pb-75",
+            "x": 0.34,
+            "z": 37.02
+          },
+          {
+            "name": "pb-61",
+            "x": 11.13,
+            "z": 36.81
+          },
+          {
+            "name": "pb-64",
+            "x": 25.1,
+            "z": 28.54
+          },
+          {
+            "name": "pb-66",
+            "x": 22.77,
+            "z": 34.99
+          },
+          {
+            "name": "pb-65",
+            "x": 11.23,
+            "z": 27.64
+          },
+          {
+            "name": "pb-69",
+            "x": 5.32,
+            "z": 36.96
+          },
+          {
+            "name": "pb-70",
+            "x": 12.22,
+            "z": 27.3
+          },
+          {
+            "name": "pb-60",
+            "x": 13.87,
+            "z": 39.19
+          },
+          {
+            "name": "pb-62",
+            "x": 17.95,
+            "z": 26.23
+          },
+          {
+            "name": "pb-63",
+            "x": 17.57,
+            "z": 25.43
+          },
+          {
+            "name": "pb-77",
+            "x": 12.95,
+            "z": 26.5
+          },
+          {
+            "name": "pb-78",
+            "x": 16.62,
+            "z": 30.94
+          },
+          {
+            "name": "pb-67",
+            "x": 5.05,
+            "z": 35.78
+          },
+          {
+            "name": "pb-79",
+            "x": 11.78,
+            "z": 27.04
+          },
+          {
+            "name": "pb-68",
+            "x": 12.4,
+            "z": 30.47
+          },
+          {
+            "name": "pb-76",
+            "x": 1.37,
+            "z": 38.01
+          },
+          {
+            "name": "pb-80",
+            "x": 20.88,
+            "z": 28.86
+          },
+          {
+            "name": "pb-83",
+            "x": 20.82,
+            "z": 24.88
+          },
+          {
+            "name": "pb-84",
+            "x": 24.36,
+            "z": 23.25
+          },
+          {
+            "name": "pb-85",
+            "x": 11.52,
+            "z": 34.45
+          },
+          {
+            "name": "pb-86",
+            "x": 15.76,
+            "z": 29.7
+          },
+          {
+            "name": "pb-89",
+            "x": 20.99,
+            "z": 36.82
+          },
+          {
+            "name": "pb-90",
+            "x": 31.58,
+            "z": 30.67
+          },
+          {
+            "name": "pb-91",
+            "x": 21.67,
+            "z": 37.84
+          },
+          {
+            "name": "pb-92",
+            "x": 14.02,
+            "z": 25.95
+          },
+          {
+            "name": "pb-81",
+            "x": 26.87,
+            "z": 37.1
+          },
+          {
+            "name": "pb-82",
+            "x": 7.5,
+            "z": 29.23
+          },
+          {
+            "name": "pb-87",
+            "x": 7.24,
+            "z": 30.51
+          },
+          {
+            "name": "pb-88",
+            "x": 19.63,
+            "z": 20.68
+          },
+          {
+            "name": "pb-93",
+            "x": 12.29,
+            "z": 34.32
+          },
+          {
+            "name": "pb-94",
+            "x": 19.32,
+            "z": 31.04
+          },
+          {
+            "name": "pb-95",
+            "x": 22.23,
+            "z": 31.03
+          },
+          {
+            "name": "pb-96",
+            "x": 20.42,
+            "z": 27.77
+          },
+          {
+            "name": "pb-97",
+            "x": 17.94,
+            "z": 29.17
+          },
+          {
+            "name": "pb-98",
+            "x": 16.87,
+            "z": 36.7
+          }
+        ],
+        "after": [
+          {
+            "name": "pb-6",
+            "x": 0.67,
+            "z": 26.35
+          },
+          {
+            "name": "pb-7",
+            "x": 22.95,
+            "z": 33.34
+          },
+          {
+            "name": "pb-8",
+            "x": 30.7,
+            "z": 17.36
+          },
+          {
+            "name": "pb-9",
+            "x": 37.05,
+            "z": 24.41
+          },
+          {
+            "name": "pb-4",
+            "x": 8,
+            "z": 31.21
+          },
+          {
+            "name": "pb-5",
+            "x": 2.03,
+            "z": 32.58
+          },
+          {
+            "name": "pb-10",
+            "x": 24.76,
+            "z": 29.16
+          },
+          {
+            "name": "pb-12",
+            "x": 5.88,
+            "z": 35.4
+          },
+          {
+            "name": "pb-13",
+            "x": 12.41,
+            "z": 31.47
+          },
+          {
+            "name": "pb-0",
+            "x": 18.22,
+            "z": 35.42
+          },
+          {
+            "name": "pb-1",
+            "x": 20.83,
+            "z": 24.88
+          },
+          {
+            "name": "pb-2",
+            "x": 17.22,
+            "z": 37.8
+          },
+          {
+            "name": "pb-3",
+            "x": 10.16,
+            "z": 34.23
+          },
+          {
+            "name": "pb-11",
+            "x": 25.21,
+            "z": 29.38
+          },
+          {
+            "name": "pb-14",
+            "x": 12.79,
+            "z": 27.18
+          },
+          {
+            "name": "pb-15",
+            "x": 10.64,
+            "z": 27.86
+          },
+          {
+            "name": "pb-16",
+            "x": 8.65,
+            "z": 38.62
+          },
+          {
+            "name": "pb-17",
+            "x": 2.73,
+            "z": 35.2
+          },
+          {
+            "name": "pb-18",
+            "x": 8.79,
+            "z": 38.05
+          },
+          {
+            "name": "pb-19",
+            "x": 24.12,
+            "z": 23.28
+          },
+          {
+            "name": "pb-34",
+            "x": 16.72,
+            "z": 29.56
+          },
+          {
+            "name": "pb-35",
+            "x": 36.77,
+            "z": 35.45
+          },
+          {
+            "name": "pb-36",
+            "x": 4.82,
+            "z": 36.28
+          },
+          {
+            "name": "pb-37",
+            "x": 27.94,
+            "z": 17.74
+          },
+          {
+            "name": "pb-38",
+            "x": 17.97,
+            "z": 31.9
+          },
+          {
+            "name": "pb-39",
+            "x": 25.18,
+            "z": 28.35
+          },
+          {
+            "name": "pb-20",
+            "x": 5.8,
+            "z": 34.57
+          },
+          {
+            "name": "pb-21",
+            "x": 7.41,
+            "z": 31.25
+          },
+          {
+            "name": "pb-22",
+            "x": 17.87,
+            "z": 24.26
+          },
+          {
+            "name": "pb-29",
+            "x": 17.92,
+            "z": 10.74
+          },
+          {
+            "name": "pb-24",
+            "x": 20.75,
+            "z": 29.17
+          },
+          {
+            "name": "pb-26",
+            "x": 13.88,
+            "z": 39.68
+          },
+          {
+            "name": "pb-27",
+            "x": 8.49,
+            "z": 34.09
+          },
+          {
+            "name": "pb-28",
+            "x": 11.5,
+            "z": 36.83
+          },
+          {
+            "name": "pb-30",
+            "x": 7.27,
+            "z": 29.34
+          },
+          {
+            "name": "pb-31",
+            "x": 36.28,
+            "z": 8.39
+          },
+          {
+            "name": "pb-32",
+            "x": 21.95,
+            "z": 31.22
+          },
+          {
+            "name": "pb-33",
+            "x": 7.54,
+            "z": 39.66
+          },
+          {
+            "name": "pb-23",
+            "x": 29.37,
+            "z": 15.57
+          },
+          {
+            "name": "pb-25",
+            "x": 15,
+            "z": 33.46
+          },
+          {
+            "name": "pb-40",
+            "x": 9.47,
+            "z": 34.75
+          },
+          {
+            "name": "pb-46",
+            "x": 35.82,
+            "z": 23.11
+          },
+          {
+            "name": "pb-47",
+            "x": 16.36,
+            "z": 34.29
+          },
+          {
+            "name": "pb-48",
+            "x": 34.44,
+            "z": 25.49
+          },
+          {
+            "name": "pb-56",
+            "x": 20.33,
+            "z": 28.7
+          },
+          {
+            "name": "pb-57",
+            "x": 20.85,
+            "z": 36.25
+          },
+          {
+            "name": "pb-52",
+            "x": 11.16,
+            "z": 37.2
+          },
+          {
+            "name": "pb-53",
+            "x": 6.55,
+            "z": 36.05
+          },
+          {
+            "name": "pb-54",
+            "x": 12.7,
+            "z": 29.96
+          },
+          {
+            "name": "pb-55",
+            "x": 38.17,
+            "z": 15.92
+          },
+          {
+            "name": "pb-58",
+            "x": 3.17,
+            "z": 34.94
+          },
+          {
+            "name": "pb-59",
+            "x": 9.6,
+            "z": 33.65
+          },
+          {
+            "name": "pb-41",
+            "x": 14.38,
+            "z": 39.67
+          },
+          {
+            "name": "pb-42",
+            "x": 16.98,
+            "z": 39.68
+          },
+          {
+            "name": "pb-43",
+            "x": 0.32,
+            "z": 38.03
+          },
+          {
+            "name": "pb-44",
+            "x": 5.09,
+            "z": 25.81
+          },
+          {
+            "name": "pb-45",
+            "x": 33.32,
+            "z": 12.02
+          },
+          {
+            "name": "pb-49",
+            "x": 31.15,
+            "z": 23.62
+          },
+          {
+            "name": "pb-50",
+            "x": 11.21,
+            "z": 37.71
+          },
+          {
+            "name": "pb-51",
+            "x": 10.92,
+            "z": 34.97
+          },
+          {
+            "name": "pb-72",
+            "x": 15.06,
+            "z": 32.57
+          },
+          {
+            "name": "pb-73",
+            "x": 33.76,
+            "z": 23.89
+          },
+          {
+            "name": "pb-74",
+            "x": 33.68,
+            "z": 39.66
+          },
+          {
+            "name": "pb-71",
+            "x": 13.01,
+            "z": 28.56
+          },
+          {
+            "name": "pb-75",
+            "x": 4.12,
+            "z": 30.67
+          },
+          {
+            "name": "pb-61",
+            "x": 17.63,
+            "z": 28.74
+          },
+          {
+            "name": "pb-64",
+            "x": 26.61,
+            "z": 37.39
+          },
+          {
+            "name": "pb-66",
+            "x": 16.45,
+            "z": 35.41
+          },
+          {
+            "name": "pb-65",
+            "x": 7.27,
+            "z": 36.61
+          },
+          {
+            "name": "pb-69",
+            "x": 10.96,
+            "z": 27.03
+          },
+          {
+            "name": "pb-70",
+            "x": 20.37,
+            "z": 15.27
+          },
+          {
+            "name": "pb-60",
+            "x": 12.22,
+            "z": 30.85
+          },
+          {
+            "name": "pb-62",
+            "x": 21.77,
+            "z": 31.7
+          },
+          {
+            "name": "pb-63",
+            "x": 13.47,
+            "z": 24.89
+          },
+          {
+            "name": "pb-77",
+            "x": 27.95,
+            "z": 26.22
+          },
+          {
+            "name": "pb-78",
+            "x": 15.62,
+            "z": 26.52
+          },
+          {
+            "name": "pb-67",
+            "x": 4.81,
+            "z": 34.73
+          },
+          {
+            "name": "pb-79",
+            "x": 10.13,
+            "z": 27.36
+          },
+          {
+            "name": "pb-68",
+            "x": 5.44,
+            "z": 34.92
+          },
+          {
+            "name": "pb-76",
+            "x": 7.34,
+            "z": 30.75
+          },
+          {
+            "name": "pb-80",
+            "x": 21.88,
+            "z": 32.73
+          },
+          {
+            "name": "pb-83",
+            "x": 12.66,
+            "z": 30.55
+          },
+          {
+            "name": "pb-84",
+            "x": 29.67,
+            "z": 27
+          },
+          {
+            "name": "pb-85",
+            "x": 13.2,
+            "z": 29.67
+          },
+          {
+            "name": "pb-86",
+            "x": 13.67,
+            "z": 29.32
+          },
+          {
+            "name": "pb-89",
+            "x": 20.45,
+            "z": 36.98
+          },
+          {
+            "name": "pb-90",
+            "x": 43.97,
+            "z": 36.74
+          },
+          {
+            "name": "pb-91",
+            "x": 17.63,
+            "z": 38.08
+          },
+          {
+            "name": "pb-92",
+            "x": 25.43,
+            "z": 12.41
+          },
+          {
+            "name": "pb-81",
+            "x": 25.39,
+            "z": 25.85
+          },
+          {
+            "name": "pb-82",
+            "x": 7.22,
+            "z": 35.18
+          },
+          {
+            "name": "pb-87",
+            "x": 9.15,
+            "z": 34.02
+          },
+          {
+            "name": "pb-88",
+            "x": 22.52,
+            "z": 23.67
+          },
+          {
+            "name": "pb-93",
+            "x": 12.25,
+            "z": 30.26
+          },
+          {
+            "name": "pb-94",
+            "x": 18.71,
+            "z": 28.65
+          },
+          {
+            "name": "pb-95",
+            "x": 17.94,
+            "z": 29.15
+          },
+          {
+            "name": "pb-96",
+            "x": 19.34,
+            "z": 29.17
+          },
+          {
+            "name": "pb-97",
+            "x": 11.14,
+            "z": 27.56
+          },
+          {
+            "name": "pb-98",
+            "x": 13.13,
+            "z": 38.16
+          }
+        ],
+        "geometricBefore": {
+          "target": {
+            "x": 14.91,
+            "z": 34
+          },
+          "zoom": 62,
+          "pillCentreInViewport": 87,
+          "feetInViewport": 91,
+          "bodySpanIntersecting": 91,
+          "total": 99
+        },
+        "geometricAfter": {
+          "target": {
+            "x": 15.08,
+            "z": 34
+          },
+          "zoom": 62,
+          "pillCentreInViewport": 70,
+          "feetInViewport": 74,
+          "bodySpanIntersecting": 75,
+          "total": 99
+        },
+        "mayaBefore": {
+          "x": 14.91263484954834,
+          "z": 37.23736572265625,
+          "speed": 0
+        },
+        "mayaAfter": {
+          "x": 15.075268745422363,
+          "z": 37.074729919433594,
+          "speed": 0
+        }
+      },
+      "frameMs": {
+        "n": 4,
+        "min": 7466.399999999994,
+        "p50": 7566.3000000000175,
+        "p95": 7816.399999999965,
+        "p99": 7816.399999999965,
+        "max": 7816.399999999965,
+        "mean": 7633.024999999994
+      },
+      "frameFpsMean": 0.131,
+      "glCountersWindow": {
+        "calls": 4258,
+        "tris": 35761838,
+        "drawElements": 2843,
+        "drawArrays": 130,
+        "drawElementsInstanced": 1200,
+        "drawArraysInstanced": 85,
+        "perFrame": {
+          "calls": 851.6,
+          "tris": 7152367.6
+        },
+        "framesInWindow": 5,
+        "note": "Includes every pipeline pass (scene + shadows + postprocessing composer); delta vs baseline attributes the added persons pipeline share."
+      },
+      "frameSamplerError": null,
+      "heapMb": {
+        "before": 137.51,
+        "after": 142.04
+      },
+      "cpu": {
+        "serverPctOfOneCore": 10.14,
+        "harnessPctOfOneCore": 23.42,
+        "chromeMainPidPctOfOneCore": 0.59,
+        "loadavgMean": 4.29,
+        "note": "100 ticks/s /proc deltas over the window samples; chrome figure is the main browser pid only (children excluded)."
+      },
+      "browserErrorsDelta": {
+        "consoleError": 0,
+        "consoleWarning": 0,
+        "exceptions": 0,
+        "logErrors": 0
+      },
+      "inputResponsiveness": {
+        "label": "crowded",
+        "key": "ArrowUp (screen up) held via CDP Input",
+        "startPos": {
+          "x": 14.91263484954834,
+          "z": 37.23736572265625,
+          "speed": 0
+        },
+        "movedPos": {
+          "x": 15.075268745422363,
+          "z": 37.074729919433594,
+          "speed": 2.299999952316284
+        },
+        "firstMovementLatencyMs": 108,
+        "timeoutMs": null,
+        "pollGranularityMs": 100,
+        "stopLatencyMs": 152,
+        "note": "Latency = CDP dispatch -> observer SDK patch showing Maya moved >0.1 m or speed>0.05 (includes page frame cadence at 20 Hz intent ticks and patch broadcast)."
+      },
+      "screenshot": {
+        "file": "docs/benchmarks/v2/phase4-batch-updates/shots/crowded.png",
+        "bytes": 1328170
+      }
+    },
+    "dispersed": {
+      "name": "dispersed",
+      "windowStartEpochMs": 1797175133452,
+      "windowEndEpochMs": 1797175168811,
+      "windowActualMs": 35359,
+      "playersObserved": {
+        "size": 100,
+        "npcsSize": 4
+      },
+      "counts": {
+        "before": {
+          "remoteMountedTotal": 103,
+          "benchMounted": 99,
+          "benchInViewport": 15,
+          "npcMounted": 4,
+          "npcInViewport": 1,
+          "npcNames": [
+            "Lena",
+            "Omar",
+            "Kenji",
+            "Sofia"
+          ],
+          "colleagueMountedTotal": 103,
+          "localPills": 1,
+          "localNames": [
+            "Maya"
+          ],
+          "benchInViewportSample": [
+            "pb-50",
+            "pb-72",
+            "pb-73",
+            "pb-74",
+            "pb-75"
+          ]
+        },
+        "mid": {
+          "remoteMountedTotal": 103,
+          "benchMounted": 99,
+          "benchInViewport": 18,
+          "npcMounted": 4,
+          "npcInViewport": 1,
+          "npcNames": [
+            "Lena",
+            "Omar",
+            "Kenji",
+            "Sofia"
+          ],
+          "colleagueMountedTotal": 103,
+          "localPills": 1,
+          "localNames": [
+            "Maya"
+          ],
+          "benchInViewportSample": [
+            "pb-37",
+            "pb-38",
+            "pb-39",
+            "pb-72",
+            "pb-73"
+          ]
+        },
+        "after": {
+          "remoteMountedTotal": 103,
+          "benchMounted": 99,
+          "benchInViewport": 21,
+          "npcMounted": 4,
+          "npcInViewport": 0,
+          "npcNames": [
+            "Lena",
+            "Omar",
+            "Kenji",
+            "Sofia"
+          ],
+          "colleagueMountedTotal": 103,
+          "localPills": 1,
+          "localNames": [
+            "Maya"
+          ],
+          "benchInViewportSample": [
+            "pb-36",
+            "pb-38",
+            "pb-39",
+            "pb-54",
+            "pb-72"
+          ]
+        }
+      },
+      "positions": {
+        "before": [
+          {
+            "name": "pb-6",
+            "x": 31.69,
+            "z": 13.94
+          },
+          {
+            "name": "pb-7",
+            "x": 31.81,
+            "z": 10.45
+          },
+          {
+            "name": "pb-8",
+            "x": 39.77,
+            "z": 0.24
+          },
+          {
+            "name": "pb-9",
+            "x": 48.46,
+            "z": 0.83
+          },
+          {
+            "name": "pb-4",
+            "x": 24.73,
+            "z": 6.01
+          },
+          {
+            "name": "pb-5",
+            "x": 30.94,
+            "z": 6.25
+          },
+          {
+            "name": "pb-10",
+            "x": 50.37,
+            "z": 0.59
+          },
+          {
+            "name": "pb-12",
+            "x": 14.11,
+            "z": 12.44
+          },
+          {
+            "name": "pb-13",
+            "x": 12.53,
+            "z": 15.88
+          },
+          {
+            "name": "pb-0",
+            "x": 0.78,
+            "z": 0.76
+          },
+          {
+            "name": "pb-1",
+            "x": 8.06,
+            "z": 2.7
+          },
+          {
+            "name": "pb-2",
+            "x": 15.04,
+            "z": 0.24
+          },
+          {
+            "name": "pb-3",
+            "x": 18.24,
+            "z": 2.02
+          },
+          {
+            "name": "pb-11",
+            "x": 60.3,
+            "z": 1.94
+          },
+          {
+            "name": "pb-14",
+            "x": 13.76,
+            "z": 13.39
+          },
+          {
+            "name": "pb-15",
+            "x": 10.7,
+            "z": 9.41
+          },
+          {
+            "name": "pb-16",
+            "x": 17.66,
+            "z": 6.75
+          },
+          {
+            "name": "pb-17",
+            "x": 23.27,
+            "z": 4.02
+          },
+          {
+            "name": "pb-18",
+            "x": 33.23,
+            "z": 6.75
+          },
+          {
+            "name": "pb-19",
+            "x": 39.25,
+            "z": 3.47
+          },
+          {
+            "name": "pb-34",
+            "x": 55.67,
+            "z": 10.04
+          },
+          {
+            "name": "pb-35",
+            "x": 63.78,
+            "z": 6.01
+          },
+          {
+            "name": "pb-36",
+            "x": 6.29,
+            "z": 14.51
+          },
+          {
+            "name": "pb-37",
+            "x": 10.96,
+            "z": 22.45
+          },
+          {
+            "name": "pb-38",
+            "x": 13.74,
+            "z": 26.66
+          },
+          {
+            "name": "pb-39",
+            "x": 12.73,
+            "z": 24.88
+          },
+          {
+            "name": "pb-20",
+            "x": 54.21,
+            "z": 12.33
+          },
+          {
+            "name": "pb-21",
+            "x": 55.96,
+            "z": 11.91
+          },
+          {
+            "name": "pb-22",
+            "x": 52.37,
+            "z": 13.1
+          },
+          {
+            "name": "pb-29",
+            "x": 31.81,
+            "z": 18.77
+          },
+          {
+            "name": "pb-24",
+            "x": 0.34,
+            "z": 10.54
+          },
+          {
+            "name": "pb-26",
+            "x": 11.24,
+            "z": 1.89
+          },
+          {
+            "name": "pb-27",
+            "x": 25.34,
+            "z": 7.32
+          },
+          {
+            "name": "pb-28",
+            "x": 25.02,
+            "z": 15.85
+          },
+          {
+            "name": "pb-30",
+            "x": 32.77,
+            "z": 18.1
+          },
+          {
+            "name": "pb-31",
+            "x": 30.78,
+            "z": 16.88
+          },
+          {
+            "name": "pb-32",
+            "x": 38.74,
+            "z": 12.94
+          },
+          {
+            "name": "pb-33",
+            "x": 41.31,
+            "z": 5.77
+          },
+          {
+            "name": "pb-23",
+            "x": 58.33,
+            "z": 8.99
+          },
+          {
+            "name": "pb-25",
+            "x": 0.39,
+            "z": 9.28
+          },
+          {
+            "name": "pb-40",
+            "x": 11.89,
+            "z": 17.73
+          },
+          {
+            "name": "pb-46",
+            "x": 53.74,
+            "z": 25.6
+          },
+          {
+            "name": "pb-47",
+            "x": 55.59,
+            "z": 20.88
+          },
+          {
+            "name": "pb-48",
+            "x": 0.34,
+            "z": 17.61
+          },
+          {
+            "name": "pb-56",
+            "x": 40.18,
+            "z": 20.03
+          },
+          {
+            "name": "pb-57",
+            "x": 40.06,
+            "z": 17.1
+          },
+          {
+            "name": "pb-52",
+            "x": 32.96,
+            "z": 22.4
+          },
+          {
+            "name": "pb-53",
+            "x": 36.49,
+            "z": 24.96
+          },
+          {
+            "name": "pb-54",
+            "x": 31.54,
+            "z": 27.51
+          },
+          {
+            "name": "pb-55",
+            "x": 37.86,
+            "z": 23.03
+          },
+          {
+            "name": "pb-58",
+            "x": 52.56,
+            "z": 14.31
+          },
+          {
+            "name": "pb-59",
+            "x": 63.17,
+            "z": 15.26
+          },
+          {
+            "name": "pb-41",
+            "x": 27.94,
+            "z": 17.75
+          },
+          {
+            "name": "pb-42",
+            "x": 32.31,
+            "z": 9.25
+          },
+          {
+            "name": "pb-43",
+            "x": 40.93,
+            "z": 18.66
+          },
+          {
+            "name": "pb-44",
+            "x": 52.78,
+            "z": 19.52
+          },
+          {
+            "name": "pb-45",
+            "x": 48.05,
+            "z": 25.06
+          },
+          {
+            "name": "pb-49",
+            "x": 4.86,
+            "z": 18.26
+          },
+          {
+            "name": "pb-50",
+            "x": 10.86,
+            "z": 16.92
+          },
+          {
+            "name": "pb-51",
+            "x": 24.85,
+            "z": 15.35
+          },
+          {
+            "name": "pb-72",
+            "x": 0.32,
+            "z": 32.64
+          },
+          {
+            "name": "pb-73",
+            "x": 2.04,
+            "z": 33.7
+          },
+          {
+            "name": "pb-74",
+            "x": 13.23,
+            "z": 29.88
+          },
+          {
+            "name": "pb-71",
+            "x": 50.99,
+            "z": 36.15
+          },
+          {
+            "name": "pb-75",
+            "x": 25.04,
+            "z": 28.98
+          },
+          {
+            "name": "pb-61",
+            "x": 10.78,
+            "z": 33.1
+          },
+          {
+            "name": "pb-64",
+            "x": 18.18,
+            "z": 26.71
+          },
+          {
+            "name": "pb-66",
+            "x": 32.33,
+            "z": 23.34
+          },
+          {
+            "name": "pb-65",
+            "x": 23.3,
+            "z": 19.71
+          },
+          {
+            "name": "pb-69",
+            "x": 55.26,
+            "z": 36.26
+          },
+          {
+            "name": "pb-70",
+            "x": 53.58,
+            "z": 38.7
+          },
+          {
+            "name": "pb-60",
+            "x": 5.58,
+            "z": 32.02
+          },
+          {
+            "name": "pb-62",
+            "x": 13.9,
+            "z": 38.86
+          },
+          {
+            "name": "pb-63",
+            "x": 17.81,
+            "z": 27.46
+          },
+          {
+            "name": "pb-77",
+            "x": 31.8,
+            "z": 39.16
+          },
+          {
+            "name": "pb-78",
+            "x": 36.76,
+            "z": 38.72
+          },
+          {
+            "name": "pb-67",
+            "x": 45.3,
+            "z": 23.22
+          },
+          {
+            "name": "pb-79",
+            "x": 36.77,
+            "z": 35.46
+          },
+          {
+            "name": "pb-68",
+            "x": 52.78,
+            "z": 27.97
+          },
+          {
+            "name": "pb-76",
+            "x": 26.44,
+            "z": 36.71
+          },
+          {
+            "name": "pb-80",
+            "x": 40.37,
+            "z": 35.46
+          },
+          {
+            "name": "pb-83",
+            "x": 63.75,
+            "z": 28.06
+          },
+          {
+            "name": "pb-84",
+            "x": 6.36,
+            "z": 39.67
+          },
+          {
+            "name": "pb-85",
+            "x": 13.9,
+            "z": 39.65
+          },
+          {
+            "name": "pb-86",
+            "x": 16.97,
+            "z": 39.65
+          },
+          {
+            "name": "pb-89",
+            "x": 20.31,
+            "z": 36.59
+          },
+          {
+            "name": "pb-90",
+            "x": 35.99,
+            "z": 33.2
+          },
+          {
+            "name": "pb-91",
+            "x": 46.3,
+            "z": 33.73
+          },
+          {
+            "name": "pb-92",
+            "x": 43.43,
+            "z": 39.44
+          },
+          {
+            "name": "pb-81",
+            "x": 40.07,
+            "z": 30.37
+          },
+          {
+            "name": "pb-82",
+            "x": 52.45,
+            "z": 27.59
+          },
+          {
+            "name": "pb-87",
+            "x": 16.34,
+            "z": 37.94
+          },
+          {
+            "name": "pb-88",
+            "x": 16.22,
+            "z": 34.01
+          },
+          {
+            "name": "pb-93",
+            "x": 53.59,
+            "z": 39.68
+          },
+          {
+            "name": "pb-94",
+            "x": 54.09,
+            "z": 39.68
+          },
+          {
+            "name": "pb-95",
+            "x": 56.7,
+            "z": 37.95
+          },
+          {
+            "name": "pb-96",
+            "x": 0.78,
+            "z": 0.26
+          },
+          {
+            "name": "pb-97",
+            "x": 2.46,
+            "z": 0.22
+          },
+          {
+            "name": "pb-98",
+            "x": 14.54,
+            "z": 0.22
+          }
+        ],
+        "mid": [
+          {
+            "name": "pb-6",
+            "x": 29.45,
+            "z": 18.26
+          },
+          {
+            "name": "pb-7",
+            "x": 41.55,
+            "z": 15.86
+          },
+          {
+            "name": "pb-8",
+            "x": 39.77,
+            "z": 5.1
+          },
+          {
+            "name": "pb-9",
+            "x": 46.77,
+            "z": 0.82
+          },
+          {
+            "name": "pb-4",
+            "x": 23.71,
+            "z": 4.23
+          },
+          {
+            "name": "pb-5",
+            "x": 32.73,
+            "z": 5.2
+          },
+          {
+            "name": "pb-10",
+            "x": 48.87,
+            "z": 0.84
+          },
+          {
+            "name": "pb-12",
+            "x": 12.13,
+            "z": 15.09
+          },
+          {
+            "name": "pb-13",
+            "x": 11.24,
+            "z": 6.19
+          },
+          {
+            "name": "pb-0",
+            "x": 0.75,
+            "z": 4.8
+          },
+          {
+            "name": "pb-1",
+            "x": 3.79,
+            "z": 0.62
+          },
+          {
+            "name": "pb-2",
+            "x": 12.98,
+            "z": 1.06
+          },
+          {
+            "name": "pb-3",
+            "x": 15.05,
+            "z": 0.22
+          },
+          {
+            "name": "pb-11",
+            "x": 58.97,
+            "z": 0.23
+          },
+          {
+            "name": "pb-14",
+            "x": 20.73,
+            "z": 23.37
+          },
+          {
+            "name": "pb-15",
+            "x": 5.53,
+            "z": 20.84
+          },
+          {
+            "name": "pb-16",
+            "x": 24.07,
+            "z": 14.72
+          },
+          {
+            "name": "pb-17",
+            "x": 21.98,
+            "z": 7.35
+          },
+          {
+            "name": "pb-18",
+            "x": 27.94,
+            "z": 12.93
+          },
+          {
+            "name": "pb-19",
+            "x": 39.25,
+            "z": 1.64
+          },
+          {
+            "name": "pb-34",
+            "x": 50.45,
+            "z": 12.93
+          },
+          {
+            "name": "pb-35",
+            "x": 62.65,
+            "z": 0.24
+          },
+          {
+            "name": "pb-36",
+            "x": 13.63,
+            "z": 12.48
+          },
+          {
+            "name": "pb-37",
+            "x": 3.31,
+            "z": 14.02
+          },
+          {
+            "name": "pb-38",
+            "x": 6.39,
+            "z": 30.26
+          },
+          {
+            "name": "pb-39",
+            "x": 3.88,
+            "z": 31.32
+          },
+          {
+            "name": "pb-20",
+            "x": 51.56,
+            "z": 14.52
+          },
+          {
+            "name": "pb-21",
+            "x": 57.45,
+            "z": 19.7
+          },
+          {
+            "name": "pb-22",
+            "x": 56.87,
+            "z": 11
+          },
+          {
+            "name": "pb-29",
+            "x": 22.12,
+            "z": 22.57
+          },
+          {
+            "name": "pb-24",
+            "x": 0.34,
+            "z": 14.74
+          },
+          {
+            "name": "pb-26",
+            "x": 1.46,
+            "z": 17.37
+          },
+          {
+            "name": "pb-27",
+            "x": 20.69,
+            "z": 6.39
+          },
+          {
+            "name": "pb-28",
+            "x": 22.9,
+            "z": 14.06
+          },
+          {
+            "name": "pb-30",
+            "x": 39.62,
+            "z": 16.34
+          },
+          {
+            "name": "pb-31",
+            "x": 32.28,
+            "z": 26.15
+          },
+          {
+            "name": "pb-32",
+            "x": 51.39,
+            "z": 15.25
+          },
+          {
+            "name": "pb-33",
+            "x": 39.75,
+            "z": 1.38
+          },
+          {
+            "name": "pb-23",
+            "x": 61.84,
+            "z": 3.04
+          },
+          {
+            "name": "pb-25",
+            "x": 1.96,
+            "z": 16.36
+          },
+          {
+            "name": "pb-40",
+            "x": 18.35,
+            "z": 23.21
+          },
+          {
+            "name": "pb-46",
+            "x": 58.85,
+            "z": 20.45
+          },
+          {
+            "name": "pb-47",
+            "x": 50.15,
+            "z": 24.36
+          },
+          {
+            "name": "pb-48",
+            "x": 6.75,
+            "z": 21.18
+          },
+          {
+            "name": "pb-56",
+            "x": 45.53,
+            "z": 15.09
+          },
+          {
+            "name": "pb-57",
+            "x": 24.77,
+            "z": 17.75
+          },
+          {
+            "name": "pb-52",
+            "x": 28.64,
+            "z": 18.86
+          },
+          {
+            "name": "pb-53",
+            "x": 30.52,
+            "z": 30.67
+          },
+          {
+            "name": "pb-54",
+            "x": 21.27,
+            "z": 29.95
+          },
+          {
+            "name": "pb-55",
+            "x": 44.54,
+            "z": 15.35
+          },
+          {
+            "name": "pb-58",
+            "x": 55.18,
+            "z": 13.57
+          },
+          {
+            "name": "pb-59",
+            "x": 55.55,
+            "z": 10.04
+          },
+          {
+            "name": "pb-41",
+            "x": 24.83,
+            "z": 19.49
+          },
+          {
+            "name": "pb-42",
+            "x": 23.64,
+            "z": 17.74
+          },
+          {
+            "name": "pb-43",
+            "x": 41.58,
+            "z": 15.35
+          },
+          {
+            "name": "pb-44",
+            "x": 59.28,
+            "z": 16.24
+          },
+          {
+            "name": "pb-45",
+            "x": 59.4,
+            "z": 28.55
+          },
+          {
+            "name": "pb-49",
+            "x": 4.63,
+            "z": 17.45
+          },
+          {
+            "name": "pb-50",
+            "x": 0.39,
+            "z": 9.28
+          },
+          {
+            "name": "pb-51",
+            "x": 24.92,
+            "z": 14.33
+          },
+          {
+            "name": "pb-72",
+            "x": 13.03,
+            "z": 31.08
+          },
+          {
+            "name": "pb-73",
+            "x": 6.45,
+            "z": 28.7
+          },
+          {
+            "name": "pb-74",
+            "x": 11.48,
+            "z": 26.43
+          },
+          {
+            "name": "pb-71",
+            "x": 48.24,
+            "z": 35.31
+          },
+          {
+            "name": "pb-75",
+            "x": 17.94,
+            "z": 29.16
+          },
+          {
+            "name": "pb-61",
+            "x": 9.52,
+            "z": 35.16
+          },
+          {
+            "name": "pb-64",
+            "x": 5.26,
+            "z": 36.41
+          },
+          {
+            "name": "pb-66",
+            "x": 17.74,
+            "z": 24.23
+          },
+          {
+            "name": "pb-65",
+            "x": 26.78,
+            "z": 21.33
+          },
+          {
+            "name": "pb-69",
+            "x": 55.07,
+            "z": 36.23
+          },
+          {
+            "name": "pb-70",
+            "x": 48.06,
+            "z": 29.9
+          },
+          {
+            "name": "pb-60",
+            "x": 7.67,
+            "z": 31.39
+          },
+          {
+            "name": "pb-62",
+            "x": 25.15,
+            "z": 29.69
+          },
+          {
+            "name": "pb-63",
+            "x": 15.6,
+            "z": 36.36
+          },
+          {
+            "name": "pb-77",
+            "x": 27.68,
+            "z": 35.63
+          },
+          {
+            "name": "pb-78",
+            "x": 51.7,
+            "z": 33.74
+          },
+          {
+            "name": "pb-67",
+            "x": 51.13,
+            "z": 14.79
+          },
+          {
+            "name": "pb-79",
+            "x": 40.35,
+            "z": 36.26
+          },
+          {
+            "name": "pb-68",
+            "x": 51.45,
+            "z": 28.68
+          },
+          {
+            "name": "pb-76",
+            "x": 18.79,
+            "z": 19.83
+          },
+          {
+            "name": "pb-80",
+            "x": 53.58,
+            "z": 38.62
+          },
+          {
+            "name": "pb-83",
+            "x": 58.37,
+            "z": 23.88
+          },
+          {
+            "name": "pb-84",
+            "x": 13.7,
+            "z": 34.32
+          },
+          {
+            "name": "pb-85",
+            "x": 26.17,
+            "z": 27.31
+          },
+          {
+            "name": "pb-86",
+            "x": 23.37,
+            "z": 29.18
+          },
+          {
+            "name": "pb-89",
+            "x": 6.64,
+            "z": 33.68
+          },
+          {
+            "name": "pb-90",
+            "x": 45.03,
+            "z": 34.08
+          },
+          {
+            "name": "pb-91",
+            "x": 40.07,
+            "z": 30.26
+          },
+          {
+            "name": "pb-92",
+            "x": 48.51,
+            "z": 27.77
+          },
+          {
+            "name": "pb-81",
+            "x": 24.3,
+            "z": 31.52
+          },
+          {
+            "name": "pb-82",
+            "x": 52.52,
+            "z": 30.95
+          },
+          {
+            "name": "pb-87",
+            "x": 17.51,
+            "z": 38.44
+          },
+          {
+            "name": "pb-88",
+            "x": 16.97,
+            "z": 38.6
+          },
+          {
+            "name": "pb-93",
+            "x": 58.89,
+            "z": 33.37
+          },
+          {
+            "name": "pb-94",
+            "x": 62.71,
+            "z": 39.68
+          },
+          {
+            "name": "pb-95",
+            "x": 53.93,
+            "z": 26.49
+          },
+          {
+            "name": "pb-96",
+            "x": 0.76,
+            "z": 1
+          },
+          {
+            "name": "pb-97",
+            "x": 0.75,
+            "z": 1.5
+          },
+          {
+            "name": "pb-98",
+            "x": 13.17,
+            "z": 16.53
+          }
+        ],
+        "after": [
+          {
+            "name": "pb-6",
+            "x": 27.52,
+            "z": 20.32
+          },
+          {
+            "name": "pb-7",
+            "x": 45.85,
+            "z": 10.98
+          },
+          {
+            "name": "pb-8",
+            "x": 39.76,
+            "z": 2.87
+          },
+          {
+            "name": "pb-9",
+            "x": 46.85,
+            "z": 0.83
+          },
+          {
+            "name": "pb-4",
+            "x": 24.77,
+            "z": 6.96
+          },
+          {
+            "name": "pb-5",
+            "x": 32.57,
+            "z": 5.51
+          },
+          {
+            "name": "pb-10",
+            "x": 50.38,
+            "z": 0.6
+          },
+          {
+            "name": "pb-12",
+            "x": 9.78,
+            "z": 26.62
+          },
+          {
+            "name": "pb-13",
+            "x": 10.77,
+            "z": 12.09
+          },
+          {
+            "name": "pb-0",
+            "x": 0.77,
+            "z": 2.22
+          },
+          {
+            "name": "pb-1",
+            "x": 0.93,
+            "z": 0.72
+          },
+          {
+            "name": "pb-2",
+            "x": 14.56,
+            "z": 0.24
+          },
+          {
+            "name": "pb-3",
+            "x": 15.06,
+            "z": 0.4
+          },
+          {
+            "name": "pb-11",
+            "x": 62.67,
+            "z": 0.32
+          },
+          {
+            "name": "pb-14",
+            "x": 23.36,
+            "z": 24.37
+          },
+          {
+            "name": "pb-15",
+            "x": 7.8,
+            "z": 22.37
+          },
+          {
+            "name": "pb-16",
+            "x": 22.05,
+            "z": 13.08
+          },
+          {
+            "name": "pb-17",
+            "x": 21.31,
+            "z": 4.85
+          },
+          {
+            "name": "pb-18",
+            "x": 22.84,
+            "z": 14.83
+          },
+          {
+            "name": "pb-19",
+            "x": 38.12,
+            "z": 6.45
+          },
+          {
+            "name": "pb-34",
+            "x": 50.45,
+            "z": 17.73
+          },
+          {
+            "name": "pb-35",
+            "x": 58.97,
+            "z": 0.23
+          },
+          {
+            "name": "pb-36",
+            "x": 11.1,
+            "z": 11.69
+          },
+          {
+            "name": "pb-37",
+            "x": 6.53,
+            "z": 14.03
+          },
+          {
+            "name": "pb-38",
+            "x": 5.43,
+            "z": 30.88
+          },
+          {
+            "name": "pb-39",
+            "x": 5.21,
+            "z": 37.27
+          },
+          {
+            "name": "pb-20",
+            "x": 53.27,
+            "z": 15.95
+          },
+          {
+            "name": "pb-21",
+            "x": 61.58,
+            "z": 22.48
+          },
+          {
+            "name": "pb-22",
+            "x": 54.76,
+            "z": 13.12
+          },
+          {
+            "name": "pb-29",
+            "x": 15.08,
+            "z": 31.1
+          },
+          {
+            "name": "pb-24",
+            "x": 0.34,
+            "z": 12.47
+          },
+          {
+            "name": "pb-26",
+            "x": 8.07,
+            "z": 11.41
+          },
+          {
+            "name": "pb-27",
+            "x": 24.59,
+            "z": 5.5
+          },
+          {
+            "name": "pb-28",
+            "x": 24.94,
+            "z": 15.58
+          },
+          {
+            "name": "pb-30",
+            "x": 32.39,
+            "z": 18.21
+          },
+          {
+            "name": "pb-31",
+            "x": 29.35,
+            "z": 27.5
+          },
+          {
+            "name": "pb-32",
+            "x": 49.28,
+            "z": 13.41
+          },
+          {
+            "name": "pb-33",
+            "x": 39.77,
+            "z": 0.23
+          },
+          {
+            "name": "pb-23",
+            "x": 56.27,
+            "z": 6.74
+          },
+          {
+            "name": "pb-25",
+            "x": 4.63,
+            "z": 14.58
+          },
+          {
+            "name": "pb-40",
+            "x": 20.57,
+            "z": 21.11
+          },
+          {
+            "name": "pb-46",
+            "x": 50.16,
+            "z": 24.36
+          },
+          {
+            "name": "pb-47",
+            "x": 53.74,
+            "z": 25.83
+          },
+          {
+            "name": "pb-48",
+            "x": 3.4,
+            "z": 18.99
+          },
+          {
+            "name": "pb-56",
+            "x": 42.97,
+            "z": 17.73
+          },
+          {
+            "name": "pb-57",
+            "x": 30.11,
+            "z": 17.44
+          },
+          {
+            "name": "pb-52",
+            "x": 30.66,
+            "z": 21
+          },
+          {
+            "name": "pb-53",
+            "x": 24.11,
+            "z": 34.36
+          },
+          {
+            "name": "pb-54",
+            "x": 15.54,
+            "z": 27.28
+          },
+          {
+            "name": "pb-55",
+            "x": 43.77,
+            "z": 9.82
+          },
+          {
+            "name": "pb-58",
+            "x": 50.43,
+            "z": 12.94
+          },
+          {
+            "name": "pb-59",
+            "x": 58.02,
+            "z": 10.01
+          },
+          {
+            "name": "pb-41",
+            "x": 29.56,
+            "z": 17.2
+          },
+          {
+            "name": "pb-42",
+            "x": 19.34,
+            "z": 17.73
+          },
+          {
+            "name": "pb-43",
+            "x": 41.84,
+            "z": 17.74
+          },
+          {
+            "name": "pb-44",
+            "x": 62.67,
+            "z": 13.72
+          },
+          {
+            "name": "pb-45",
+            "x": 59.77,
+            "z": 22.58
+          },
+          {
+            "name": "pb-49",
+            "x": 5.14,
+            "z": 14.59
+          },
+          {
+            "name": "pb-50",
+            "x": 0.4,
+            "z": 9.3
+          },
+          {
+            "name": "pb-51",
+            "x": 27.91,
+            "z": 14.33
+          },
+          {
+            "name": "pb-72",
+            "x": 10.78,
+            "z": 28.84
+          },
+          {
+            "name": "pb-73",
+            "x": 2.43,
+            "z": 32.57
+          },
+          {
+            "name": "pb-74",
+            "x": 1.93,
+            "z": 32.55
+          },
+          {
+            "name": "pb-71",
+            "x": 48.24,
+            "z": 35.31
+          },
+          {
+            "name": "pb-75",
+            "x": 11.47,
+            "z": 26.44
+          },
+          {
+            "name": "pb-61",
+            "x": 15.1,
+            "z": 39.67
+          },
+          {
+            "name": "pb-64",
+            "x": 5.18,
+            "z": 37.77
+          },
+          {
+            "name": "pb-66",
+            "x": 23.63,
+            "z": 26.24
+          },
+          {
+            "name": "pb-65",
+            "x": 26.78,
+            "z": 18.33
+          },
+          {
+            "name": "pb-69",
+            "x": 58.92,
+            "z": 36.5
+          },
+          {
+            "name": "pb-70",
+            "x": 45.57,
+            "z": 33.16
+          },
+          {
+            "name": "pb-60",
+            "x": 9.15,
+            "z": 32.83
+          },
+          {
+            "name": "pb-62",
+            "x": 25.25,
+            "z": 34.7
+          },
+          {
+            "name": "pb-63",
+            "x": 13.89,
+            "z": 38.63
+          },
+          {
+            "name": "pb-77",
+            "x": 27.68,
+            "z": 39.36
+          },
+          {
+            "name": "pb-78",
+            "x": 46.66,
+            "z": 32.07
+          },
+          {
+            "name": "pb-67",
+            "x": 49.04,
+            "z": 17.74
+          },
+          {
+            "name": "pb-79",
+            "x": 43.95,
+            "z": 39.67
+          },
+          {
+            "name": "pb-68",
+            "x": 53.23,
+            "z": 29.21
+          },
+          {
+            "name": "pb-76",
+            "x": 22.13,
+            "z": 20.95
+          },
+          {
+            "name": "pb-80",
+            "x": 55.18,
+            "z": 36.43
+          },
+          {
+            "name": "pb-83",
+            "x": 60.41,
+            "z": 23.88
+          },
+          {
+            "name": "pb-84",
+            "x": 21.87,
+            "z": 31.01
+          },
+          {
+            "name": "pb-85",
+            "x": 19.33,
+            "z": 24.37
+          },
+          {
+            "name": "pb-86",
+            "x": 29.44,
+            "z": 24.89
+          },
+          {
+            "name": "pb-89",
+            "x": 5.03,
+            "z": 30.38
+          },
+          {
+            "name": "pb-90",
+            "x": 52.73,
+            "z": 29.1
+          },
+          {
+            "name": "pb-91",
+            "x": 48.13,
+            "z": 32.68
+          },
+          {
+            "name": "pb-92",
+            "x": 57.96,
+            "z": 25.24
+          },
+          {
+            "name": "pb-81",
+            "x": 16.82,
+            "z": 25.38
+          },
+          {
+            "name": "pb-82",
+            "x": 52.77,
+            "z": 29.6
+          },
+          {
+            "name": "pb-87",
+            "x": 17.29,
+            "z": 33.01
+          },
+          {
+            "name": "pb-88",
+            "x": 8.08,
+            "z": 36.61
+          },
+          {
+            "name": "pb-93",
+            "x": 59.86,
+            "z": 37.45
+          },
+          {
+            "name": "pb-94",
+            "x": 60.51,
+            "z": 32.05
+          },
+          {
+            "name": "pb-95",
+            "x": 51.57,
+            "z": 26.49
+          },
+          {
+            "name": "pb-96",
+            "x": 0.76,
+            "z": 0.24
+          },
+          {
+            "name": "pb-97",
+            "x": 3.79,
+            "z": 0.63
+          },
+          {
+            "name": "pb-98",
+            "x": 18.54,
+            "z": 14.83
+          }
+        ],
+        "geometricBefore": {
+          "target": {
+            "x": 15.08,
+            "z": 34
+          },
+          "zoom": 62,
+          "pillCentreInViewport": 18,
+          "feetInViewport": 19,
+          "bodySpanIntersecting": 19,
+          "total": 99
+        },
+        "geometricAfter": {
+          "target": {
+            "x": 15.24,
+            "z": 34
+          },
+          "zoom": 62,
+          "pillCentreInViewport": 20,
+          "feetInViewport": 21,
+          "bodySpanIntersecting": 21,
+          "total": 99
+        },
+        "mayaBefore": {
+          "x": 15.075268745422363,
+          "z": 37.074729919433594,
+          "speed": 0
+        },
+        "mayaAfter": {
+          "x": 15.237903594970703,
+          "z": 36.9120979309082,
+          "speed": 0
+        }
+      },
+      "frameMs": {
+        "n": 6,
+        "min": 4049.7999999999884,
+        "p50": 4166.5,
+        "p95": 4566.5,
+        "p99": 4566.5,
+        "max": 4566.5,
+        "mean": 4294.266666666673
+      },
+      "frameFpsMean": 0.233,
+      "glCountersWindow": {
+        "calls": 3126,
+        "tris": 26772426,
+        "drawElements": 1145,
+        "drawArrays": 182,
+        "drawElementsInstanced": 1680,
+        "drawArraysInstanced": 119,
+        "perFrame": {
+          "calls": 446.57,
+          "tris": 3824632.3
+        },
+        "framesInWindow": 7,
+        "note": "Includes every pipeline pass (scene + shadows + postprocessing composer); delta vs baseline attributes the added persons pipeline share."
+      },
+      "frameSamplerError": null,
+      "heapMb": {
+        "before": 131.38,
+        "after": 136.78
+      },
+      "cpu": {
+        "serverPctOfOneCore": 9.06,
+        "harnessPctOfOneCore": 21.42,
+        "chromeMainPidPctOfOneCore": 0.09,
+        "loadavgMean": 4.16,
+        "note": "100 ticks/s /proc deltas over the window samples; chrome figure is the main browser pid only (children excluded)."
+      },
+      "browserErrorsDelta": {
+        "consoleError": 0,
+        "consoleWarning": 0,
+        "exceptions": 0,
+        "logErrors": 0
+      },
+      "inputResponsiveness": {
+        "label": "dispersed",
+        "key": "ArrowUp (screen up) held via CDP Input",
+        "startPos": {
+          "x": 15.075268745422363,
+          "z": 37.074729919433594,
+          "speed": 0
+        },
+        "movedPos": {
+          "x": 15.237903594970703,
+          "z": 36.9120979309082,
+          "speed": 2.299999952316284
+        },
+        "firstMovementLatencyMs": 4467,
+        "timeoutMs": null,
+        "pollGranularityMs": 100,
+        "stopLatencyMs": 151,
+        "note": "Latency = CDP dispatch -> observer SDK patch showing Maya moved >0.1 m or speed>0.05 (includes page frame cadence at 20 Hz intent ticks and patch broadcast)."
+      },
+      "screenshot": {
+        "file": "docs/benchmarks/v2/phase4-batch-updates/shots/dispersed.png",
+        "bytes": 1260515
+      }
+    }
+  },
+  "demoHealthAtStart": {
+    "ok": true,
+    "version": "0.1.0",
+    "authMode": "dev",
+    "llm": "meta",
+    "calls": "off"
+  },
+  "demoHealthAtEnd": {
+    "ok": true,
+    "version": "0.1.0",
+    "authMode": "dev",
+    "llm": "meta",
+    "calls": "off"
+  },
+  "serverHealth": {
+    "ok": true,
+    "version": "d895f12743958da28ea156e60e0e14edfbad1b49",
+    "authMode": "dev",
+    "llm": "fixture",
+    "calls": "off"
+  },
+  "browserLoad": {
+    "readyWaitMs": 86409,
+    "joinedAs": "Join as Maya",
+    "url": "http://127.0.0.1:5473/"
+  },
+  "renderer": {
+    "webgl": true,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "vendor": "Google Inc. (Google)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+  },
+  "navigation": {
+    "durationMs": 546,
+    "responseEndMs": 8,
+    "transferSize": 1363
+  },
+  "resources": {
+    "count": 119,
+    "transferSizeTotal": 11264560,
+    "decodedBodySizeTotal": 12791509,
+    "largest": [
+      {
+        "name": "/assets/people/moves.glb",
+        "transferSize": 1506836,
+        "encodedBodySize": 1506536,
+        "decodedBodySize": 1506536
+      },
+      {
+        "name": "/assets/people/suit_tie.glb",
+        "transferSize": 1074672,
+        "encodedBodySize": 1074372,
+        "decodedBodySize": 1074372
+      },
+      {
+        "name": "/assets/people/suit.glb",
+        "transferSize": 982736,
+        "encodedBodySize": 982436,
+        "decodedBodySize": 982436
+      },
+      {
+        "name": "/assets/people/casual.glb",
+        "transferSize": 947416,
+        "encodedBodySize": 947116,
+        "decodedBodySize": 947116
+      },
+      {
+        "name": "/assets/index-CZVEA_Su.js",
+        "transferSize": 663664,
+        "encodedBodySize": 663364,
+        "decodedBodySize": 2203257
+      },
+      {
+        "name": "/assets/models/catalogue/storage.bookcase-tall.glb",
+        "transferSize": 220708,
+        "encodedBodySize": 220408,
+        "decodedBodySize": 220408
+      },
+      {
+        "name": "/assets/models/catalogue/storage.utility-shelf-metal.glb",
+        "transferSize": 215488,
+        "encodedBodySize": 215188,
+        "decodedBodySize": 215188
+      },
+      {
+        "name": "/assets/models/catalogue/storage.bookshelf.glb",
+        "transferSize": 212824,
+        "encodedBodySize": 212524,
+        "decodedBodySize": 212524
+      }
+    ]
+  },
+  "glCountersInstalled": true,
+  "baselineProbeBeforeWindow": {
+    "label": "baseline_before_window",
+    "probeJoined": true,
+    "playersSize": 2,
+    "npcsSize": 4,
+    "mayaPresent": true,
+    "mayaPos": {
+      "x": 14.75,
+      "z": 37.400001525878906
+    }
+  },
+  "baselineInputTest": {
+    "input": {
+      "label": "baseline",
+      "key": "ArrowUp (screen up) held via CDP Input",
+      "startPos": {
+        "x": 14.75,
+        "z": 37.400001525878906,
+        "speed": 0
+      },
+      "movedPos": {
+        "x": 14.91263484954834,
+        "z": 37.23736572265625,
+        "speed": 2.299999952316284
+      },
+      "firstMovementLatencyMs": 2467,
+      "timeoutMs": null,
+      "pollGranularityMs": 100,
+      "stopLatencyMs": 152,
+      "note": "Latency = CDP dispatch -> observer SDK patch showing Maya moved >0.1 m or speed>0.05 (includes page frame cadence at 20 Hz intent ticks and patch broadcast)."
+    },
+    "probeDuringInputTest": {
+      "label": "baseline_input_test",
+      "probeJoined": true,
+      "playersSize": 2,
+      "npcsSize": 4,
+      "mayaPresent": true,
+      "mayaPos": {
+        "x": 14.91263484954834,
+        "z": 37.23736572265625
+      }
+    }
+  },
+  "clients": {
+    "requested": 99,
+    "joined": 99,
+    "joinMs": {
+      "n": 99,
+      "min": 13,
+      "p50": 74,
+      "p95": 179,
+      "p99": 188,
+      "max": 188,
+      "mean": 81.63636363636364
+    },
+    "playersSizeAfterJoin": 100,
+    "joinFailures": [],
+    "crowdedPlacement": {
+      "placed": 99,
+      "failedIdx": [],
+      "attemptsPerClientMax": 6,
+      "targets": [
+        {
+          "x": 2.73,
+          "z": 33.29
+        },
+        {
+          "x": 3.86,
+          "z": 32.16
+        },
+        {
+          "x": 4.99,
+          "z": 31.03
+        },
+        {
+          "x": 6.12,
+          "z": 29.9
+        },
+        {
+          "x": 7.25,
+          "z": 28.77
+        },
+        {
+          "x": 8.39,
+          "z": 27.64
+        },
+        {
+          "x": 9.52,
+          "z": 26.5
+        },
+        {
+          "x": 11.78,
+          "z": 24.24
+        },
+        {
+          "x": 12.91,
+          "z": 23.11
+        },
+        {
+          "x": 14.04,
+          "z": 21.98
+        },
+        {
+          "x": 3.79,
+          "z": 34.35
+        },
+        {
+          "x": 4.92,
+          "z": 33.22
+        },
+        {
+          "x": 6.05,
+          "z": 32.09
+        },
+        {
+          "x": 8.32,
+          "z": 29.83
+        },
+        {
+          "x": 9.45,
+          "z": 28.7
+        },
+        {
+          "x": 10.58,
+          "z": 27.57
+        },
+        {
+          "x": 11.71,
+          "z": 26.43
+        },
+        {
+          "x": 12.84,
+          "z": 25.3
+        },
+        {
+          "x": 13.97,
+          "z": 24.17
+        },
+        {
+          "x": 4.85,
+          "z": 35.41
+        },
+        {
+          "x": 5.98,
+          "z": 34.28
+        },
+        {
+          "x": 7.11,
+          "z": 33.15
+        },
+        {
+          "x": 8.24,
+          "z": 32.02
+        },
+        {
+          "x": 9.38,
+          "z": 30.89
+        },
+        {
+          "x": 10.51,
+          "z": 29.76
+        },
+        {
+          "x": 12.77,
+          "z": 27.49
+        },
+        {
+          "x": 13.9,
+          "z": 26.36
+        },
+        {
+          "x": 15.03,
+          "z": 25.23
+        },
+        {
+          "x": 16.16,
+          "z": 24.1
+        },
+        {
+          "x": 5.91,
+          "z": 36.47
+        },
+        {
+          "x": 7.04,
+          "z": 35.34
+        },
+        {
+          "x": 9.31,
+          "z": 33.08
+        },
+        {
+          "x": 10.44,
+          "z": 31.95
+        },
+        {
+          "x": 11.57,
+          "z": 30.82
+        },
+        {
+          "x": 12.7,
+          "z": 29.69
+        },
+        {
+          "x": 13.83,
+          "z": 28.56
+        },
+        {
+          "x": 14.96,
+          "z": 27.42
+        },
+        {
+          "x": 16.09,
+          "z": 26.29
+        },
+        {
+          "x": 6.97,
+          "z": 37.54
+        },
+        {
+          "x": 8.1,
+          "z": 36.4
+        },
+        {
+          "x": 9.23,
+          "z": 35.27
+        },
+        {
+          "x": 10.37,
+          "z": 34.14
+        },
+        {
+          "x": 11.5,
+          "z": 33.01
+        },
+        {
+          "x": 12.63,
+          "z": 31.88
+        },
+        {
+          "x": 14.89,
+          "z": 29.62
+        },
+        {
+          "x": 16.02,
+          "z": 28.48
+        },
+        {
+          "x": 17.15,
+          "z": 27.35
+        },
+        {
+          "x": 18.29,
+          "z": 26.22
+        },
+        {
+          "x": 8.03,
+          "z": 38.6
+        },
+        {
+          "x": 9.16,
+          "z": 37.46
+        },
+        {
+          "x": 11.43,
+          "z": 35.2
+        },
+        {
+          "x": 12.56,
+          "z": 34.07
+        },
+        {
+          "x": 13.69,
+          "z": 32.94
+        },
+        {
+          "x": 14.82,
+          "z": 31.81
+        },
+        {
+          "x": 15.95,
+          "z": 30.68
+        },
+        {
+          "x": 17.08,
+          "z": 29.55
+        },
+        {
+          "x": 19.35,
+          "z": 27.28
+        },
+        {
+          "x": 10.22,
+          "z": 38.53
+        },
+        {
+          "x": 11.36,
+          "z": 37.39
+        },
+        {
+          "x": 12.49,
+          "z": 36.26
+        },
+        {
+          "x": 13.62,
+          "z": 35.13
+        },
+        {
+          "x": 14.75,
+          "z": 34
+        },
+        {
+          "x": 17.01,
+          "z": 31.74
+        },
+        {
+          "x": 18.14,
+          "z": 30.61
+        },
+        {
+          "x": 19.28,
+          "z": 29.47
+        },
+        {
+          "x": 20.41,
+          "z": 28.34
+        },
+        {
+          "x": 12.42,
+          "z": 38.45
+        },
+        {
+          "x": 13.55,
+          "z": 37.32
+        },
+        {
+          "x": 14.68,
+          "z": 36.19
+        },
+        {
+          "x": 16.94,
+          "z": 33.93
+        },
+        {
+          "x": 18.07,
+          "z": 32.8
+        },
+        {
+          "x": 19.2,
+          "z": 31.67
+        },
+        {
+          "x": 20.34,
+          "z": 30.54
+        },
+        {
+          "x": 21.47,
+          "z": 29.4
+        },
+        {
+          "x": 14.61,
+          "z": 38.38
+        },
+        {
+          "x": 16.87,
+          "z": 36.12
+        },
+        {
+          "x": 18,
+          "z": 34.99
+        },
+        {
+          "x": 19.13,
+          "z": 33.86
+        },
+        {
+          "x": 20.27,
+          "z": 32.73
+        },
+        {
+          "x": 21.4,
+          "z": 31.6
+        },
+        {
+          "x": 22.53,
+          "z": 30.46
+        },
+        {
+          "x": 17.93,
+          "z": 37.18
+        },
+        {
+          "x": 19.06,
+          "z": 36.05
+        },
+        {
+          "x": 20.19,
+          "z": 34.92
+        },
+        {
+          "x": 21.33,
+          "z": 33.79
+        },
+        {
+          "x": 22.46,
+          "z": 32.66
+        },
+        {
+          "x": 23.59,
+          "z": 31.53
+        },
+        {
+          "x": 20.12,
+          "z": 37.11
+        },
+        {
+          "x": 21.26,
+          "z": 35.98
+        },
+        {
+          "x": 22.39,
+          "z": 34.85
+        },
+        {
+          "x": 23.52,
+          "z": 33.72
+        },
+        {
+          "x": 24.65,
+          "z": 32.59
+        },
+        {
+          "x": 21.18,
+          "z": 38.17
+        },
+        {
+          "x": 23.45,
+          "z": 35.91
+        },
+        {
+          "x": 24.58,
+          "z": 34.78
+        },
+        {
+          "x": 25.71,
+          "z": 33.65
+        },
+        {
+          "x": 23.38,
+          "z": 38.1
+        },
+        {
+          "x": 24.51,
+          "z": 36.97
+        },
+        {
+          "x": 25.64,
+          "z": 35.84
+        }
+      ]
+    },
+    "dispersedPlacement": {
+      "placed": 99,
+      "failedIdx": [],
+      "attemptsPerClientMax": 9,
+      "targets": [
+        {
+          "x": 3,
+          "z": 3
+        },
+        {
+          "x": 8,
+          "z": 3
+        },
+        {
+          "x": 13,
+          "z": 3
+        },
+        {
+          "x": 18,
+          "z": 3
+        },
+        {
+          "x": 23,
+          "z": 3
+        },
+        {
+          "x": 28,
+          "z": 3
+        },
+        {
+          "x": 33,
+          "z": 3
+        },
+        {
+          "x": 38,
+          "z": 3
+        },
+        {
+          "x": 43,
+          "z": 3
+        },
+        {
+          "x": 48,
+          "z": 3
+        },
+        {
+          "x": 53,
+          "z": 3
+        },
+        {
+          "x": 58,
+          "z": 3
+        },
+        {
+          "x": 3,
+          "z": 8
+        },
+        {
+          "x": 8,
+          "z": 8
+        },
+        {
+          "x": 13,
+          "z": 8
+        },
+        {
+          "x": 18,
+          "z": 8
+        },
+        {
+          "x": 23,
+          "z": 8
+        },
+        {
+          "x": 28,
+          "z": 8
+        },
+        {
+          "x": 33,
+          "z": 8
+        },
+        {
+          "x": 38,
+          "z": 8
+        },
+        {
+          "x": 43,
+          "z": 8
+        },
+        {
+          "x": 48,
+          "z": 8
+        },
+        {
+          "x": 53,
+          "z": 8
+        },
+        {
+          "x": 58,
+          "z": 8
+        },
+        {
+          "x": 3,
+          "z": 13
+        },
+        {
+          "x": 8,
+          "z": 13
+        },
+        {
+          "x": 13,
+          "z": 13
+        },
+        {
+          "x": 18,
+          "z": 13
+        },
+        {
+          "x": 23,
+          "z": 13
+        },
+        {
+          "x": 28,
+          "z": 13
+        },
+        {
+          "x": 33,
+          "z": 13
+        },
+        {
+          "x": 38,
+          "z": 13
+        },
+        {
+          "x": 43,
+          "z": 13
+        },
+        {
+          "x": 48,
+          "z": 13
+        },
+        {
+          "x": 53,
+          "z": 13
+        },
+        {
+          "x": 58,
+          "z": 13
+        },
+        {
+          "x": 3,
+          "z": 18
+        },
+        {
+          "x": 8,
+          "z": 18
+        },
+        {
+          "x": 13,
+          "z": 18
+        },
+        {
+          "x": 18,
+          "z": 18
+        },
+        {
+          "x": 23,
+          "z": 18
+        },
+        {
+          "x": 28,
+          "z": 18
+        },
+        {
+          "x": 33,
+          "z": 18
+        },
+        {
+          "x": 38,
+          "z": 18
+        },
+        {
+          "x": 43,
+          "z": 18
+        },
+        {
+          "x": 48,
+          "z": 18
+        },
+        {
+          "x": 53,
+          "z": 18
+        },
+        {
+          "x": 58,
+          "z": 18
+        },
+        {
+          "x": 3,
+          "z": 23
+        },
+        {
+          "x": 8,
+          "z": 23
+        },
+        {
+          "x": 13,
+          "z": 23
+        },
+        {
+          "x": 18,
+          "z": 23
+        },
+        {
+          "x": 23,
+          "z": 23
+        },
+        {
+          "x": 28,
+          "z": 23
+        },
+        {
+          "x": 33,
+          "z": 23
+        },
+        {
+          "x": 38,
+          "z": 23
+        },
+        {
+          "x": 43,
+          "z": 23
+        },
+        {
+          "x": 48,
+          "z": 23
+        },
+        {
+          "x": 53,
+          "z": 23
+        },
+        {
+          "x": 58,
+          "z": 23
+        },
+        {
+          "x": 3,
+          "z": 28
+        },
+        {
+          "x": 8,
+          "z": 28
+        },
+        {
+          "x": 13,
+          "z": 28
+        },
+        {
+          "x": 18,
+          "z": 28
+        },
+        {
+          "x": 23,
+          "z": 28
+        },
+        {
+          "x": 28,
+          "z": 28
+        },
+        {
+          "x": 33,
+          "z": 28
+        },
+        {
+          "x": 38,
+          "z": 28
+        },
+        {
+          "x": 43,
+          "z": 28
+        },
+        {
+          "x": 48,
+          "z": 28
+        },
+        {
+          "x": 53,
+          "z": 28
+        },
+        {
+          "x": 58,
+          "z": 28
+        },
+        {
+          "x": 3,
+          "z": 33
+        },
+        {
+          "x": 8,
+          "z": 33
+        },
+        {
+          "x": 13,
+          "z": 33
+        },
+        {
+          "x": 18,
+          "z": 33
+        },
+        {
+          "x": 23,
+          "z": 33
+        },
+        {
+          "x": 28,
+          "z": 33
+        },
+        {
+          "x": 33,
+          "z": 33
+        },
+        {
+          "x": 38,
+          "z": 33
+        },
+        {
+          "x": 43,
+          "z": 33
+        },
+        {
+          "x": 48,
+          "z": 33
+        },
+        {
+          "x": 53,
+          "z": 33
+        },
+        {
+          "x": 58,
+          "z": 33
+        },
+        {
+          "x": 3,
+          "z": 38
+        },
+        {
+          "x": 8,
+          "z": 38
+        },
+        {
+          "x": 13,
+          "z": 38
+        },
+        {
+          "x": 18,
+          "z": 38
+        },
+        {
+          "x": 23,
+          "z": 38
+        },
+        {
+          "x": 28,
+          "z": 38
+        },
+        {
+          "x": 33,
+          "z": 38
+        },
+        {
+          "x": 38,
+          "z": 38
+        },
+        {
+          "x": 43,
+          "z": 38
+        },
+        {
+          "x": 48,
+          "z": 38
+        },
+        {
+          "x": 53,
+          "z": 38
+        },
+        {
+          "x": 58,
+          "z": 38
+        },
+        {
+          "x": 3,
+          "z": 3
+        },
+        {
+          "x": 8,
+          "z": 3
+        },
+        {
+          "x": 13,
+          "z": 3
+        }
+      ]
+    },
+    "sdkErrorCodes": {
+      "unwalkable": 117
+    },
+    "sdkLeaves": 0,
+    "sentMoveIntentsTotal": 277167,
+    "playersSizeMaxObserved": 100
+  },
+  "crowdedStaticSettle": {
+    "convergenceSeries": [
+      {
+        "atEpochMs": 1797174945149,
+        "domBenchInViewport": 96,
+        "geometricPillInViewport": 99,
+        "benchMounted": 96
+      },
+      {
+        "atEpochMs": 1797174952763,
+        "domBenchInViewport": 99,
+        "geometricPillInViewport": 99,
+        "benchMounted": 99
+      }
+    ],
+    "converged": true,
+    "counts": {
+      "remoteMountedTotal": 103,
+      "benchMounted": 99,
+      "benchInViewport": 99,
+      "npcMounted": 4,
+      "npcInViewport": 1,
+      "npcNames": [
+        "Lena",
+        "Omar",
+        "Kenji",
+        "Sofia"
+      ],
+      "colleagueMountedTotal": 103,
+      "localPills": 1,
+      "localNames": [
+        "Maya"
+      ],
+      "benchInViewportSample": [
+        "pb-6",
+        "pb-7",
+        "pb-8",
+        "pb-9",
+        "pb-4"
+      ]
+    },
+    "positions": [
+      {
+        "name": "pb-6",
+        "x": 9.52,
+        "z": 26.5
+      },
+      {
+        "name": "pb-7",
+        "x": 11.78,
+        "z": 24.24
+      },
+      {
+        "name": "pb-8",
+        "x": 13.71,
+        "z": 23.11
+      },
+      {
+        "name": "pb-9",
+        "x": 14.04,
+        "z": 21.98
+      },
+      {
+        "name": "pb-4",
+        "x": 7.25,
+        "z": 28.77
+      },
+      {
+        "name": "pb-5",
+        "x": 8.39,
+        "z": 27.64
+      },
+      {
+        "name": "pb-10",
+        "x": 3.79,
+        "z": 34.35
+      },
+      {
+        "name": "pb-12",
+        "x": 6.05,
+        "z": 32.09
+      },
+      {
+        "name": "pb-13",
+        "x": 9.92,
+        "z": 29.83
+      },
+      {
+        "name": "pb-0",
+        "x": 2.73,
+        "z": 33.29
+      },
+      {
+        "name": "pb-1",
+        "x": 3.86,
+        "z": 32.16
+      },
+      {
+        "name": "pb-2",
+        "x": 4.99,
+        "z": 31.03
+      },
+      {
+        "name": "pb-3",
+        "x": 6.12,
+        "z": 29.9
+      },
+      {
+        "name": "pb-11",
+        "x": 4.92,
+        "z": 33.22
+      },
+      {
+        "name": "pb-14",
+        "x": 9.45,
+        "z": 28.7
+      },
+      {
+        "name": "pb-15",
+        "x": 10.58,
+        "z": 27.57
+      },
+      {
+        "name": "pb-16",
+        "x": 11.71,
+        "z": 27.23
+      },
+      {
+        "name": "pb-17",
+        "x": 12.84,
+        "z": 25.3
+      },
+      {
+        "name": "pb-18",
+        "x": 13.97,
+        "z": 24.17
+      },
+      {
+        "name": "pb-19",
+        "x": 5.65,
+        "z": 35.41
+      },
+      {
+        "name": "pb-34",
+        "x": 12.7,
+        "z": 29.69
+      },
+      {
+        "name": "pb-35",
+        "x": 13.83,
+        "z": 28.56
+      },
+      {
+        "name": "pb-36",
+        "x": 14.96,
+        "z": 27.42
+      },
+      {
+        "name": "pb-37",
+        "x": 16.09,
+        "z": 26.29
+      },
+      {
+        "name": "pb-38",
+        "x": 6.97,
+        "z": 37.54
+      },
+      {
+        "name": "pb-39",
+        "x": 8.1,
+        "z": 36.4
+      },
+      {
+        "name": "pb-20",
+        "x": 5.98,
+        "z": 34.28
+      },
+      {
+        "name": "pb-21",
+        "x": 7.11,
+        "z": 33.15
+      },
+      {
+        "name": "pb-22",
+        "x": 8.24,
+        "z": 32.02
+      },
+      {
+        "name": "pb-29",
+        "x": 5.91,
+        "z": 36.47
+      },
+      {
+        "name": "pb-24",
+        "x": 10.51,
+        "z": 29.76
+      },
+      {
+        "name": "pb-26",
+        "x": 13.9,
+        "z": 26.36
+      },
+      {
+        "name": "pb-27",
+        "x": 15.03,
+        "z": 25.23
+      },
+      {
+        "name": "pb-28",
+        "x": 16.16,
+        "z": 24.1
+      },
+      {
+        "name": "pb-30",
+        "x": 7.04,
+        "z": 35.34
+      },
+      {
+        "name": "pb-31",
+        "x": 9.31,
+        "z": 33.08
+      },
+      {
+        "name": "pb-32",
+        "x": 10.44,
+        "z": 31.95
+      },
+      {
+        "name": "pb-33",
+        "x": 11.57,
+        "z": 30.82
+      },
+      {
+        "name": "pb-23",
+        "x": 10.18,
+        "z": 30.89
+      },
+      {
+        "name": "pb-25",
+        "x": 12.77,
+        "z": 27.49
+      },
+      {
+        "name": "pb-40",
+        "x": 8.43,
+        "z": 35.27
+      },
+      {
+        "name": "pb-46",
+        "x": 17.15,
+        "z": 27.35
+      },
+      {
+        "name": "pb-47",
+        "x": 17.49,
+        "z": 26.22
+      },
+      {
+        "name": "pb-48",
+        "x": 8.03,
+        "z": 38.6
+      },
+      {
+        "name": "pb-56",
+        "x": 19.35,
+        "z": 27.28
+      },
+      {
+        "name": "pb-57",
+        "x": 10.22,
+        "z": 38.53
+      },
+      {
+        "name": "pb-52",
+        "x": 13.69,
+        "z": 32.94
+      },
+      {
+        "name": "pb-53",
+        "x": 14.82,
+        "z": 31.81
+      },
+      {
+        "name": "pb-54",
+        "x": 16.75,
+        "z": 30.68
+      },
+      {
+        "name": "pb-55",
+        "x": 17.08,
+        "z": 29.55
+      },
+      {
+        "name": "pb-58",
+        "x": 11.36,
+        "z": 37.39
+      },
+      {
+        "name": "pb-59",
+        "x": 12.49,
+        "z": 36.26
+      },
+      {
+        "name": "pb-41",
+        "x": 10.37,
+        "z": 34.14
+      },
+      {
+        "name": "pb-42",
+        "x": 11.5,
+        "z": 33.01
+      },
+      {
+        "name": "pb-43",
+        "x": 13.43,
+        "z": 31.88
+      },
+      {
+        "name": "pb-44",
+        "x": 14.89,
+        "z": 29.62
+      },
+      {
+        "name": "pb-45",
+        "x": 16.02,
+        "z": 28.48
+      },
+      {
+        "name": "pb-49",
+        "x": 9.16,
+        "z": 37.46
+      },
+      {
+        "name": "pb-50",
+        "x": 11.43,
+        "z": 35.2
+      },
+      {
+        "name": "pb-51",
+        "x": 12.56,
+        "z": 34.07
+      },
+      {
+        "name": "pb-72",
+        "x": 21.14,
+        "z": 30.54
+      },
+      {
+        "name": "pb-73",
+        "x": 21.47,
+        "z": 29.4
+      },
+      {
+        "name": "pb-74",
+        "x": 14.61,
+        "z": 38.38
+      },
+      {
+        "name": "pb-71",
+        "x": 19.2,
+        "z": 31.67
+      },
+      {
+        "name": "pb-75",
+        "x": 16.87,
+        "z": 36.12
+      },
+      {
+        "name": "pb-61",
+        "x": 14.75,
+        "z": 34
+      },
+      {
+        "name": "pb-64",
+        "x": 19.28,
+        "z": 28.67
+      },
+      {
+        "name": "pb-66",
+        "x": 12.42,
+        "z": 38.45
+      },
+      {
+        "name": "pb-65",
+        "x": 20.41,
+        "z": 28.34
+      },
+      {
+        "name": "pb-69",
+        "x": 16.94,
+        "z": 33.93
+      },
+      {
+        "name": "pb-70",
+        "x": 18.07,
+        "z": 32.8
+      },
+      {
+        "name": "pb-60",
+        "x": 13.62,
+        "z": 35.13
+      },
+      {
+        "name": "pb-62",
+        "x": 17.01,
+        "z": 31.74
+      },
+      {
+        "name": "pb-63",
+        "x": 17.34,
+        "z": 30.61
+      },
+      {
+        "name": "pb-77",
+        "x": 19.13,
+        "z": 33.86
+      },
+      {
+        "name": "pb-78",
+        "x": 20.27,
+        "z": 32.73
+      },
+      {
+        "name": "pb-67",
+        "x": 13.55,
+        "z": 37.32
+      },
+      {
+        "name": "pb-79",
+        "x": 21.4,
+        "z": 31.6
+      },
+      {
+        "name": "pb-68",
+        "x": 14.68,
+        "z": 36.19
+      },
+      {
+        "name": "pb-76",
+        "x": 18,
+        "z": 34.99
+      },
+      {
+        "name": "pb-80",
+        "x": 21.73,
+        "z": 30.46
+      },
+      {
+        "name": "pb-83",
+        "x": 20.19,
+        "z": 34.92
+      },
+      {
+        "name": "pb-84",
+        "x": 21.33,
+        "z": 33.79
+      },
+      {
+        "name": "pb-85",
+        "x": 22.46,
+        "z": 32.66
+      },
+      {
+        "name": "pb-86",
+        "x": 23.59,
+        "z": 31.53
+      },
+      {
+        "name": "pb-89",
+        "x": 22.39,
+        "z": 34.85
+      },
+      {
+        "name": "pb-90",
+        "x": 23.52,
+        "z": 33.72
+      },
+      {
+        "name": "pb-91",
+        "x": 24.65,
+        "z": 32.59
+      },
+      {
+        "name": "pb-92",
+        "x": 21.18,
+        "z": 38.17
+      },
+      {
+        "name": "pb-81",
+        "x": 17.93,
+        "z": 37.18
+      },
+      {
+        "name": "pb-82",
+        "x": 19.06,
+        "z": 36.85
+      },
+      {
+        "name": "pb-87",
+        "x": 20.12,
+        "z": 37.11
+      },
+      {
+        "name": "pb-88",
+        "x": 21.26,
+        "z": 35.98
+      },
+      {
+        "name": "pb-93",
+        "x": 22.65,
+        "z": 35.91
+      },
+      {
+        "name": "pb-94",
+        "x": 24.58,
+        "z": 33.98
+      },
+      {
+        "name": "pb-95",
+        "x": 25.71,
+        "z": 33.65
+      },
+      {
+        "name": "pb-96",
+        "x": 23.38,
+        "z": 38.1
+      },
+      {
+        "name": "pb-97",
+        "x": 24.51,
+        "z": 36.97
+      },
+      {
+        "name": "pb-98",
+        "x": 26.44,
+        "z": 35.84
+      }
+    ],
+    "geometric": {
+      "target": {
+        "x": 14.91,
+        "z": 34
+      },
+      "zoom": 62,
+      "pillCentreInViewport": 99,
+      "feetInViewport": 99,
+      "bodySpanIntersecting": 99,
+      "total": 99
+    },
+    "pillRects": [
+      {
+        "name": "pb-6",
+        "cx": 154.9,
+        "cy": 251.4,
+        "w": 36,
+        "h": 17
+      },
+      {
+        "name": "pb-7",
+        "cx": 154.9,
+        "cy": 137,
+        "w": 36,
+        "h": 17
+      },
+      {
+        "name": "pb-8",
+        "cx": 190,
+        "cy": 59.5,
+        "w": 36,
+        "h": 17
+      },
+      {
+        "name": "pb-9",
+        "cx": 154.9,
+        "cy": 22.6,
+        "w": 36,
+        "h": 17
+      },
+      {
+        "name": "pb-4",
+        "cx": 154.9,
+        "cy": 366.3,
+        "w": 36,
+        "h": 17
+      },
+      {
+        "name": "pb-5",
+        "cx": 155.3,
+        "cy": 308.8,
+        "w": 36,
+        "h": 17
+      },
+      {
+        "name": "pb-10",
+        "cx": 247.8,
+        "cy": 595.1,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-12",
+        "cx": 247.8,
+        "cy": 480.7,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-13",
+        "cx": 318.4,
+        "cy": 325.5,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-0",
+        "cx": 154.9,
+        "cy": 595.1,
+        "w": 36,
+        "h": 17
+      },
+      {
+        "name": "pb-1",
+        "cx": 154.9,
+        "cy": 537.9,
+        "w": 36,
+        "h": 17
+      },
+      {
+        "name": "pb-2",
+        "cx": 154.9,
+        "cy": 480.7,
+        "w": 36,
+        "h": 17
+      },
+      {
+        "name": "pb-3",
+        "cx": 154.9,
+        "cy": 423.5,
+        "w": 36,
+        "h": 17
+      },
+      {
+        "name": "pb-11",
+        "cx": 247.8,
+        "cy": 537.9,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-14",
+        "cx": 248.3,
+        "cy": 308.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-15",
+        "cx": 248.3,
+        "cy": 251.6,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-16",
+        "cx": 282.9,
+        "cy": 214.4,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-17",
+        "cx": 247.8,
+        "cy": 137,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-18",
+        "cx": 247.8,
+        "cy": 79.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-19",
+        "cx": 375.8,
+        "cy": 574.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-34",
+        "cx": 434.1,
+        "cy": 251.6,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-35",
+        "cx": 434.1,
+        "cy": 194.4,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-36",
+        "cx": 433.7,
+        "cy": 137,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-37",
+        "cx": 433.7,
+        "cy": 79.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-38",
+        "cx": 527.1,
+        "cy": 595.3,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-39",
+        "cx": 526.7,
+        "cy": 537.9,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-20",
+        "cx": 340.8,
+        "cy": 537.9,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-21",
+        "cx": 340.8,
+        "cy": 480.7,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-22",
+        "cx": 340.8,
+        "cy": 423.5,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-29",
+        "cx": 433.7,
+        "cy": 595.1,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-24",
+        "cx": 341.2,
+        "cy": 308.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-26",
+        "cx": 340.8,
+        "cy": 137,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-27",
+        "cx": 340.8,
+        "cy": 79.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-28",
+        "cx": 340.8,
+        "cy": 22.6,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-30",
+        "cx": 433.7,
+        "cy": 537.9,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-31",
+        "cx": 434.1,
+        "cy": 423.2,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-32",
+        "cx": 434.1,
+        "cy": 366,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-33",
+        "cx": 434.1,
+        "cy": 308.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-23",
+        "cx": 376.3,
+        "cy": 345.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-25",
+        "cx": 340.8,
+        "cy": 194.2,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-40",
+        "cx": 491.6,
+        "cy": 500.9,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-46",
+        "cx": 526.7,
+        "cy": 79.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-47",
+        "cx": 492,
+        "cy": 42.5,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-48",
+        "cx": 620,
+        "cy": 595.3,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-56",
+        "cx": 620,
+        "cy": 22.3,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-57",
+        "cx": 713,
+        "cy": 538.1,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-52",
+        "cx": 620,
+        "cy": 308.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-53",
+        "cx": 620,
+        "cy": 251.6,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-54",
+        "cx": 655.1,
+        "cy": 174.2,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-55",
+        "cx": 620,
+        "cy": 137.2,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-58",
+        "cx": 713,
+        "cy": 480.4,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-59",
+        "cx": 713,
+        "cy": 423.2,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-41",
+        "cx": 527.1,
+        "cy": 423.2,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-42",
+        "cx": 527.1,
+        "cy": 366,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-43",
+        "cx": 562.2,
+        "cy": 288.6,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-44",
+        "cx": 527.1,
+        "cy": 194.4,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-45",
+        "cx": 526.7,
+        "cy": 137,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-49",
+        "cx": 619.6,
+        "cy": 537.9,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-50",
+        "cx": 620,
+        "cy": 423.2,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-51",
+        "cx": 620,
+        "cy": 366,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-72",
+        "cx": 841.4,
+        "cy": 59.5,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-73",
+        "cx": 805.9,
+        "cy": 22.3,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-74",
+        "cx": 898.9,
+        "cy": 423.2,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-71",
+        "cx": 805.9,
+        "cy": 137.2,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-75",
+        "cx": 898.9,
+        "cy": 308.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-61",
+        "cx": 713,
+        "cy": 308.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-64",
+        "cx": 677.9,
+        "cy": 59.3,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-66",
+        "cx": 805.9,
+        "cy": 480.4,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-65",
+        "cx": 713,
+        "cy": 22.3,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-69",
+        "cx": 805.9,
+        "cy": 251.6,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-70",
+        "cx": 805.9,
+        "cy": 194.4,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-60",
+        "cx": 713,
+        "cy": 366,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-62",
+        "cx": 713,
+        "cy": 194.4,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-63",
+        "cx": 677.9,
+        "cy": 157.5,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-77",
+        "cx": 898.9,
+        "cy": 194.4,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-78",
+        "cx": 899.3,
+        "cy": 137,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-67",
+        "cx": 805.9,
+        "cy": 423.2,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-79",
+        "cx": 899.3,
+        "cy": 79.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-68",
+        "cx": 805.9,
+        "cy": 366,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-76",
+        "cx": 898.9,
+        "cy": 251.6,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-80",
+        "cx": 863.8,
+        "cy": 42.5,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-83",
+        "cx": 991.8,
+        "cy": 194.4,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-84",
+        "cx": 992.2,
+        "cy": 137,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-85",
+        "cx": 992.2,
+        "cy": 79.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-86",
+        "cx": 992.2,
+        "cy": 22.6,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-89",
+        "cx": 1085.2,
+        "cy": 137,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-90",
+        "cx": 1085.2,
+        "cy": 79.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-91",
+        "cx": 1085.2,
+        "cy": 22.6,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-92",
+        "cx": 1177.7,
+        "cy": 251.6,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-81",
+        "cx": 991.8,
+        "cy": 308.8,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-82",
+        "cx": 1026.9,
+        "cy": 271.9,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-87",
+        "cx": 1084.7,
+        "cy": 251.6,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-88",
+        "cx": 1085.2,
+        "cy": 194.2,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-93",
+        "cx": 1143.1,
+        "cy": 157.2,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-94",
+        "cx": 1143.1,
+        "cy": 59.5,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-95",
+        "cx": 1178.1,
+        "cy": 22.6,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-96",
+        "cx": 862,
+        "cy": 394.9,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-97",
+        "cx": 862,
+        "cy": 394.9,
+        "w": 42,
+        "h": 17
+      },
+      {
+        "name": "pb-98",
+        "cx": 862,
+        "cy": 394.9,
+        "w": 42,
+        "h": 17
+      }
+    ],
+    "pillRectMatch": {
+      "matchedWithin60px": 96,
+      "totalCompared": 99,
+      "mismatchedSample": [
+        {
+          "name": "pb-96",
+          "actual": {
+            "cx": 862,
+            "cy": 394.9
+          },
+          "predicted": {
+            "sx": 1271,
+            "sy": 194.4
+          },
+          "distPx": 455.5
+        },
+        {
+          "name": "pb-97",
+          "actual": {
+            "cx": 862,
+            "cy": 394.9
+          },
+          "predicted": {
+            "sx": 1271,
+            "sy": 137.2
+          },
+          "distPx": 483.4
+        },
+        {
+          "name": "pb-98",
+          "actual": {
+            "cx": 862,
+            "cy": 394.9
+          },
+          "predicted": {
+            "sx": 1306,
+            "sy": 59.8
+          },
+          "distPx": 556.3
+        }
+      ],
+      "mismatchedCount": 3
+    },
+    "screenshot": {
+      "file": "docs/benchmarks/v2/phase4-batch-updates/shots/crowded-settled.png",
+      "bytes": 1333613
+    }
+  },
+  "dispersedStaticSettle": {
+    "convergenceSeries": [
+      {
+        "atEpochMs": 1797175082587,
+        "domBenchInViewport": 80,
+        "geometricPillInViewport": 14,
+        "benchMounted": 99,
+        "evaluateError": null
+      },
+      {
+        "atEpochMs": 1797175089398,
+        "domBenchInViewport": 80,
+        "geometricPillInViewport": 14,
+        "benchMounted": 99,
+        "evaluateError": null
+      },
+      {
+        "atEpochMs": 1797175096027,
+        "domBenchInViewport": 79,
+        "geometricPillInViewport": 14,
+        "benchMounted": 99,
+        "evaluateError": null
+      },
+      {
+        "atEpochMs": 1797175102798,
+        "domBenchInViewport": 78,
+        "geometricPillInViewport": 14,
+        "benchMounted": 99,
+        "evaluateError": null
+      },
+      {
+        "atEpochMs": 1797175109297,
+        "domBenchInViewport": 79,
+        "geometricPillInViewport": 14,
+        "benchMounted": 99,
+        "evaluateError": null
+      },
+      {
+        "atEpochMs": 1797175122377,
+        "domBenchInViewport": 75,
+        "geometricPillInViewport": 14,
+        "benchMounted": 99,
+        "evaluateError": null
+      },
+      {
+        "atEpochMs": 1797175130448,
+        "domBenchInViewport": 23,
+        "geometricPillInViewport": 14,
+        "benchMounted": 99,
+        "evaluateError": null
+      }
+    ],
+    "converged": true,
+    "counts": {
+      "remoteMountedTotal": 103,
+      "benchMounted": 99,
+      "benchInViewport": 23,
+      "npcMounted": 4,
+      "npcInViewport": 1,
+      "npcNames": [
+        "Lena",
+        "Omar",
+        "Kenji",
+        "Sofia"
+      ],
+      "colleagueMountedTotal": 103,
+      "localPills": 1,
+      "localNames": [
+        "Maya"
+      ],
+      "benchInViewportSample": [
+        "pb-5",
+        "pb-2",
+        "pb-27",
+        "pb-43",
+        "pb-50"
+      ]
+    },
+    "positions": [
+      {
+        "name": "pb-6",
+        "x": 33.8,
+        "z": 3
+      },
+      {
+        "name": "pb-7",
+        "x": 38,
+        "z": 3
+      },
+      {
+        "name": "pb-8",
+        "x": 43,
+        "z": 2.2
+      },
+      {
+        "name": "pb-9",
+        "x": 48,
+        "z": 3
+      },
+      {
+        "name": "pb-4",
+        "x": 23,
+        "z": 3
+      },
+      {
+        "name": "pb-5",
+        "x": 27.2,
+        "z": 3
+      },
+      {
+        "name": "pb-10",
+        "x": 52.2,
+        "z": 3
+      },
+      {
+        "name": "pb-12",
+        "x": 3,
+        "z": 8
+      },
+      {
+        "name": "pb-13",
+        "x": 8,
+        "z": 8
+      },
+      {
+        "name": "pb-0",
+        "x": 1.4,
+        "z": 3
+      },
+      {
+        "name": "pb-1",
+        "x": 8,
+        "z": 3
+      },
+      {
+        "name": "pb-2",
+        "x": 12.2,
+        "z": 3
+      },
+      {
+        "name": "pb-3",
+        "x": 18,
+        "z": 3
+      },
+      {
+        "name": "pb-11",
+        "x": 58,
+        "z": 3
+      },
+      {
+        "name": "pb-14",
+        "x": 13,
+        "z": 8
+      },
+      {
+        "name": "pb-15",
+        "x": 18,
+        "z": 8
+      },
+      {
+        "name": "pb-16",
+        "x": 23,
+        "z": 8
+      },
+      {
+        "name": "pb-17",
+        "x": 28,
+        "z": 8
+      },
+      {
+        "name": "pb-18",
+        "x": 33,
+        "z": 8
+      },
+      {
+        "name": "pb-19",
+        "x": 38,
+        "z": 8
+      },
+      {
+        "name": "pb-34",
+        "x": 53,
+        "z": 13
+      },
+      {
+        "name": "pb-35",
+        "x": 58,
+        "z": 13
+      },
+      {
+        "name": "pb-36",
+        "x": 3,
+        "z": 17.2
+      },
+      {
+        "name": "pb-37",
+        "x": 8,
+        "z": 18
+      },
+      {
+        "name": "pb-38",
+        "x": 13,
+        "z": 18
+      },
+      {
+        "name": "pb-39",
+        "x": 17.2,
+        "z": 18
+      },
+      {
+        "name": "pb-20",
+        "x": 43,
+        "z": 8
+      },
+      {
+        "name": "pb-21",
+        "x": 48,
+        "z": 8
+      },
+      {
+        "name": "pb-22",
+        "x": 53,
+        "z": 8
+      },
+      {
+        "name": "pb-29",
+        "x": 28,
+        "z": 13.8
+      },
+      {
+        "name": "pb-24",
+        "x": 3,
+        "z": 13
+      },
+      {
+        "name": "pb-26",
+        "x": 13,
+        "z": 13
+      },
+      {
+        "name": "pb-27",
+        "x": 17.2,
+        "z": 13
+      },
+      {
+        "name": "pb-28",
+        "x": 22.2,
+        "z": 13
+      },
+      {
+        "name": "pb-30",
+        "x": 33,
+        "z": 13
+      },
+      {
+        "name": "pb-31",
+        "x": 38.8,
+        "z": 13
+      },
+      {
+        "name": "pb-32",
+        "x": 43,
+        "z": 13
+      },
+      {
+        "name": "pb-33",
+        "x": 48,
+        "z": 13
+      },
+      {
+        "name": "pb-23",
+        "x": 58,
+        "z": 8
+      },
+      {
+        "name": "pb-25",
+        "x": 8,
+        "z": 13
+      },
+      {
+        "name": "pb-40",
+        "x": 22.2,
+        "z": 18
+      },
+      {
+        "name": "pb-46",
+        "x": 53,
+        "z": 18
+      },
+      {
+        "name": "pb-47",
+        "x": 58,
+        "z": 18
+      },
+      {
+        "name": "pb-48",
+        "x": 3,
+        "z": 22.2
+      },
+      {
+        "name": "pb-56",
+        "x": 43,
+        "z": 23
+      },
+      {
+        "name": "pb-57",
+        "x": 48,
+        "z": 23
+      },
+      {
+        "name": "pb-52",
+        "x": 22.2,
+        "z": 23
+      },
+      {
+        "name": "pb-53",
+        "x": 28.8,
+        "z": 23
+      },
+      {
+        "name": "pb-54",
+        "x": 33.8,
+        "z": 23
+      },
+      {
+        "name": "pb-55",
+        "x": 38,
+        "z": 23
+      },
+      {
+        "name": "pb-58",
+        "x": 53,
+        "z": 23
+      },
+      {
+        "name": "pb-59",
+        "x": 58,
+        "z": 23
+      },
+      {
+        "name": "pb-41",
+        "x": 29.6,
+        "z": 18
+      },
+      {
+        "name": "pb-42",
+        "x": 33,
+        "z": 18
+      },
+      {
+        "name": "pb-43",
+        "x": 38,
+        "z": 18.8
+      },
+      {
+        "name": "pb-44",
+        "x": 43,
+        "z": 18
+      },
+      {
+        "name": "pb-45",
+        "x": 48,
+        "z": 18
+      },
+      {
+        "name": "pb-49",
+        "x": 8,
+        "z": 23.8
+      },
+      {
+        "name": "pb-50",
+        "x": 13.8,
+        "z": 23
+      },
+      {
+        "name": "pb-51",
+        "x": 18,
+        "z": 23
+      },
+      {
+        "name": "pb-72",
+        "x": 3,
+        "z": 33
+      },
+      {
+        "name": "pb-73",
+        "x": 8,
+        "z": 33
+      },
+      {
+        "name": "pb-74",
+        "x": 13,
+        "z": 33
+      },
+      {
+        "name": "pb-71",
+        "x": 59.6,
+        "z": 28
+      },
+      {
+        "name": "pb-75",
+        "x": 18,
+        "z": 33
+      },
+      {
+        "name": "pb-61",
+        "x": 8,
+        "z": 28
+      },
+      {
+        "name": "pb-64",
+        "x": 23,
+        "z": 28
+      },
+      {
+        "name": "pb-66",
+        "x": 33,
+        "z": 28
+      },
+      {
+        "name": "pb-65",
+        "x": 28,
+        "z": 28
+      },
+      {
+        "name": "pb-69",
+        "x": 48,
+        "z": 28
+      },
+      {
+        "name": "pb-70",
+        "x": 53,
+        "z": 28
+      },
+      {
+        "name": "pb-60",
+        "x": 3,
+        "z": 28
+      },
+      {
+        "name": "pb-62",
+        "x": 13,
+        "z": 28
+      },
+      {
+        "name": "pb-63",
+        "x": 18,
+        "z": 28
+      },
+      {
+        "name": "pb-77",
+        "x": 28,
+        "z": 33
+      },
+      {
+        "name": "pb-78",
+        "x": 33,
+        "z": 33
+      },
+      {
+        "name": "pb-67",
+        "x": 38,
+        "z": 28
+      },
+      {
+        "name": "pb-79",
+        "x": 38,
+        "z": 33
+      },
+      {
+        "name": "pb-68",
+        "x": 43,
+        "z": 28
+      },
+      {
+        "name": "pb-76",
+        "x": 23,
+        "z": 33
+      },
+      {
+        "name": "pb-80",
+        "x": 43,
+        "z": 33
+      },
+      {
+        "name": "pb-83",
+        "x": 58,
+        "z": 33
+      },
+      {
+        "name": "pb-84",
+        "x": 3,
+        "z": 38
+      },
+      {
+        "name": "pb-85",
+        "x": 8,
+        "z": 38
+      },
+      {
+        "name": "pb-86",
+        "x": 13,
+        "z": 38
+      },
+      {
+        "name": "pb-89",
+        "x": 28,
+        "z": 38
+      },
+      {
+        "name": "pb-90",
+        "x": 33,
+        "z": 38
+      },
+      {
+        "name": "pb-91",
+        "x": 38,
+        "z": 36.4
+      },
+      {
+        "name": "pb-92",
+        "x": 43,
+        "z": 38.8
+      },
+      {
+        "name": "pb-81",
+        "x": 48,
+        "z": 33
+      },
+      {
+        "name": "pb-82",
+        "x": 53,
+        "z": 33
+      },
+      {
+        "name": "pb-87",
+        "x": 18,
+        "z": 38
+      },
+      {
+        "name": "pb-88",
+        "x": 23,
+        "z": 38
+      },
+      {
+        "name": "pb-93",
+        "x": 48,
+        "z": 37.2
+      },
+      {
+        "name": "pb-94",
+        "x": 53,
+        "z": 38
+      },
+      {
+        "name": "pb-95",
+        "x": 58,
+        "z": 38
+      },
+      {
+        "name": "pb-96",
+        "x": 1.4,
+        "z": 3
+      },
+      {
+        "name": "pb-97",
+        "x": 8,
+        "z": 3
+      },
+      {
+        "name": "pb-98",
+        "x": 12.2,
+        "z": 3
+      }
+    ],
+    "geometric": {
+      "target": {
+        "x": 15.08,
+        "z": 34
+      },
+      "zoom": 62,
+      "pillCentreInViewport": 14,
+      "feetInViewport": 16,
+      "bodySpanIntersecting": 17,
+      "total": 99
+    }
+  },
+  "browserErrors": {
+    "consoleError": 0,
+    "consoleWarning": 0,
+    "exceptions": 0,
+    "logErrors": 1
+  },
+  "browserErrorSamples": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "serverLogTail": [
+    "___      _                                   ___   _  ___  \n  / __\\___ | |_   _ ___  ___ _   _ ___  __   __/ _ \\ / |( _ ) \n / /  / _ \\| | | | / __|/ _ \\ | | / __| \\ \\ / / | | || |/ _ \\ \n/ /__| (_) | | |_| \\__ \\  __/ |_| \\__ \\  \\ V /| |_| || | (_) |\n\\____/\\___/|_|\\__, |___/\\___|\\__,_|___/   \\_/  \\___(_)_|\\___/ \n              |___/                                           \n\n             · Multiplayer Framework for Node.js ·\n\n💖 Consider becoming a Sponsor on GitHub → https://github.com/sponsors/endel\n🌟 Give us a star on GitHub → https://github.com/colyseus/colyseus\n☁️  Deploy and scale your project on Colyseus Cloud → https://cloud.colyseus.io",
+    "[server] office listening on :3467 (auth=dev)"
+  ],
+  "verdict": {
+    "pass": 13,
+    "fail": 0,
+    "observed": 3,
+    "totalMs": 427372
+  },
+  "cleanup": {
+    "serverPortFree": true,
+    "webPortFree": true
+  }
+}

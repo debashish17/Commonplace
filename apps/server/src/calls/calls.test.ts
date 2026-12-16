@@ -6,6 +6,7 @@ import { WORKSPACE_ID } from "@office/shared";
 import { TokenVerifier } from "livekit-server-sdk";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildDeps, type Deps } from "../deps.js";
+import { CallSessionRegistry } from "./session.js";
 import { loadEnv } from "../env.js";
 import { UserRateLimiter } from "../http/rateLimit.js";
 import { httpRoutes } from "../http/routes.js";
@@ -79,6 +80,26 @@ function withRoom(players: { userId: string; zoneId: string }[]): void {
   const stub = room as unknown as OfficeRoom;
   registerRoom(WORKSPACE_ID, stub);
   cleanups.push(stub);
+}
+
+/** A stub room with the real session registry behind the session surface. */
+function withSessionRoom(players: { userId: string; zoneId: string }[]): CallSessionRegistry {
+  const sessions = new CallSessionRegistry(() => undefined);
+  const room = {
+    state: { players: new Map(players.map((p, i) => [`s${i}`, p])) },
+    broadcast: () => undefined,
+    sessionIdForZone: (zoneId: string) => sessions.ensure(zoneId).id,
+    callSession: (zoneId: string) => sessions.current(zoneId),
+    callTranscript: () => "",
+    callSessionForKey: (zoneId: string, sessionId: string) =>
+      sessions.lookupWithTranscript(zoneId, sessionId),
+    closeCallSession: (zoneId: string, sessionId: string) =>
+      sessions.close(zoneId, sessionId),
+  };
+  const stub = room as unknown as OfficeRoom;
+  registerRoom(WORKSPACE_ID, stub);
+  cleanups.push(stub);
+  return sessions;
 }
 
 async function tokenFor(
@@ -156,6 +177,30 @@ describe("POST /calls/token", () => {
       });
       expect(bad.status).toBe(400);
     }
+  });
+
+  it("issues the same call session id to two participants of one room, a different one to another room", async () => {
+    const { base, apiKey, apiSecret } = await bootLive();
+    withSessionRoom([
+      { userId: "dev-maya", zoneId: "acme_room" },
+      { userId: "dev-arjun", zoneId: "acme_room" },
+    ]);
+    const mayaToken = (await (await tokenFor(base, "acme_room")).json()) as { token: string };
+    const arjunToken = (await (
+      await tokenFor(base, "acme_room", { Authorization: "Bearer dev:Arjun" })
+    ).json()) as { token: string };
+    const verifier = new TokenVerifier(apiKey, apiSecret);
+    const mayaGrants = await verifier.verify(mayaToken.token);
+    const arjunGrants = await verifier.verify(arjunToken.token);
+    expect(mayaGrants.metadata).toBeTruthy();
+    expect(arjunGrants.metadata).toBe(mayaGrants.metadata);
+
+    // The same person in a different simultaneous room gets another session.
+    withSessionRoom([{ userId: "dev-maya", zoneId: "meeting_a" }]);
+    const otherToken = (await (await tokenFor(base, "meeting_a")).json()) as { token: string };
+    const otherGrants = await verifier.verify(otherToken.token);
+    expect(otherGrants.metadata).toBeTruthy();
+    expect(otherGrants.metadata).not.toBe(mayaGrants.metadata);
   });
 
   it("is rate-limited per user", async () => {
