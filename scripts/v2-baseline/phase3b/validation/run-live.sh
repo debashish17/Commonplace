@@ -3,7 +3,7 @@
 # Creates disposable DB phase3b3_livevalrun, assembles DATABASE_URL
 # in-process (never printed), runs live-run.mjs (one attempt), drops the
 # disposable DB. The allowance env must be exported by the launcher:
-#   COMMONPLACE_HOSTED_ALLOWANCE_MINUTES_PER_PARTICIPANT=12.4
+#   COMMONPLACE_HOSTED_ALLOWANCE_MINUTES_PER_PARTICIPANT=<cumulative cap>
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../../.." && pwd)"
@@ -23,10 +23,12 @@ export SUPABASE_ANON_KEY="x" SUPABASE_SERVICE_ROLE_KEY="x"
 # and reconciles it in place to actual minutes; the sandbox harness must
 # not also record usage (that would double-count).
 export VALIDATION_SKIP_USAGE_RECORD=1
+OUT_DIR="${VALIDATION_OUT_DIR:-docs/benchmarks/v2/phase3b-validation}"
+mkdir -p "$OUT_DIR/live-screenshots"
 node scripts/v2-baseline/phase3b/validation/live-run.mjs \
   --clips "$HOME/workspace/liveval-clips" \
-  --out docs/benchmarks/v2/phase3b-validation/live-result.json \
-  --shots docs/benchmarks/v2/phase3b-validation/live-screenshots \
+  --out "$OUT_DIR/live-result.json" \
+  --shots "$OUT_DIR/live-screenshots" \
   --server-port 3816 --web-port 5816
 RC=$?
 echo "== drop disposable DB $DB_NAME =="

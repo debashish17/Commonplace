@@ -22,9 +22,11 @@ export DATABASE_URL="postgresql://postgres:${PW}@127.0.0.1:54322/${DB_NAME}"
 export SUPABASE_URL="http://127.0.0.1:54321"
 export SUPABASE_ANON_KEY="x" SUPABASE_SERVICE_ROLE_KEY="x"
 
+OUT_DIR="${VALIDATION_OUT_DIR:-docs/benchmarks/v2/phase3b-validation}"
+mkdir -p "$OUT_DIR/screenshots"
 node scripts/v2-baseline/phase3b/validation/preflight.mjs \
-  --out docs/benchmarks/v2/phase3b-validation/preflight-result.json \
-  --shots docs/benchmarks/v2/phase3b-validation/screenshots \
+  --out "$OUT_DIR/preflight-result.json" \
+  --shots "$OUT_DIR/screenshots" \
   --extraction-file "$EXTRACTION" \
   --server-port 3815 --web-port 5815
 RC=$?

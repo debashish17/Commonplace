@@ -60,7 +60,12 @@ transfers a secret. The guarded hosted run (below) is a separate, held step.
    fake-mic WAV (`make-clips.mjs` regenerates clips). One bounded attempt;
    a failure is recorded, never loop-retried.
 
-## Guarded live run — executed 16 December (see report addendum)
+## Guarded live run — executed 16 December; retest `301cd6a` PASS (see report)
+
+Retest `runpyjbst` after the milestone-matching repair: `live-pass`
+16/16 (persisted 2026-12-12 + cited Ask), 0.85 min/participant,
+cumulative ledger 9.06. Artifacts under
+`docs/benchmarks/v2/phase3b-validation/retest-301cd6a/`.
 
 First launch aborted pre-connect (own intercept caught the admission
 fetch; 0 minutes/0 mints). Lead re-authorised the original single

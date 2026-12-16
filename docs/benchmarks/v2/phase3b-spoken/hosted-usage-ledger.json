@@ -30,6 +30,26 @@
         "actualConnectedMinutesPerParticipant": 0.81,
         "reconciliation": "Edited in place from the 5-minute reservation to actual connected minutes (first join click to both Leave); single entry, no double count."
       }
+    },
+    {
+      "runId": "runpyjbst",
+      "script": "signer-watch.mjs#reservation",
+      "recordedAt": "2026-12-16T09:59:48.042Z",
+      "connectedMinutesPerParticipant": {
+        "maya": 0.85,
+        "arjun": 0.85
+      },
+      "reservation": {
+        "status": "reconciled",
+        "runId": "runpyjbst",
+        "plannedMaxMinutesPerParticipant": 5,
+        "reservedAt": "2026-12-16T09:59:48.042Z",
+        "allowanceMinutesPerParticipant": 13.21,
+        "note": "One-use reservation consumed at mint time. Reconciled in place to actual connected minutes after the run; a crash leaves this entry at the full planned maximum (fail-closed, never double-spent).",
+        "reconciledAt": "2026-12-16T10:04:47.020Z",
+        "actualConnectedMinutesPerParticipant": 0.85,
+        "reconciliation": "Edited in place from the 5-minute reservation to actual connected minutes (first join click to both Leave); single entry, no double count."
+      }
     }
   ]
 }
