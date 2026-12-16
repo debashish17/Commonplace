@@ -630,28 +630,29 @@ try {
   const sugg = cards.filter((c) => (c.kindBadge ?? "").includes("Suggestion") && c.rowsText.includes(SUGGESTED_DATE) && c.evidenceText.includes("Maya"));
   const conf = cards.filter((c) => (c.kindBadge ?? "").includes("Decision") && c.rowsText.includes(CONFIRMED_DATE) && c.evidenceText.includes("Arjun"));
   result.checks.cardSelection = { suggestionMatches: sugg.length, confirmedMatches: conf.length };
-  let approved = false;
+  let rejectionObserved = false;
+  let approvalObserved = false;
   if (sugg.length === 1 && conf.length === 1) {
     await maya.page.locator(`li.pan-change[data-change-id="${sugg[0].changeId}"]`).getByRole("button", { name: "Reject" }).click({ force: true, timeout: 60_000 });
-    await poll(async () => {
+    rejectionObserved = await poll(async () => {
       const now = await maya.page.evaluate(() => document.querySelectorAll("li.pan-change").length).catch(() => -1);
       return now === 1 ? true : null;
-    }, 90_000, "one card after reject", 1500).catch(() => {});
+    }, 90_000, "one card after reject", 1500).catch(() => false);
     const afterReject = await api("Maya", `/projects/${DEMO_PROJECT_ID}/status`);
     result.checks.rejectAloneMadeNoDateChange = goLiveDate(afterReject.json) === ORIGINAL_DATE;
     await shot(maya.page, "drawer-after-reject-maya.png");
     await maya.page.locator(`li.pan-change[data-change-id="${conf[0].changeId}"]`).getByRole("button", { name: "Approve" }).click({ force: true, timeout: 60_000 });
-    approved = true;
-    await poll(async () => {
+    approvalObserved = await poll(async () => {
       const now = await maya.page.evaluate(() => document.querySelectorAll("li.pan-change").length).catch(() => -1);
       return now === 0 ? true : null;
-    }, 90_000, "no cards after approve", 1500).catch(() => {});
+    }, 90_000, "no cards after approve", 1500).catch(() => false);
     await shot(maya.page, "drawer-after-approve-maya.png");
   }
-  result.checks.suggestionRejectedAndConfirmedApproved = approved && result.checks.rejectAloneMadeNoDateChange === true;
   const afterDecisions = await api("Arjun", `/projects/${DEMO_PROJECT_ID}/status`);
   result.datesAfterDecisions = goLiveDate(afterDecisions.json);
-  result.checks.recordDateAfterDecisions = result.datesAfterDecisions === (approved ? CONFIRMED_DATE : ORIGINAL_DATE);
+  result.checks.recordDateAfterDecisions = result.datesAfterDecisions === CONFIRMED_DATE;
+  result.checks.suggestionRejectedAndConfirmedApproved = rejectionObserved && approvalObserved &&
+    result.checks.rejectAloneMadeNoDateChange === true && result.checks.recordDateAfterDecisions;
 
   // Second-user Ask.
   await arjun.page.setViewportSize({ width: 1440, height: 810 }).catch(() => {});
@@ -670,7 +671,7 @@ try {
   await arjun.page.getByRole("button", { name: "Ask" }).click({ force: true, timeout: 30_000 }).catch(async () => {
     await arjun.page.evaluate(() => { [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Ask")?.click(); }).catch(() => {});
   });
-  const wanted = approved ? CONFIRMED_DATE : ORIGINAL_DATE;
+  const wanted = CONFIRMED_DATE;
   let askObs = null;
   await poll(async () => {
     const a = await arjun.page.evaluate(() => {
@@ -708,7 +709,7 @@ try {
     result.checks.noPrematureDateChange === true,
     result.checks.cardSelection?.suggestionMatches === 1 && result.checks.cardSelection?.confirmedMatches === 1,
     result.checks.suggestionRejectedAndConfirmedApproved === true,
-    result.checks.recordDateAfterDecisions === true && approved,
+    result.checks.recordDateAfterDecisions === true,
     result.checks.askShowsExpectedDate === true,
     result.checks.askHasCitations === true,
     result.checks.outsiderDeniedMeeting === true,

@@ -52,4 +52,10 @@ Files changed in addendum: `signer-watch.mjs` (reservation), `live-run.mjs` (Nod
 
 Lead review — partial. The raw result counts the Approve click as a success in `suggestionRejectedAndConfirmedApproved`. The runner sets that flag even when the card remains unresolved. The persisted date and second user's answer both remained November 15. Approval failed, so the raw check count overstates success. The hosted allowance for this attempt is consumed.
 
-Next — request approval for a scoped milestone matching repair and offline replay of the captured case. Keep ambiguous matches unresolved. Do not start Phase 5.
+## Owner-approved offline repair and replay, December 16
+
+The hosted result above remains partial. No additional hosted room, model request or database was used. The owner approved the milestone mapper repair and replay in apps/server/src/meetings. The validation runner now requires both card transitions and the confirmed date read by Arjun before reporting approval success.
+
+The regression uses the saved synthetic transcript and reconstructs extraction fields from the live proposal cards. It exercises processMeeting, in-memory meeting storage, approval and Ask V2. Both tests failed before the fix. Matching now treats hyphens as word boundaries within the resolved project. Two indistinguishable names stay unresolved. Both proposals mapped to Go-live, approval was blocked during conflict, rejection left November 15 unchanged, and approval changed the date to December 12, 2026. Arjun's answer cited the milestone.
+
+Verification passed for 31 tests across spoken-milestone, map, map-phase3, pipeline and pipeline-phase3, server typecheck, focused ESLint and runner syntax. Reproduce with `pnpm --filter @office/server exec vitest run src/meetings/spoken-milestone.test.ts`. Browser and Postgres behavior after this repair remain unverified. No Phase 5 work started.

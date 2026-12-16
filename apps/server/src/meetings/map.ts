@@ -259,6 +259,20 @@ function norm(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+/** Spoken names lose hyphens and may include a project prefix such as "Acme go live". */
+function matchMilestone(candidates: Milestone[], wanted: string): Milestone | null {
+  const spoken = (name: string) => norm(name.replace(/[-‐‑]/g, " "));
+  const target = spoken(wanted);
+  if (!target) return null;
+  const exact = candidates.filter(m => spoken(m.name) === target);
+  if (exact.length) return exact.length === 1 ? exact[0]! : null;
+  const matches = candidates.filter(m => {
+    const name = spoken(m.name);
+    return name && (` ${target} `.includes(` ${name} `) || ` ${name} `.includes(` ${target} `));
+  });
+  return matches.length === 1 ? matches[0]! : null;
+}
+
 /** Exact normalised match, else the single candidate containing (or contained in) the name. */
 function matchByName<T>(candidates: T[], names: (item: T) => string[], wanted: string): T | null {
   const target = norm(wanted);
@@ -391,9 +405,8 @@ function mapMilestoneChange(
   const milestone =
     project === null
       ? null
-      : matchByName(
+      : matchMilestone(
           snapshot.milestones.filter((m) => m.projectId === project.id),
-          (m) => [m.name],
           item.milestoneName,
         );
   const unresolved: UnresolvedField[] = [];
