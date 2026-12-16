@@ -69,9 +69,10 @@ function upload(local, remote) {
 
 // Guard BEFORE any credential access (live mode only).
 let guardFacts = null;
+let guardMod = null;
 if (live) {
-  const guard = await import(pathToFileURL(join(here, "..", "spoken", "hosted-guard.mjs")).href);
-  guardFacts = guard.assertHostedRunAllowed({
+  guardMod = await import(pathToFileURL(join(here, "..", "spoken", "hosted-guard.mjs")).href);
+  guardFacts = guardMod.assertHostedRunAllowed({
     script: "signer-watch.mjs",
     participants: ["maya", "arjun"],
     plannedMaxMinutesPerParticipant: ttlSec / 60,
@@ -82,6 +83,52 @@ if (live) {
     plannedMaxMinutesPerParticipant: ttlSec / 60,
   };
   log(`guard ok allowance=${guardFacts.allowanceMinutesPerParticipant} cumulative=${JSON.stringify(guardFacts.cumulativeMinutesPerParticipant)}`);
+}
+
+/**
+ * Persistent ONE-USE reservation (live mode, before minting): appends a
+ * reserved entry for the full planned maximum (5 min/participant) to the
+ * SAME local ledger the guard reads, synchronously persisted BEFORE any
+ * credential is read for minting. Crash handling: if the process dies
+ * after this write, the reservation stands at 5 — cumulative reaches the
+ * 12.4 cap and any later guard check refuses, so the allowance can never
+ * be spent twice. Reconciliation after the run edits THIS entry in place
+ * to the actual connected minutes (no second entry, no double count).
+ * A second reservation for the same runId is refused.
+ */
+function reserveOneUse(runId) {
+  const planned = ttlSec / 60;
+  const ledger = guardMod.readLedger();
+  const cumulative = guardMod.cumulativeMinutesPerParticipant(ledger);
+  const prior = ledger.entries.find((e) => e.reservation && e.reservation.runId === runId);
+  if (prior) throw new Error(`refusing: one-use reservation already exists for run ${runId}`);
+  for (const p of ["maya", "arjun"]) {
+    const used = cumulative[p] ?? 0;
+    if (used + planned > guardFacts.allowanceMinutesPerParticipant) {
+      throw new Error(`refusing reservation: cumulative ${used} + planned ${planned} exceeds allowance ${guardFacts.allowanceMinutesPerParticipant} for ${p}`);
+    }
+  }
+  const entry = {
+    runId,
+    script: "signer-watch.mjs#reservation",
+    recordedAt: new Date().toISOString(),
+    connectedMinutesPerParticipant: { maya: planned, arjun: planned },
+    reservation: {
+      status: "reserved",
+      runId,
+      plannedMaxMinutesPerParticipant: planned,
+      reservedAt: new Date().toISOString(),
+      allowanceMinutesPerParticipant: guardFacts.allowanceMinutesPerParticipant,
+      note: "One-use reservation consumed at mint time. Reconciled in place to actual connected minutes after the run; a crash leaves this entry at the full planned maximum (fail-closed, never double-spent).",
+    },
+  };
+  ledger.entries.push(entry);
+  const path = guardMod.ledgerPath();
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(ledger, null, 2)}\n`);
+  result.reservation = { runId, plannedMaxMinutesPerParticipant: planned, ledgerPath: path, status: "reserved" };
+  log(`one-use reservation persisted runId=${runId} planned=${planned}min/participant`);
+  return entry;
 }
 
 async function mintGrants(marker) {
@@ -154,7 +201,18 @@ try {
           result.classification = "refused-marker-not-live-session";
           break;
         }
+        // Both admissions must be confirmed by the harness BEFORE the
+        // one-use reservation is consumed (live mode only; the marker is
+        // only written after both returned the same live: session).
+        if (live && marker.admissionsOk !== true) {
+          result.classification = "refused-marker-admissions-not-confirmed";
+          break;
+        }
         log(`marker seen zone=${marker.zoneId ?? "?"} runId=${marker.runId ?? "?"}`);
+        if (live) {
+          const runId = String(marker.runId ?? "liveval").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 20) || "liveval";
+          reserveOneUse(runId);
+        }
         const grants = await mintGrants(marker);
         const localGrants = join(localDir, "grants.json");
         writeFileSync(localGrants, JSON.stringify(grants), { mode: 0o600 });
