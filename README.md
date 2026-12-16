@@ -207,9 +207,8 @@ current state is in `docs/HANDOFF.md` section 0.
   meeting with live Ask
 * [ ] Full mode: Supabase sign-in and Postgres on the hosted project
 * [ ] Phase 7: final review
-* [ ] USP A Phases 1–4 (per `docs/USP_A_IMPLEMENTATION_PLAN.md`)
-* [ ] Phase 5 (optional): live meetings via LiveKit — voice, video, screen
-  share, real-meeting transcripts, with the fixture as permanent fallback
+* [X] Two-person LiveKit audio pilot with transcribed proposals and human approval
+* [ ] Production verification for authentication, recovery and concurrent meetings
 
 Known limits of the live demo: names are picked, not signed in (two people
 who pick the same name share one identity); records live in server memory
@@ -225,8 +224,8 @@ This repo is built by coding agents in work packages. Human contributions are
 welcome through the same flow:
 
 1. Read `AGENTS.md` first (rules, locked decisions, definition of done).
-2. Read your work package in `docs/WORK_PACKAGES.md` and its gate in
-   `docs/IMPLEMENTATION_PLAN.md`.
+2. Read your work package in `docs/WORK_PACKAGES.md` and confirm the acceptance
+   criteria with the lead. Internal implementation plans stay local.
 3. Work on your package's branch; keep to its "Owns" list.
 4. `pnpm typecheck`, `pnpm lint` and `pnpm test` must pass (plus
    `pnpm test:e2e` when the package has e2e tests).
