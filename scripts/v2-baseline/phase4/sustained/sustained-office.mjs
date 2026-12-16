@@ -15,18 +15,26 @@
 // POST /calls/token as its distinct in-zone leader identity and reads
 // the server-issued session id back from the token metadata (never
 // stored or logged; only a sha256 fingerprint prefix is kept),
-// verifying a second member receives the same session, (3) sends
-// final synthetic captions from its Maya/Arjun-named members over the
-// real caption transport (the server buffers finals per zone),
-// (4) posts duplicate ends concurrently (Maya + Arjun, then a Maya
-// retry) with that live session key and a deliberately PARTIAL client
-// transcript (the saved record must contain the server-buffered
-// finals, never the partial copy). Marker waves carry one unique
-// synthetic marker per group+wave so transcript separation, evidence
-// chunking and retrieval can be checked exactly; the fixture wave
-// sends the exact Acme demo lines, which FixtureLlm extracts into
+// verifying a second member receives the same session, (3) every
+// member admits with endConfirm capability (call_admit) and the
+// Maya/Arjun-named members send SCOPED finals (sessionId+segmentId+
+// trackId+clientSeq, ack-tracked) over the real caption transport —
+// unscoped finals are never stored in callable zones (3B.2 product
+// rule) — (4) posts duplicate ends concurrently (Maya + Arjun, then a
+// Maya retry) with that live session key and a deliberately PARTIAL
+// client transcript (the saved record must contain the server-buffered
+// finals, never the partial copy). Ends therefore exercise the current
+// participant-confirmation protocol (V2-3B.3): the server snapshots
+// capable admitted connections, sends call_end_request per attempt,
+// and each client replies call_end_confirm ready only after its
+// finals are acked (counts only, never text). Marker waves carry one
+// unique synthetic marker per group+wave so transcript separation,
+// evidence chunking and retrieval can be checked exactly; the fixture
+// wave sends the exact Acme demo lines, which FixtureLlm extracts into
 // four proposals per meeting (the only way arbitrary zones other than
-// project_room earn a project link — via record-link proposals).
+// project_room earn a project link — via record-link proposals;
+// bookings carry agenda only and create no entity link, and there is
+// no explicit project-selection field in the submit schema).
 //
 // Honest labels: NO LiveKit/media connections (dummy credentials make
 // token issuance carry the real session metadata; nothing connects to
@@ -215,6 +223,45 @@ class Bench {
     this.sessionId = null; this.ownZone = null; this.currentPlayersSize = 0;
     this.playersSeenMax = 0; this.timer = null; this.joinMs = null; this.joinError = null;
     this.left = false; this.transportCounter = null; this.lastPatchPerf = null;
+    // Scoped-caption + confirmation tracking (consolidation run).
+    this.captionSeq = 0; this.finalsSent = 0;
+    this.ackedSegments = new Set(); this.ackStatusCounts = {};
+    this.endRequestsSeen = 0; this.endReadyReplies = 0; this.endUnresolvedReplies = 0;
+  }
+  pendingFinals() { return Math.max(0, this.finalsSent - this.ackedSegments.size); }
+  admit(zoneId, sessionKey) {
+    try { this.room?.send("call_admit", { zoneId, sessionId: sessionKey, endConfirm: true }); } catch { /* counted via confirmations */ }
+  }
+  sendFinal(text, sessionKey) {
+    if (!sessionKey) return null; // no session: nothing scoped can be stored; absence is counted by the wave checks
+    this.captionSeq += 1;
+    const seq = this.captionSeq;
+    this.finalsSent += 1;
+    const item = {
+      text, final: true, ts: Date.now(),
+      sessionId: sessionKey,
+      segmentId: `${this.authName}-s${seq}`,
+      trackId: `track-${this.authName}`,
+      clientSeq: seq,
+    };
+    this.flushFinal(item);
+    return item;
+  }
+  flushFinal(item) {
+    try { this.room?.send("caption_send", item); } catch { /* ack absence counted below */ }
+  }
+  // Product-sender-style tracked send: resend the IDENTICAL segment
+  // (server dedupes by segment id) until a stored/duplicate ack lands.
+  async sendFinalTracked(text, sessionKey, budgetMs = 6000) {
+    const item = this.sendFinal(text, sessionKey);
+    if (!item) return { sent: false, attempts: 0 };
+    const start = Date.now();
+    let attempts = 1;
+    while (!this.ackedSegments.has(item.segmentId) && Date.now() - start < budgetMs) {
+      await sleep(350);
+      if (!this.ackedSegments.has(item.segmentId)) { this.flushFinal(item); attempts += 1; }
+    }
+    return { sent: true, attempts, acked: this.ackedSegments.has(item.segmentId) };
   }
   attach(room) {
     this.room = room;
@@ -227,6 +274,30 @@ class Bench {
     room.onMessage("zone_event", () => { this.zoneEventsTotal += 1; });
     room.onMessage("records_changed", () => { this.recordsChangedTotal += 1; });
     room.onMessage("caption", () => { this.captionsReceivedTotal += 1; });
+    room.onMessage("caption_ack", (m) => {
+      if (!m || typeof m.status !== "string") return;
+      this.ackStatusCounts[m.status] = (this.ackStatusCounts[m.status] ?? 0) + 1;
+      if ((m.status === "stored" || m.status === "duplicate") && typeof m.segmentId === "string") {
+        this.ackedSegments.add(m.segmentId);
+      }
+    });
+    // Participant confirmation (V2-3B.3): reply ready only once pending
+    // finals are acked (bounded wait), else unresolved with the count.
+    room.onMessage("call_end_request", async (m) => {
+      this.endRequestsSeen += 1;
+      const deadline = Date.now() + 2500;
+      while (Date.now() < deadline && this.pendingFinals() > 0) await sleep(50);
+      const pending = this.pendingFinals();
+      const status = pending === 0 ? "ready" : "unresolved";
+      if (status === "ready") this.endReadyReplies += 1; else this.endUnresolvedReplies += 1;
+      try {
+        room.send("call_end_confirm", {
+          zoneId: m.zoneId, sessionId: m.sessionId, attemptId: m.attemptId,
+          status, pendingCount: pending,
+        });
+      } catch { /* absence counted by the server as missing */ }
+    });
+    room.onMessage("call_session", () => {});
     room.onMessage("chat", () => {});
     room.onMessage("chat_history", () => {});
     room.onMessage("meeting_invite", () => {});
@@ -462,7 +533,8 @@ const artifact = {
   labelling: {
     media: "none (no LiveKit connections; dummy credentials only make token issuance carry the real session metadata)",
     llm: "FixtureLlm (0 provider/paid calls)",
-    captions: "synthetic SDK caption_send; interim continuously, finals only inside save waves; server-buffered finals verified by partial-client posts",
+    captions: "synthetic SDK caption_send; interim unscoped continuously (broadcast only, never stored), scoped finals inside save waves (sessionId+segmentId+trackId+clientSeq, ack-tracked); server-buffered finals verified by partial-client posts",
+    confirmations: "V2-3B.3 participant confirmations exercised: every group member admits endConfirm=true per wave session; server call_end_request answered ready only after finals acked (counts only)",
     placement: "dev teleport_admin to zone entries (labelled); zone membership polled from server state",
     loadGenerator: "co-resident harness process in the same sandbox VM as server+DB (single mandated sandbox); harness CPU reported per bucket",
     network: "loopback in one sandbox; no WAN latency/loss",
@@ -562,11 +634,40 @@ async function runWave(waveIdx, kind) {
     } else {
       for (const [name, text] of ACME_LINES) lines.push([name === "Maya" ? maya : arjun, text]);
     }
+    // Participant confirmations: every member admits as a capable
+    // (endConfirm) connection for this session BEFORE finals/ends, so
+    // the server snapshot at end-attempt start includes the group.
+    const confirmBase = members.map((c) => ({
+      req: c.endRequestsSeen, ready: c.endReadyReplies, unresolved: c.endUnresolvedReplies,
+    }));
+    if (key) for (const c of members) c.admit(zoneId, key);
+    // Admission registration is persisted asynchronously; gate finals
+    // and the end snapshot on rows visible in the DB (bounded poll).
+    let admissionRows = 0;
+    if (key && sql) {
+      const admStart = Date.now();
+      while (Date.now() - admStart < 10_000) {
+        const rows = await sql`SELECT count(*)::int AS n FROM meeting_session_admissions
+          WHERE workspace_id = ${WORKSPACE_ID} AND session_id = ${key} AND revoked_at IS NULL`;
+        admissionRows = rows[0]?.n ?? 0;
+        if (admissionRows >= GROUP_SIZE - 1) break;
+        await sleep(250);
+      }
+    } else {
+      await sleep(500);
+    }
+    // Per-session sender sequences restart at 1 for the new session
+    // (server gap detection is per session+track); carrying seq over
+    // from a previous session reads as a gap and fails closed (409).
+    for (const s of [maya, arjun]) { s.captionSeq = 0; s.finalsSent = 0; s.ackedSegments.clear(); }
+    const finalAttempts = [];
     for (const [sender, text] of lines) {
-      try { sender.room?.send("caption_send", { text, final: true, ts: Date.now() }); } catch { /* absence counted below */ }
+      finalAttempts.push(await sender.sendFinalTracked(text, key));
       await sleep(120);
     }
-    await sleep(900);
+    const ackWaitMs = finalAttempts.reduce((a, f) => a + (f.attempts ?? 0), 0);
+    const pendingAfterWait = maya.pendingFinals() + arjun.pendingFinals();
+    await sleep(300);
     const partial = `Maya: partial client copy wave ${waveIdx} group ${g} (must not be saved)`;
     const body = { zoneId, transcript: partial, idempotencyKey: key };
     const [a1, a2] = await Promise.all([
@@ -576,11 +677,20 @@ async function runWave(waveIdx, kind) {
     const a3 = await http(PORT, "POST", "/meetings", { user: "Maya", body });
     const attempts = [a1, a2, a3];
     const meetingIds = [...new Set(attempts.map((r) => r.json?.meetingId).filter(Boolean))];
+    await sleep(400); // let confirmation handlers settle into counters
+    const confirmations = {
+      requests: members.reduce((a, c, i) => a + (c.endRequestsSeen - confirmBase[i].req), 0),
+      ready: members.reduce((a, c, i) => a + (c.endReadyReplies - confirmBase[i].ready), 0),
+      unresolved: members.reduce((a, c, i) => a + (c.endUnresolvedReplies - confirmBase[i].unresolved), 0),
+    };
     const rec = {
       group: g, zoneId, placed,
       tokenStatus: t1r.status, tokenMs: t1r.ms,
       sessionKeyPresent: Boolean(key), sessionPrint: keyPrint,
       sameSessionForSecondMember,
+      confirmations, ackWaitMs, pendingAfterWait, admissionRows,
+      finalSendAttempts: finalAttempts.map((f) => f.attempts),
+      ackStatusCounts: { maya: maya.ackStatusCounts, arjun: arjun.ackStatusCounts },
       attemptStatuses: attempts.map((r) => r.status),
       attemptLatenciesMs: attempts.map((r) => r.ms),
       proposalCounts: attempts.map((r) => r.json?.proposedChanges?.length ?? null),
@@ -593,11 +703,22 @@ async function runWave(waveIdx, kind) {
   }));
   const allIds = perGroup.map((r) => r.meetingId).filter(Boolean);
   const expectedProposals = kind === "fixture" ? 4 : 0;
+  // Product invariant: every connection in the server snapshot for the
+  // attempt replied ready (snapshot size itself is server-determined
+  // by admission/zone timing and is recorded, not asserted).
+  const confirmationsOk = perGroup.every((r) =>
+    r.confirmations && r.confirmations.requests >= 1 &&
+    r.confirmations.ready === r.confirmations.requests &&
+    r.confirmations.unresolved === 0 && r.pendingAfterWait === 0);
   const okGroups = perGroup.every((r) =>
     r.placed >= GROUP_SIZE - 1 && r.tokenStatus === 200 && r.sessionKeyPresent &&
     r.sameSessionForSecondMember && r.distinctMeetingIds === 1 &&
     r.proposalCounts.every((n) => n === expectedProposals) &&
     JSON.stringify([...r.attemptStatuses].sort((x, y) => x - y)) === JSON.stringify([200, 200, 201]));
+  check(`wave${waveIdx}_participant_confirmations`, confirmationsOk ? "pass" : "fail", {
+    groups: perGroup.map((r) => ({ g: r.group, confirmations: r.confirmations, ackWaitMs: r.ackWaitMs, pendingAfterWait: r.pendingAfterWait })),
+    note: "Counts only; ready replies require acked finals. Snapshot = capable admitted in-zone connections at attempt start.",
+  });
   check(`wave${waveIdx}_${kind}_concurrent_duplicate_ends`, okGroups ? "pass" : "fail", {
     groups: perGroup.map((r) => ({
       g: r.group, placed: r.placed, tokenStatus: r.tokenStatus,
@@ -662,8 +783,10 @@ try {
     const placedSmoke = await pollGroupInZone([smoke], "boardroom", 15_000);
     const tok = await fetchSessionKey("Maya", "boardroom");
     const smokeMarker = `ALIGNEDSMOKE${Math.floor(randomBytes(3).readUIntBE(0, 3))}`;
-    try { smoke.room.send("caption_send", { text: `aligned smoke line ${smokeMarker}`, final: true, ts: Date.now() }); } catch { /* below */ }
-    await sleep(800);
+    if (tok.key) smoke.admit("boardroom", tok.key);
+    await sleep(600);
+    await smoke.sendFinalTracked(`aligned smoke line ${smokeMarker}`, tok.key);
+    await sleep(300);
     const post = await http(PORT, "POST", "/meetings", {
       user: "Maya",
       body: { zoneId: "boardroom", transcript: "Maya: partial aligned client copy", idempotencyKey: tok.key },
@@ -672,6 +795,7 @@ try {
     const savedText = typeof got?.json?.transcript === "string" ? got.json.transcript : "";
     aligned = {
       joined: true, placedSmoke, tokenStatus: tok.status, sessionKeyPresent: Boolean(tok.key),
+      confirmations: { requests: smoke.endRequestsSeen, ready: smoke.endReadyReplies, unresolved: smoke.endUnresolvedReplies },
       postStatus: post.status, postMs: post.ms,
       meetingId: post.json?.meetingId ?? null,
       proposalCount: post.json?.proposedChanges?.length ?? null,
@@ -684,6 +808,7 @@ try {
   }
   check("aligned_warmup_smoke_server_finals_win",
     aligned.joined && aligned.tokenStatus === 200 && aligned.postStatus === 201 &&
+    aligned.confirmations?.ready >= 1 && aligned.confirmations?.unresolved === 0 &&
     aligned.savedHasServerMarker && !aligned.savedHasPartialCopy ? "pass" : "fail", aligned);
   done({ ok: aligned.postStatus === 201 });
 
@@ -903,6 +1028,36 @@ try {
     (([401, 403, 404].includes(zoe.status)) || (zoe.status === 200 && zoe.json?.kind === "abstained" &&
       !anyMarker.some((m) => zoeBody.includes(m)) && !zoeBody.includes(DEMO.projectId))) ? "pass" : "fail",
     { status: zoe.status, kind: zoe.json?.kind ?? null, markerLeaked: anyMarker.some((m) => zoeBody.includes(m)) });
+
+  // Consolidation: per-marker Ask attribution. For the first and last
+  // marker waves, ask as Arjun about each group's unique marker and
+  // require the cited evidence to come from THAT group's meeting of
+  // that wave (excerpt contains its marker, no other group's marker
+  // excerpt in the same answer). Booleans/counts only — the marker
+  // literals and question text are never written to the artifact.
+  // Non-project-room marker meetings have no entity link (no proposals
+  // -> no record-link; bookings create none), so a fail here is a
+  // measured retrieval/link boundary, preserved as-is.
+  for (const w of [0, WAVE_DEFS.length - 1]) {
+    if (WAVE_DEFS[w]?.kind !== "marker") continue;
+    for (let g = 0; g < 4; g += 1) {
+      const rec = waveMeetings[w]?.[g];
+      if (!rec?.marker || !rec?.meetingId) continue;
+      const others = [0, 1, 2, 3].filter((og) => og !== g).map((og) => waveMeetings[w]?.[og]?.marker).filter(Boolean);
+      const res = await http(PORT, "POST", "/ask/v2", {
+        user: "Arjun", body: { question: `Why is the Acme Payments Integration blocked, and what about the vendor slot ${rec.marker}?` },
+      });
+      const refs = (res.json?.claims ?? []).flatMap((c) => c.evidence ?? []);
+      const ownCited = refs.some((r) => r.sourceId === rec.meetingId && String(r.excerpt ?? "").includes(rec.marker));
+      const otherLeak = refs.some((r) => others.some((m) => String(r.excerpt ?? "").includes(m)));
+      const anyCited = refs.some((r) => r.sourceId === rec.meetingId);
+      check(`ask_marker_attribution_w${w}_g${g}`, res.status === 200 && ownCited && !otherLeak ? "pass" : "fail", {
+        status: res.status, kind: res.json?.kind ?? null, ms: res.ms,
+        ownMeetingCited: anyCited, ownMarkerExcerpt: ownCited, otherMarkerLeaked: otherLeak,
+        refsCount: refs.length,
+      });
+    }
+  }
   done({ ok: savedOk });
 
   // Cleanup (only this harness's clients/server; DB teardown is a runbook step).
