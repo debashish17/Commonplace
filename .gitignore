@@ -21,3 +21,14 @@ blender-asset-pipeline/generated/catalog/*
 !blender-asset-pipeline/generated/catalog/review_baseline.json
 .vercel
 .env*.local
+
+# Local planning documents and generated benchmark output
+/Commonplace_V2_Technical_Improvement_Plan.md
+/Virtual Office — Phased Technical Plan.md
+/Virtual Office — Phased Technical Plan.pdf
+/docs/IMPLEMENTATION_PLAN.md
+/docs/USP_A_IMPLEMENTATION_PLAN.md
+/docs/V2_IMPLEMENTATION_PLAN.md
+/docs/benchmarks/**/*.log
+/docs/benchmarks/**/*.json.tmp
+/docs/screenshots/historical/persistent-*.png
