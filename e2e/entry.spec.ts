@@ -37,7 +37,8 @@ test("each guest gets a private demo office that never reaches the real one", as
   const approve = alice.page.getByRole("button", { name: "Approve", exact: true }).first();
   await expect(approve).toBeEnabled();
   await approve.click({ force: true });
-  await expect(alice.page.locator(".demo-guide-steps li.done")).toHaveCount(1);
+  // The guide stepped aside to its pill once the meeting was processed, counting the step.
+  await expect(alice.page.getByRole("button", { name: "Demo guide (1/4)" })).toBeVisible();
   const guestA = await alice.page.evaluate(() => JSON.parse(sessionStorage.getItem("commonplace.demo") ?? "{}").workspaceId);
   expect(guestA).toMatch(/^demo-/);
 
