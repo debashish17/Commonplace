@@ -28,3 +28,7 @@
 .demo-guide-steps p { margin: 1px 0 0; }
 .demo-guide-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .demo-guide-cta { display: block; text-align: center; text-decoration: none; }
+/* Below ~1480 px the card would run into the centred check-in bar: drop it beneath the bar. */
+@media (max-width: 1480px) {
+  .demo-guide, .demo-guide-tab { top: 72px; }
+}
