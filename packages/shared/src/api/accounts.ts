@@ -44,6 +44,10 @@ export type CreateWorkspaceRequest = z.infer<typeof CreateWorkspaceRequest>;
 export const RenameWorkspaceRequest = z.object({ name: OrganisationName }).strict();
 export type RenameWorkspaceRequest = z.infer<typeof RenameWorkspaceRequest>;
 
+/** `PATCH /me`: your own name, as the team sees it. */
+export const RenameMeRequest = z.object({ displayName: DisplayName }).strict();
+export type RenameMeRequest = z.infer<typeof RenameMeRequest>;
+
 export const TeamMember = z
   .object({ userId: z.string().min(1), displayName: z.string().min(1), role: WorkspaceRole })
   .strict();

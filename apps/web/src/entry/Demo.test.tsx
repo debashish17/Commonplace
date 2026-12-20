@@ -6,6 +6,7 @@ import { demoToken } from "@office/shared";
 import { useRecords } from "../api/records.js";
 import { useDemo } from "../auth/demo.js";
 import { currentWorkspaceId, getAuthToken } from "../auth/session.js";
+import { useLoading } from "../office/loading.js";
 import { useMe } from "../office/me.js";
 import { ASKED_EVENT } from "../ui/AskPanel.js";
 import { GuestDemo } from "./Demo.js";
@@ -26,6 +27,7 @@ let replies: { status: number; json: unknown }[];
 let posts: number;
 
 beforeEach(() => {
+  useLoading.setState({ shown: true, gone: true }); // the office has loaded
   sessionStorage.clear();
   useDemo.setState({ status: "idle", session: null, error: null, active: false });
   useMe.setState({ name: "Maya" });
@@ -88,6 +90,8 @@ describe("GuestDemo", () => {
     expect(done()).toBe(0);
 
     act(() => useRecords.setState({ pending: [{ id: "c1" }] as never }));
+    // The first step done, the guide steps aside to its pill; the pill brings it back.
+    fireEvent.click(screen.getByRole("button", { name: "Demo guide (1/4)" }));
     expect(done()).toBe(1);
     act(() => useRecords.setState({ pending: [] }));
     expect(done()).toBe(2);
@@ -100,6 +104,15 @@ describe("GuestDemo", () => {
     expect(net).toEqual({ starts: 1, stops: 1 });
     expect(await getAuthToken()).toBe(demoToken(SECRET, "arjun"));
     expect(screen.getByRole("button", { name: "Switch to Maya" })).toBeTruthy();
+  });
+
+  it("waits for the office to load before showing the guide", async () => {
+    useLoading.setState({ shown: false, gone: false });
+    render(<GuestDemo><p>office here</p></GuestDemo>);
+    await screen.findByText("office here");
+    expect(screen.queryByRole("complementary", { name: "Demo guide" })).toBeNull();
+    act(() => useLoading.setState({ shown: true, gone: true }));
+    expect(screen.getByRole("complementary", { name: "Demo guide" })).toBeTruthy();
   });
 
   it("explains a full server and starts on retry", async () => {

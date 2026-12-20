@@ -8,7 +8,7 @@ import Architecture from './Architecture'
 import Avatar, { hoverAt, walkTo } from './Avatar'
 import CameraRig from './CameraRig'
 import Furniture from './Furniture'
-import Hud from './Hud'
+import './office.css'
 import Lighting, { refreshShadows } from './Lighting'
 import Cityscape from './Cityscape'
 import Colleagues from './Colleagues'
@@ -93,7 +93,6 @@ export default function OfficeScene() {
           ].filter((e) => e !== false)}
         </EffectComposer>
       </Canvas>
-      <Hud />
       <Panels />
       <LoadingScreen />
     </div>

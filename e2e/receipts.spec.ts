@@ -155,7 +155,7 @@ test("receipts reach the second user live", async ({ alice: maya, bob: arjun }) 
 
   // Neither page reloaded: everything above arrived live.
   await arjun.page
-    .getByRole("button", { name: /Open approvals/ })
+    .getByRole("navigation", { name: "App" }).getByText("Approvals", { exact: true })
     .click({ force: true, timeout: 60_000 });
   expect(await drawerHeading(arjun.page)).toContain("Approvals");
   const noReload = await arjun.page.evaluate(

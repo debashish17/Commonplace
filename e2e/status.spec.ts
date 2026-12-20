@@ -84,8 +84,13 @@ test("status moves you between desk and break", async ({ alice: maya, bob: arjun
     { x: MAYA_DESK.x, z: MAYA_DESK.z },
     { timeout: 300_000, polling: 1000 },
   );
+  // Statuses show on the Team panel (who is in the office); it stays open for the next check.
+  await arjun.page
+    .getByRole("navigation", { name: "App" })
+    .getByText("Team", { exact: true })
+    .click({ force: true, timeout: 60_000 });
   await arjun.page.waitForFunction(
-    () => document.querySelector(".pan-participants")?.textContent?.includes("Working") === true,
+    () => document.querySelector(".pan-presence")?.textContent?.includes("Working") === true,
     null,
     { timeout: 120_000, polling: 1000 },
   );
@@ -101,7 +106,7 @@ test("status moves you between desk and break", async ({ alice: maya, bob: arjun
     { timeout: 300_000, polling: 1000 },
   );
   await arjun.page.waitForFunction(
-    () => document.querySelector(".pan-participants")?.textContent?.includes("On a break") === true,
+    () => document.querySelector(".pan-presence")?.textContent?.includes("On a break") === true,
     null,
     { timeout: 120_000, polling: 1000 },
   );

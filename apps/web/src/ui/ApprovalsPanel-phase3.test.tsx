@@ -4,7 +4,8 @@ import { DEMO_PROJECT } from "@office/shared";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../api/index.js";
 import { useRecords } from "../api/records.js";
-import RightDrawer from "./RightDrawer.js";
+import { DEMO_PAGES } from "./AppNav.js";
+import SidePanels from "./SidePanels.js";
 
 afterEach(cleanup);
 
@@ -22,7 +23,7 @@ describe("ApprovalsPanel Phase 3 (mock api)", () => {
   it("shows exact evidence and blocks both conflicting approvals until one is rejected", async () => {
     await api.processMeeting({ zoneId: "acme_room", transcript: CONFLICT_TRANSCRIPT });
     await useRecords.getState().refetch(["proposed_changes", "meetings"]);
-    render(<RightDrawer />);
+    render(<SidePanels pages={DEMO_PAGES} />);
 
     const drawer = screen.getByLabelText("Approvals");
     const evidence = within(drawer).getAllByTestId("change-evidence");
@@ -50,8 +51,8 @@ describe("ApprovalsPanel Phase 3 (mock api)", () => {
   }, 30_000);
 
   it("pastes a transcript into pending suggestions with evidence, then approval applies it", async () => {
-    render(<RightDrawer />);
-    fireEvent.click(screen.getByRole("tab", { name: /^Approvals/ }));
+    render(<SidePanels pages={DEMO_PAGES} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Approvals/ }));
     const paste = screen.getByLabelText("Paste a transcript");
     fireEvent.change(paste, {
       target: { value: "Arjun: I'll write up the status page idea by 2026-12-05.\nMaya: We could add a customer status page next quarter." },

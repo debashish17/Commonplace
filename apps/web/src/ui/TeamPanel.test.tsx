@@ -74,6 +74,7 @@ describe("TeamPanel", () => {
     expect(await screen.findByText("Bob")).toBeTruthy();
     expect(screen.queryByLabelText("Teammate's email")).toBeNull();
     expect(screen.queryByRole("form", { name: "Rename organisation" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+    // Signing out lives on the profile page (ProfilePage.test.tsx).
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 });

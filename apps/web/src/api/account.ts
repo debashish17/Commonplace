@@ -52,6 +52,7 @@ export const accountApi = {
   me: (token: string) => call(token, "GET", "/me", Me),
   createWorkspace: (token: string, input: CreateWorkspaceRequest) =>
     call(token, "POST", "/workspaces", Me, input),
+  renameMe: (token: string, displayName: string) => call(token, "PATCH", "/me", Me, { displayName }),
   renameWorkspace: (token: string, name: string) =>
     call(token, "PATCH", "/workspace", WorkspaceSummary, { name }),
   team: (token: string) => call(token, "GET", "/workspace/team", Team),

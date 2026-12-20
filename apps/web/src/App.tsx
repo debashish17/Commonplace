@@ -42,7 +42,7 @@ function Demo() {
 /**
  * The app: one route table (`app/route.ts`), one flow (`app/flow.ts`), one session
  * (`auth/session.ts`). The asset library's review sheet is a static page the asset pipeline
- * writes: /assets/catalogue/review.html (linked from the office's HUD in development).
+ * writes: /assets/catalogue/review.html (opened by its address; the office no longer links to it).
  */
 export default function App() {
   const route = useRoute()
@@ -73,6 +73,13 @@ export default function App() {
     case 'invite':
       return <InvitePage />
     case 'office':
+    case 'myday':
+    case 'approvals':
+    case 'customers':
+    case 'notes':
+    case 'team':
+    case 'profile':
+      // One mount for the office and its pages: moving between them never reconnects.
       return <Office />
   }
 }

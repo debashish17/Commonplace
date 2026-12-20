@@ -49,6 +49,8 @@ export interface AccountStore {
   me(identity: AuthIdentity): Promise<Me>;
   /** Creates a workspace with the caller as owner. Idempotent: an existing one is returned. */
   createWorkspace(identity: AuthIdentity, input: CreateWorkspaceRequest): Promise<{ me: Me; created: boolean }>;
+  /** Your own display name (any member). */
+  renameMe(identity: AuthIdentity, displayName: string): Promise<Me>;
   /** Owner or admin only. */
   renameWorkspace(userId: string, name: string): Promise<WorkspaceSummary>;
   /** Members for everyone in the workspace; pending invitations for owners and admins only. */
@@ -147,6 +149,11 @@ export class InMemoryAccountStore implements AccountStore {
     const expiresAt = this.now() + INVITE_TTL_MS;
     this.invites.set(digest, { workspaceId: workspace.id, email, invitedBy: userId, expiresAt });
     return { expiresAt: new Date(expiresAt).toISOString() };
+  }
+
+  async renameMe(identity: AuthIdentity, displayName: string): Promise<Me> {
+    this.names.set(identity.userId, displayName);
+    return this.me(identity);
   }
 
   async acceptInvite(identity: AuthIdentity, digest: string, displayName: string): Promise<Me> {
