@@ -122,4 +122,27 @@ describe.runIf(DATABASE_URL !== null)("PostgresAccountStore", () => {
     await admin`UPDATE workspace_invitations SET expires_at = now() WHERE token_hash = ${digest}`;
     expect(await code(store.acceptInvite(eve, digest, "Eve"))).toBe("invite_invalid");
   });
+
+  it("starts a new organisation empty, then adds customers and projects only inside it", async () => {
+    const ada = await account("owner3");
+    const eve = await account("eve3");
+    const acme = (await store.createWorkspace(ada, { displayName: "Ada", organisationName: "Acme" })).me.workspace!;
+    const evil = (await store.createWorkspace(eve, { displayName: "Eve", organisationName: "Evil" })).me.workspace!;
+    const adaClaims = { userId: ada.userId, name: "Ada", workspaceId: acme.id };
+    const eveClaims = { userId: eve.userId, name: "Eve", workspaceId: evil.id };
+    expect(await repo.accounts(adaClaims)).toEqual([]);
+    expect(await repo.projects(adaClaims)).toEqual([]);
+
+    const globex = await repo.createAccount(adaClaims, { name: "Globex", dealStage: "Prospect" });
+    expect(globex.ownerId).toBe(ada.userId);
+    const results = await Promise.allSettled([1, 2].map(() => repo.createAccount(adaClaims, { name: "globex", dealStage: "Live" })));
+    expect(results.every((r) => r.status === "rejected")).toBe(true);
+    const rollout = await repo.createProject(adaClaims, { name: "Rollout", accountId: globex.id });
+    expect((await repo.projects(adaClaims)).map((p) => p.id)).toEqual([rollout.id]);
+
+    // Another organisation sees none of it and cannot attach a project to it.
+    expect(await repo.accounts(eveClaims)).toEqual([]);
+    await expect(repo.createProject(eveClaims, { name: "Steal", accountId: globex.id })).rejects.toThrow("unknown customer");
+    await expect(repo.createAccount({ ...eveClaims, workspaceId: acme.id }, { name: "Spy", dealStage: "Live" })).rejects.toThrow();
+  });
 });

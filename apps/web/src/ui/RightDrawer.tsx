@@ -3,18 +3,26 @@ import { OPEN_APPROVALS_EVENT, type ApprovalsTarget } from "../calls/reviewAcces
 import { useRecords } from "../api/records.js";
 import NotesPanel from "../notes/NotesPanel.js";
 import ApprovalsPanel from "./ApprovalsPanel.js";
+import CustomersPanel from "./CustomersPanel.js";
 import MyDayPanel from "./MyDayPanel.js";
 import TeamPanel from "./TeamPanel.js";
 import { authMode } from "../auth/session.js";
 
-type DrawerTab = "approvals" | "myday" | "notes" | "team";
+type DrawerTab = "approvals" | "myday" | "customers" | "notes" | "team";
 
-const TAB_TITLE: Record<Exclude<DrawerTab, "approvals">, string> = { myday: "My day", notes: "Notes", team: "Team" };
+const TAB_TITLE: Record<Exclude<DrawerTab, "approvals">, string> = {
+  myday: "My day",
+  customers: "Customers",
+  notes: "Notes",
+  team: "Team",
+};
 
 /**
  * The right drawer (DESIGN_SPEC 9): My day, replaced by the approval drawer while
  * changes are pending (with a tab back to My day), plus the P6-0 Notes tab (P6-C) and, in
- * verified-account builds, the Team tab (people, invitations, sign out). Collapsible.
+ * verified-account builds, the Team tab (people, invitations, sign out). The Customers tab
+ * lists customers and projects; it opens first while the office has no project, as the setup
+ * checklist. Collapsible.
  */
 export default function RightDrawer() {
   const pending = useRecords((s) => s.pending);
@@ -23,6 +31,11 @@ export default function RightDrawer() {
   /** Saved meeting a review action targeted (V2-3B.3 lead correction). */
   const [target, setTarget] = useState<ApprovalsTarget | null>(null);
   const hasPending = pending.length > 0;
+  // A new organisation lands on its setup checklist once its (empty) records have loaded.
+  const needsSetup = useRecords((s) => s.loaded && s.projects.length === 0);
+  useEffect(() => {
+    if (needsSetup) setTab((current) => (current === "myday" ? "customers" : current));
+  }, [needsSetup]);
   useEffect(() => {
     if (hasPending) setTab("approvals");
     else setTab((current) => current === "approvals" ? "myday" : current);
@@ -88,12 +101,15 @@ export default function RightDrawer() {
           {hasPending ? `Approvals (${pending.length})` : "Approvals"}
         </button>
         {tabButton("myday")}
+        {tabButton("customers")}
         {tabButton("notes")}
         {accounts && tabButton("team")}
       </div>
       <div className="pan-body">
         {showApprovals ? (
           <ApprovalsPanel target={target} onClearTarget={() => setTarget(null)} />
+        ) : tab === "customers" ? (
+          <CustomersPanel onInvite={accounts ? () => setTab("team") : undefined} />
         ) : tab === "notes" ? (
           <NotesPanel />
         ) : tab === "team" && accounts ? (

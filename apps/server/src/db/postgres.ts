@@ -23,6 +23,7 @@ import type { EntityLink } from "../memory/documents.js";
 import type { Snapshot } from "../memory/history.js";
 import {
   assertApprovable,
+  DuplicateNameError,
   NotFoundError,
   NotPendingError,
   StaleConflictError,
@@ -35,6 +36,14 @@ import {
 
 /** The transaction client `postgres.js` hands to `sql.begin` callbacks. */
 type Tx = TransactionSql;
+
+/**
+ * Serializes customer and project creation within one workspace for the rest of the
+ * transaction, so two people adding the same name at once cannot both pass the name check.
+ */
+async function lockRecordNames(tx: Tx, workspaceId: string): Promise<void> {
+  await tx`SELECT pg_advisory_xact_lock(hashtext(${"record-names:" + workspaceId}))`;
+}
 
 /**
  * Serializes one jsonb parameter. postgres.js JSON-encodes a pre-stringified
@@ -337,6 +346,44 @@ export class PostgresRepo implements Repo {
         SELECT * FROM projects WHERE workspace_id = ${claims.workspaceId} ORDER BY name
       `;
       return rows.map(mapProject);
+    });
+  }
+
+  async createAccount(claims: AuthClaims, input: { name: string; dealStage: string }): Promise<Account> {
+    return this.withService(async (tx) => {
+      await this.requireMember(tx, claims);
+      await lockRecordNames(tx, claims.workspaceId);
+      const taken = await tx`
+        SELECT 1 FROM accounts WHERE workspace_id = ${claims.workspaceId} AND lower(name) = lower(${input.name})
+      `;
+      if (taken.length > 0) throw new DuplicateNameError("customer", input.name);
+      const rows = await tx`
+        INSERT INTO accounts (id, workspace_id, name, deal_stage, owner_id)
+        VALUES (${randomUUID()}, ${claims.workspaceId}, ${input.name}, ${input.dealStage}, ${claims.userId})
+        RETURNING *
+      `;
+      return mapAccount(rows[0]);
+    });
+  }
+
+  async createProject(claims: AuthClaims, input: { name: string; accountId: string }): Promise<Project> {
+    return this.withService(async (tx) => {
+      await this.requireMember(tx, claims);
+      await lockRecordNames(tx, claims.workspaceId);
+      const owner = await tx`
+        SELECT 1 FROM accounts WHERE workspace_id = ${claims.workspaceId} AND id = ${input.accountId}
+      `;
+      if (owner.length === 0) throw new NotFoundError(`unknown customer ${input.accountId}`);
+      const taken = await tx`
+        SELECT 1 FROM projects WHERE workspace_id = ${claims.workspaceId} AND lower(name) = lower(${input.name})
+      `;
+      if (taken.length > 0) throw new DuplicateNameError("project", input.name);
+      const rows = await tx`
+        INSERT INTO projects (id, workspace_id, account_id, name, owner_id)
+        VALUES (${randomUUID()}, ${claims.workspaceId}, ${input.accountId}, ${input.name}, ${claims.userId})
+        RETURNING *
+      `;
+      return mapProject(rows[0]);
     });
   }
 

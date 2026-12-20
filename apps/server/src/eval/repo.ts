@@ -109,6 +109,18 @@ export class EvalRepo implements Repo {
     return this.corpus.tasks.find((t) => t.projectId === projectId)?.ownerId ?? "eval-person-01";
   }
 
+  async createAccount(claims: AuthClaims, input: { name: string; dealStage: string }): Promise<Account> {
+    void claims;
+    void input;
+    throw new Error("read-only eval adapter");
+  }
+
+  async createProject(claims: AuthClaims, input: { name: string; accountId: string }): Promise<Project> {
+    void claims;
+    void input;
+    throw new Error("read-only eval adapter");
+  }
+
   async milestone(claims: AuthClaims, id: string): Promise<Milestone | null> {
     const found = this.corpus.milestones.find(
       (m) => m.workspaceId === claims.workspaceId && toUuid(m.id) === id,

@@ -1,4 +1,5 @@
 import { DEMO_ACCOUNT, DEMO_PROJECT, type PersonRef, type Receipt } from "@office/shared";
+import { recordName } from "../api/records.js";
 import { shortDate } from "../office/displays/screens.js";
 
 /**
@@ -29,8 +30,8 @@ const RECORD_NAMES: Record<string, string> = {
   [DEMO_ACCOUNT.id]: DEMO_ACCOUNT.name,
 };
 
-function recordName(value: unknown): string | undefined {
-  return typeof value === "string" ? RECORD_NAMES[value] : undefined;
+function nameOf(value: unknown): string | undefined {
+  return typeof value === "string" ? recordName(value) ?? RECORD_NAMES[value] : undefined;
 }
 
 function personName(people: PersonRef[], id: string): string {
@@ -43,7 +44,7 @@ export function formatReceiptValue(field: string, value: unknown, people: Person
     return "—";
   }
   if (REFERENCE_FIELDS.has(field)) {
-    return recordName(value) ?? String(value);
+    return nameOf(value) ?? String(value);
   }
   if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) {
     return shortDate(value);
@@ -66,7 +67,7 @@ export function formatReceiptChange(receipt: Receipt, people: PersonRef[] = []):
     const rest = fields
       .filter((field) => !labelFields.has(field))
       // A link the office cannot name is left out: the line reads as a sentence, not ids.
-      .filter((field) => !REFERENCE_FIELDS.has(field) || recordName(receipt.after[field]) !== undefined)
+      .filter((field) => !REFERENCE_FIELDS.has(field) || nameOf(receipt.after[field]) !== undefined)
       .map(
         (field) =>
           `${FIELD_LABELS[field] ?? field}: ${formatReceiptValue(field, receipt.after[field], people)}`,

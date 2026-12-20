@@ -40,6 +40,23 @@ export function officeApiContract(make: () => OfficeApi | Promise<OfficeApi>): v
       expect(meeting.transcript.length).toBeGreaterThan(0);
     });
 
+    it("lists customers and projects, and adds new ones with empty statuses", async () => {
+      const api = await make();
+      const before = await api.records();
+      expect(before.accounts.map((x) => x.id)).toContain(DEMO_ACCOUNT.id);
+      expect(before.projects.map((x) => x.id)).toContain(DEMO_PROJECT.id);
+      const name = `Globex ${Date.now()}`;
+      const account = await api.createAccount({ name, dealStage: "Prospect" });
+      const project = await api.createProject({ name: `${name} rollout`, accountId: account.id });
+      expect(project.accountId).toBe(account.id);
+      const after = await api.records();
+      expect(after.accounts.some((x) => x.id === account.id)).toBe(true);
+      expect(after.projects.some((x) => x.id === project.id)).toBe(true);
+      expect((await api.projectStatus(project.id)).milestones).toEqual([]);
+      expect((await api.accountStatus(account.id)).commitments).toEqual([]);
+      await expect(api.createAccount({ name: name.toUpperCase(), dealStage: "Live" })).rejects.toThrow();
+    });
+
     it("approves three and rejects one; my day and the statuses reflect it", async () => {
       const api = await make();
       const { proposedChanges } = await api.processMeeting({
