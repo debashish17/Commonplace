@@ -32,7 +32,9 @@
 
 .pan-notes-colors {
   display: flex;
-  gap: 6px;
+  gap: 8px;
+  /* Room for the selected ring (4 px outside the dot), so no edge ever cuts it. */
+  padding: 4px;
 }
 
 .pan-notes-dot {
