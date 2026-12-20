@@ -112,7 +112,7 @@ test("pasting a transcript in the approvals drawer creates reviewable proposals"
 
   // Force clicks + evaluate fill: after freezeRender, Playwright's rAF
   // stability check hangs (see helpers/demo.ts askQuestion precedent).
-  await maya.page.getByRole("tab", { name: /^Approvals/ }).click({ force: true, timeout: 120_000 });
+  await maya.page.getByRole("navigation", { name: "App" }).getByText("Approvals", { exact: true }).click({ force: true, timeout: 120_000 });
   await maya.page.evaluate((text) => {
     const area = document.querySelector("textarea[aria-label='Paste a transcript'], textarea") as HTMLTextAreaElement | null;
     const target = document.getElementById("pan-paste-text") as HTMLTextAreaElement | null;

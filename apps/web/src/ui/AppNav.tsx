@@ -1,19 +1,20 @@
 import { useState } from "react";
-import { APP_PAGES, PATHS, type AppPageName, type RouteName } from "../app/route.js";
-import { authMode, useAuth } from "../auth/session.js";
+import { APP_PAGES, PATHS, type AppPageName } from "../app/route.js";
 import { Link } from "../entry/Link.js";
 
 export const PAGE_TITLE: Record<AppPageName, string> = {
+  myday: "My day",
+  approvals: "Approvals",
   customers: "Customers",
   notes: "Notes",
   team: "Team",
   profile: "Profile",
 };
 
-/** The pages a build offers: Team needs accounts (dev-auth builds have no organisation). */
-export function availablePages(): AppPageName[] {
-  return APP_PAGES.filter((page) => page !== "team" || authMode() === "supabase");
-}
+/** The pages of an organisation's office, in rail order. */
+export const OFFICE_PAGES: readonly AppPageName[] = APP_PAGES;
+/** The guest demo's pages: no team or profile (a guest has no account). */
+export const DEMO_PAGES: readonly AppPageName[] = ["myday", "approvals", "customers", "notes"];
 
 const RAIL_KEY = "commonplace.rail";
 
@@ -26,8 +27,24 @@ export function railCollapsedAtStart(): boolean {
   }
 }
 
-const ICON: Record<"office" | AppPageName, string> = {
-  office: "M4 20V6l8-3 8 3v14 M9 20v-5h6v5 M8 9h.01 M12 9h.01 M16 9h.01",
+/** Rail state: collapsed or not, remembered in this browser. */
+export function useRail(): [boolean, () => void] {
+  const [collapsed, setCollapsed] = useState(railCollapsedAtStart);
+  const toggle = () =>
+    setCollapsed((was) => {
+      try {
+        localStorage.setItem(RAIL_KEY, was ? "expanded" : "collapsed");
+      } catch {
+        // storage unavailable: remember for this visit only
+      }
+      return !was;
+    });
+  return [collapsed, toggle];
+}
+
+const ICON: Record<AppPageName, string> = {
+  myday: "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 2v4 M16 2v4 M3 10h18",
+  approvals: "M9 12l2 2 4-4 M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0",
   customers: "M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M3 13h18",
   notes: "M5 3h10l4 4v14H5z M15 3v4h4 M8 12h8 M8 16h6",
   team: "M3 20a6 6 0 0 1 12 0 M12 8a3 3 0 1 1-6 0a3 3 0 0 1 6 0 M19.5 9a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0 M16 14a5 5 0 0 1 5 6",
@@ -42,33 +59,62 @@ function Icon({ d }: { d: string }) {
   );
 }
 
+export interface RailProps {
+  pages: readonly AppPageName[];
+  /** The open panel; null: just the office. */
+  current: AppPageName | null;
+  /** Pages with addresses (an organisation's office): items are links. Else buttons. */
+  linked: boolean;
+  onOpen: (page: AppPageName | null) => void;
+  collapsed: boolean;
+  onToggle: () => void;
+  /** Changes waiting for approval: a badge on Approvals. */
+  pending: number;
+}
+
 /**
- * The app's navigation (owner's pick, 2026-12-20: layout B): a rail on the right edge with the
- * office and the pages inside it, icons over labels, collapsible to icons alone. Pages open
- * as a sheet just inside it, over the office, which stays connected underneath.
+ * The rail (owner's pick, 2026-12-20, layout B): the right edge, square tiles with an icon
+ * over a label, collapsible to icons. A tile opens its panel; the open panel's tile closes it,
+ * back to the office (as do × and Escape).
  */
-export default function AppNav({ current, collapsed, onToggle }: { current: RouteName; collapsed: boolean; onToggle: () => void }) {
-  const organisation = useAuth((s) => s.me?.workspace?.name) ?? "Office";
-  const item = (name: "office" | AppPageName, label: string) => (
-    <Link
-      key={name}
-      href={PATHS[name]}
-      className={current === name ? "app-nav-item on" : "app-nav-item"}
-      aria-current={current === name ? "page" : undefined}
-      aria-label={collapsed ? label : undefined}
-      title={collapsed ? label : undefined}
-    >
-      <Icon d={ICON[name]} />
-      {!collapsed && <span>{label}</span>}
-    </Link>
-  );
+export default function AppNav({ pages, current, linked, onOpen, collapsed, onToggle, pending }: RailProps) {
+  const item = (name: AppPageName, label: string) => {
+    const on = current === name;
+    const badge = name === "approvals" && pending > 0 ? pending : 0;
+    const accessible = badge ? `${label}, ${badge} pending` : collapsed ? label : undefined;
+    const body = (
+      <>
+        <Icon d={ICON[name]} />
+        {badge > 0 && (
+          <span className="app-nav-badge" aria-hidden="true">
+            {badge}
+          </span>
+        )}
+        {!collapsed && <span>{label}</span>}
+      </>
+    );
+    const common = {
+      className: on ? "app-nav-item on" : "app-nav-item",
+      "aria-current": on ? ("page" as const) : undefined,
+      "aria-label": accessible,
+      title: collapsed ? label : undefined,
+    };
+    if (linked) {
+      return (
+        <Link key={name} href={on ? PATHS.office : PATHS[name]} {...common}>
+          {body}
+        </Link>
+      );
+    }
+    return (
+      <button key={name} type="button" onClick={() => onOpen(on ? null : name)} {...common}>
+        {body}
+      </button>
+    );
+  };
   return (
     <nav className={collapsed ? "app-nav collapsed" : "app-nav"} aria-label="App">
-      <span className="app-nav-org" title={organisation} aria-hidden="true">
-        {organisation.trim().charAt(0).toUpperCase()}
-      </span>
-      {item("office", "Office")}
-      {availablePages().map((page) => item(page, PAGE_TITLE[page]))}
+      {pages.map((page) => item(page, PAGE_TITLE[page]))}
       <button
         type="button"
         className="app-nav-toggle"
@@ -80,19 +126,4 @@ export default function AppNav({ current, collapsed, onToggle }: { current: Rout
       </button>
     </nav>
   );
-}
-
-/** Rail state for the panels: collapsed or not, remembered in this browser. */
-export function useRail(): [boolean, () => void] {
-  const [collapsed, setCollapsed] = useState(railCollapsedAtStart);
-  const toggle = () =>
-    setCollapsed((was) => {
-      try {
-        localStorage.setItem(RAIL_KEY, was ? "expanded" : "collapsed");
-      } catch {
-        // storage unavailable: remember for this visit only
-      }
-      return !was;
-    });
-  return [collapsed, toggle];
 }

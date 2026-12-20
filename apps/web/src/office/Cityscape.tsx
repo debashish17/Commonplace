@@ -475,34 +475,6 @@ function entranceX() {
   return Math.min(south.from[0], south.to[0]) + door.at + door.width / 2
 }
 
-/** A dark sign monolith beside the path, its name on the face towards the street. */
-function EntranceSign() {
-  const parts = useMemo(() => {
-    const [w, h] = [512, 256]
-    const canvas = document.createElement('canvas')
-    canvas.width = w
-    canvas.height = h
-    const g = canvas.getContext('2d')!
-    g.fillStyle = '#2b2f34'
-    g.fillRect(0, 0, w, h)
-    g.fillStyle = '#c9803f'
-    g.fillRect(48, 70, 10, 116)
-    g.fillStyle = '#f1efe9'
-    g.font = '600 64px system-ui, "Segoe UI", sans-serif'
-    g.fillText('NORTHWIND', 78, 136)
-    g.fillStyle = '#9aa0a6'
-    g.font = '28px system-ui, "Segoe UI", sans-serif'
-    g.fillText('Software  ·  Level 1', 80, 180)
-    const face = new THREE.CanvasTexture(canvas)
-    face.colorSpace = THREE.SRGBColorSpace
-    face.anisotropy = 8
-    const body = hazed(new THREE.MeshStandardMaterial({ color: '#2b2f34', roughness: 0.6 }))
-    const front = hazed(new THREE.MeshStandardMaterial({ map: face, roughness: 0.5 }))
-    return { geometry: new THREE.BoxGeometry(1.6, 1.4, 0.24), materials: [body, body, body, body, front, body] }
-  }, [])
-  return <mesh geometry={parts.geometry} material={parts.materials} position={[entranceX() - 3.8, WALK_Y + 0.7, D + 3.4]} castShadow />
-}
-
 // ---------------------------------------------------------------- instanced trees and cars
 
 function useInstances(mesh: React.RefObject<THREE.InstancedMesh | null>, matrices: THREE.Matrix4[], colours?: THREE.Color[]) {
@@ -698,7 +670,6 @@ export default function Cityscape() {
       <Cars material={material} driving={false} />
       <Cars material={material} driving />
       <Clock />
-      <EntranceSign />
     </group>
   )
 }
