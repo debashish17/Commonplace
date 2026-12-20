@@ -124,7 +124,7 @@ export const useRecords = create<RecordsState>()((set, get) => {
   async function showRecords(accounts: Account[], projects: Project[]): Promise<void> {
     const seq = ++recordsSeq;
     const was = focusOf(get().accounts, get().projects);
-    set({ accounts, projects });
+    set({ loaded: true, accounts, projects });
     const now = focusOf(accounts, projects);
     if (was.project?.id === now.project?.id && was.account?.id === now.account?.id) return;
     const statuses = await statusesFor(accounts, projects);
@@ -151,7 +151,9 @@ export const useRecords = create<RecordsState>()((set, get) => {
       const statuses = await statusesFor(accounts, projects);
       const meeting = await loadMeetingFor(pending);
       if (seq !== recordsSeq) {
-        set({ loaded: true, myDay, pending, meeting });
+        // Overtaken: the newer update sets the lists and marks them loaded. Marking them here
+        // would read the empty initial lists as a new organisation (its setup checklist opens).
+        set({ myDay, pending, meeting });
         return;
       }
       set({ loaded: true, accounts, projects, myDay, pending, ...statuses, meeting });
