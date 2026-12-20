@@ -57,7 +57,8 @@ test("each guest gets a private demo office that never reaches the real one", as
   expect(guestB).toMatch(/^demo-/);
   expect(guestB).not.toBe(guestA);
   expect(await netPlayerNames(bob.page)).toEqual(["Maya"]);
-  await expect(bob.page.getByRole("tab", { name: "Approvals" })).toHaveText("Approvals");
+  // A fresh copy: nothing waiting for approval.
+  await expect(bob.page.getByRole("navigation", { name: "App" }).locator(".app-nav-badge")).toHaveCount(0);
 
   // A reload resumes the same copy rather than starting another.
   await bob.page.reload();

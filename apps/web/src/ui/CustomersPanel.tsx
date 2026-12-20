@@ -144,7 +144,7 @@ export default function CustomersPanel({ onInvite }: { onInvite?: () => void }) 
           {onInvite && (
             <Step done={false} title="Invite a teammate">
               <button type="button" className="pan-btn" onClick={onInvite}>
-                Open the Team tab
+                Open Team
               </button>
             </Step>
           )}

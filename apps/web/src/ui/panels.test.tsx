@@ -18,7 +18,7 @@ const ACME_ROOM = ZONES.find((z) => z.id === "acme_room")!;
 describe("Panels", () => {
   it("renders every panel with the mock records", async () => {
     render(<Panels />);
-    expect(screen.getByLabelText("Participants")).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "App" })).toBeTruthy();
     expect(screen.getByLabelText("Chat")).toBeTruthy();
     expect(screen.getByLabelText("Ask the office")).toBeTruthy();
     expect(screen.getByText("Demo data")).toBeTruthy();
@@ -62,7 +62,7 @@ describe("Panels", () => {
 
   it("swallows movement keydowns in panels but never keyups", async () => {
     render(<Panels />);
-    await waitFor(() => expect(screen.getByRole("heading", { name: "People" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText("Your question")).toBeTruthy());
     const seen: string[] = [];
     const down = (e: KeyboardEvent) => seen.push(`down:${e.code}`);
     const up = (e: KeyboardEvent) => seen.push(`up:${e.code}`);
@@ -80,11 +80,9 @@ describe("Panels", () => {
     }
   });
 
-  it("keeps chat and presence single-player while offline", async () => {
+  it("keeps chat single-player while offline", async () => {
     render(<Panels />);
     expect(screen.getByText("Join the server to chat.")).toBeTruthy();
     expect((screen.getByLabelText("Chat message") as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByLabelText("Your status") as HTMLSelectElement).disabled).toBe(true);
-    expect(screen.getByText(/\(you\)/)).toBeTruthy();
   });
 });

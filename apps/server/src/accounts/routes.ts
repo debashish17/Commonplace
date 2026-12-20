@@ -6,6 +6,7 @@ import {
   InviteCreated,
   InviteRequest,
   Me,
+  RenameMeRequest,
   RenameWorkspaceRequest,
   Team,
   WORKSPACE_NAME,
@@ -129,6 +130,13 @@ export function registerAccountRoutes(app: Application, deps: Deps, limiter: Use
       res.status(created ? 201 : 200);
       return me;
     }, "Enter your name and your organisation's name."),
+  );
+
+  app.patch(
+    "/me",
+    identify,
+    writable,
+    handler(RenameMeRequest, Me, (identity, body) => deps.accounts!.renameMe(identity, body.displayName), "Enter your name."),
   );
 
   app.patch(

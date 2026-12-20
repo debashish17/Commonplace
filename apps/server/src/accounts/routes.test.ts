@@ -114,6 +114,17 @@ describe("account routes", () => {
     expect(renamed.json).toMatchObject({ name: "Acme Ltd", role: "owner" });
   });
 
+  it("lets any member rename themselves, and the team sees the new name", async () => {
+    const call = await boot();
+    await call("POST", "/workspaces", "test:ada", { displayName: "Ada", organisationName: "Acme" });
+    expect((await call("PATCH", "/me", "test:ada", { displayName: "  " })).status).toBe(400);
+    const renamed = await call("PATCH", "/me", "test:ada", { displayName: "Ada Lovelace" });
+    expect(renamed.status).toBe(200);
+    expect(Me.parse(renamed.json)).toMatchObject({ displayName: "Ada Lovelace", workspace: { role: "owner" } });
+    const team = Team.parse((await call("GET", "/workspace/team", "test:ada")).json);
+    expect(team.members.map((m) => m.displayName)).toEqual(["Ada Lovelace"]);
+  });
+
   it("answers 404 for team actions before onboarding", async () => {
     const call = await boot();
     expect((await call("GET", "/workspace/team", "test:ada")).status).toBe(404);

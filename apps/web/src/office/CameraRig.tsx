@@ -17,7 +17,7 @@ const FOLLOW = 5                                   // 1/s, how quickly the view 
 // The view's target stays this far inside the floor's open south and west edges (and a little
 // inside the north and east walls), so walking along an edge does not fill the screen with void.
 const KEEP_IN = { west: 6, east: 2.5, north: 2, south: 6 }
-const EDITOR_PX = 560                              // the page sheet and the rail beside it (ui/appnav.css)
+const EDITOR_PX = 548                              // the page sheet and the rail beside it (ui/appnav.css)
 const SCREEN_RIGHT = new THREE.Vector3(1, 0, 1).normalize()   // screen right on the floor, for the south-west camera
 
 function place(camera: THREE.OrthographicCamera, x: number, z: number) {

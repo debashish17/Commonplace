@@ -99,7 +99,7 @@ test("the demo, end to end", async ({ alice: maya, bob: arjun }) => {
     .getByRole("button", { name: "Collapse panel" })
     .click({ force: true, timeout: 60_000 });
   await maya.page.getByRole("button", { name: "Process meeting" }).click({ force: true, timeout: 60_000 });
-  await maya.page.getByRole("button", { name: /Open approvals/ }).click({ force: true, timeout: 120_000 });
+  await maya.page.getByRole("navigation", { name: "App" }).getByText("Approvals", { exact: true }).click({ force: true, timeout: 120_000 });
   await waitDrawerHeading(maya.page, "maya", "Approvals (4)");
   await waitDrawerHeading(arjun.page, "arjun", "Approvals (4)");
   const summary = await maya.page.getByLabel("Meeting summary").textContent();

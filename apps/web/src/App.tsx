@@ -73,6 +73,8 @@ export default function App() {
     case 'invite':
       return <InvitePage />
     case 'office':
+    case 'myday':
+    case 'approvals':
     case 'customers':
     case 'notes':
     case 'team':

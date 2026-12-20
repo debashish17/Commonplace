@@ -11,10 +11,12 @@ import { useSyncExternalStore } from "react";
  *   /welcome   welcome         name your organisation (signed in, no workspace yet)
  *   /invite    invite          accept a team invitation (secret in the URL fragment)
  *   /app       office          your organisation's office
- *   /app/customers  customers  customers and projects   } pages inside the app: they open over
- *   /app/notes      notes      your personal notes       } the office, which stays connected
- *   /app/team       team       members and invitations   } underneath (AppPage)
- *   /app/profile    profile    your name, look, sign out }
+ *   /app/my-day     myday      your day                  } pages inside the app: a panel beside
+ *   /app/approvals  approvals  proposed record changes   } the rail, over the office, which
+ *   /app/customers  customers  customers and projects   } stays connected underneath (AppPage)
+ *   /app/notes      notes      your personal notes       }
+ *   /app/team       team       who is in, members        }
+ *   /app/profile    profile    your account and look     }
  *
  * `/office` is the old office address and redirects to `/app`. The office's developer links
  * (`/?name=Maya`, `/?view=overview`, `&noao`...) still open the office, so screenshots and the
@@ -31,7 +33,7 @@ export type RouteName =
   | AppPageName;
 
 /** The pages inside the app, in navigation order. */
-export const APP_PAGES = ["customers", "notes", "team", "profile"] as const;
+export const APP_PAGES = ["myday", "approvals", "customers", "notes", "team", "profile"] as const;
 export type AppPageName = (typeof APP_PAGES)[number];
 
 /** The office or one of the pages inside it: the routes only an organisation's members see. */
@@ -47,6 +49,8 @@ export const PATHS: Record<RouteName, string> = {
   welcome: "/welcome",
   invite: "/invite",
   office: "/app",
+  myday: "/app/my-day",
+  approvals: "/app/approvals",
   customers: "/app/customers",
   notes: "/app/notes",
   team: "/app/team",

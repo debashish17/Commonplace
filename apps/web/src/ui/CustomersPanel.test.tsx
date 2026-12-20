@@ -47,11 +47,11 @@ describe("CustomersPanel", () => {
     addAccount.mockRejectedValueOnce(new Error('a customer named "Globex" already exists'));
     const onInvite = vi.fn();
     const view = render(<CustomersPanel />);
-    expect(screen.queryByRole("button", { name: "Open the Team tab" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open Team" })).toBeNull();
     view.unmount();
 
     render(<CustomersPanel onInvite={onInvite} />);
-    fireEvent.click(screen.getByRole("button", { name: "Open the Team tab" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Team" }));
     expect(onInvite).toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("Customer name"), { target: { value: "Globex" } });
     fireEvent.click(within(screen.getByRole("form", { name: "Add a customer" })).getByRole("button", { name: "Add" }));

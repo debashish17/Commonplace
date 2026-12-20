@@ -8,16 +8,14 @@ import AskPanel from "./AskPanel.js";
 import ChatPanel from "./ChatPanel.js";
 import MeetingBar from "./MeetingBar.js";
 import Notices from "./Notices.js";
-import Participants from "./Participants.js";
-import RightDrawer from "./RightDrawer.js";
 import BookingPanel from "../bookings/BookingPanel.js";
 import BoardOverlay from "../board/BoardOverlay.js";
 import OfficeLifeBar from "../officeLife/OfficeLifeBar.js";
 import ZonePill from "../office/ZonePill.js";
 import { isMovementKey } from "./format.js";
 import { isAppRoute, useRoute } from "../app/route.js";
-import AppNav, { useRail } from "./AppNav.js";
-import AppPage from "./AppPage.js";
+import { DEMO_PAGES, OFFICE_PAGES, useRail } from "./AppNav.js";
+import SidePanels from "./SidePanels.js";
 import "./panels.css";
 import "./appnav.css";
 
@@ -35,10 +33,9 @@ declare global {
  */
 export default function Panels() {
   const route = useRoute();
-  // The app's navigation shows in an organisation's office, never in the guest demo.
-  const nav = isAppRoute(route.name);
-  const page = isAppRoute(route.name) && route.name !== "office" ? route.name : null;
-  const [railCollapsed, toggleRail] = useRail();
+  // An organisation's office gives its panels addresses (/app/...); the demo keeps them local.
+  const routed = isAppRoute(route.name) ? { current: route.name === "office" ? null : route.name } : undefined;
+  const rail = useRail();
   const [loadError, setLoadError] = useState<string | null>(null);
   const load = useCallback(() => {
     setLoadError(null);
@@ -56,15 +53,15 @@ export default function Panels() {
   if (OVERVIEW) return null;
   return (
     <div
-      className={["pan-root", nav && "has-nav", nav && railCollapsed && "rail-collapsed", page && "page-open"].filter(Boolean).join(" ")}
+      className={rail[0] ? "pan-root has-nav rail-collapsed" : "pan-root has-nav"}
       onKeyDown={(e) => {
         if (isMovementKey(e.code)) e.stopPropagation();
       }}
     >
-      {/* The overlay frame (panels.css): top strip (where you are, your status, booking)
-          with the room's action and notices under it; the left column (people, call,
-          chat); the ask bar; the right drawer. Under 1280 px the wrappers dissolve
-          (display: contents) and each panel keeps its own narrow docking. */}
+      {/* The overlay frame (panels.css, appnav.css): top strip (where you are, your status,
+          booking) with the room's action and notices under it; the left column (the call,
+          chat); the ask bar; on the right the rail and its one open panel. Under 1280 px the
+          wrappers dissolve (display: contents) and each panel keeps its own narrow docking. */}
       <div className="pan-strip">
         <ZonePill />
         <OfficeLifeBar />
@@ -75,17 +72,14 @@ export default function Panels() {
         <MeetingBar />
       </div>
       <div className="pan-left">
-        <Participants />
         <div className="pan-left-end">
           <div className="pan-call-slot" />
           <ChatPanel />
         </div>
       </div>
       <CallPanel />
-      {/* A page takes the drawer's place; the ask bar steps aside while one is open. */}
-      {page ? <AppPage page={page} /> : <AskPanel />}
-      {!page && <RightDrawer />}
-      {nav && <AppNav current={route.name} collapsed={railCollapsed} onToggle={toggleRail} />}
+      <AskPanel />
+      <SidePanels pages={routed ? OFFICE_PAGES : DEMO_PAGES} routed={routed} rail={rail} />
       <BoardOverlay />
     </div>
   );
