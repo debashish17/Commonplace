@@ -46,10 +46,11 @@ export const useReceiptsStore = create<ReceiptsState>()((set) => ({
  * The receipts for one query, refetched live on `records_changed`. A failed load (the
  * server restarting) keeps the last receipts instead of blanking the walls and drawers.
  */
-export function useReceipts(query: ReceiptQuery): Receipt[] {
-  const key = receiptsKey(query);
-  const items = useReceiptsStore((state) => state.byKey[key]);
+export function useReceipts(query: ReceiptQuery | null): Receipt[] {
+  const key = query === null ? "" : receiptsKey(query);
+  const items = useReceiptsStore((state) => (query === null ? undefined : state.byKey[key]));
   useEffect(() => {
+    if (query === null) return;
     let live = true;
     const reload = (): void => {
       if (live) {

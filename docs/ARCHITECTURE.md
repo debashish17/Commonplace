@@ -310,6 +310,31 @@ Checked against the installed libraries: Colyseus 0.18 (`@colyseus/core` 0.18.24
   the display name. Authorization never uses a client-supplied workspace.
 - Both modes resolve to the same `AuthClaims = { userId; name; workspaceId }`, which every HTTP
   handler and the room pass to the `Repo`.
+- Accounts (2026-12-20, user-flow redesign): `apps/server/src/accounts/` owns organisations,
+  teams and invitations behind an `AccountStore` (Postgres; in-memory for tests). Its routes use
+  `verifyIdentity` (a verified token, no membership required, since a new account has none):
+  `GET /me`, `POST /workspaces`, `PATCH /workspace`, `GET /workspace/team`,
+  `POST /workspace/invites`, `POST /invites/accept`. Writes are refused under `AUTH_MODE=dev`.
+  A user belongs to one workspace (first membership in `workspace_id` order, the same rule the
+  auth lookup uses, which now reads the same store). Invitations store only the SHA-256 of the
+  link's secret, expire after 7 days, are single-use and bound to the invited confirmed email.
+- Web flow: one route table (`apps/web/src/app/route.ts`: `/`, `/demo`, `/login`, `/signup`,
+  `/welcome`, `/invite`, `/app`), one pure redirect function (`app/flow.ts`) and one session state
+  machine (`auth/session.ts`: loading, signed-out, busy, needs-workspace, signed-in, error) driven
+  by `GET /me`. The office loads lazily and only for a member; the only sign-in form is `/login`.
+  The room join names the member's own workspace (`currentWorkspaceId`), not the demo one.
+- Guest demos (2026-12-20, user-flow step 4; replaces the separate preview proxy that started a
+  server process per guest): `POST /demo/sessions` gives a visitor a private copy of the demo
+  office inside the one server process (`apps/server/src/demo/`). A copy is a full set of
+  in-memory stores (`guestDeps`: fixture AI, no database, calls off, account writes refused)
+  under its own workspace id `demo-<uuid>`, served by its own instance of `httpRoutes`, so no
+  route knows about guests. Requests with a guest bearer token (`demo.<secret>.<person>`) are
+  routed to their copy before the normal routes; an unknown or ended copy answers 401
+  `demo_expired`, never the real office. The room verifies guest tokens first and keeps guest
+  rooms from writing chat or transcripts durably (`OfficeRoom.ephemeral`). Limits:
+  `DEMO_GUESTS` copies at once (503 `demo_full`), one hour each, 20 idle minutes with nobody in
+  the room, 5 starts per address per 10 minutes (429). The web keeps the secret in
+  sessionStorage, uses it only while `/demo` is open, and shows a four-step tour.
 
 ### 12.4 Database access
 
@@ -391,10 +416,24 @@ Checked against the installed libraries: Colyseus 0.18 (`@colyseus/core` 0.18.24
 - A Zustand `records` store holds what the panels and wall displays show and exposes
   `refetch(kinds)`; the net store calls it on `records_changed`. No query library: the client stack
   is locked to Zustand.
+- Customers and projects (user-flow step 3, 2026-12-20): the store loads the workspace's own lists
+  (`GET /records`) and the wall displays show one focused project and its customer (`focusOf`: the
+  demo project when present, else the first by name). Any member adds a customer
+  (`POST /accounts`) or a project (`POST /projects`) directly; these create the things meetings
+  talk about, so they are the one direct write besides approved `proposed_changes`. Names are
+  unique per workspace (case-insensitive, 409 `duplicate_name`). Changes broadcast the
+  `records` kind. An office with no project opens the drawer on the Customers tab as a setup
+  checklist. Meeting rooms narrow extraction only to a room record the workspace actually has.
 - The office renders before any network. The socket connects in the background; `offline` keeps
   single-player mode with the mock API.
 
 ### 12.7 Deployment
+
+- CI (2026-12-20, user-flow step 5): `.github/workflows/ci.yml` on every pull request and push to
+  `main`, with no secrets. `checks`: typecheck, lint, unit tests one package at a time, build.
+  `supabase`: local Supabase in Docker, the database suites (the job fails if any of them skips),
+  then the Supabase-stack e2e specs (`accounts.spec.ts`, `persistent-history.spec.ts`). `e2e`: the
+  full Playwright suite on the default stack (`pnpm test:e2e`).
 
 - Server: one container (Node 22, pnpm through corepack, `pnpm install --frozen-lockfile`,
   `pnpm --filter @office/server build`, `node apps/server/dist/index.js`), `PORT` from the host,

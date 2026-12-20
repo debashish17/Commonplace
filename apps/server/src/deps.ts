@@ -1,12 +1,9 @@
 import { createRequire } from "node:module";
 import { fixtureAnswer } from "./ask/index.js";
 import { DevAuth, type AuthVerifier } from "./auth/verify.js";
-import {
-  resolveJwksUrl,
-  SupabaseAuth,
-  type MembershipLookup,
-  type WorkspaceMembership,
-} from "./auth/supabase.js";
+import { resolveJwksUrl, SupabaseAuth, type MembershipLookup } from "./auth/supabase.js";
+import { createPostgresAccountStore } from "./accounts/postgres.js";
+import type { AccountStore } from "./accounts/store.js";
 import { createInMemoryRepo, type Repo } from "./db/repo.js";
 import { createPostgresBoardStore } from "./board/postgres.js";
 import { createInMemoryBoardStore, type BoardStore } from "./board/store.js";
@@ -43,6 +40,8 @@ export interface Deps {
   auth: AuthVerifier;
   bus: RoomBus;
   chat: ChatStore;
+  /** Accounts: workspaces, teams and invitations. Present only with Postgres. */
+  accounts?: AccountStore;
   /** P6-0 slots (ARCHITECTURE.md 12.10): the office-life feature stores. */
   bookings?: BookingStore;
   notes?: NoteStore;
@@ -59,6 +58,8 @@ export interface Deps {
   v2Enabled?: boolean;
   /** Durable live transcripts (V2-3B.2); present only with Postgres. */
   liveTranscripts?: LiveTranscriptStore;
+  /** Guest demos (user-flow step 4), set by `wireGuestDemos` unless `DEMO_GUESTS=0`. */
+  guests?: import("./demo/guests.js").GuestDemos;
 }
 
 function packageVersion(): string {
@@ -73,28 +74,18 @@ function packageVersion(): string {
 }
 
 /**
- * The auth membership lookup over the `Repo`: the first workspace the auth
- * user belongs to (deterministic order), with their profile name. Only the
- * Postgres repo can answer it; without a database there is no membership
- * table, so Supabase mode fails closed there.
+ * The auth membership lookup: the caller's workspace and display name, from the same account
+ * store `/me` uses, so the room and the account pages always agree. Without a database there
+ * is no membership table, so Supabase mode fails closed there.
  */
-async function lookupMembership(repo: Repo, userId: string): Promise<WorkspaceMembership | null> {
-  if (!(repo instanceof PostgresRepo)) {
-    return null;
-  }
-  return repo.withService(async (tx) => {
-    const rows = await tx`
-      SELECT m.workspace_id, COALESCE(p.name, m.user_id) AS name
-      FROM memberships m LEFT JOIN profiles p ON p.id::text = m.user_id
-      WHERE m.user_id = ${userId}
-      ORDER BY m.workspace_id LIMIT 1
-    `;
-    const row = rows[0];
-    if (!row) {
+function membershipLookup(accounts: AccountStore | undefined): MembershipLookup {
+  return async (userId) => {
+    if (!accounts) {
       return null;
     }
-    return { workspaceId: String(row["workspace_id"]), name: String(row["name"]) };
-  });
+    const me = await accounts.me({ userId, name: userId, email: null });
+    return me.workspace ? { workspaceId: me.workspace.id, name: me.displayName } : null;
+  };
 }
 
 export function buildDeps(env: Env): Deps {
@@ -108,7 +99,8 @@ export function buildDeps(env: Env): Deps {
       // links are mirrored into the memory store inside the atomic save,
       // before the indexing job is enqueued (Phase 4 meeting-links repair).
       createInMemoryRepo({ jobs: memoryJobs, linkSink: memoryStore });
-  const lookup: MembershipLookup = (userId) => lookupMembership(repo, userId);
+  const accounts = repo instanceof PostgresRepo ? createPostgresAccountStore(repo) : undefined;
+  const lookup = membershipLookup(accounts);
   return {
     env,
     version: env.GIT_COMMIT || packageVersion(),
@@ -130,6 +122,7 @@ export function buildDeps(env: Env): Deps {
       answer: fixtureAnswer,
     }),
     auth: buildAuth(env, lookup, repo),
+    accounts,
     // The live bus: approvals reach the workspace's room (nobody online: no-op).
     bus: new RegistryBus(),
     chat: new DatabaseChatStore(repo, lookup),

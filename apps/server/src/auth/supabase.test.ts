@@ -14,7 +14,7 @@ const KID = "p3b-test-key";
 let jwksServer: Server;
 let jwksUrl = "";
 let publicJwk: JWK;
-let sign: (sub: string | undefined) => Promise<string>;
+let sign: (sub: string | undefined, claims?: Record<string, unknown>) => Promise<string>;
 
 beforeAll(async () => {
   const { publicKey, privateKey } = await generateKeyPair("ES256");
@@ -26,8 +26,8 @@ beforeAll(async () => {
   await new Promise<void>((resolve) => jwksServer.listen(0, "127.0.0.1", resolve));
   const { port } = jwksServer.address() as AddressInfo;
   jwksUrl = `http://127.0.0.1:${port}/.well-known/jwks.json`;
-  sign = (sub: string | undefined) => {
-    const jwt = new SignJWT({}).setProtectedHeader({ alg: "ES256", kid: KID });
+  sign = (sub: string | undefined, claims: Record<string, unknown> = {}) => {
+    const jwt = new SignJWT(claims).setProtectedHeader({ alg: "ES256", kid: KID });
     if (sub !== undefined) {
       jwt.setSubject(sub);
     }
@@ -139,5 +139,27 @@ describe("SupabaseAuth", () => {
     } finally {
       OfficeRoom.verifier = null;
     }
+  });
+});
+
+describe("SupabaseAuth.verifyIdentity", () => {
+  it("resolves a verified account that has no membership yet", async () => {
+    const { calls, lookup } = stubLookup({});
+    const auth = new SupabaseAuth({ jwksUrl, lookup });
+    await expect(auth.verifyIdentity(await sign("new-user", { email: "Ada.Lovelace@Example.org" }))).resolves.toEqual({
+      userId: "new-user",
+      name: "ada.lovelace",
+      email: "ada.lovelace@example.org",
+    });
+    // Identity alone never touches memberships; `verify` still requires one.
+    expect(calls).toEqual([]);
+    await expect(auth.verify(await sign("new-user"))).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it("rejects a missing, unsigned or subject-less token", async () => {
+    const auth = new SupabaseAuth({ jwksUrl, lookup: stubLookup({}).lookup });
+    await expect(auth.verifyIdentity(undefined)).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(auth.verifyIdentity("not.a.jwt")).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(auth.verifyIdentity(await sign(undefined))).rejects.toBeInstanceOf(UnauthorizedError);
   });
 });

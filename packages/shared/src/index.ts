@@ -1,6 +1,8 @@
 export const SHARED_HELLO = "office-shared-hello-m0";
 
 export const WORKSPACE_ID = "northwind-demo";
+/** The demo workspace's organisation name (the seed and dev-mode `/me` both use it). */
+export const WORKSPACE_NAME = "Northwind Software";
 
 export function sharedHello(): string {
   return SHARED_HELLO;

@@ -2,6 +2,7 @@ import { Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import express from "express";
 import type { Deps } from "./deps.js";
+import { mountGuestDemos } from "./demo/wiring.js";
 import { httpRoutes } from "./http/routes.js";
 import { OfficeRoom } from "./room/office.room.js";
 
@@ -34,10 +35,13 @@ export function createServer(deps: Deps): Server {
           "Access-Control-Allow-Origin",
           (origin && origins.includes(origin) ? origin : origins[0]) ?? "*",
         );
-        res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        res.header("Vary", "Origin");
+        res.header("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
         res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
         next();
       });
+      // Guest demo requests go to their private copy before the normal routes see them.
+      if (deps.guests) mountGuestDemos(app, deps.guests);
       httpRoutes(app, deps);
     },
   });

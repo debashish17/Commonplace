@@ -1,10 +1,15 @@
 import type {
+  Account,
   AccountStatus,
   AskResult,
+  CreateAccountRequest,
+  CreateProjectRequest,
   Meeting,
   MeetingCreate,
   MeetingProcessResult,
   MyDay,
+  OfficeRecords,
+  Project,
   ProjectStatus,
   ProposedChange,
 } from "@office/shared";
@@ -16,6 +21,10 @@ import type {
  */
 export interface OfficeApi {
   myDay(): Promise<MyDay>;
+  /** The workspace's customers and projects (user-flow step 3). */
+  records(): Promise<OfficeRecords>;
+  createAccount(input: CreateAccountRequest): Promise<Account>;
+  createProject(input: CreateProjectRequest): Promise<Project>;
   projectStatus(id: string): Promise<ProjectStatus>;
   accountStatus(id: string): Promise<AccountStatus>;
   listPending(meetingId?: string): Promise<ProposedChange[]>;

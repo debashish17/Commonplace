@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { Router, type Application, type NextFunction, type Request, type Response } from "express";
 import {
+  Account,
   AccountStatus,
   AskRequest,
+  CreateAccountRequest,
+  CreateProjectRequest,
   AskResult,
   AskV2Request,
   AskV2Response,
@@ -12,7 +15,9 @@ import {
   MeetingCreate,
   MeetingProcessResult,
   MyDay,
+  OfficeRecords,
   OkResult,
+  Project,
   ProjectStatus,
   ProposedChangeList,
   ProposedChangeQuery,
@@ -43,7 +48,14 @@ import { mountBoardRoutes } from "../board/routes.js";
 import { mountBookingRoutes } from "../bookings/routes.js";
 import { mountNoteRoutes } from "../notes/routes.js";
 import { mountReceiptRoutes } from "../receipts/routes.js";
-import { ApprovalBlockedError, NotFoundError, NotPendingError, StaleConflictError, type Repo } from "../db/repo.js";
+import {
+  ApprovalBlockedError,
+  DuplicateNameError,
+  NotFoundError,
+  NotPendingError,
+  StaleConflictError,
+  type Repo,
+} from "../db/repo.js";
 import type { MeetingContext } from "../llm/types.js";
 import { FixtureLlm } from "../llm/fixture.js";
 import { processMeeting } from "../meetings/pipeline.js";
@@ -53,6 +65,7 @@ import { accountStatus } from "../status/accountStatus.js";
 import { myDay } from "../status/myDay.js";
 import { projectStatus } from "../status/projectStatus.js";
 import { UserRateLimiter } from "./rateLimit.js";
+import { registerAccountRoutes } from "../accounts/routes.js";
 
 export interface Health {
   ok: true;
@@ -233,6 +246,10 @@ function sendError(res: Response, error: unknown): void {
     res.status(409).json({ error: "conflict", message: error.message });
     return;
   }
+  if (error instanceof DuplicateNameError) {
+    res.status(409).json({ error: "duplicate_name", message: error.message });
+    return;
+  }
   if (error instanceof StaleConflictError) {
     res.status(409).json({
       error: "stale_conflict",
@@ -285,6 +302,7 @@ async function handle(req: Request, res: Response, run: () => Promise<unknown>):
   } catch (error) {
     if (!(error instanceof UnauthorizedError) && !(error instanceof BadRequestError) &&
       !(error instanceof NotFoundError) && !(error instanceof NotPendingError) &&
+      !(error instanceof DuplicateNameError) &&
       !(error instanceof StaleConflictError) && !(error instanceof ApprovalBlockedError) &&
       !(error instanceof LiveSessionExpiredError) &&
       !(error instanceof LiveTranscriptIncompleteError) &&
@@ -484,6 +502,7 @@ function resolveMeetingProjectLinks(
  */
 export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOptions = {}): void {
   const limiter = options.limiter ?? new UserRateLimiter();
+  registerAccountRoutes(app, deps, limiter);
   const drainPollMs = options.liveEndDrain?.pollMs ?? LIVE_END_DRAIN_POLL_MS;
   const drainMaxMs = options.liveEndDrain?.maxMs ?? LIVE_END_DRAIN_MAX_MS;
   const drainStablePolls = options.liveEndDrain?.stablePolls ?? LIVE_END_DRAIN_STABLE_POLLS;
@@ -562,6 +581,44 @@ export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOpti
     void handle(req, res, async () =>
       ProjectStatus.parse(await projectStatus(deps.repo, claimsOf(req), parseId(req.params["id"] ?? "")))
     );
+  });
+
+  // User-flow step 3: the customers and projects a team adds itself.
+  app.get("/records", auth, limit, (req, res) => {
+    void handle(req, res, async () => {
+      const claims = claimsOf(req);
+      const [accounts, projects] = await Promise.all([deps.repo.accounts(claims), deps.repo.projects(claims)]);
+      const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
+      return OfficeRecords.parse({ accounts: accounts.sort(byName), projects: projects.sort(byName) });
+    });
+  });
+
+  app.post("/accounts", auth, limit, (req, res) => {
+    void handle(req, res, async () => {
+      const parsed = CreateAccountRequest.safeParse(req.body);
+      if (!parsed.success) {
+        throw new BadRequestError(`bad customer: ${issuesText(parsed.error.issues)}`);
+      }
+      const claims = claimsOf(req);
+      const account = Account.parse(await deps.repo.createAccount(claims, parsed.data));
+      deps.bus.recordsChanged(claims.workspaceId, ["records"]);
+      res.status(201);
+      return account;
+    });
+  });
+
+  app.post("/projects", auth, limit, (req, res) => {
+    void handle(req, res, async () => {
+      const parsed = CreateProjectRequest.safeParse(req.body);
+      if (!parsed.success) {
+        throw new BadRequestError(`bad project: ${issuesText(parsed.error.issues)}`);
+      }
+      const claims = claimsOf(req);
+      const project = Project.parse(await deps.repo.createProject(claims, parsed.data));
+      deps.bus.recordsChanged(claims.workspaceId, ["records"]);
+      res.status(201);
+      return project;
+    });
   });
 
   app.get("/accounts/:id/status", auth, limit, (req, res) => {

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   ACME_SYNC_TRANSCRIPT,
+  DEMO_ACCOUNT,
   DEMO_COMMITMENT,
   DEMO_MILESTONE,
+  DEMO_PROJECT,
   DEMO_TASKS,
   ExtractionResult,
   acmeSyncExpected,
@@ -41,6 +43,20 @@ describe("mapExtractionToChanges", () => {
     expect(comparable(changes)).toEqual(comparable(acmeSyncExpected(MEETING_ID)));
     expect(changes.every((c) => c.status === "pending" && c.sourceMeetingId === MEETING_ID)).toBe(true);
     expect(changes.every((c) => c.needsReview === false)).toBe(true);
+  });
+
+  it("ignores a room's demo record in a workspace that does not have it (a new organisation)", async () => {
+    // The same records under a customer and project the team created itself: the meeting rooms
+    // still name the demo ids, which must not narrow matching to nothing.
+    const json = JSON.stringify(demoSnapshot())
+      .replaceAll(DEMO_ACCOUNT.id, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+      .replaceAll(DEMO_PROJECT.id, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
+    const extraction = await fixtureExtraction();
+    for (const zoneId of ["acme_room", "project_room"]) {
+      const changes = mapExtractionToChanges(extraction, JSON.parse(json), { zoneId, meetingId: MEETING_ID });
+      expect(changes.find((c) => c.type === "milestone_date")?.targetId).toBe(DEMO_MILESTONE.id);
+      expect(changes.find((c) => c.type === "commitment_update")?.targetId).toBe(DEMO_COMMITMENT.id);
+    }
   });
 
   it("flags an unknown owner name as needsReview", async () => {

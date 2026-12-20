@@ -11,7 +11,12 @@ import {
   FIXTURE_TRANSCRIPTS,
   MeetingCreate,
   acmeSyncExpected,
+  type Account,
   type AccountStatus,
+  type CreateAccountRequest,
+  type CreateProjectRequest,
+  type OfficeRecords,
+  type Project,
   type AskResult,
   type Commitment,
   type DayItem,
@@ -66,6 +71,9 @@ export class MockOfficeApi implements OfficeApi {
   private tasks: Task[] = structuredClone(DEMO_TASKS);
   private commitments: Commitment[] = [structuredClone(DEMO_COMMITMENT)];
   private readonly meetings: Meeting[] = [];
+  /** Customers and projects added in this session, after the demo ones. */
+  private readonly addedAccounts: Account[] = [];
+  private readonly addedProjects: Project[] = [];
   private readonly changes: ProposedChange[] = [];
   /** Phase 3: submitted idempotency keys -> original meeting id (replay-safe). */
   private readonly requestKeys = new Map<string, string>();
@@ -114,7 +122,42 @@ export class MockOfficeApi implements OfficeApi {
     return { items };
   }
 
+  async records(): Promise<OfficeRecords> {
+    const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
+    return structuredClone({
+      accounts: [DEMO_ACCOUNT, ...this.addedAccounts].sort(byName),
+      projects: [DEMO_PROJECT, ...this.addedProjects].sort(byName),
+    });
+  }
+
+  async createAccount(input: CreateAccountRequest): Promise<Account> {
+    const { accounts } = await this.records();
+    if (accounts.some((a) => a.name.toLowerCase() === input.name.trim().toLowerCase())) {
+      throw new Error(`a customer named "${input.name}" already exists`);
+    }
+    const account: Account = { id: crypto.randomUUID(), name: input.name.trim(), dealStage: input.dealStage.trim(), ownerId: "maya" };
+    this.addedAccounts.push(account);
+    return structuredClone(account);
+  }
+
+  async createProject(input: CreateProjectRequest): Promise<Project> {
+    const { accounts, projects } = await this.records();
+    if (!accounts.some((a) => a.id === input.accountId)) {
+      throw new Error(`unknown customer ${input.accountId}`);
+    }
+    if (projects.some((p) => p.name.toLowerCase() === input.name.trim().toLowerCase())) {
+      throw new Error(`a project named "${input.name}" already exists`);
+    }
+    const project: Project = { id: crypto.randomUUID(), accountId: input.accountId, name: input.name.trim(), ownerId: "maya" };
+    this.addedProjects.push(project);
+    return structuredClone(project);
+  }
+
   async projectStatus(id: string): Promise<ProjectStatus> {
+    const added = this.addedProjects.find((p) => p.id === id);
+    if (added) {
+      return { project: structuredClone(added), milestones: [], tasks: [], decisions: [], people: people() };
+    }
     if (id !== DEMO_PROJECT.id) {
       throw new Error(`unknown project ${id}`);
     }
@@ -130,6 +173,10 @@ export class MockOfficeApi implements OfficeApi {
   }
 
   async accountStatus(id: string): Promise<AccountStatus> {
+    const added = this.addedAccounts.find((a) => a.id === id);
+    if (added) {
+      return { account: structuredClone(added), contacts: [], commitments: [], openTasks: [], recentMeetings: [], people: people() };
+    }
     if (id !== DEMO_ACCOUNT.id) {
       throw new Error(`unknown account ${id}`);
     }

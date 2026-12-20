@@ -14,6 +14,19 @@ export class UnauthorizedError extends Error {
  */
 export interface AuthVerifier {
   verify(token: string | undefined): Promise<AuthClaims>;
+  /**
+   * Who the caller is, without requiring a workspace membership: a brand-new account has
+   * none until it creates or joins an organisation. Rejects a missing or invalid token exactly
+   * like `verify`. Optional so test stubs can omit it; account routes then answer 401.
+   */
+  verifyIdentity?(token: string | undefined): Promise<AuthIdentity>;
+}
+
+/** A verified caller with no workspace attached yet. `email` is the token's, lower-cased. */
+export interface AuthIdentity {
+  userId: string;
+  name: string;
+  email: string | null;
 }
 
 /**
@@ -34,6 +47,11 @@ export class DevAuth implements AuthVerifier {
     if (nodeEnv === "production") {
       throw new Error("DevAuth is refused when NODE_ENV=production");
     }
+  }
+
+  async verifyIdentity(token: string | undefined): Promise<AuthIdentity> {
+    const { userId, name } = await this.verify(token);
+    return { userId, name, email: null };
   }
 
   async verify(token: string | undefined): Promise<AuthClaims> {
