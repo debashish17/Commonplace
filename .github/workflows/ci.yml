@@ -1,0 +1,107 @@
+# Continuous integration (user-flow step 5). Three jobs, all on GitHub-hosted Ubuntu runners
+# with no secrets: the demo, the AI (fixture) and the database (local Supabase in Docker) are
+# all self-contained.
+#
+# - checks:   typecheck, lint, unit tests, build. Unit tests run one package at a time: run
+#             together, two timing-based tests exceed their timeouts on small machines.
+# - supabase: local Supabase, then the database suites (which fail the job if they skip) and
+#             the account and persistent-history e2e specs on the Supabase stack.
+# - e2e:      the full Playwright suite on the default stack (dev auth, real server).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: "1"
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm turbo run test --concurrency=1
+      - run: pnpm test:scripts
+      - run: pnpm build
+
+  supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Start local Supabase
+        run: pnpm db:start
+      - name: Apply migrations and seed
+        run: pnpm db:reset
+      - name: Database suites (must not skip)
+        shell: bash
+        run: |
+          set -o pipefail
+          pnpm --filter @office/server test 2>&1 | tee server-tests.log
+          # Every database suite announces a skip as "[area] skipping ..." (see the *.test.ts probes).
+          if grep -E "\] skipping" server-tests.log; then
+            echo "::error::A database suite skipped: local Supabase was not reachable from the tests."
+            exit 1
+          fi
+      - run: npx playwright install --with-deps chromium
+      - name: Account and persistent-history e2e (Supabase stack)
+        env:
+          PERSISTENT_HISTORY: "1"
+        run: npx playwright test accounts.spec.ts persistent-history.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: supabase-e2e-report
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+      - name: Stop Supabase
+        if: always()
+        run: pnpm db:stop
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: npx playwright install --with-deps chromium
+      - name: Playwright (default stack)
+        run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
