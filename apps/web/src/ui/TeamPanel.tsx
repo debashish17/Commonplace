@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ORGANISATION_NAME_MAX, type Team } from "@office/shared";
 import { accountApi, inviteLink } from "../api/account.js";
-import { PATHS } from "../app/route.js";
 import { getAuthToken, useAuth } from "../auth/session.js";
 
 const ROLE_LABEL = { owner: "Owner", admin: "Admin", member: "Member" } as const;
@@ -123,8 +122,8 @@ function RenameForm({ current }: { current: string }) {
 }
 
 /**
- * The Team tab (verified builds): who is in the organisation, and for owners and admins,
- * invitations and the organisation's name. Signing out lives here too.
+ * The Team page (verified builds): who is in the organisation, and for owners and admins,
+ * invitations and the organisation's name. Signing out is on the profile page.
  */
 export default function TeamPanel() {
   const me = useAuth((s) => s.me);
@@ -145,15 +144,6 @@ export default function TeamPanel() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  async function signOut() {
-    if (await useAuth.getState().signOut()) {
-      // A full load, so no room connection or record from this account outlives it.
-      window.location.assign(PATHS.landing);
-    } else {
-      setError(useAuth.getState().error);
-    }
-  }
 
   return (
     <section aria-label="Team">
@@ -189,9 +179,6 @@ export default function TeamPanel() {
           <RenameForm current={workspace.name} />
         </>
       )}
-      <button type="button" className="pan-btn" onClick={() => void signOut()}>
-        Sign out
-      </button>
     </section>
   );
 }

@@ -38,6 +38,9 @@ test("a new owner sets up an organisation and a teammate joins through an invita
   await waitReady(alice.page);
   await waitOnline(alice.page);
   await freezeRender(alice.page);
+  // The empty office points at Customers, a page inside the app.
+  await alice.page.getByRole("link", { name: "Set them up" }).click();
+  await expect(alice.page).toHaveURL(/\/app\/customers$/);
   await expect(alice.page.getByRole("region", { name: "Set up your office" })).toBeVisible();
   await alice.page.getByLabel("Customer name").fill("Globex");
   await alice.page.getByRole("form", { name: "Add a customer" }).getByRole("button", { name: "Add" }).click();
@@ -46,7 +49,7 @@ test("a new owner sets up an organisation and a teammate joins through an invita
   await expect(alice.page.getByRole("region", { name: "Customers and projects" })).toContainText("Globex rollout");
 
   // An invitation link for the teammate.
-  await alice.page.getByRole("tab", { name: "Team" }).click();
+  await alice.page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Team" }).click();
   await alice.page.getByLabel("Teammate's email").fill(mateEmail);
   await alice.page.getByRole("button", { name: "Invite" }).click();
   const link = await alice.page.getByLabel("Invitation link").inputValue();
@@ -68,9 +71,9 @@ test("a new owner sets up an organisation and a teammate joins through an invita
 
   // Same organisation, same room, same records.
   await expect.poll(async () => (await netPlayerNames(bob.page)).sort(), { timeout: 120_000 }).toEqual(["Ada", "Bob"]);
-  await bob.page.getByRole("tab", { name: "Customers" }).click();
+  await bob.page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Customers" }).click();
   await expect(bob.page.getByRole("region", { name: "Customers and projects" })).toContainText("Globex rollout");
-  await bob.page.getByRole("tab", { name: "Team" }).click();
+  await bob.page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Team" }).click();
   await expect(bob.page.getByLabel("Teammate's email")).toHaveCount(0);
 
 });

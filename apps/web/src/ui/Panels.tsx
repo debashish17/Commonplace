@@ -15,7 +15,11 @@ import BoardOverlay from "../board/BoardOverlay.js";
 import OfficeLifeBar from "../officeLife/OfficeLifeBar.js";
 import ZonePill from "../office/ZonePill.js";
 import { isMovementKey } from "./format.js";
+import { isAppRoute, useRoute } from "../app/route.js";
+import AppNav, { useRail } from "./AppNav.js";
+import AppPage from "./AppPage.js";
 import "./panels.css";
+import "./appnav.css";
 
 declare global {
   interface Window {
@@ -30,6 +34,11 @@ declare global {
  * keys are swallowed on keydown (never keyup) so a focused control never walks it.
  */
 export default function Panels() {
+  const route = useRoute();
+  // The app's navigation shows in an organisation's office, never in the guest demo.
+  const nav = isAppRoute(route.name);
+  const page = isAppRoute(route.name) && route.name !== "office" ? route.name : null;
+  const [railCollapsed, toggleRail] = useRail();
   const [loadError, setLoadError] = useState<string | null>(null);
   const load = useCallback(() => {
     setLoadError(null);
@@ -47,7 +56,7 @@ export default function Panels() {
   if (OVERVIEW) return null;
   return (
     <div
-      className="pan-root"
+      className={["pan-root", nav && "has-nav", nav && railCollapsed && "rail-collapsed", page && "page-open"].filter(Boolean).join(" ")}
       onKeyDown={(e) => {
         if (isMovementKey(e.code)) e.stopPropagation();
       }}
@@ -73,8 +82,10 @@ export default function Panels() {
         </div>
       </div>
       <CallPanel />
-      <AskPanel />
-      <RightDrawer />
+      {/* A page takes the drawer's place; the ask bar steps aside while one is open. */}
+      {page ? <AppPage page={page} /> : <AskPanel />}
+      {!page && <RightDrawer />}
+      {nav && <AppNav current={route.name} collapsed={railCollapsed} onToggle={toggleRail} />}
       <BoardOverlay />
     </div>
   );

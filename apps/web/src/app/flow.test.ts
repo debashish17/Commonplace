@@ -27,6 +27,22 @@ describe("parseRoute", () => {
     expect(at("/", "?utm_source=x")).toBe("landing");
   });
 
+  it("names the pages inside the app", () => {
+    expect(at("/app/customers")).toBe("customers");
+    expect(at("/app/notes")).toBe("notes");
+    expect(at("/app/team/")).toBe("team");
+    expect(at("/app/profile")).toBe("profile");
+    expect(at("/app/nope")).toBe("landing");
+  });
+
+  it("guards the pages inside the app like the office", () => {
+    for (const page of ["customers", "notes", "team", "profile"] as const) {
+      expect(redirectFor(route(page), "signed-out", "supabase", "/app/" + page)).toBe("/login?next=%2Fapp%2F" + page);
+      expect(go(page, "needs-workspace")).toBe("/welcome");
+      expect(go(page, "signed-in")).toBeNull();
+    }
+  });
+
   it("sends unknown paths to the landing page", () => {
     expect(at("/nope")).toBe("landing");
   });

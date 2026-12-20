@@ -6,7 +6,8 @@ import { PATHS, signInPath, type Route } from "./route.js";
  * they belong instead (null: stay). Pure, so every route x status pair is unit-tested.
  *
  * Verified-account builds (`supabase`):
- *   office   -> signed out: sign in, then come back; no organisation yet: welcome
+ *   office and its pages (customers, notes, team, profile)
+ *            -> signed out: sign in, then come back; no organisation yet: welcome
  *   login    -> already in an organisation: the office (or `next`); no organisation: welcome
  *   signup   -> same as login
  *   welcome  -> signed out: sign up; already in an organisation: the office
@@ -26,6 +27,10 @@ export function redirectFor(route: Route, status: AuthStatus, mode: AuthMode, he
 
   switch (route.name) {
     case "office":
+    case "customers":
+    case "notes":
+    case "team":
+    case "profile":
       if (signedOut) return signInPath("login", here);
       if (needsWorkspace) return PATHS.welcome;
       return null;
