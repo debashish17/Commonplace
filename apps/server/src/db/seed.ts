@@ -8,6 +8,7 @@ import {
   DEMO_PROJECT,
   DEMO_TASKS,
   WORKSPACE_ID,
+  WORKSPACE_NAME,
   type DemoPersonKey,
 } from "@office/shared";
 import postgres from "postgres";
@@ -102,7 +103,7 @@ export async function runSeed(config: SeedConfig): Promise<SeedResult> {
   try {
     await sql.begin(async (tx) => {
       await tx`
-        INSERT INTO workspaces (id, name) VALUES (${WORKSPACE_ID}, 'Northwind Software')
+        INSERT INTO workspaces (id, name) VALUES (${WORKSPACE_ID}, ${WORKSPACE_NAME})
         ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name
       `;
       for (const person of DEMO_PEOPLE) {

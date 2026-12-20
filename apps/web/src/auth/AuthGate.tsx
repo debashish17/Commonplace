@@ -1,15 +1,10 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { stopNet, startNet } from "../net/connection.js";
 import { useRecords } from "../api/records.js";
 import { useMe } from "../office/me.js";
 import { OVERVIEW } from "../office/state.js";
-import {
-  SEED_USERS,
-  authMode,
-  isLocalSupabaseUrl,
-  supabaseUrl,
-  useAuth,
-} from "./session.js";
+import { Waiting } from "../entry/Waiting.js";
+import { SEED_USERS, authMode, useAuth } from "./session.js";
 import "./auth.css";
 
 /**
@@ -20,15 +15,14 @@ import "./auth.css";
  * rejoins with the new name. In a deployed build (`import.meta.env.PROD`) a first visit with
  * no name chosen yet (none stored, no `?name=`) asks "Who are you?" before the office loads,
  * so visitors do not all arrive as the 'Maya' fallback and share one identity. Development
- * builds (local dev, e2e, screenshots) keep joining straight in. Supabase mode blocks on a
- * sign-in screen instead: Join-as-Maya/Arjun buttons against a local Supabase, an email and
- * password form otherwise.
+ * builds (local dev, e2e, screenshots) keep joining straight in. Supabase mode admits members
+ * of an organisation only; signing in happens on the /login page.
  */
 export default function AuthGate({ children }: { children: ReactNode }) {
   if (authMode() !== "supabase") {
     return <DevGate>{children}</DevGate>;
   }
-  return <SupabaseGate>{children}</SupabaseGate>;
+  return <MemberGate>{children}</MemberGate>;
 }
 
 function DevGate({ children }: { children: ReactNode }) {
@@ -163,81 +157,12 @@ function DevNamePicker() {
   );
 }
 
-function SupabaseGate({ children }: { children: ReactNode }) {
+/**
+ * Verified builds: the office opens only for a member of an organisation. Everyone else is
+ * routed by `app/flow.ts` (sign in, or name your organisation) while this shows the arrival
+ * screen, so there is exactly one sign-in form in the product: the /login page.
+ */
+function MemberGate({ children }: { children: ReactNode }) {
   const status = useAuth((s) => s.status);
-  const error = useAuth((s) => s.error);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-
-  useEffect(() => {
-    void useAuth.getState().restoreSession();
-  }, []);
-
-  if (status === "signed-in") {
-    return <>{children}</>;
-  }
-
-  const url = supabaseUrl();
-  const local = url !== null && isLocalSupabaseUrl(url);
-  const busy = status === "signing-in";
-
-  return (
-    <div className="auth-screen">
-      <div className="auth-card" role="dialog" aria-label="Sign in">
-        <h1>Commonplace</h1>
-        {busy ? (
-          <p>Signing in…</p>
-        ) : (
-          <>
-            {local && (
-              <div className="auth-seed">
-                {SEED_USERS.map((user) => (
-                  <button
-                    key={user.key}
-                    type="button"
-                    onClick={() => void useAuth.getState().signInSeed(user.key)}
-                  >
-                    Join as {user.name}
-                  </button>
-                ))}
-                <p className="auth-hint">Local demo users, signed in through Supabase Auth.</p>
-              </div>
-            )}
-            <form
-              className="auth-form"
-              onSubmit={(e: FormEvent) => {
-                e.preventDefault();
-                void useAuth.getState().signInEmail(email, password);
-              }}
-            >
-              <label>
-                Email
-                <input
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </label>
-              <label>
-                Password
-                <input
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </label>
-              <button type="submit">Sign in</button>
-            </form>
-            {error && (
-              <p className="auth-error" role="alert">
-                {error}
-              </p>
-            )}
-          </>
-        )}
-      </div>
-    </div>
-  );
+  return status === "signed-in" ? <>{children}</> : <Waiting />;
 }

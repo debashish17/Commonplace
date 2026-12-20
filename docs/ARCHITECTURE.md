@@ -310,6 +310,18 @@ Checked against the installed libraries: Colyseus 0.18 (`@colyseus/core` 0.18.24
   the display name. Authorization never uses a client-supplied workspace.
 - Both modes resolve to the same `AuthClaims = { userId; name; workspaceId }`, which every HTTP
   handler and the room pass to the `Repo`.
+- Accounts (2026-12-20, user-flow redesign): `apps/server/src/accounts/` owns organisations,
+  teams and invitations behind an `AccountStore` (Postgres; in-memory for tests). Its routes use
+  `verifyIdentity` (a verified token, no membership required, since a new account has none):
+  `GET /me`, `POST /workspaces`, `PATCH /workspace`, `GET /workspace/team`,
+  `POST /workspace/invites`, `POST /invites/accept`. Writes are refused under `AUTH_MODE=dev`.
+  A user belongs to one workspace (first membership in `workspace_id` order, the same rule the
+  auth lookup uses, which now reads the same store). Invitations store only the SHA-256 of the
+  link's secret, expire after 7 days, are single-use and bound to the invited confirmed email.
+- Web flow: one route table (`apps/web/src/app/route.ts`: `/`, `/demo`, `/login`, `/signup`,
+  `/welcome`, `/invite`, `/app`), one pure redirect function (`app/flow.ts`) and one session state
+  machine (`auth/session.ts`: loading, signed-out, busy, needs-workspace, signed-in, error) driven
+  by `GET /me`. The office loads lazily and only for a member; the only sign-in form is `/login`.
 
 ### 12.4 Database access
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SHARED_HELLO } from "@office/shared";
-import { OfficeRoom } from "./office.room.js";
+import { OfficeRoom } from "./room/office.room.js";
 
 describe("server hello (M0 gate)", () => {
   it("imports the shared constant", () => {
