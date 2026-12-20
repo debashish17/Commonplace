@@ -53,6 +53,7 @@ import { accountStatus } from "../status/accountStatus.js";
 import { myDay } from "../status/myDay.js";
 import { projectStatus } from "../status/projectStatus.js";
 import { UserRateLimiter } from "./rateLimit.js";
+import { registerAccountRoutes } from "../accounts/routes.js";
 
 export interface Health {
   ok: true;
@@ -484,6 +485,7 @@ function resolveMeetingProjectLinks(
  */
 export function httpRoutes(app: Application, deps: Deps, options: HttpRoutesOptions = {}): void {
   const limiter = options.limiter ?? new UserRateLimiter();
+  registerAccountRoutes(app, deps, limiter);
   const drainPollMs = options.liveEndDrain?.pollMs ?? LIVE_END_DRAIN_POLL_MS;
   const drainMaxMs = options.liveEndDrain?.maxMs ?? LIVE_END_DRAIN_MAX_MS;
   const drainStablePolls = options.liveEndDrain?.stablePolls ?? LIVE_END_DRAIN_STABLE_POLLS;

@@ -1,6 +1,6 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
-import type { AuthClaims } from "@office/shared";
-import { UnauthorizedError, type AuthVerifier } from "./verify.js";
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
+import { DISPLAY_NAME_MAX, type AuthClaims } from "@office/shared";
+import { UnauthorizedError, type AuthIdentity, type AuthVerifier } from "./verify.js";
 
 /** What the membership lookup answers for one auth user. */
 export interface WorkspaceMembership {
@@ -70,20 +70,27 @@ export class SupabaseAuth implements AuthVerifier {
     this.now = options.now ?? Date.now;
   }
 
-  async verify(token: string | undefined): Promise<AuthClaims> {
+  async verifyIdentity(token: string | undefined): Promise<AuthIdentity> {
     if (!token) {
       throw new UnauthorizedError("missing bearer token");
     }
-    let userId: string | undefined;
+    let payload: JWTPayload;
     try {
-      const { payload } = await jwtVerify(token, this.jwks);
-      userId = payload.sub;
+      ({ payload } = await jwtVerify(token, this.jwks));
     } catch {
       throw new UnauthorizedError("invalid token");
     }
-    if (!userId) {
+    if (!payload.sub) {
       throw new UnauthorizedError("invalid token");
     }
+    const email = typeof payload["email"] === "string" ? payload["email"].trim().toLowerCase() : "";
+    // Until the person picks a display name, the email's local part stands in (room limit 40).
+    const name = email.split("@")[0]?.slice(0, DISPLAY_NAME_MAX).trim() || "Member";
+    return { userId: payload.sub, name, email: email || null };
+  }
+
+  async verify(token: string | undefined): Promise<AuthClaims> {
+    const { userId } = await this.verifyIdentity(token);
     const membership = await this.member(userId);
     if (!membership) {
       throw new UnauthorizedError("no workspace membership");

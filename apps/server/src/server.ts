@@ -34,7 +34,8 @@ export function createServer(deps: Deps): Server {
           "Access-Control-Allow-Origin",
           (origin && origins.includes(origin) ? origin : origins[0]) ?? "*",
         );
-        res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        res.header("Vary", "Origin");
+        res.header("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
         res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
         next();
       });

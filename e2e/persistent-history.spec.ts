@@ -4,7 +4,8 @@ import { askQuestion, waitAskAnswer, waitReady, waitOnline, freezeRender } from 
 test.setTimeout(900_000);
 
 async function signIn(page: import("@playwright/test").Page, email: string, password: string) {
-  const dialog = page.getByRole("dialog", { name: "Sign in" });
+  // The sign-in page (/login, reached by redirect from the office) holds one form named "Sign in".
+  const dialog = page.getByRole("form", { name: "Sign in" });
   await dialog.waitFor({ state: "visible", timeout: 60_000 });
   await page.getByLabel("Email").fill(email, { timeout: 30_000 });
   await page.getByLabel("Password").fill(password, { timeout: 30_000 });

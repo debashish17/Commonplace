@@ -47,10 +47,6 @@ function supabaseEnv(url: string = LOCAL_URL): void {
   vi.stubEnv("VITE_SUPABASE_ANON_KEY", "test-anon-key");
 }
 
-function sessionFor(email: string, token = "jwt-token") {
-  return { access_token: token, user: { email } };
-}
-
 beforeEach(() => {
   vi.stubEnv("VITE_AUTH_MODE", "");
   resetAuth();
@@ -158,92 +154,30 @@ describe("AuthGate dev mode, deployed build (first visit)", () => {
 });
 
 describe("AuthGate supabase mode", () => {
-  it("shows the Join-as buttons locally and signs in through Supabase Auth", async () => {
+  // Signing in moved to the /login page; app/App.test.tsx covers it end to end.
+  it("keeps the office closed until the session belongs to an organisation", () => {
     supabaseEnv();
-    const seen: unknown[] = [];
-    fakeAuth.signInWithPassword = async (args: unknown) => {
-      seen.push(args);
-      return { data: { session: sessionFor("maya@northwind.local") }, error: null };
-    };
-    render(
-      <AuthGate>
-        <p>office here</p>
-      </AuthGate>,
-    );
-    const join = await screen.findByRole("button", { name: "Join as Maya" });
-    expect(screen.getByRole("button", { name: "Join as Arjun" })).toBeTruthy();
-    fireEvent.click(join);
-    await waitFor(() => expect(screen.getByText("office here")).toBeTruthy());
-    expect(seen).toEqual([
-      { email: "maya@northwind.local", password: "northwind-local-dev-only" },
-    ]);
-    expect(useMe.getState().name).toBe("Maya");
-    expect(useAuth.getState().token).toBe("jwt-token");
-    expect(createdWith).toEqual([{ url: LOCAL_URL, key: "test-anon-key" }]);
+    for (const status of ["loading", "signed-out", "busy", "needs-workspace", "error"] as const) {
+      useAuth.setState({ status });
+      const view = render(
+        <AuthGate>
+          <p>office here</p>
+        </AuthGate>,
+      );
+      expect(screen.queryByText("office here")).toBeNull();
+      expect(screen.getByTestId("entry-waiting")).toBeTruthy();
+      view.unmount();
+    }
   });
 
-  it("restores an existing session without clicks", async () => {
+  it("opens the office for a member", () => {
     supabaseEnv();
-    fakeAuth.getSession = async () => ({
-      data: { session: sessionFor("arjun@northwind.local", "restored") },
-      error: null,
-    });
+    useAuth.setState({ status: "signed-in", token: "jwt" });
     render(
       <AuthGate>
         <p>office here</p>
       </AuthGate>,
     );
-    await waitFor(() => expect(screen.getByText("office here")).toBeTruthy());
-    expect(useMe.getState().name).toBe("Arjun");
-    expect(useAuth.getState().token).toBe("restored");
-  });
-
-  it("shows only the email form when deployed", async () => {
-    supabaseEnv("https://xyzcompany.supabase.co");
-    render(
-      <AuthGate>
-        <p>office here</p>
-      </AuthGate>,
-    );
-    await waitFor(() => expect(screen.getByText("Sign in")).toBeTruthy());
-    expect(screen.queryByRole("button", { name: "Join as Maya" })).toBeNull();
-    const seen: unknown[] = [];
-    fakeAuth.signInWithPassword = async (args: unknown) => {
-      seen.push(args);
-      return { data: { session: sessionFor("sam@acme.example") }, error: null };
-    };
-    fireEvent.change(screen.getByLabelText(/Email/), { target: { value: "sam@acme.example" } });
-    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: "s3cret" } });
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    await waitFor(() => expect(screen.getByText("office here")).toBeTruthy());
-    expect(seen).toEqual([{ email: "sam@acme.example", password: "s3cret" }]);
-  });
-
-  it("shows the sign-in error and stays usable", async () => {
-    supabaseEnv();
-    render(
-      <AuthGate>
-        <p>office here</p>
-      </AuthGate>,
-    );
-    const join = await screen.findByRole("button", { name: "Join as Maya" });
-    fireEvent.click(join);
-    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-    expect(screen.getByRole("alert").textContent).toContain("Invalid login credentials");
-    expect(screen.queryByText("office here")).toBeNull();
-    expect(screen.getByRole("button", { name: "Join as Maya" })).toBeTruthy();
-  });
-
-  it("names the missing variables when env is absent", async () => {
-    vi.stubEnv("VITE_AUTH_MODE", "supabase");
-    vi.stubEnv("VITE_SUPABASE_URL", "");
-    vi.stubEnv("VITE_SUPABASE_ANON_KEY", "");
-    render(
-      <AuthGate>
-        <p>office here</p>
-      </AuthGate>,
-    );
-    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-    expect(screen.getByRole("alert").textContent).toContain("VITE_SUPABASE_URL");
+    expect(screen.getByText("office here")).toBeTruthy();
   });
 });
