@@ -102,6 +102,21 @@ describe("customers and projects (user-flow step 3)", () => {
     }
   });
 
+  it("never reports an office with projects as empty while two loads overlap", async () => {
+    // Opening the demo starts several loads at once; the one that is overtaken must not mark the
+    // records loaded with the empty initial lists (the drawer would open the setup checklist).
+    const seen: boolean[] = [];
+    const unsubscribe = useRecords.subscribe((s) => seen.push(s.loaded && s.projects.length === 0));
+    try {
+      useRecords.setState({ loaded: false, accounts: [], projects: [] });
+      await Promise.all([useRecords.getState().load(), useRecords.getState().load()]);
+      expect(useRecords.getState().projects.length).toBeGreaterThan(0);
+      expect(seen).not.toContain(true);
+    } finally {
+      unsubscribe();
+    }
+  });
+
   it("adds a customer and a project, then shows the new project's name on cards", async () => {
     const name = `Globex ${Date.now()}`;
     const added = await useRecords.getState().addAccount({ name, dealStage: "Prospect" });

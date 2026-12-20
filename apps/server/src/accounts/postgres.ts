@@ -120,6 +120,14 @@ export function createPostgresAccountStore(repo: PostgresRepo): AccountStore {
         return { me: { ...me, displayName: input.displayName }, created: true };
       }),
 
+    renameMe: (identity, displayName) =>
+      repo.withService(async (tx) => {
+        await saveProfile(tx, identity.userId, displayName);
+        const me = await meOf(tx, identity);
+        // Database-less ids (tests) have no profile row; the chosen name still answers.
+        return { ...me, displayName };
+      }),
+
     renameWorkspace: (userId, name) =>
       repo.withService(async (tx) => {
         const workspace = await managerOf(tx, userId);

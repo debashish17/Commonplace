@@ -106,13 +106,17 @@ async function waitTypingAt(page: Page, name: string, desk: { x: number; z: numb
   );
 }
 
+/** Who is in the office lists statuses on the Team panel: open it, check, back to the office. */
 async function participantsShow(page: Page, text: string): Promise<void> {
+  const rail = page.getByRole("navigation", { name: "App" });
+  await rail.getByText("Team", { exact: true }).click({ force: true, timeout: 60_000 });
   await page.waitForFunction(
     (wanted: string) =>
-      document.querySelector(".pan-participants")?.textContent?.includes(wanted) === true,
+      document.querySelector(".pan-presence")?.textContent?.includes(wanted) === true,
     text,
     { timeout: 120_000, polling: 1000 },
   );
+  await rail.getByText("Team", { exact: true }).click({ force: true, timeout: 60_000 }); // closes it
 }
 
 interface BookingLite {
@@ -240,7 +244,7 @@ test("office life, then the Acme demo", async ({ alice: maya, bob: arjun }) => {
     .getByRole("button", { name: "Collapse panel" })
     .click({ force: true, timeout: 60_000 });
   await maya.page.getByRole("button", { name: "Process meeting" }).click({ force: true, timeout: 60_000 });
-  await maya.page.getByRole("button", { name: /Open approvals/ }).click({ force: true, timeout: 120_000 });
+  await maya.page.getByRole("navigation", { name: "App" }).getByText("Approvals", { exact: true }).click({ force: true, timeout: 120_000 });
   await waitDrawerHeading(maya.page, "maya", "Approvals (4)");
   await waitDrawerHeading(arjun.page, "arjun", "Approvals (4)");
   const summary = await maya.page.getByLabel("Meeting summary").textContent();

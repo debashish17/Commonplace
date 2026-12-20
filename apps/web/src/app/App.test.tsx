@@ -249,6 +249,21 @@ describe("verified accounts", () => {
     expect(pendingInvite.get()).toBeNull();
   });
 
+  it("suggests the account's name once and lets the person clear it", async () => {
+    supabaseEnv();
+    fakeAuth.getSession = async () => ({ data: { session: session("sam@acme.example") }, error: null });
+    at(`/invite#token=${"t".repeat(43)}`);
+    render(<App />);
+    const name = (await screen.findByLabelText("Your name")) as HTMLInputElement;
+    await vi.waitFor(() => expect(name.value).toBe("sam"));
+    // Clearing the suggestion to type another name must not bring it back.
+    fireEvent.change(name, { target: { value: "" } });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(name.value).toBe("");
+    fireEvent.change(name, { target: { value: "Sam Lee" } });
+    expect(name.value).toBe("Sam Lee");
+  });
+
   it("shows why an invitation failed and lets the person try again", async () => {
     supabaseEnv();
     fakeAuth.getSession = async () => ({ data: { session: session("eve@acme.example") }, error: null });

@@ -4,6 +4,7 @@ import { useRecords } from "../api/records.js";
 import { PATHS } from "../app/route.js";
 import { demoPersonKey, useDemo } from "../auth/demo.js";
 import { stopNet, startNet } from "../net/connection.js";
+import { useLoading } from "../office/loading.js";
 import { useMe } from "../office/me.js";
 import { ASKED_EVENT } from "../ui/AskPanel.js";
 import { EntryShell } from "./EntryShell.js";
@@ -36,6 +37,8 @@ function DemoGuide() {
   const seen = useRef({ proposals: false });
   const [asked, setAsked] = useState(false);
   const [switched, setSwitched] = useState(false);
+  // Shown once the office has loaded, never over the loading screen.
+  const loaded = useLoading((s) => s.gone);
   if (pending > 0) seen.current.proposals = true;
   const processed = seen.current.proposals;
   const decided = processed && pending === 0;
@@ -59,6 +62,16 @@ function DemoGuide() {
     { done: switched, text: <>Switch to {other?.name ?? "the other person"} and see the same office from their side.</> },
   ];
 
+  // Centred on arrival; once the demo gets going it steps aside to the pill, out of the panels' way.
+  const started = useRef(false);
+  useEffect(() => {
+    if (processed && !started.current) {
+      started.current = true;
+      setOpen(false);
+    }
+  }, [processed]);
+
+  if (!loaded) return null;
   if (!open) {
     return (
       <button type="button" className="demo-guide-tab" onClick={() => setOpen(true)}>

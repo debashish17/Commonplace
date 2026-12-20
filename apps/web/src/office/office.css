@@ -44,42 +44,10 @@
   font-weight: 500;
 }
 
-/* "Your look" (LookEditor) */
-.look-open {
-  position: fixed;
-  bottom: 16px;
-  right: 16px;
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 1px 2px rgba(30, 33, 38, 0.06), 0 8px 24px rgba(30, 33, 38, 0.12);
-  color: #1e2126;
-  font: 600 13px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
-  cursor: pointer;
-}
-.look-open:hover { background: #fff; }
-.look-open:focus-visible, .look-panel button:focus-visible, .look-panel input:focus-visible { outline: 2px solid #c9803f; outline-offset: 2px; }
-
-.look-panel {
-  position: fixed;
-  z-index: 5;
-  bottom: 64px;
-  right: 16px;
-  max-height: calc(100vh - 112px);
-  width: 300px;
-  overflow-y: auto;
-  padding: 14px 16px 18px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 8px 30px rgba(30, 33, 38, 0.16);
-  color: #1e2126;
-  font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
-.look-panel header { display: flex; align-items: center; justify-content: space-between; }
-.look-panel h2 { margin: 0; font-size: 16px; }
-.look-panel h3 { margin: 14px 0 6px; color: #6b6e73; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-.look-close { border: 0; background: none; color: #6b6e73; font-size: 22px; line-height: 1; cursor: pointer; }
+/* "Your look" (LookEditor), shown on the profile page */
+.look-form button:focus-visible, .look-form input:focus-visible { outline: 2px solid #c9803f; outline-offset: 2px; }
+.look-form { color: #1e2126; font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.look-form h3 { margin: 14px 0 6px; color: #6b6e73; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 .look-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .look-swatch {
   width: 24px;
@@ -107,21 +75,6 @@
 .look-field input[type='range'] { width: 100%; accent-color: #c9803f; }
 .look-toggle { display: flex; align-items: center; gap: 8px; margin-top: 12px; cursor: pointer; }
 .look-toggle input { accent-color: #c9803f; }
-
-/* development only: the asset library's review sheet */
-.office-asset-review {
-  position: fixed;
-  right: 344px;
-  top: 16px;
-  padding: 6px 12px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.8);
-  color: #4a4d52;
-  font: 12px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif;
-  text-decoration: none;
-}
-.office-asset-review:hover { background: #fff; color: #1e2126; }
-.office-asset-review:focus-visible { outline: 2px solid #c9803f; outline-offset: 2px; }
 
 /* What E does now (ActionChip): under the avatar's feet, oak key cap, like the name pill */
 .office-action {
@@ -169,7 +122,6 @@
     transition: none;
   }
   .pan-strip .office-pill:not(.on) { width: 0; padding: 0; overflow: hidden; }
-  .look-open { right: 192px; height: 36px; padding: 0 16px; }
 }
 
 /* The loading screen (owner, 2026-11-04: never a blank screen). It sits on the scene's own
