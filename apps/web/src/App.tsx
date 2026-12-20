@@ -1,12 +1,11 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { redirectFor } from './app/flow'
-import { PATHS, navigate, useRoute } from './app/route'
+import { navigate, useRoute } from './app/route'
 import AuthGate from './auth/AuthGate'
 import { authMode, useAuth } from './auth/session'
-import { EntryShell } from './entry/EntryShell'
+import { GuestDemo } from './entry/Demo'
 import { InvitePage } from './entry/Invite'
 import { Landing } from './entry/Landing'
-import { Link } from './entry/Link'
 import { SignInPage } from './entry/SignIn'
 import { Waiting } from './entry/Waiting'
 import { WelcomePage } from './entry/Welcome'
@@ -24,16 +23,19 @@ function Office() {
   )
 }
 
-/** Verified builds host the demo separately; until then they say so instead of failing. */
-function DemoUnavailable() {
+/**
+ * `/demo`: with a server API, a private guest copy of the demo office hosted by the server
+ * (user-flow step 4); with the in-browser mock API (local development) the office itself,
+ * which is already the demo.
+ */
+function Demo() {
+  if (import.meta.env.VITE_API !== 'http') return <Office />
   return (
-    <EntryShell label="Demo" title="The demo isn't available here yet">
-      <p className="entry-lead">This build has no demo office. You can still create your own.</p>
-      <div className="entry-row">
-        <Link className="entry-button" href={PATHS.signup}>Create your office</Link>
-        <Link className="entry-button secondary" href={PATHS.login}>Sign in</Link>
-      </div>
-    </EntryShell>
+    <GuestDemo>
+      <Suspense fallback={<Waiting label="Preparing your demo office…" />}>
+        <OfficeScene />
+      </Suspense>
+    </GuestDemo>
   )
 }
 
@@ -62,7 +64,7 @@ export default function App() {
     case 'landing':
       return <Landing />
     case 'demo':
-      return mode === 'supabase' ? <DemoUnavailable /> : <Office />
+      return <Demo />
     case 'login':
     case 'signup':
       return <SignInPage mode={route.name} next={route.next} />

@@ -58,6 +58,8 @@ export interface Deps {
   v2Enabled?: boolean;
   /** Durable live transcripts (V2-3B.2); present only with Postgres. */
   liveTranscripts?: LiveTranscriptStore;
+  /** Guest demos (user-flow step 4), set by `wireGuestDemos` unless `DEMO_GUESTS=0`. */
+  guests?: import("./demo/guests.js").GuestDemos;
 }
 
 function packageVersion(): string {

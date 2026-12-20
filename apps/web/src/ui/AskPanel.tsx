@@ -28,6 +28,9 @@ import { useReceipts } from "../receipts/store.js";
 
 const MAX_TURNS = 3;
 
+/** Fired on window after every answered question (the guest demo tour ticks its step). */
+export const ASKED_EVENT = "office:asked";
+
 export default function AskPanel() {
   const [open, setOpen] = useState(true);
   const [question, setQuestion] = useState("");
@@ -82,12 +85,14 @@ export default function AskPanel() {
       const answer = await askV2Api.askV2({ question: parsed.data.question, priorTurns });
       setV2(answer);
       setResult(null);
+      window.dispatchEvent(new Event(ASKED_EVENT));
     } catch (err) {
       if (err instanceof ApiError && err.code === "v2_disabled") {
         // Legacy path (server flag off or mock): same answer as before.
         try {
           setResult(AskResult.parse(await api.ask(parsed.data.question)));
           setV2(null);
+          window.dispatchEvent(new Event(ASKED_EVENT));
         } catch (legacyErr) {
           setResult(null);
           setV2(null);

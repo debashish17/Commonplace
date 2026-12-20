@@ -45,3 +45,16 @@ describe("accounts contract", () => {
     ).toBe(false);
   });
 });
+
+describe("guest demo tokens", () => {
+  it("round-trips a secret and a person, and rejects anything else", async () => {
+    const { demoToken, parseDemoToken } = await import("./accounts.js");
+    const secret = "a".repeat(43);
+    expect(parseDemoToken(demoToken(secret, "arjun"))).toEqual({ secret, personKey: "arjun" });
+    expect(parseDemoToken("dev:Maya")).toBeNull();
+    expect(parseDemoToken(`demo.${"a".repeat(42)}.maya`)).toBeNull();
+    expect(parseDemoToken(`demo.${secret}.Maya`)).toBeNull();
+    expect(parseDemoToken(`demo.${secret}`)).toBeNull();
+    expect(parseDemoToken(null)).toBeNull();
+  });
+});

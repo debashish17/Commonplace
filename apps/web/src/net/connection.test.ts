@@ -121,7 +121,10 @@ vi.mock("../calls/captions/index.js", () => ({
   bindCaptionRoom: () => undefined,
   sendCaption: () => undefined,
 }));
-vi.mock("../auth/session.js", () => ({ getAuthToken: async () => "dev:Maya" }));
+vi.mock("../auth/session.js", async () => {
+  const { WORKSPACE_ID } = await import("@office/shared");
+  return { getAuthToken: async () => "dev:Maya", currentWorkspaceId: () => WORKSPACE_ID };
+});
 
 function rawPlayer(id: string, x = 0): RawPlayerState {
   return {

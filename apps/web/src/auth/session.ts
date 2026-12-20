@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Me } from "@office/shared";
+import { WORKSPACE_ID, type Me } from "@office/shared";
 import { accountApi } from "../api/account.js";
 import { useMe } from "../office/me.js";
+import { activeDemoToken, activeDemoWorkspace } from "./demo.js";
 
 /** Which sign-in the app uses: forgeable dev names, or verified Supabase accounts. */
 export type AuthMode = "dev" | "supabase";
@@ -285,7 +286,18 @@ export const useAuth = create<AuthState>()((set, get) => {
  * dev mode, the live Supabase session otherwise, so a refreshed token is used on the next
  * (re)connect. Null only when supabase mode has no session.
  */
+/**
+ * The workspace the room join names: the guest demo's copy, the signed-in member's
+ * organisation, or (dev auth) the demo workspace. The server checks it against the token.
+ */
+export function currentWorkspaceId(): string {
+  return activeDemoWorkspace() ?? useAuth.getState().me?.workspace?.id ?? WORKSPACE_ID;
+}
+
 export async function getAuthToken(): Promise<string | null> {
+  // A guest demo in progress (user-flow step 4) speaks for its own private copy.
+  const guest = activeDemoToken();
+  if (guest) return guest;
   if (authMode() === "dev") {
     return `dev:${useMe.getState().name.trim() || "Maya"}`;
   }
