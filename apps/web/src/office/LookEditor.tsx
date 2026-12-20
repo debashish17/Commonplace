@@ -4,8 +4,10 @@ import { useMe } from './me'
 import { view } from './state'
 
 /**
- * "Your look": name, a colleague to start from, then outfit, clothing colours and height. Changes show on
- * the avatar straight away and are kept in this browser (me.ts). The camera zooms in while it is open.
+ * "Your look" on the profile page: a colleague to start from, then outfit, clothing colours and
+ * height (and, without accounts, the name). Changes show on the avatar straight away and are kept
+ * in this browser (me.ts). While it is shown the camera zooms in on the avatar, framed beside the
+ * page (CameraRig); Escape closes the page.
  */
 
 const OUTFIT: Record<BodyId, string> = { casual: 'Blouse', suit: 'Blazer', suit_tie: 'Suit & tie' }
@@ -33,33 +35,28 @@ function Chips<T extends string>({ label, values, value, names, onPick }: { labe
   )
 }
 
-export default function LookEditor() {
-  const { name, look, editing, setName, setLook, setEditing } = useMe()
+export default function LookEditor({ editName = true, onClose }: { editName?: boolean; onClose?: () => void }) {
+  const { name, look, setName, setLook, setEditing } = useMe()
   const zoomBefore = useRef(view.zoom)
   useEffect(() => {
-    if (!editing) return
     zoomBefore.current = view.zoom
     view.zoom = 115
-    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') setEditing(false) }
+    setEditing(true)
+    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose?.() }
     window.addEventListener('keydown', close)
-    return () => { view.zoom = zoomBefore.current; window.removeEventListener('keydown', close) }
-  }, [editing, setEditing])
+    return () => { view.zoom = zoomBefore.current; setEditing(false); window.removeEventListener('keydown', close) }
+  }, [setEditing, onClose])
 
   const edit = (patch: Partial<AvatarLook>) => setLook({ ...look, ...patch })
-  if (!editing) {
-    return <button type="button" className="look-open" onClick={() => setEditing(true)}>Customise look</button>
-  }
   const roles = new Set(bodyOf(look.body).meshes.map((m) => m.role))
   return (
-    <aside className="look-panel" aria-label="Your look">
-      <header>
-        <h2>Your look</h2>
-        <button type="button" className="look-close" aria-label="Close" onClick={() => setEditing(false)}>×</button>
-      </header>
-      <label className="look-field">
-        <span>Name</span>
-        <input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} />
-      </label>
+    <section className="look-form" aria-label="Your look">
+      {editName && (
+        <label className="look-field">
+          <span>Name</span>
+          <input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} />
+        </label>
+      )}
       <h3>Start from</h3>
       <div className="look-row">
         {LOOK_PRESETS.map((p) => (
@@ -86,6 +83,6 @@ export default function LookEditor() {
         <input type="range" min={HEIGHT_RANGE[0]} max={HEIGHT_RANGE[1]} step={0.01} value={look.height}
           onChange={(e) => edit({ height: Number(e.target.value) })} />
       </label>
-    </aside>
+    </section>
   )
 }

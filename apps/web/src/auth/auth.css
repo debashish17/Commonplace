@@ -122,7 +122,7 @@
   text-overflow: ellipsis;
 }
 .auth-dev-chip:not([role="dialog"]) button:focus-visible { outline: 2px solid #c9803f; outline-offset: 2px; }
-/* From 1280 px it has a fixed width so "Customise look" can sit beside it. */
+/* From 1280 px it has a fixed width, like the other bottom-right pills. */
 @media (min-width: 1280px) {
   .auth-dev-chip:not([role="dialog"]) { width: 168px; }
   .auth-dev-chip:not([role="dialog"]) button { width: 100%; }

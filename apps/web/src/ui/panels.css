@@ -79,7 +79,7 @@
   top: 16px;
   right: 16px;
   bottom: 64px;
-  width: 320px;
+  width: 300px;
   display: flex;
   flex-direction: column;
   padding: 10px 12px 12px;
@@ -317,7 +317,7 @@
 
   /* Ask the office: one bar (question, Ask, close). */
   /* Centred, and 16 px clear of the left column and the drawer at 1280 px. */
-  .pan-ask { width: min(600px, calc(100vw - 704px)); min-width: 0; }
+  .pan-ask { width: min(600px, calc(100vw - 664px)); min-width: 0; }
   .pan-ask-form {
     gap: 6px;
     padding: 6px 6px 6px 18px;

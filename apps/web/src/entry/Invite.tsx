@@ -30,9 +30,12 @@ export function InvitePage() {
   const [mode, setMode] = useState<"login" | "signup">("signup");
   const [displayName, setDisplayName] = useState("");
 
+  // Suggest the account's name once, when it loads; never again, or clearing the field to type
+  // another name would bring the suggestion straight back.
+  const suggested = me?.displayName ?? "";
   useEffect(() => {
-    if (me?.displayName && !displayName) setDisplayName(me.displayName);
-  }, [me, displayName]);
+    if (suggested) setDisplayName((current) => current || suggested);
+  }, [suggested]);
 
   if (authMode() !== "supabase") return <DevAccountsNotice />;
 
