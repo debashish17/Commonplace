@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEMO_MILESTONE } from "@office/shared";
+import { DEMO_ACCOUNT, DEMO_MILESTONE, DEMO_PROJECT } from "@office/shared";
 import { api } from "./index.js";
-import { onRecordsChanged, useRecords } from "./records.js";
+import { focusOf, onRecordsChanged, recordName, useRecords } from "./records.js";
 
 describe("records store", () => {
   beforeEach(async () => {
@@ -69,5 +69,44 @@ describe("onRecordsChanged", () => {
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe("customers and projects (user-flow step 3)", () => {
+  const account = (id: string, name: string) => ({ id, name, dealStage: "Live", ownerId: "maya" });
+  const project = (id: string, accountId: string, name: string) => ({ id, accountId, name, ownerId: "maya" });
+
+  it("focuses the demo project when present, else the first project and its customer", () => {
+    const a = account("a1", "Alpha");
+    const b = account("b1", "Beta");
+    expect(focusOf([a, b], [project("p1", "b1", "Beta launch")])).toEqual({
+      project: project("p1", "b1", "Beta launch"),
+      account: b,
+    });
+    expect(focusOf([a], [])).toEqual({ project: null, account: a });
+    expect(focusOf([], [])).toEqual({ project: null, account: null });
+    expect(focusOf([DEMO_ACCOUNT], [project("p0", DEMO_ACCOUNT.id, "Aardvark"), DEMO_PROJECT]).project?.id).toBe(DEMO_PROJECT.id);
+  });
+
+  it("loads an empty organisation without asking for any status", async () => {
+    const spy = vi.spyOn(api, "records").mockResolvedValue({ accounts: [], projects: [] });
+    const status = vi.spyOn(api, "projectStatus");
+    try {
+      useRecords.setState({ loaded: false });
+      await useRecords.getState().load();
+      expect(useRecords.getState()).toMatchObject({ loaded: true, accounts: [], projects: [], project: null, account: null });
+      expect(status).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+      status.mockRestore();
+    }
+  });
+
+  it("adds a customer and a project, then shows the new project's name on cards", async () => {
+    const name = `Globex ${Date.now()}`;
+    const added = await useRecords.getState().addAccount({ name, dealStage: "Prospect" });
+    const proj = await useRecords.getState().addProject({ name: `${name} rollout`, accountId: added.id });
+    expect(useRecords.getState().accounts.map((a) => a.name)).toContain(name);
+    expect(recordName(proj.id)).toBe(`${name} rollout`);
   });
 });

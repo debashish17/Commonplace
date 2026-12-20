@@ -1,11 +1,14 @@
 import {
+  Account,
   AccountStatus,
   AskResult,
   Meeting,
   MeetingCreate,
   MeetingProcessResult,
   MyDay,
+  OfficeRecords,
   OkResult,
+  Project,
   ProjectStatus,
   ProposedChangeList,
   type MeetingCreate as MeetingCreateData,
@@ -87,6 +90,12 @@ export function createHttpApi(options: HttpApiOptions = {}): OfficeApi {
 
   return {
     myDay: async () => MyDay.parse(await request("/me/day", { method: "GET" })),
+
+    records: async () => OfficeRecords.parse(await request("/records", { method: "GET" })),
+
+    createAccount: async (input) => Account.parse(await request("/accounts", { method: "POST", body: input })),
+
+    createProject: async (input) => Project.parse(await request("/projects", { method: "POST", body: input })),
 
     projectStatus: async (id) =>
       ProjectStatus.parse(

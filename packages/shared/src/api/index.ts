@@ -636,6 +636,39 @@ export const AccountStatus = z.object({
 }).strict();
 export type AccountStatus = z.infer<typeof AccountStatus>;
 
+/**
+ * Customers and projects a team adds itself (user-flow step 3). A new organisation starts
+ * with none; these are the only direct record writes outside approved `proposed_changes`,
+ * because they create the things meetings later talk about rather than change what a
+ * meeting decided. The server fills the workspace, id and owner; the client never does.
+ */
+
+export const RECORD_NAME_MAX = 80;
+
+const RecordName = z.string().trim().min(1).max(RECORD_NAME_MAX);
+
+/** Suggested stages for the form; any short label is accepted. */
+export const DEAL_STAGES = ["Prospect", "Proposal", "Implementation", "Live"] as const;
+
+export const CreateAccountRequest = z.object({
+  name: RecordName,
+  dealStage: z.string().trim().min(1).max(40),
+}).strict();
+export type CreateAccountRequest = z.infer<typeof CreateAccountRequest>;
+
+export const CreateProjectRequest = z.object({
+  name: RecordName,
+  accountId: RecordId,
+}).strict();
+export type CreateProjectRequest = z.infer<typeof CreateProjectRequest>;
+
+/** Every customer and project of the caller's workspace, each list ordered by name. */
+export const OfficeRecords = z.object({
+  accounts: z.array(Account),
+  projects: z.array(Project),
+}).strict();
+export type OfficeRecords = z.infer<typeof OfficeRecords>;
+
 // Ask (ARCHITECTURE.md sections 5 and 8). An abstention carries no sources; an answer cites
 // at least one record, and every cited id must be in the retrieved set (checked by the pipeline).
 

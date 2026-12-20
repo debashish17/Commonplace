@@ -34,6 +34,23 @@ export class NotFoundError extends Error {
   }
 }
 
+/**
+ * A customer or project name already used in this workspace (user-flow step 3). Names are
+ * how people and Ask refer to records, so two with the same name would be ambiguous.
+ * HTTP 409 `duplicate_name`.
+ */
+export class DuplicateNameError extends Error {
+  constructor(kind: "customer" | "project", name: string) {
+    super(`a ${kind} named "${name}" already exists`);
+    this.name = "DuplicateNameError";
+  }
+}
+
+/** True when `name` matches an existing name, ignoring case and outer spaces. */
+export function sameName(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
 /** Approving or rejecting a change that is no longer pending (P3-B turns this into 409). */
 export class NotPendingError extends Error {
   readonly changeId: string;
@@ -178,6 +195,10 @@ export interface Repo {
   contacts(claims: AuthClaims, accountId: string): Promise<Contact[]>;
   project(claims: AuthClaims, id: string): Promise<Project | null>;
   projects(claims: AuthClaims): Promise<Project[]>;
+  /** A new customer owned by the caller; `DuplicateNameError` when the name is taken. */
+  createAccount(claims: AuthClaims, input: { name: string; dealStage: string }): Promise<Account>;
+  /** A new project under one of the workspace's customers (`NotFoundError` otherwise). */
+  createProject(claims: AuthClaims, input: { name: string; accountId: string }): Promise<Project>;
   milestone(claims: AuthClaims, id: string): Promise<Milestone | null>;
   milestones(claims: AuthClaims, projectId: string): Promise<Milestone[]>;
   task(claims: AuthClaims, id: string): Promise<Task | null>;
@@ -346,6 +367,31 @@ export class InMemoryRepo implements Repo {
       return [];
     }
     return structuredClone([...this.projectsById.values()]);
+  }
+
+  async createAccount(claims: AuthClaims, input: { name: string; dealStage: string }): Promise<Account> {
+    this.checkMember(claims);
+    if ([...this.accountsById.values()].some((a) => sameName(a.name, input.name))) {
+      throw new DuplicateNameError("customer", input.name);
+    }
+    const account: Account = { id: randomUUID(), name: input.name, dealStage: input.dealStage, ownerId: claims.userId };
+    this.accountsById.set(account.id, account);
+    this.revisions.set(account.id, 1);
+    return structuredClone(account);
+  }
+
+  async createProject(claims: AuthClaims, input: { name: string; accountId: string }): Promise<Project> {
+    this.checkMember(claims);
+    if (!this.accountsById.has(input.accountId)) {
+      throw new NotFoundError(`unknown customer ${input.accountId}`);
+    }
+    if ([...this.projectsById.values()].some((p) => sameName(p.name, input.name))) {
+      throw new DuplicateNameError("project", input.name);
+    }
+    const project: Project = { id: randomUUID(), accountId: input.accountId, name: input.name, ownerId: claims.userId };
+    this.projectsById.set(project.id, project);
+    this.revisions.set(project.id, 1);
+    return structuredClone(project);
   }
 
   async milestone(claims: AuthClaims, id: string): Promise<Milestone | null> {

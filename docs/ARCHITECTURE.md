@@ -403,6 +403,14 @@ Checked against the installed libraries: Colyseus 0.18 (`@colyseus/core` 0.18.24
 - A Zustand `records` store holds what the panels and wall displays show and exposes
   `refetch(kinds)`; the net store calls it on `records_changed`. No query library: the client stack
   is locked to Zustand.
+- Customers and projects (user-flow step 3, 2026-12-20): the store loads the workspace's own lists
+  (`GET /records`) and the wall displays show one focused project and its customer (`focusOf`: the
+  demo project when present, else the first by name). Any member adds a customer
+  (`POST /accounts`) or a project (`POST /projects`) directly; these create the things meetings
+  talk about, so they are the one direct write besides approved `proposed_changes`. Names are
+  unique per workspace (case-insensitive, 409 `duplicate_name`). Changes broadcast the
+  `records` kind. An office with no project opens the drawer on the Customers tab as a setup
+  checklist. Meeting rooms narrow extraction only to a room record the workspace actually has.
 - The office renders before any network. The socket connects in the background; `offline` keeps
   single-player mode with the mock API.
 
