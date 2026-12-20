@@ -3,6 +3,7 @@ import { loadEnv } from "./env.js";
 import { startIndexingPoller } from "./indexing/poller.js";
 import { OfficeRoom } from "./room/office.room.js";
 import { createServer } from "./server.js";
+import { wireGuestDemos } from "./demo/wiring.js";
 
 try {
   const env = loadEnv();
@@ -15,6 +16,9 @@ try {
   OfficeRoom.verifier = deps.auth;
   OfficeRoom.chatPersist = deps.chat;
   OfficeRoom.liveTranscripts = deps.liveTranscripts ?? null;
+  const guests = wireGuestDemos(deps);
+  const guestSweep = guests ? setInterval(() => guests.sweep(), 60_000) : undefined;
+  guestSweep?.unref();
   if (deps.liveTranscripts) {
     // Startup sweep: expired abandoned drafts (segments deleted).
     // Counts only — never transcript text.
@@ -26,9 +30,10 @@ try {
   // Durable indexing: bounded in-process worker, only under the V2 flag
   // with Postgres. Approvals enqueue jobs transactionally either way.
   const poller = deps.v2Enabled ? startIndexingPoller(deps) : undefined;
-  console.log(`[server] office listening on :${env.PORT} (auth=${env.AUTH_MODE})`);
+  console.log(`[server] office listening on :${env.PORT} (auth=${env.AUTH_MODE}, guest demos=${env.DEMO_GUESTS})`);
   const shutdown = (): void => {
     poller?.stop();
+    guests?.clear();
     void gameServer.gracefullyShutdown(false).catch(() => undefined).finally(() => process.exit(0));
   };
   process.on("SIGTERM", shutdown);

@@ -1,4 +1,5 @@
 import { DEMO_ACCOUNT, DEMO_PEOPLE, DEMO_PROJECT, type ChangeType, type ProposedChange } from "@office/shared";
+import { recordName } from "../api/records.js";
 
 const TITLES: Record<ChangeType, string> = {
   milestone_date: "Move milestone date",
@@ -35,6 +36,10 @@ function personName(id: string): string {
 export function formatFieldValue(field: string, value: unknown): string {
   if (value === null || value === undefined) return "—";
   if (field === "ownerId" && typeof value === "string") return personName(value);
+  if ((field === "projectId" || field === "accountId") && typeof value === "string") {
+    const known = recordName(value);
+    if (known) return known;
+  }
   if (field === "projectId" && value === DEMO_PROJECT.id) return DEMO_PROJECT.name;
   if (field === "accountId" && value === DEMO_ACCOUNT.id) return DEMO_ACCOUNT.name;
   return String(value);

@@ -2,7 +2,6 @@ import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import * as THREE from "three";
-import { DEMO_ACCOUNT, DEMO_PROJECT } from "@office/shared";
 import { useRecords } from "../../api/records";
 import { useReceipts } from "../../receipts/store";
 import DisplayOverlay from "./DisplayOverlay";
@@ -36,6 +35,16 @@ function loadingScreen(room: "acme" | "project"): ScreenData {
     title: room === "acme" ? "Acme room" : "Project room",
     tone: "ok",
     sections: [{ heading: "Status", lines: ["Loading…"] }],
+  };
+}
+
+/** A new organisation: nothing to show until it adds a customer and a project. */
+function emptyScreen(room: "acme" | "project"): ScreenData {
+  return {
+    id: room,
+    title: room === "acme" ? "Customer room" : "Project room",
+    tone: "ok",
+    sections: [{ heading: "Status", lines: [room === "acme" ? "No customer yet" : "No project yet"] }],
   };
 }
 
@@ -101,18 +110,23 @@ function Screen({
 export default function WallDisplays() {
   const project = useRecords((s) => s.project);
   const account = useRecords((s) => s.account);
+  const loaded = useRecords((s) => s.loaded);
   const load = useRecords((s) => s.load);
-  // P6-R: the latest approved receipts per wall, refetched live on `records_changed`.
-  const acmeReceipts = useReceipts({ accountId: DEMO_ACCOUNT.id });
-  const projectReceipts = useReceipts({ projectId: DEMO_PROJECT.id });
+  // P6-R: the latest approved receipts per wall, refetched live on `records_changed`; the
+  // walls show the focused customer and project (`focusOf`), none in a new organisation.
+  const accountId = account?.account.id;
+  const projectId = project?.project.id;
+  const acmeReceipts = useReceipts(accountId ? { accountId } : null);
+  const projectReceipts = useReceipts(projectId ? { projectId } : null);
   const [open, setOpen] = useState<"acme" | "project" | null>(null);
 
   useEffect(() => {
-    if (!project || !account) void load();
-  }, [project, account, load]);
+    if (!loaded) void load();
+  }, [loaded, load]);
 
   const screens: Record<"acme" | "project", ScreenData> = useMemo(() => {
-    if (!project || !account) return { acme: loadingScreen("acme"), project: loadingScreen("project") };
+    if (!loaded) return { acme: loadingScreen("acme"), project: loadingScreen("project") };
+    if (!project || !account) return { acme: emptyScreen("acme"), project: emptyScreen("project") };
     try {
       return {
         acme: buildAcmeScreen(account, project, acmeReceipts),
@@ -121,7 +135,7 @@ export default function WallDisplays() {
     } catch {
       return { acme: errorScreen("acme"), project: errorScreen("project") };
     }
-  }, [project, account, acmeReceipts, projectReceipts]);
+  }, [loaded, project, account, acmeReceipts, projectReceipts]);
 
   // DEV hook for screenshots and manual checks: __wallDisplays.open("acme" | "project" | null)
   // opens the overlay, and .aim(room) returns the screen centre in client pixels for clicks.

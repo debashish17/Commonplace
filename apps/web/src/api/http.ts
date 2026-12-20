@@ -1,30 +1,23 @@
 import {
+  Account,
   AccountStatus,
   AskResult,
   Meeting,
   MeetingCreate,
   MeetingProcessResult,
   MyDay,
+  OfficeRecords,
   OkResult,
+  Project,
   ProjectStatus,
   ProposedChangeList,
   type MeetingCreate as MeetingCreateData,
 } from "@office/shared";
 import { getAuthToken } from "../auth/session.js";
+import { ApiError } from "./error.js";
 import type { OfficeApi } from "./types.js";
 
-/** A failed HTTP call: the status (0 when the server was unreachable), the server's code, and its message verbatim. */
-export class ApiError extends Error {
-  readonly status: number;
-  readonly code: string;
-
-  constructor(status: number, code: string, message: string) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-    this.code = code;
-  }
-}
+export { ApiError };
 
 export interface HttpApiOptions {
   baseUrl?: string;
@@ -97,6 +90,12 @@ export function createHttpApi(options: HttpApiOptions = {}): OfficeApi {
 
   return {
     myDay: async () => MyDay.parse(await request("/me/day", { method: "GET" })),
+
+    records: async () => OfficeRecords.parse(await request("/records", { method: "GET" })),
+
+    createAccount: async (input) => Account.parse(await request("/accounts", { method: "POST", body: input })),
+
+    createProject: async (input) => Project.parse(await request("/projects", { method: "POST", body: input })),
 
     projectStatus: async (id) =>
       ProjectStatus.parse(

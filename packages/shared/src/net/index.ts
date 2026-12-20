@@ -367,7 +367,8 @@ export const ZoneEvent = z.object({
 export type ZoneEvent = z.infer<typeof ZoneEvent>;
 
 /** Which queries to refetch; the HTTP contract (`src/api`) re-exports this. */
-export const RecordKind = z.enum(["tasks", "milestones", "commitments", "proposed_changes", "meetings", "bookings", "board"]);
+/** `records`: the workspace's customers and projects (added directly, user-flow step 3). */
+export const RecordKind = z.enum(["tasks", "milestones", "commitments", "proposed_changes", "meetings", "bookings", "board", "records"]);
 export type RecordKind = z.infer<typeof RecordKind>;
 
 export const RecordsChanged = z.object({

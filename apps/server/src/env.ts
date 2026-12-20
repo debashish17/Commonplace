@@ -48,6 +48,11 @@ export interface Env {
   LIVEKIT_API_SECRET: string;
   /** The deployed version; `pnpm build` stamps it, otherwise the package version. */
   GIT_COMMIT: string;
+  /**
+   * Guest demos (user-flow step 4): how many private demo offices the server holds at once.
+   * Each is in memory, uses the fixture AI and lasts at most an hour. 0 turns guest demos off.
+   */
+  DEMO_GUESTS: number;
 }
 
 const NODE_ENVS: readonly NodeEnv[] = ["development", "test", "production"];
@@ -73,6 +78,17 @@ function int(raw: Record<string, string>, name: string, fallback: number): numbe
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed <= 0) {
     return fail(name, "expected a positive integer");
+  }
+  return parsed;
+}
+
+/** Like `int`, but 0 is allowed (it means "off"). */
+function count(raw: Record<string, string>, name: string, fallback: number): number {
+  const value = raw[name];
+  if (value === undefined) return fallback;
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    return fail(name, "expected a whole number, 0 or more");
   }
   return parsed;
 }
@@ -155,6 +171,7 @@ export function loadEnv(from: NodeJS.ProcessEnv = process.env): Env {
     LIVEKIT_API_KEY: text(raw, "LIVEKIT_API_KEY", ""),
     LIVEKIT_API_SECRET: text(raw, "LIVEKIT_API_SECRET", ""),
     GIT_COMMIT: text(raw, "GIT_COMMIT", ""),
+    DEMO_GUESTS: count(raw, "DEMO_GUESTS", 30),
   };
   if (env.NODE_ENV === "production" && env.AUTH_MODE === "dev") {
     throw new Error("Invalid server env: AUTH_MODE=dev is refused when NODE_ENV=production");

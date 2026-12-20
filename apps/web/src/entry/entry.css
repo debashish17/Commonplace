@@ -1,0 +1,193 @@
+/* Account pages and the landing placeholder. Deliberately plain: the landing page and the
+   brand colours are redesigned separately; these reuse the office overlay's neutrals and accent. */
+.entry {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  background: #f4f1ea;
+  color: #1e2126;
+}
+
+.entry-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px 24px;
+  font-size: 14px;
+}
+
+.entry-top a,
+.entry-card a {
+  color: inherit;
+}
+
+.entry-brand {
+  font-weight: 700;
+  font-size: 17px;
+  text-decoration: none;
+}
+
+.entry-main {
+  display: flex;
+  justify-content: center;
+  padding: 32px 16px 64px;
+}
+
+.entry-card {
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 32px;
+  box-shadow: 0 1px 2px rgba(30, 33, 38, 0.06), 0 12px 32px rgba(30, 33, 38, 0.08);
+}
+
+.entry-card h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.entry-lead {
+  margin: 0 0 20px;
+  color: #59606b;
+  line-height: 1.5;
+}
+
+.entry-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.entry-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.entry-form input {
+  font: inherit;
+  font-weight: 400;
+  padding: 10px 12px;
+  border: 1px solid #cfd3d9;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.entry-form input:focus-visible,
+.entry-button:focus-visible {
+  outline: 2px solid #c9803f;
+  outline-offset: 2px;
+}
+
+.entry-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #1e2126;
+  color: #fff;
+  font: 600 15px/1 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.entry-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.entry-button.secondary {
+  background: transparent;
+  color: #1e2126;
+  border: 1px solid #cfd3d9;
+}
+
+.entry-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.entry-alt {
+  margin: 20px 0 0;
+  font-size: 14px;
+  color: #59606b;
+}
+
+.entry-note {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #f4f1ea;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.entry-error {
+  margin: 0;
+  color: #a8321f;
+  font-size: 14px;
+}
+
+.entry-seed {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e6e2d8;
+}
+
+/* Landing placeholder */
+.landing-hero {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 72px 24px;
+  text-align: center;
+}
+
+.landing-hero h1 {
+  margin: 0 0 16px;
+  font-size: clamp(32px, 6vw, 52px);
+  line-height: 1.1;
+}
+
+.landing-hero p {
+  margin: 0 auto 28px;
+  max-width: 560px;
+  font-size: 18px;
+  line-height: 1.55;
+  color: #59606b;
+}
+
+.landing-hero .entry-row {
+  justify-content: center;
+}
+
+/* A button that reads as an inline link (actions that are not navigation, e.g. sign out). */
+.entry-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.entry-waiting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #59606b;
+}

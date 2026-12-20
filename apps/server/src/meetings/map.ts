@@ -313,16 +313,22 @@ interface RoomScope {
   projectId: string | null;
 }
 
+/**
+ * A room narrows matching only to a record this workspace has. The rooms name the demo
+ * records, which an organisation created by its team does not hold; there the room is
+ * ignored rather than narrowing every match to nothing.
+ */
 function roomScope(zoneId: string, snapshot: RecordsSnapshot): RoomScope {
+  const none = { accountId: null, projectId: null };
   const room = ROOM_RECORDS[zoneId];
   if (!room) {
-    return { accountId: null, projectId: null };
+    return none;
   }
   if (room.kind === "project") {
-    const project = snapshot.projects.find((p) => p.id === room.recordId) ?? null;
-    return { accountId: project?.accountId ?? null, projectId: room.recordId };
+    const project = snapshot.projects.find((p) => p.id === room.recordId);
+    return project ? { accountId: project.accountId, projectId: project.id } : none;
   }
-  return { accountId: room.recordId, projectId: null };
+  return snapshot.accounts.some((a) => a.id === room.recordId) ? { accountId: room.recordId, projectId: null } : none;
 }
 
 function projectsInScope(snapshot: RecordsSnapshot, scope: RoomScope): Project[] {
