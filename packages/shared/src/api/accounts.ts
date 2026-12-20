@@ -79,3 +79,38 @@ export const AcceptInviteRequest = z
   .object({ token: InviteToken, displayName: DisplayName })
   .strict();
 export type AcceptInviteRequest = z.infer<typeof AcceptInviteRequest>;
+
+/**
+ * Guest demos (user-flow step 4): `POST /demo/sessions` gives a visitor a private, temporary
+ * copy of the demo office in the server. The secret identifies that copy; the visitor plays
+ * one of the demo's people by sending `demo.<secret>.<personKey>` as the bearer token, both
+ * over HTTP and as the room token. Nothing a guest does reaches a real workspace.
+ */
+export const DEMO_TOKEN_PREFIX = "demo.";
+
+export const DemoSecret = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+export const DemoSession = z.object({
+  secret: DemoSecret,
+  workspaceId: z.string().min(1),
+  /** Epoch ms after which the copy is gone, however active the guest is. */
+  expiresAt: z.number().int(),
+  /** The people a guest may play, by key and display name. */
+  people: z.array(z.object({ key: z.string().min(1), name: z.string().min(1) }).strict()).min(1),
+}).strict();
+export type DemoSession = z.infer<typeof DemoSession>;
+
+export function demoToken(secret: string, personKey: string): string {
+  return `${DEMO_TOKEN_PREFIX}${secret}.${personKey}`;
+}
+
+/** The secret and person of a guest token, or null for any other token. */
+export function parseDemoToken(token: string | undefined | null): { secret: string; personKey: string } | null {
+  if (!token?.startsWith(DEMO_TOKEN_PREFIX)) return null;
+  const rest = token.slice(DEMO_TOKEN_PREFIX.length);
+  const dot = rest.lastIndexOf(".");
+  if (dot <= 0) return null;
+  const secret = rest.slice(0, dot);
+  const personKey = rest.slice(dot + 1);
+  return DemoSecret.safeParse(secret).success && /^[a-z]{1,20}$/.test(personKey) ? { secret, personKey } : null;
+}

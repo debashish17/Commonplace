@@ -10,7 +10,6 @@ import {
   RecordsChanged,
   SERVER_MESSAGE,
   ServerError,
-  WORKSPACE_ID,
   ZoneEvent,
   type AvatarLook,
   type CallEndConfirm as CallEndConfirmView,
@@ -22,7 +21,7 @@ import {
   type Status,
 } from "@office/shared";
 import { useRecords } from "../api/records.js";
-import { getAuthToken } from "../auth/session.js";
+import { currentWorkspaceId, getAuthToken } from "../auth/session.js";
 import { bindCaptionRoom, sendCaption } from "../calls/captions/index.js";
 import { useMe } from "../office/me.js";
 import {
@@ -203,7 +202,7 @@ function joinOptions(): JoinOptions {
   return JoinOptions.parse({
     protocol: PROTOCOL_VERSION,
     displayName: me.name.trim() || "Maya",
-    workspaceId: WORKSPACE_ID,
+    workspaceId: currentWorkspaceId(),
     look: me.look,
   });
 }

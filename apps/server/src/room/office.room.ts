@@ -198,6 +198,21 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
    * and store exactly as before.
    */
   static liveTranscripts: LiveTranscriptStore | null = null;
+  /**
+   * Workspaces whose room keeps nothing durable: guest demos (user-flow step 4), whose
+   * records live in memory and must never reach the database. Wiring assigns it.
+   */
+  static ephemeral: (workspaceId: string) => boolean = () => false;
+
+  /** The durable transcript store, unless this room is a guest demo's. */
+  private get durableTranscripts(): LiveTranscriptStore | null {
+    return this.workspaceId !== null && OfficeRoom.ephemeral(this.workspaceId) ? null : OfficeRoom.liveTranscripts;
+  }
+
+  /** The chat write-through, unless this room is a guest demo's. */
+  private get durableChat(): ChatStore | null {
+    return this.workspaceId !== null && OfficeRoom.ephemeral(this.workspaceId) ? null : OfficeRoom.chatPersist;
+  }
 
   private chat = new InMemoryChatStore();
   private captions = new TranscriptBuffer();
@@ -425,7 +440,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   // `reservations` above.
 
   sessionIdForZone(zoneId: string): string {
-    if (OfficeRoom.liveTranscripts) {
+    if (this.durableTranscripts) {
       // Durable mode: the session id is resolved asynchronously by the
       // token endpoint / zone-enter hydration and mirrored here.
       // Never mint a divergent in-memory id the durable store lacks.
@@ -562,7 +577,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     sessionId: string,
     userId: string,
   ): Promise<boolean> {
-    const durable = OfficeRoom.liveTranscripts;
+    const durable = this.durableTranscripts;
     if (durable) {
       try {
         const info = await durable.resolveActiveSession(
@@ -622,7 +637,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     const connectionId = client.sessionId;
     this.sessionChain = this.sessionChain
       .then(async () => {
-        const durable = OfficeRoom.liveTranscripts;
+        const durable = this.durableTranscripts;
         if (durable) {
           const result = await durable.admit(claims, { zoneId, sessionId, connectionId });
           if (!result.ok) {
@@ -670,7 +685,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     const admissionKey = this.admissionKey(zoneId, sessionId, claims.userId, connectionId);
     this.admittedUsers.delete(admissionKey);
     this.endConfirmCapable.delete(admissionKey);
-    const durable = OfficeRoom.liveTranscripts;
+    const durable = this.durableTranscripts;
     if (durable) {
       this.sessionChain = this.sessionChain
         .then(async () => {
@@ -686,7 +701,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       name: input.name,
       workspaceId: this.workspaceId ?? "",
     };
-    const durable = OfficeRoom.liveTranscripts;
+    const durable = this.durableTranscripts;
     if (durable) {
       let outcome: ScopedCaptionOutcome;
       if (input.final) {
@@ -832,7 +847,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     const closed = this.callSessions.close(zoneId, sessionId);
     if (closed) {
       this.revokeAdmissionsForSession(zoneId, sessionId);
-      const durable = OfficeRoom.liveTranscripts;
+      const durable = this.durableTranscripts;
       if (durable && this.workspaceId !== null) {
         this.sessionChain = this.sessionChain
           .then(async () => {
@@ -858,7 +873,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     entrant?: { clientSessionId: string; userId: string; name: string },
   ): void {
     if (!isCallSessionZone(zoneId)) return;
-    const durable = OfficeRoom.liveTranscripts;
+    const durable = this.durableTranscripts;
     if (durable && entrant && this.workspaceId !== null) {
       const claims = {
         userId: entrant.userId,
@@ -902,7 +917,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     if (!isCallSessionZone(zoneId)) return;
     if (leaver?.clientSessionId) {
       this.revokeAdmissionsForConnection(leaver.clientSessionId, zoneId);
-      const durable = OfficeRoom.liveTranscripts;
+      const durable = this.durableTranscripts;
       if (durable && this.workspaceId !== null) {
         const wsId = this.workspaceId;
         const userId = leaver.userId;
@@ -920,7 +935,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     const session = this.callSessions.activeSession(zoneId);
     this.callSessions.rotate(zoneId);
     this.revokeAdmissionsForSession(zoneId, session?.id ?? "");
-    const durable = OfficeRoom.liveTranscripts;
+    const durable = this.durableTranscripts;
     if (durable && session && leaver && this.workspaceId !== null) {
       const claims = {
         userId: leaver.userId,
@@ -1079,7 +1094,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       ts: Date.now(),
     };
     this.chat.add(chat);
-    OfficeRoom.chatPersist?.add(chat);
+    this.durableChat?.add(chat);
     this.broadcast(SERVER_MESSAGE.chat, chat);
   }
 

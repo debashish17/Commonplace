@@ -280,7 +280,11 @@ export class InMemoryRepo implements Repo {
   private readonly liveAccess = new Map<string, { sessionId: string; participants: Set<string> }>();
   private readonly linkSink?: MeetingLinkSink;
 
-  constructor(opts?: { jobs?: JobBackend; modelKey?: string; linkSink?: MeetingLinkSink }) {
+  /** The one workspace this repo holds: the demo workspace, or a guest demo's own copy. */
+  private readonly workspaceId: string;
+
+  constructor(opts?: { jobs?: JobBackend; modelKey?: string; linkSink?: MeetingLinkSink; workspaceId?: string }) {
+    this.workspaceId = opts?.workspaceId ?? WORKSPACE_ID;
     this.jobs = opts?.jobs ?? new InMemoryJobBackend();
     this.jobModelKey = opts?.modelKey ?? "fake-1";
     this.linkSink = opts?.linkSink;
@@ -298,7 +302,7 @@ export class InMemoryRepo implements Repo {
   }
 
   private allowed(claims: AuthClaims): boolean {
-    return claims.workspaceId === WORKSPACE_ID;
+    return claims.workspaceId === this.workspaceId;
   }
 
   /** Live-origin meetings are visible only to their session participants. */
@@ -960,6 +964,6 @@ export class InMemoryRepo implements Repo {
   }
 }
 
-export function createInMemoryRepo(opts?: { jobs?: JobBackend; modelKey?: string; linkSink?: MeetingLinkSink }): Repo {
+export function createInMemoryRepo(opts?: { jobs?: JobBackend; modelKey?: string; linkSink?: MeetingLinkSink; workspaceId?: string }): Repo {
   return new InMemoryRepo(opts);
 }

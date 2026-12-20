@@ -71,3 +71,15 @@ describe("auth session", () => {
     expect(() => getSupabase()).toThrow(/VITE_SUPABASE_URL.*VITE_SUPABASE_ANON_KEY/);
   });
 });
+
+describe("currentWorkspaceId", () => {
+  it("joins a member's room with their organisation, not the demo workspace", async () => {
+    const { currentWorkspaceId, useAuth: auth } = await import("./session.js");
+    const { WORKSPACE_ID } = await import("@office/shared");
+    auth.setState({ me: null });
+    expect(currentWorkspaceId()).toBe(WORKSPACE_ID);
+    auth.setState({ me: { userId: "u1", displayName: "Ada", workspace: { id: "acme-ws", name: "Acme", role: "owner" } } });
+    expect(currentWorkspaceId()).toBe("acme-ws");
+    auth.setState({ me: null });
+  });
+});

@@ -322,6 +322,19 @@ Checked against the installed libraries: Colyseus 0.18 (`@colyseus/core` 0.18.24
   `/welcome`, `/invite`, `/app`), one pure redirect function (`app/flow.ts`) and one session state
   machine (`auth/session.ts`: loading, signed-out, busy, needs-workspace, signed-in, error) driven
   by `GET /me`. The office loads lazily and only for a member; the only sign-in form is `/login`.
+  The room join names the member's own workspace (`currentWorkspaceId`), not the demo one.
+- Guest demos (2026-12-20, user-flow step 4; replaces the separate preview proxy that started a
+  server process per guest): `POST /demo/sessions` gives a visitor a private copy of the demo
+  office inside the one server process (`apps/server/src/demo/`). A copy is a full set of
+  in-memory stores (`guestDeps`: fixture AI, no database, calls off, account writes refused)
+  under its own workspace id `demo-<uuid>`, served by its own instance of `httpRoutes`, so no
+  route knows about guests. Requests with a guest bearer token (`demo.<secret>.<person>`) are
+  routed to their copy before the normal routes; an unknown or ended copy answers 401
+  `demo_expired`, never the real office. The room verifies guest tokens first and keeps guest
+  rooms from writing chat or transcripts durably (`OfficeRoom.ephemeral`). Limits:
+  `DEMO_GUESTS` copies at once (503 `demo_full`), one hour each, 20 idle minutes with nobody in
+  the room, 5 starts per address per 10 minutes (429). The web keeps the secret in
+  sessionStorage, uses it only while `/demo` is open, and shows a four-step tour.
 
 ### 12.4 Database access
 
