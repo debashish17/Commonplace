@@ -429,6 +429,12 @@ Checked against the installed libraries: Colyseus 0.18 (`@colyseus/core` 0.18.24
 
 ### 12.7 Deployment
 
+- CI (2026-12-20, user-flow step 5): `.github/workflows/ci.yml` on every pull request and push to
+  `main`, with no secrets. `checks`: typecheck, lint, unit tests one package at a time, build.
+  `supabase`: local Supabase in Docker, the database suites (the job fails if any of them skips),
+  then the Supabase-stack e2e specs (`accounts.spec.ts`, `persistent-history.spec.ts`). `e2e`: the
+  full Playwright suite on the default stack (`pnpm test:e2e`).
+
 - Server: one container (Node 22, pnpm through corepack, `pnpm install --frozen-lockfile`,
   `pnpm --filter @office/server build`, `node apps/server/dist/index.js`), `PORT` from the host,
   `/health` as the health check, on a host that keeps a process and its WebSocket connections alive
