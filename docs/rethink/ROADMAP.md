@@ -9,7 +9,7 @@ Status key: [ ] not started, [>] in progress, [x] done
 
 ---
 
-## M0. New repo foundation [ ]
+## M0. New repo foundation [x] (2026-12-23)
 **You can try:** two browsers walking around the office together.
 - New repo: pnpm workspace, TypeScript strict, Turborepo, lint, Vitest, Playwright, CI.
 - A short AGENTS.md and a CHANGELOG.md. This product page and roadmap move in too.
