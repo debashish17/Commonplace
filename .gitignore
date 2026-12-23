@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.vite/
+.turbo/
+coverage/
+*.tsbuildinfo
+.env
+.env*.local
+test-results/
+playwright-report/
+__pycache__/
+*.pyc
+
+# generated/ is rebuilt by run.py, except the OCR cache and the review baseline
+blender-asset-pipeline/generated/*
+!blender-asset-pipeline/generated/catalog/
+blender-asset-pipeline/generated/catalog/*
+!blender-asset-pipeline/generated/catalog/ocr/
+!blender-asset-pipeline/generated/catalog/review_baseline.json

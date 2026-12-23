@@ -1,0 +1,101 @@
+# Commonplace roadmap
+
+No deadline (Q6). We do one milestone at a time, in this order. Each milestone ends with
+something you can try in the browser, and you approve it before the next one starts.
+"Copy" lists what we bring over from the old repo at that step: only what the step needs,
+and nothing before it's needed.
+
+Status key: [ ] not started, [>] in progress, [x] done
+
+---
+
+## M0. New repo foundation [ ]
+**You can try:** two browsers walking around the office together.
+- New repo: pnpm workspace, TypeScript strict, Turborepo, lint, Vitest, Playwright, CI.
+- A short AGENTS.md and a CHANGELOG.md. This product page and roadmap move in too.
+- **Copy:**
+  - `packages/shared/src/{world,layouts,catalogue,sim}`
+  - the scene parts of `apps/web/src/office` (architecture, furniture, lighting, camera, city)
+  - `apps/web/public/assets/catalogue`, `blender-asset-pipeline/`, `/reference`
+  - `apps/server/src/room` (Colyseus room with fixed-step movement)
+- Temporary stand-in characters (simple capsules) until M2.
+- The app frame from the layout decisions (Q52–Q58): Office | Workspace toggle; Office mode full-screen with bubbles; Workspace rail + sidebar + main + right panel (sections can be empty placeholders until their milestone). Mockups: https://claude.ai/artifact/LHFAESfMBXpqqC9e6MY24Q
+
+## M1. Calls and chat [ ]
+**You can try:** walking up to someone and talking, calling someone from the list, a third person joining so the call becomes a meeting, knocking on a room, and chat.
+- Availability status (Available / Busy / Do not disturb / In a meeting), call requests.
+- Walk-up "Talk" and direct calls through LiveKit. Call → meeting when a third person joins.
+- Video bubble above the avatar on the floor, video grid in rooms. Room setting: open / knock / locked.
+- Chat: a channel per room, DMs, #office.
+- **Copy:** `apps/server/src/calls` (tokens, sessions), `apps/web/src/calls` (LiveKit room, store).
+
+## M2. Character trial [ ]
+**You can try:** four test characters side by side in the real office, plus a scored comparison.
+- About 4 days. One character from each source: a paid modular kit, our own Blender build, a free/open pack, AI-generated 3D.
+- Each is scored on: fits the `/reference` look, swappable parts, rig works with shared animations, face/mouth shapes, runs well with 15 people, licence, cost and time.
+- **Outcome:** you pick the source. Any purchase is approved first.
+
+## M3. Roles, sign-in and access [ ]
+**You can try:** "Try the demo" as Admin, Lead, Member or Guest and seeing what each can do.
+- Roles in the database with row-level security; Lead assigned per client/project; private clients.
+- Demo accounts with a role switcher; Supabase magic-link sign-in.
+- **Copy:** `apps/server/src/auth`; the auth and RLS parts of `supabase/migrations`, rewritten as fresh, clean migrations.
+
+## M4. Rooms are records [ ]
+**You can try:** giving Acme a room, seeing its wall screen and timeline, and approving a change as a Member vs as a Lead.
+- Clients (status, contact, promises) → projects → tasks and milestones.
+- Assigning a room to a client/project; wall screen with status + timeline; the room's chat linked to the client.
+- Approval drawer with the Member / Lead / Admin rules.
+- **Copy:** the records and approvals code (server + panels) and the Acme demo data as the seed.
+
+## M5. Business meetings [ ]
+**You can try:** holding a meeting in the Acme room that touches Acme and Globex, and seeing each part land in its own room's timeline with proposals.
+- Personal/business switch with the "Transcribing" badge; defaults by place.
+- Chrome speech-to-text behind a switchable interface.
+- After the meeting: summary, topic split, a proposal per topic; unclear topics go to the drawer.
+- Transcript access rules (attendees, Lead, Admin).
+- **Copy:** `apps/web/src/calls/captions`, the transcript code in `apps/server/src/calls`, and the meeting-extraction code.
+
+## M6. The AI answers [ ]
+**You can try:** asking "What did we promise Acme?" and getting a cited answer, and "Who is Acme's CEO?" and getting "no record".
+- One `LlmClient` with switchable providers; the offline fixture is kept.
+- Hybrid search: keyword + embeddings (NVIDIA Nemotron for development, a fake one for tests).
+- Ask panel using the fixed question pipeline, respecting access rules.
+- **Copy:** `apps/server/src/{ask,retrieval,llm,embeddings,indexing}`, reworked to be provider-agnostic.
+
+## M7. Company brain [ ]
+**You can try:** opening the Library room after a meeting and seeing new linked pages and the graph grow.
+- Pages for clients, projects, people, decisions and topics; backlinks; a source on every line.
+- The AI writes and updates pages; people edit; the AI never overwrites a person's edit.
+- Fed by meetings, approved changes and room chat. Library room graph wall + Brain page.
+- The brain becomes one more search source for the AI.
+- New assets: Library room furniture and graph wall, in the `/reference` style.
+
+## M8. The AI coworker [ ]
+**You can try:** the AI avatar walking into a business meeting, then asking it for a follow-up email draft and a morning brief.
+- AI avatar with a desk; you walk up to it to ask; it joins business meetings.
+- An agent with tools (search_records, open_meeting, draft_email, propose_change, …); its record changes go to approval.
+- Morning brief and reminders about due promises.
+- Uploaded documents (upload, storage, text extraction) feed the brain.
+
+## M9. Characters for real [ ]
+**You can try:** making your own character, then sitting, typing, holding a cup and using emotes.
+- The chosen source from M2, with a character creator: body, skin, face, hair, outfit, colours, accessories.
+- Interaction with objects: sitting properly, typing at desks, holding a cup, no sliding feet.
+- Emotes (wave, thumbs up, laugh, clap) and varied idles.
+
+## M10. Layouts and themes [ ]
+**You can try:** switching the office between 2–3 layouts and applying a theme.
+- 2–3 layout presets built from the furniture kit; themes for colours, materials and lighting.
+
+## M11. Demo polish [ ]
+**You can try:** the full demo script from start to finish, recorded.
+- Demo script, seed data, performance pass, deployment (deployment needs your approval).
+
+---
+
+## Not copied from the old repo
+- The Mixamo characters and the bake script: replaced in M2/M9.
+- `docs/v2/`, benchmarks and eval runners: kept in the old repo for reference.
+- Office life (check-in, auto-walk to desk), bookings, the company board, notes: re-add only if a milestone needs them.
+- The old phase/gate process.

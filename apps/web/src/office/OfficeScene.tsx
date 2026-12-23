@@ -1,0 +1,75 @@
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { BrightnessContrast, EffectComposer, HueSaturation, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { ToneMappingMode } from 'postprocessing'
+import { Suspense, useRef } from 'react'
+import { useApp } from '../app/store'
+import Architecture from './Architecture'
+import CameraRig from './CameraRig'
+import Cityscape from './Cityscape'
+import Desktops from './Desktops'
+import Furniture from './Furniture'
+import Lighting, { refreshShadows } from './Lighting'
+import LoadingScreen from './LoadingScreen'
+import { useLoading } from './loading'
+import Me, { walkTo } from './Me'
+import './office.css'
+import Others from './Others'
+import { PALETTE } from './palette'
+import Sprites from './Sprites'
+import { OVERVIEW } from './state'
+
+/**
+ * The 3D office, full screen under Office mode's bubbles. The camera follows the local person;
+ * `?view=overview` frames the whole floor. While Workspace mode covers it, it stops rendering.
+ */
+
+/** Lifts the loading screen once the floor has rendered, then sets window.__officeReady. */
+function ReadySignal() {
+  const frames = useRef(0)
+  const ready = useRef(false)
+  useThree((s) => s.gl)
+  useFrame(() => {
+    frames.current += 1
+    if (frames.current === 2) refreshShadows()
+    if (frames.current === 3) useLoading.setState({ shown: true })
+    if (!ready.current && frames.current >= 20 && (useLoading.getState().gone || frames.current >= 300)) {
+      ready.current = true
+      ;(window as unknown as { __officeReady?: boolean }).__officeReady = true
+    }
+  })
+  return null
+}
+
+export default function OfficeScene() {
+  const active = useApp((s) => s.mode === 'office')
+  const deselect = useApp((s) => s.selectPerson)
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: PALETTE.background, visibility: active ? 'visible' : 'hidden' }} aria-hidden={!active}>
+      <Canvas orthographic shadows="soft" dpr={[1, 2]} frameloop={active ? 'always' : 'never'}
+        gl={{ antialias: false, powerPreference: 'high-performance' }}
+        camera={{ position: [0, 50, 0], zoom: 60 }} style={{ isolation: 'isolate' }}>
+        <color attach="background" args={[PALETTE.background]} />
+        <CameraRig />
+        <Lighting />
+        <Suspense fallback={null}>
+          <Architecture onPick={OVERVIEW ? undefined : (p) => { deselect(null); walkTo({ x: p.x, z: p.z }) }} />
+          <Furniture />
+          <Desktops />
+          <Sprites />
+          <Cityscape />
+          {!OVERVIEW && <Me />}
+          <Others />
+          <ReadySignal />
+        </Suspense>
+        <EffectComposer multisampling={4}>
+          <N8AO aoRadius={0.8} distanceFalloff={0.8} intensity={3.4} quality="medium" halfRes color="#1e2a3a" />
+          <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+          <HueSaturation saturation={0.04} />
+          <BrightnessContrast contrast={0.06} />
+          <Vignette offset={0.3} darkness={0.3} />
+        </EffectComposer>
+      </Canvas>
+      <LoadingScreen />
+    </div>
+  )
+}
