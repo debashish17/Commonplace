@@ -3,9 +3,10 @@ import { JoinOptions, MoveIntent, MoveTarget, PlayerView, screenToIntent } from 
 
 describe("net contract", () => {
   it("accepts a well-formed join and rejects extra fields", () => {
-    expect(JoinOptions.safeParse({ protocol: 1, displayName: "Maya" }).success).toBe(true);
-    expect(JoinOptions.safeParse({ protocol: 1, displayName: "Maya", role: "admin" }).success).toBe(false);
-    expect(JoinOptions.safeParse({ protocol: 1, displayName: "   " }).success).toBe(false);
+    expect(JoinOptions.safeParse({ protocol: 2, displayName: "Maya", userId: "bad id!" }).success).toBe(false);
+    expect(JoinOptions.safeParse({ protocol: 2, displayName: "Maya", userId: "u_maya_123" }).success).toBe(true);
+    expect(JoinOptions.safeParse({ protocol: 2, displayName: "Maya", userId: "u_maya_123", role: "admin" }).success).toBe(false);
+    expect(JoinOptions.safeParse({ protocol: 2, displayName: "   ", userId: "u_maya_123" }).success).toBe(false);
   });
 
   it("limits intents to unit axes and targets to finite numbers", () => {
@@ -15,7 +16,7 @@ describe("net contract", () => {
   });
 
   it("keeps the synced player shape strict", () => {
-    const view = { id: "a", name: "Maya", x: 0, z: 0, facing: 0, pose: "stand", speed: 0, lastSeq: 0 };
+    const view = { id: "a", userId: "u1", name: "Maya", status: "available", callId: "", x: 0, z: 0, facing: 0, pose: "stand", speed: 0, lastSeq: 0 };
     expect(PlayerView.safeParse(view).success).toBe(true);
     expect(PlayerView.safeParse({ ...view, pose: "fly" }).success).toBe(false);
   });

@@ -1,38 +1,95 @@
-import { zoneDisplayName } from '@office/shared'
+import { PRESENCE_LABEL, dmChannel, isRoomZone, ringDecision, zoneDisplayName } from '@office/shared'
+import CallControls from '../calls/CallControls'
+import MeetingGrid from '../calls/MeetingGrid'
+import { presence } from '../calls/people'
 import { useOfficeUi } from '../office/state'
-import { useNet } from '../net/room'
+import { browserUserId, myCall, send, useNet } from '../net/room'
 import { useApp } from './store'
+
+const RING_LABEL = { ring: 'Call', request: 'Request a call', message_only: 'Message only (do not disturb)' } as const
+
+/** The menu of a clicked person (Q52: click, not proximity popups). */
+function PersonMenu() {
+  const selected = useApp((s) => s.selected)
+  const select = useApp((s) => s.selectPerson)
+  const openChannel = useApp((s) => s.openChannel)
+  const person = useNet((s) => (selected ? s.players[selected.id] : undefined))
+  const calls = useNet((s) => s.calls)
+  const mine = useNet((s) => myCall(s))
+  if (!selected) return null
+  if (!person) {
+    return (
+      <div className="person-menu" role="dialog" aria-label={selected.name}>
+        <div className="person-head"><b>{selected.name}</b><button aria-label="Close" onClick={() => select(null)}>×</button></div>
+        <span className="mut">Left the office</span>
+      </div>
+    )
+  }
+  const state = presence(person, calls)
+  const decision = ringDecision(state)
+  const together = mine && mine.members.includes(person.id)
+  return (
+    <div className="person-menu" role="dialog" aria-label={person.name}>
+      <div className="person-head"><b>{person.name}</b><button aria-label="Close" onClick={() => select(null)}>×</button></div>
+      <span className="mut">{PRESENCE_LABEL[state]}</span>
+      {!together && decision !== 'message_only' && (
+        <button onClick={() => { send.call(person.id); select(null) }}>
+          {mine ? (decision === 'ring' ? 'Add to this call' : RING_LABEL[decision]) : RING_LABEL[decision]}
+        </button>
+      )}
+      {decision === 'message_only' && <span className="mut">{RING_LABEL.message_only}</span>}
+      <button onClick={() => openChannel(dmChannel(browserUserId(), person.userId))}>Message</button>
+      <button disabled title="Profiles arrive in M3">Profile</button>
+    </div>
+  )
+}
+
+/** Standing in a room you are not talking in: join it, knock, or see that it is locked (Q9). */
+function RoomDoor() {
+  const zone = useOfficeUi((s) => s.zone)
+  const zoneId = zone && isRoomZone(zone.id) ? zone.id : null
+  const call = useNet((s) => (zoneId ? s.calls[`room-${zoneId}`] : undefined))
+  const access = useNet((s) => (zoneId ? s.access[zoneId] : undefined))
+  const inIt = useNet((s) => myCall(s)?.id === `room-${zoneId}`)
+  if (!zoneId || inIt) return null
+  const people = call?.members.length ?? 0
+  const label = people === 0 || access === 'open' ? `Join ${zoneDisplayName(zoneId)}` : access === 'locked' ? 'Locked' : 'Knock'
+  return (
+    <div className="bubble door-bubble">
+      <span className="mut">{people ? `${people} inside` : 'Empty'}</span>
+      <button className="btn-dark small" disabled={label === 'Locked' && people > 0} onClick={() => send.joinRoom(zoneId)}>{label}</button>
+    </div>
+  )
+}
 
 /**
  * Office mode's bubbles over the full-screen 3D view (Q52): where you are, who is here, a
- * messages bubble that jumps to Workspace, the AI bar, and the menu of a clicked person.
+ * messages bubble that jumps to Workspace, the call pill, the meeting grid, the AI bar, and the
+ * menu of a clicked person.
  */
 export default function OfficeOverlay() {
   const zone = useOfficeUi((s) => s.zone)
   const count = useNet((s) => Object.keys(s.players).length)
   const status = useNet((s) => s.status)
   const error = useNet((s) => s.error)
-  const selected = useApp((s) => s.selected)
-  const select = useApp((s) => s.selectPerson)
+  const unread = useNet((s) => Object.values(s.unread).reduce((a, b) => a + b, 0))
+  const meeting = useNet((s) => myCall(s)?.kind === 'meeting')
   const setSection = useApp((s) => s.setSection)
+  const openChannel = useApp((s) => s.openChannel)
   return (
     <div className="overlay">
       <div className="bubble where">{zone ? zoneDisplayName(zone.id) : 'Office floor'}</div>
+      <div className="call-pill-slot"><CallControls variant="pill" /></div>
       <div className="bubbles-right">
         <button className="bubble" onClick={() => setSection('home')}>{count || 1} here</button>
-        <button className="bubble" onClick={() => setSection('home')}>Messages</button>
+        <button className="bubble" onClick={() => openChannel('office')}>Messages{unread ? ` · ${unread}` : ''}</button>
       </div>
       {status === 'offline' && (
         <div className="bubble warn" role="status">Offline: walking on your own{error ? ` (${error})` : ''}</div>
       )}
-      {selected && (
-        <div className="person-menu" role="dialog" aria-label={selected.name}>
-          <div className="person-head"><b>{selected.name}</b><button aria-label="Close" onClick={() => select(null)}>×</button></div>
-          <button disabled title="Calls arrive in M1">Call</button>
-          <button disabled title="Messages arrive in M1">Message</button>
-          <button disabled title="Profiles arrive in M3">Profile</button>
-        </div>
-      )}
+      <PersonMenu />
+      {meeting && <aside className="meeting-panel" aria-label="Meeting"><MeetingGrid /></aside>}
+      <RoomDoor />
       <div className="ai-bar" aria-disabled="true"><span className="ada">Ada</span>Ask the office… (arrives in M6)</div>
       <div className="hint mut">WASD or click to walk · Shift jogs · scroll to zoom · click a person for options</div>
     </div>

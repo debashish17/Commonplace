@@ -3,6 +3,8 @@ import JoinScreen from './app/JoinScreen'
 import OfficeOverlay from './app/OfficeOverlay'
 import TopBar from './app/TopBar'
 import Workspace from './app/Workspace'
+import Alerts from './calls/Alerts'
+import { MediaBridge } from './calls/media'
 import { useApp } from './app/store'
 import { connect } from './net/room'
 import OfficeScene from './office/OfficeScene'
@@ -21,6 +23,8 @@ export default function App() {
       <OfficeScene />
       {mode === 'office' ? <OfficeOverlay /> : <Workspace />}
       <TopBar />
+      <Alerts />
+      <MediaBridge />
     </>
   )
 }

@@ -16,7 +16,8 @@
     "@colyseus/schema": "^5.0.0",
     "@colyseus/ws-transport": "^0.18.0",
     "@office/shared": "workspace:*",
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "livekit-server-sdk": "^2.21.0"
   },
   "devDependencies": {
     "@colyseus/testing": "~0.18.6",

@@ -1,4 +1,9 @@
 import { z } from "zod";
+import { CallKind, Privacy, RoomAccess, Status } from "./calls.js";
+import { CHAT_MAX } from "./chat.js";
+
+export * from "./calls.js";
+export * from "./chat.js";
 
 /**
  * The socket contract between the web client and the office room (M0: movement only).
@@ -6,7 +11,7 @@ import { z } from "zod";
  */
 
 /** Bumped whenever a message shape changes; the room refuses other versions. */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** The fixed simulation rate the server (authority) and the client (prediction) both step at. */
 export const TICK_HZ = 20;
@@ -31,11 +36,12 @@ export type Seq = z.infer<typeof Seq>;
 export const Axis = z.union([z.literal(-1), z.literal(0), z.literal(1)]);
 export type Axis = z.infer<typeof Axis>;
 
-/** M0 has no sign-in (M3 adds roles and Supabase auth): a person joins with a display name. */
+/** No sign-in until M3: a person joins with a display name and a random id their browser keeps. */
 export const JoinOptions = z
   .object({
     protocol: z.number().int(),
     displayName: z.string().trim().min(DISPLAY_NAME_MIN).max(DISPLAY_NAME_MAX),
+    userId: z.string().regex(/^[a-zA-Z0-9_-]{8,64}$/),
   })
   .strict();
 export type JoinOptions = z.infer<typeof JoinOptions>;
@@ -69,6 +75,7 @@ export type Pose = z.infer<typeof Pose>;
 export const PlayerView = z
   .object({
     id: z.string().min(1),
+    userId: z.string().min(1),
     name: z.string().min(1),
     x: z.number().finite(),
     z: z.number().finite(),
@@ -76,14 +83,80 @@ export const PlayerView = z
     pose: Pose,
     speed: z.number().finite().nonnegative(),
     lastSeq: z.number().int().nonnegative(),
+    status: Status,
+    /** The call they are in, or "" (the schema cannot hold null). */
+    callId: z.string(),
   })
   .strict();
 export type PlayerView = z.infer<typeof PlayerView>;
+
+/** One call or meeting as synced. `place` is a room zone id, or "" for the floor / a direct call. */
+export const CallView = z
+  .object({
+    id: z.string().min(1),
+    kind: CallKind,
+    privacy: Privacy,
+    place: z.string(),
+    /** Session ids of the people in it. */
+    members: z.array(z.string()),
+    /** Session id of whoever started it (may switch privacy either way). */
+    startedBy: z.string(),
+  })
+  .strict();
+export type CallView = z.infer<typeof CallView>;
+
+const Id = z.string().min(1).max(80);
+const SessionRef = z.object({ to: Id }).strict();
+
+export const StatusSet = z.object({ status: Status }).strict();
+/** Ring someone (walk-up "Talk" or a direct call); from inside a call it invites them to it. */
+export const CallStart = SessionRef;
+export const CallAnswer = z.object({ callId: Id, accept: z.boolean() }).strict();
+export const CallPrivacySet = z.object({ callId: Id, privacy: Privacy }).strict();
+export const RoomJoin = z.object({ zoneId: Id }).strict();
+export const RoomAdmit = z.object({ zoneId: Id, sessionId: Id, admit: z.boolean() }).strict();
+export const RoomAccessSet = z.object({ zoneId: Id, access: RoomAccess }).strict();
+export const ChatSend = z.object({ channel: Id, text: z.string().trim().min(1).max(CHAT_MAX) }).strict();
+export const ChatHistoryRequest = z.object({ channel: Id }).strict();
+export const RequestDismiss = z.object({ fromUserId: Id }).strict();
+
+/** Someone is ringing you. */
+export type CallRing = { callId: string; fromSession: string; fromName: string };
+/** A call you could not take (busy, ringing ran out, DND sends a message instead). */
+export type CallRequest = { fromUserId: string; fromSession: string; fromName: string; at: number };
+export type Knock = { zoneId: string; sessionId: string; name: string };
+/** LiveKit access for the call you are in; null url when calls have no media server configured. */
+export type CallToken = { callId: string; url: string | null; token: string | null };
+export type Notice = { text: string };
 
 /** Message names on the wire, so neither side spells them by hand. */
 export const CLIENT_MESSAGE = {
   moveIntent: "move_intent",
   moveTarget: "move_target",
+  statusSet: "status_set",
+  callStart: "call_start",
+  callAnswer: "call_answer",
+  callLeave: "call_leave",
+  callPrivacySet: "call_privacy_set",
+  roomJoin: "room_join",
+  roomAdmit: "room_admit",
+  roomAccessSet: "room_access_set",
+  chatSend: "chat_send",
+  chatHistory: "chat_history",
+  requestDismiss: "request_dismiss",
+  requestsGet: "requests_get",
+} as const;
+
+export const SERVER_MESSAGE = {
+  ring: "call_ring",
+  ringEnded: "call_ring_ended",
+  requests: "call_requests",
+  knock: "knock",
+  knockEnded: "knock_ended",
+  token: "call_token",
+  chat: "chat",
+  chatHistory: "chat_history",
+  notice: "notice",
 } as const;
 
 /**
