@@ -21,7 +21,7 @@ Status key: [ ] not started, [>] in progress, [x] done
 - Temporary stand-in characters (simple capsules) until M2.
 - The app frame from the layout decisions (Q52–Q58): Office | Workspace toggle; Office mode full-screen with bubbles; Workspace rail + sidebar + main + right panel (sections can be empty placeholders until their milestone). Mockups: https://claude.ai/artifact/LHFAESfMBXpqqC9e6MY24Q
 
-## M1. Calls and chat [ ]
+## M1. Calls and chat [x] (2026-12-23)
 **You can try:** walking up to someone and talking, calling someone from the list, a third person joining so the call becomes a meeting, knocking on a room, and chat.
 - Availability status (Available / Busy / Do not disturb / In a meeting), call requests.
 - Walk-up "Talk" and direct calls through LiveKit. Call → meeting when a third person joins.

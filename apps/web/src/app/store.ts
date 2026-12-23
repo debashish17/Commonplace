@@ -11,10 +11,16 @@ type AppState = {
   section: Section
   /** The person clicked in the office: their options menu shows (no proximity popups). */
   selected: PersonRef | null
+  /** The chat channel open in Workspace Home. */
+  channel: string
+  /** Workspace: the call stage fills the main area. */
+  stage: boolean
   setName: (name: string) => void
   setMode: (mode: Mode) => void
   setSection: (section: Section) => void
   selectPerson: (person: PersonRef | null) => void
+  openChannel: (channel: string) => void
+  setStage: (stage: boolean) => void
 }
 
 const NAME_KEY = 'commonplace.name'
@@ -27,6 +33,8 @@ export const useApp = create<AppState>((set) => ({
   mode: 'office',
   section: 'home',
   selected: null,
+  channel: 'office',
+  stage: false,
   setName: (name) => {
     localStorage.setItem(NAME_KEY, name)
     set({ name })
@@ -34,4 +42,6 @@ export const useApp = create<AppState>((set) => ({
   setMode: (mode) => set({ mode, selected: null }),
   setSection: (section) => set({ section, mode: 'workspace' }),
   selectPerson: (selected) => set({ selected }),
+  openChannel: (channel) => set({ channel, mode: 'workspace', section: 'home', stage: false, selected: null }),
+  setStage: (stage) => set(stage ? { stage, mode: 'workspace', section: 'home' } : { stage }),
 }))

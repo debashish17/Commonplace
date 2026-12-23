@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Server } from "@colyseus/core";
 import { ColyseusTestServer } from "@colyseus/testing";
 import { WebSocketTransport } from "@colyseus/ws-transport";
-import { CLIENT_MESSAGE, PROTOCOL_VERSION, WORLD } from "@office/shared";
+import { CLIENT_MESSAGE, PROTOCOL_VERSION, SERVER_MESSAGE, WORLD, dmChannel, type CallToken, type ChatMessage } from "@office/shared";
 import { OfficeRoom } from "./office.room.js";
 
 // `Server.listen()` imports `@pm2/io`, which sends `axm:` IPC messages that break vitest's forks
@@ -21,6 +21,7 @@ type TestRoom = Awaited<ReturnType<ColyseusTestServer["sdk"]["joinOrCreate"]>>;
 let testServer: ColyseusTestServer | null = null;
 
 async function boot(): Promise<ColyseusTestServer> {
+  OfficeRoom.liveKit = null; // media off in tests: tokens come back null
   const gameServer = new Server({ transport: new WebSocketTransport() });
   gameServer.define("office", OfficeRoom);
   await gameServer.listen(0);
@@ -33,7 +34,7 @@ async function boot(): Promise<ColyseusTestServer> {
 }
 
 async function join(server: ColyseusTestServer, name: string): Promise<TestRoom> {
-  const room = await server.sdk.joinOrCreate("office", { protocol: PROTOCOL_VERSION, displayName: name });
+  const room = await server.sdk.joinOrCreate("office", { protocol: PROTOCOL_VERSION, displayName: name, userId: `u_${name.toLowerCase()}_test` });
   await room.waitForInitialState();
   return room;
 }
@@ -72,10 +73,10 @@ describe("OfficeRoom", () => {
   it("refuses another protocol version and bad join options", async () => {
     const server = await boot();
     await expect(
-      server.sdk.joinOrCreate("office", { protocol: PROTOCOL_VERSION + 1, displayName: "Maya" }),
+      server.sdk.joinOrCreate("office", { protocol: PROTOCOL_VERSION + 1, displayName: "Maya", userId: "u_maya_test" }),
     ).rejects.toThrow(/protocol_mismatch/);
     await expect(
-      server.sdk.joinOrCreate("office", { protocol: PROTOCOL_VERSION, displayName: "" }),
+      server.sdk.joinOrCreate("office", { protocol: PROTOCOL_VERSION, displayName: "", userId: "u_maya_test" }),
     ).rejects.toThrow(/invalid_message/);
   });
 
@@ -111,5 +112,47 @@ describe("OfficeRoom", () => {
     const room = serverRoom(server, a);
     await b.leave(true);
     await waitFor(() => room.state.players.size === 1, "leave");
+  });
+
+  it("rings, connects and grants media access over the socket (no media server: null token)", async () => {
+    const server = await boot();
+    const a = await join(server, "Maya");
+    const b = await join(server, "Arjun");
+    const rings: { callId: string }[] = [];
+    const tokens: CallToken[] = [];
+    b.onMessage(SERVER_MESSAGE.ring, (m: { callId: string }) => rings.push(m));
+    a.onMessage(SERVER_MESSAGE.token, (m: CallToken) => tokens.push(m));
+    b.onMessage(SERVER_MESSAGE.token, (m: CallToken) => tokens.push(m));
+    a.send(CLIENT_MESSAGE.callStart, { to: b.sessionId });
+    await waitFor(() => rings.length === 1, "ring");
+    b.send(CLIENT_MESSAGE.callAnswer, { callId: rings[0].callId, accept: true });
+    const room = serverRoom(server, a);
+    await waitFor(() => room.state.calls.get(rings[0].callId)?.members.length === 2, "call of two");
+    await waitFor(() => tokens.length === 2, "tokens");
+    expect(tokens.every((t) => t.token === null && t.url === null)).toBe(true);
+    a.send(CLIENT_MESSAGE.callLeave, {});
+    await waitFor(() => room.state.calls.size === 0, "call ended");
+  });
+
+  it("delivers #office to everyone and a DM only to its two people", async () => {
+    const server = await boot();
+    const a = await join(server, "Maya");
+    const b = await join(server, "Arjun");
+    const c = await join(server, "Priya");
+    const got: Record<string, ChatMessage[]> = { a: [], b: [], c: [] };
+    a.onMessage(SERVER_MESSAGE.chat, (m: ChatMessage) => got.a.push(m));
+    b.onMessage(SERVER_MESSAGE.chat, (m: ChatMessage) => got.b.push(m));
+    c.onMessage(SERVER_MESSAGE.chat, (m: ChatMessage) => got.c.push(m));
+    a.send(CLIENT_MESSAGE.chatSend, { channel: "office", text: "morning all" });
+    await waitFor(() => got.c.length === 1 && got.b.length === 1 && got.a.length === 1, "office message");
+    a.send(CLIENT_MESSAGE.chatSend, { channel: dmChannel("u_maya_test", "u_arjun_test"), text: "quick call?" });
+    await waitFor(() => got.b.length === 2 && got.a.length === 2, "dm");
+    await new Promise((r) => setTimeout(r, 150));
+    expect(got.c).toHaveLength(1);
+    const history: { channel: string; messages: ChatMessage[] }[] = [];
+    c.onMessage(SERVER_MESSAGE.chatHistory, (m: { channel: string; messages: ChatMessage[] }) => history.push(m));
+    c.send(CLIENT_MESSAGE.chatHistory, { channel: "office" });
+    await waitFor(() => history.length === 1, "history");
+    expect(history[0].messages.map((m) => m.text)).toEqual(["morning all"]);
   });
 });

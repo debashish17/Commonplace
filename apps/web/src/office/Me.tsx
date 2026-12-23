@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react'
 import type * as THREE from 'three'
 import { OFFICE_WALK, TICK_DT, inTheWay, screenToIntent, zoneAt, type Axis, type Point } from '@office/shared'
 import { Predictor } from '../net/predict'
-import { isOnline, send, useNet } from '../net/room'
+import { liveKitRoom, useMedia } from '../calls/media'
+import { isOnline, myCall, send, useNet } from '../net/room'
 import { useApp } from '../app/store'
 import Capsule from './Capsule'
 import { avatar, useOfficeUi } from './state'
@@ -106,6 +107,10 @@ export default function Me() {
   const root = useRef<THREE.Group>(null)
   const name = useApp((s) => s.name)
   const setZone = useOfficeUi((s) => s.setZone)
+  const selfId = useNet((s) => s.selfId)
+  const video = useMedia((s) => (selfId ? s.videos[selfId] : undefined))
+  const talking = useMedia((s) => (selfId ? s.speaking.includes(selfId) : false))
+  const bubble = useNet((s) => myCall(s)?.kind === 'call')
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.25)
@@ -141,10 +146,10 @@ export default function Me() {
     if (zone?.id !== useOfficeUi.getState().zone?.id) setZone(zone)
   })
 
-  return <Capsule ref={root} name={name || 'You'} me />
+  return <Capsule ref={root} name={name || 'You'} me video={bubble ? video : undefined} talking={talking} />
 }
 
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   // test hook for screenshots and e2e: __officeDebug.walkTo({x, z}), .avatar
-  (window as unknown as Record<string, unknown>).__officeDebug = { avatar, walkTo, players: () => useNet.getState().players }
+  (window as unknown as Record<string, unknown>).__officeDebug = { avatar, walkTo, players: () => useNet.getState().players, net: useNet, media: useMedia, send, lk: liveKitRoom }
 }

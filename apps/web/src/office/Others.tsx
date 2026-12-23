@@ -1,7 +1,8 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type * as THREE from 'three'
-import { buffers, useNet } from '../net/room'
+import { useMedia } from '../calls/media'
+import { buffers, myCall, useNet } from '../net/room'
 import { useApp } from '../app/store'
 import Capsule from './Capsule'
 
@@ -9,13 +10,16 @@ import Capsule from './Capsule'
 function Other({ id, name }: { id: string; name: string }) {
   const root = useRef<THREE.Group>(null)
   const select = useApp((s) => s.selectPerson)
+  const video = useMedia((s) => s.videos[id])
+  const talking = useMedia((s) => s.speaking.includes(id))
+  const bubble = useNet((s) => myCall(s)?.kind === 'call')
   useFrame(() => {
     const s = buffers.get(id)?.buf.sample(performance.now())
     if (!s || !root.current) return
     root.current.position.set(s.x, 0, s.z)
     root.current.rotation.y = s.facing
   })
-  return <Capsule ref={root} name={name} onSelect={() => select({ id, name })} />
+  return <Capsule ref={root} name={name} onSelect={() => select({ id, name })} video={bubble ? video : undefined} talking={talking} />
 }
 
 export default function Others() {

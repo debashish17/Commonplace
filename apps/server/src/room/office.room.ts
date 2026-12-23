@@ -1,5 +1,13 @@
 import { Room, type Client } from "@colyseus/core";
+import { CallBook } from "../calls/callBook.js";
+import { liveKitFromEnv, mintCallToken, type LiveKitEnv } from "../calls/livekit.js";
+import { ChatBook } from "../chat/chatBook.js";
 import {
+  CallAnswer,
+  CallPrivacySet,
+  CallStart,
+  ChatHistoryRequest,
+  ChatSend,
   CLIENT_MESSAGE,
   JoinOptions,
   MOVE_RATE_PER_SECOND,
@@ -8,6 +16,13 @@ import {
   OFFICE_WALK,
   PROTOCOL_VERSION,
   RECONNECT_SECONDS,
+  RequestDismiss,
+  RoomAccessSet,
+  RoomAdmit,
+  RoomJoin,
+  SERVER_MESSAGE,
+  StatusSet,
+  dmPeer,
   TICK_DT,
   WORLD,
   inTheWay,
@@ -36,8 +51,14 @@ type Session = {
  */
 export class OfficeRoom extends Room<{ state: OfficeState }> {
   private readonly sessions = new Map<string, Session>();
+  /** Dropped sessions waiting in their reconnection window, by session id. */
+  private readonly dropped = new Map<string, { userId: string; reconnection: ReturnType<Room["allowReconnection"]> }>();
   private readonly steps = new FixedStep(TICK_DT * 1000);
   private lastPoll = 0;
+  private calls!: CallBook;
+  private readonly chat = new ChatBook();
+  /** LiveKit settings; tests set it before the room is created. */
+  static liveKit: LiveKitEnv = liveKitFromEnv();
 
   override onCreate(): void {
     this.setState(new OfficeState());
@@ -46,6 +67,25 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.setSimulationInterval(() => this.poll(), TICK_POLL_MS);
     this.onMessage(CLIENT_MESSAGE.moveIntent, (client, message) => this.onMoveIntent(client, message));
     this.onMessage(CLIENT_MESSAGE.moveTarget, (client, message) => this.onMoveTarget(client, message));
+    this.calls = new CallBook(this.state, {
+      send: (sessionId, type, message) => this.clients.getById(sessionId)?.send(type, message),
+      grant: (sessionId, callId) => void this.grant(sessionId, callId),
+    });
+    this.handle(CLIENT_MESSAGE.statusSet, StatusSet, (c, m) => this.calls.setStatus(c.sessionId, m.status));
+    this.handle(CLIENT_MESSAGE.callStart, CallStart, (c, m) => this.calls.start(c.sessionId, m.to));
+    this.handle(CLIENT_MESSAGE.callAnswer, CallAnswer, (c, m) => this.calls.answer(c.sessionId, m.callId, m.accept));
+    this.onMessage(CLIENT_MESSAGE.callLeave, (client) => this.calls.leave(client.sessionId));
+    this.onMessage(CLIENT_MESSAGE.requestsGet, (client) => {
+      const player = this.state.players.get(client.sessionId);
+      if (player) client.send(SERVER_MESSAGE.requests, this.calls.requestsFor(player.userId));
+    });
+    this.handle(CLIENT_MESSAGE.callPrivacySet, CallPrivacySet, (c, m) => this.calls.setPrivacy(c.sessionId, m.callId, m.privacy));
+    this.handle(CLIENT_MESSAGE.roomJoin, RoomJoin, (c, m) => this.calls.joinRoom(c.sessionId, m.zoneId));
+    this.handle(CLIENT_MESSAGE.roomAdmit, RoomAdmit, (c, m) => this.calls.admit(c.sessionId, m.zoneId, m.sessionId, m.admit));
+    this.handle(CLIENT_MESSAGE.roomAccessSet, RoomAccessSet, (c, m) => this.calls.setAccess(c.sessionId, m.zoneId, m.access));
+    this.handle(CLIENT_MESSAGE.requestDismiss, RequestDismiss, (c, m) => this.calls.dismissRequest(c.sessionId, m.fromUserId));
+    this.handle(CLIENT_MESSAGE.chatSend, ChatSend, (c, m) => this.onChat(c, m.channel, m.text));
+    this.handle(CLIENT_MESSAGE.chatHistory, ChatHistoryRequest, (c, m) => this.onHistory(c, m.channel));
   }
 
   override onJoin(client: Client, options: unknown): void {
@@ -54,9 +94,11 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     if (parsed.data.protocol !== PROTOCOL_VERSION) {
       throw new Error(`protocol_mismatch: expected ${PROTOCOL_VERSION}`);
     }
+    this.releaseDropped(parsed.data.userId);
     const at = this.freeSpawn();
     const player = new PlayerState();
     player.id = client.sessionId;
+    player.userId = parsed.data.userId;
     player.name = parsed.data.displayName;
     player.x = at.x;
     player.z = at.z;
@@ -65,16 +107,83 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   override async onDrop(client: Client): Promise<void> {
+    const reconnection = this.allowReconnection(client, RECONNECT_SECONDS);
+    const userId = this.state.players.get(client.sessionId)?.userId ?? "";
+    this.dropped.set(client.sessionId, { userId, reconnection });
     try {
-      await this.allowReconnection(client, RECONNECT_SECONDS);
+      await reconnection;
     } catch {
-      // The window expired; onLeave removes the player.
+      // The window expired, or the same person joined again (releaseDropped); onLeave removes them.
+    } finally {
+      this.dropped.delete(client.sessionId);
+    }
+  }
+
+  /**
+   * A refreshed page cannot reconnect (its socket closed), so its old self would linger for
+   * RECONNECT_SECONDS beside the new one. A new join from the same browser ends that wait now.
+   */
+  private releaseDropped(userId: string): void {
+    for (const [sessionId, entry] of this.dropped) {
+      if (entry.userId !== userId) continue;
+      this.dropped.delete(sessionId);
+      entry.reconnection.reject(false);
     }
   }
 
   override onLeave(client: Client): void {
+    this.calls.gone(client.sessionId);
     this.state.players.delete(client.sessionId);
     this.sessions.delete(client.sessionId);
+  }
+
+  override onDispose(): void {
+    this.calls.dispose();
+  }
+
+  /** Register a handler that only sees messages its schema accepts; others are dropped. */
+  private handle<T>(type: string, schema: { safeParse(v: unknown): { success: true; data: T } | { success: false } }, fn: (client: Client, message: T) => void): void {
+    this.onMessage(type, (client, message) => {
+      const parsed = schema.safeParse(message);
+      if (parsed.success && this.state.players.has(client.sessionId)) fn(client, parsed.data);
+    });
+  }
+
+  /** Send a new call member their LiveKit access (or none when media is off). Never logs the token. */
+  private async grant(sessionId: string, callId: string): Promise<void> {
+    const client = this.clients.getById(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!client || !player) return;
+    const env = OfficeRoom.liveKit;
+    let token: string | null = null;
+    try {
+      token = env ? await mintCallToken(env, callId, sessionId, player.name) : null;
+    } catch {
+      token = null;
+    }
+    if (player.callId !== callId) return; // left again while the token was minted
+    client.send(SERVER_MESSAGE.token, { callId, url: token ? env!.url : null, token });
+  }
+
+  private onChat(client: Client, channel: string, text: string): void {
+    const player = this.state.players.get(client.sessionId);
+    if (!player) return;
+    const message = this.chat.post(channel, player.userId, player.name, text);
+    if (!message) return;
+    if (!channel.startsWith("dm:")) {
+      this.broadcast(SERVER_MESSAGE.chat, message);
+      return;
+    }
+    const peer = dmPeer(channel, player.userId);
+    for (const p of this.state.players.values()) {
+      if (p.userId === player.userId || p.userId === peer) this.clients.getById(p.id)?.send(SERVER_MESSAGE.chat, message);
+    }
+  }
+
+  private onHistory(client: Client, channel: string): void {
+    const player = this.state.players.get(client.sessionId);
+    const messages = player ? this.chat.history(channel, player.userId) : null;
+    if (messages) client.send(SERVER_MESSAGE.chatHistory, { channel, messages });
   }
 
   private onMoveIntent(client: Client, message: unknown): void {
