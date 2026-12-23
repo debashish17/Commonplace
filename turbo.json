@@ -1,0 +1,17 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "env": ["WEB_PORT", "PORT", "VITE_SERVER_URL", "ALLOWED_ORIGINS"]
+    },
+    "typecheck": {},
+    "lint": {},
+    "test": {}
+  }
+}

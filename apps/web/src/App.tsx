@@ -1,0 +1,26 @@
+import { useEffect } from 'react'
+import JoinScreen from './app/JoinScreen'
+import OfficeOverlay from './app/OfficeOverlay'
+import TopBar from './app/TopBar'
+import Workspace from './app/Workspace'
+import { useApp } from './app/store'
+import { connect } from './net/room'
+import OfficeScene from './office/OfficeScene'
+import { OVERVIEW } from './office/state'
+
+export default function App() {
+  const name = useApp((s) => s.name)
+  const mode = useApp((s) => s.mode)
+  useEffect(() => {
+    if (name && !OVERVIEW) void connect(name)
+  }, [name])
+  if (OVERVIEW) return <OfficeScene />
+  if (!name) return <JoinScreen />
+  return (
+    <>
+      <OfficeScene />
+      {mode === 'office' ? <OfficeOverlay /> : <Workspace />}
+      <TopBar />
+    </>
+  )
+}

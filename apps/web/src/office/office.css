@@ -1,0 +1,156 @@
+.office-pill {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translate(-50%, -8px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 18px rgba(30, 33, 38, 0.12);
+  color: #1e2126;
+  font: 600 14px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.office-pill.on { opacity: 1; transform: translate(-50%, 0); }
+.office-pill span {
+  color: #8a5a2b;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.office-name {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2px 8px rgba(30, 33, 38, 0.15);
+  color: #1e2126;
+  font: 600 12px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.office-name.colleague {
+  padding: 2px 7px;
+  background: rgba(255, 255, 255, 0.78);
+  color: #4a4d52;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* "Your look" (LookEditor), shown on the profile page */
+.look-form button:focus-visible, .look-form input:focus-visible { outline: 2px solid #c9803f; outline-offset: 2px; }
+.look-form { color: #1e2126; font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.look-form h3 { margin: 14px 0 6px; color: #6b6e73; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.look-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.look-swatch {
+  width: 24px;
+  height: 24px;
+  border: 2px solid rgba(30, 33, 38, 0.12);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.look-swatch.on { border-color: #1e2126; box-shadow: 0 0 0 2px #fff inset; }
+.look-chip {
+  padding: 4px 10px;
+  border: 1px solid #d9dadc;
+  border-radius: 999px;
+  background: #fff;
+  color: #1e2126;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.look-chip:hover { border-color: #b9bbbe; }
+.look-chip.on { border-color: #1e2126; background: #1e2126; color: #fff; }
+.look-field { display: grid; gap: 4px; margin-top: 12px; }
+.look-field span { color: #6b6e73; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.look-field input[type='text'], .look-field input:not([type]) { padding: 6px 8px; border: 1px solid #d9dadc; border-radius: 6px; font: inherit; }
+.look-field input[type='range'] { width: 100%; accent-color: #c9803f; }
+.look-toggle { display: flex; align-items: center; gap: 8px; margin-top: 12px; cursor: pointer; }
+.look-toggle input { accent-color: #c9803f; }
+
+/* What E does now (ActionChip): under the avatar's feet, oak key cap, like the name pill */
+.office-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 48px;
+  padding: 4px 11px 4px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 14px rgba(30, 33, 38, 0.18);
+  color: #1e2126;
+  font: 600 12px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.office-action:hover { background: #fff; }
+.office-action:focus-visible { outline: 2px solid #c9803f; outline-offset: 2px; }
+.office-action kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: #8a5a2b;
+  color: #fff;
+  font: 700 11px/1 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.office-action.busy { padding: 5px 11px; color: #6b6e73; font-weight: 500; cursor: default; }
+
+/* The overlay frame (panels.css), from 1280 px: the room label is the strip's first
+ * segment, and "you" (look + name switch) sit side by side under the drawer. */
+@media (min-width: 1280px) {
+  .pan-strip .office-pill, .pan-strip .office-pill.on {
+    position: static;
+    transform: none;
+    opacity: 1;
+    height: 100%;
+    padding: 0 16px 0 12px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    transition: none;
+  }
+  .pan-strip .office-pill:not(.on) { width: 0; padding: 0; overflow: hidden; }
+}
+
+/* The loading screen (owner, 2026-11-04: never a blank screen). It sits on the scene's own
+ * background so the floor fades in under it; above every panel until it goes. */
+.office-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  background: #dfe5ea;
+  color: #1e2126;
+  font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.office-loading.leaving { opacity: 0; pointer-events: none; }
+.office-loading-body { width: min(300px, calc(100vw - 48px)); }
+.office-loading-name { margin: 0 0 16px; font-size: 24px; font-weight: 650; letter-spacing: -0.01em; }
+.office-loading-track { height: 4px; border-radius: 999px; background: rgba(30, 33, 38, 0.1); overflow: hidden; }
+.office-loading-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #8a5a2b;
+  transform-origin: left center;
+  transition: transform 240ms ease-out;
+}
+.office-loading-step { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 0; color: #4a4d52; font-size: 12px; }
+.office-loading-pct { color: #55585d; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  .office-loading, .office-loading-track > span { transition: none; }
+}
