@@ -17,3 +17,9 @@ blender-asset-pipeline/generated/*
 blender-asset-pipeline/generated/catalog/*
 !blender-asset-pipeline/generated/catalog/ocr/
 !blender-asset-pipeline/generated/catalog/review_baseline.json
+
+# M2 character trial files (third-party models; not committed)
+apps/web/public/assets/trial/
+
+# Mixamo people (baked by apps/web/scripts/people/bake.mjs; licence forbids redistributing them)
+apps/web/public/assets/people/

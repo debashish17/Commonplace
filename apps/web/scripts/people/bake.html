@@ -1,0 +1,292 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Bake people</title>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+</head>
+<body>
+<script type="module">
+// Runs in headless Chrome, driven by bake.mjs. Loads the Mixamo characters and moves (FBX), which
+// all share Mixamo's skeleton, and exports one GLB per character (metres, facing +z, textures shrunk)
+// and two GLBs of moves: the core set every visitor loads, and the extra set loaded on demand.
+//
+// Moves are trimmed to what the bodies need: bone names lose Mixamo's "mixamorig" prefix; only
+// rotations are kept, plus the hips' position (bone positions would stretch every body to the
+// proportions of the character the moves were exported on, and scale is constant); travelling moves
+// are pinned in place with their speed measured; sitting down ends on the seat (the origin), getting
+// up starts there, and the seated moves are put on the same spot.
+import * as THREE from 'three'
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js'
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+
+const TEXTURE = 1024
+// character name (the file is "<Name> (ChNN_nonPBR).fbx") -> build, for picking the walk
+const BODIES = {
+  Louise: 'f', Kate: 'f', Megan: 'f', Elizabeth: 'f', Jody: 'f', Martha: 'f', Suzie: 'f',
+  Joe: 'm', Josh: 'm', Lewis: 'm', Leonard: 'm', David: 'm',
+}
+// move file -> [name, kind, set]
+//   kind: loop | once | travel (forward travel removed, speed measured) | sit (ends on the seat) |
+//         rise (starts on the seat) | seated (a seated loop, put on the seat)
+//   set:  core (loaded with the office) | extra (loaded when first needed)
+const MOVES = {
+  'Idle.fbx': ['idle', 'loop', 'core'],
+  'Walking Male.fbx': ['walk_m', 'travel', 'core'],
+  'Walking Female.fbx': ['walk_f', 'travel', 'core'],
+  'Standard Run.fbx': ['jog', 'travel', 'core'],
+  'Stand To Sit.fbx': ['sit_down', 'sit', 'core'],
+  'Sit To Stand.fbx': ['stand_up', 'rise', 'core'],
+  'Sitting Idle.fbx': ['sit_idle', 'seated', 'core'],
+  'Typing.fbx': ['type', 'seated', 'core'],
+  'Acknowledging.fbx': ['talk', 'loop', 'core'],
+  'Having A Meeting.fbx': ['sit_talk', 'seated', 'core'],
+  'Talking On Phone.fbx': ['phone', 'loop', 'core'],
+  'Idle Weight Shift.fbx': ['idle_shift', 'loop', 'extra'],
+  'Happy Idle.fbx': ['idle_happy', 'loop', 'extra'],
+  'Bored.fbx': ['idle_bored', 'loop', 'extra'],
+  'Looking Around.fbx': ['look_around', 'once', 'extra'],
+  'Thinking.fbx': ['think', 'loop', 'extra'],
+  'Dismissing Gesture.fbx': ['talk_2', 'loop', 'extra'],
+  'Texting.fbx': ['text', 'loop', 'extra'],
+  'Button Pushing.fbx': ['interact', 'once', 'extra'],
+  'Sitting Talking.fbx': ['sit_talk_2', 'seated', 'extra'],
+  'Sitting Clap.fbx': ['sit_clap', 'seated', 'extra'],
+  'Sitting Laughing.fbx': ['sit_laugh', 'seated', 'extra'],
+  'Drinking.fbx': ['drink', 'once', 'extra'],
+  'Waving.fbx': ['wave', 'once', 'extra'],
+  'Laughing.fbx': ['laugh', 'once', 'extra'],
+  'Clapping.fbx': ['clap', 'once', 'extra'],
+  'Nodding.fbx': ['nod', 'once', 'extra'],
+  'Shrugging.fbx': ['shrug', 'once', 'extra'],
+  // replacements (owner-approved 2026-12-24) for Sitting Drinking, Standing / Sitting Thumbs Up
+  'Sitting Fist Pump.fbx': ['sit_fist_pump', 'seated', 'extra'],
+  'Sitting Cheering Low.fbx': ['sit_cheer', 'seated', 'extra'],
+  'Sitting Writing.fbx': ['sit_write', 'seated', 'extra'],
+  'Agreeing.fbx': ['agree', 'once', 'extra'],
+}
+const SEATED = 'seated'   // a held pose: the last frame of sitting down, for turning in the chair
+// clothing pieces people can recolour, by mesh or material name
+const ROLE = (name) => {
+  if (/jacket|suit|coat|blazer|cardigan|sweater|hood/i.test(name)) return 'top'
+  if (/shirt|top|blouse|tshirt|vest|dress/i.test(name)) return 'top'
+  if (/tie/i.test(name)) return 'accent'
+  if (/pant|trouser|jean|short|skirt|bottom|legging/i.test(name)) return 'bottom'
+  if (/shoe|boot|sneaker|heel|feet|foot/i.test(name)) return 'shoes'
+  return 'fixed'
+}
+
+const bone = (name) => name.replace(/^mixamorig\d*:?/, '')
+const load = (dir, file) => new Promise((ok, no) => new FBXLoader().load(`/in/${dir}/${encodeURIComponent(file)}`, ok, undefined, no))
+const inputs = await fetch('/inputs.json').then((r) => r.json())
+const nameOf = (file) => file.split(' (')[0]
+
+function shrink(texture) {
+  const image = texture.image
+  if (!image || !image.width) return texture
+  const k = Math.min(1, TEXTURE / Math.max(image.width, image.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(image.width * k)
+  canvas.height = Math.round(image.height * k)
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+  const t = new THREE.CanvasTexture(canvas)
+  t.flipY = texture.flipY
+  t.colorSpace = THREE.SRGBColorSpace
+  t.userData.mimeType = 'image/jpeg'
+  return t
+}
+
+/** FBX textures arrive after the model: wait until every map has its image. */
+async function texturesLoaded(root) {
+  const maps = []
+  root.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) for (const k of ['map', 'normalMap', 'specularMap']) if (m[k]) maps.push(m[k]) })
+  for (let i = 0; i < 900 && maps.some((t) => !(t.image && t.image.width)); i++) await new Promise((r) => setTimeout(r, 100))
+}
+
+/** Free a loaded model's GPU-side and image memory before the next one loads. */
+function dispose(root) {
+  root.traverse((o) => {
+    o.geometry?.dispose()
+    for (const m of [o.material ?? []].flat()) {
+      for (const v of Object.values(m)) if (v?.isTexture) { v.dispose(); if (v.image?.close) v.image.close() }
+      m.dispose()
+    }
+  })
+}
+
+const trisOf = (g) => Math.round((g.index ? g.index.count : g.attributes.position.count) / 3)
+
+window.probe = async () => {
+  const out = []
+  for (const file of inputs.characters) {
+    console.log(`probing ${file}`)
+    const root = await load('characters', file)
+    await texturesLoaded(root)
+    const meshes = [], bones = []
+    root.traverse((o) => {
+      if (o.isBone) bones.push(bone(o.name))
+      if (!o.isMesh) return
+      const mats = [o.material].flat()
+      meshes.push({
+        mesh: o.name, tris: trisOf(o.geometry), skinned: !!o.isSkinnedMesh, morphs: Object.keys(o.morphTargetDictionary ?? {}).length,
+        materials: mats.map((m) => `${m.name}${m.map ? ` map ${m.map.image?.width}` : ''}${m.normalMap ? ' normal' : ''}${m.transparent || m.alphaMap ? ' alpha' : ''}`),
+      })
+    })
+    out.push({ file, bones: bones.length, meshes, animations: root.animations.length })
+  }
+  // each move file carries the skeleton it was exported on: they should all match
+  const skeletons = {}
+  for (const file of inputs.animations) {
+    const anim = await load('animations', file)
+    const at = (n) => anim.getObjectByName('mixamorig' + n) ?? anim.getObjectByName('mixamorig:' + n) ?? anim.getObjectByName(n)
+    let bones = 0
+    anim.traverse((o) => { if (o.isBone) bones++ })
+    const p = (n) => at(n)?.position.toArray().map((v) => +v.toFixed(1)).join(',')
+    skeletons[file] = `bones ${bones}  hips ${p('Hips')}  upLeg ${p('LeftUpLeg')}  leg ${p('LeftLeg')}  arm ${p('LeftArm')}  tracks ${anim.animations[0].tracks.length}`
+  }
+  out.push({ skeletons })
+  return out
+}
+
+/** Skinned meshes with their bones renamed, the loader's split corners welded, textures shrunk. */
+async function loadBody(file) {
+  const root = await load('characters', file)
+  root.animations = []
+  await texturesLoaded(root)
+  const textures = new Map()
+  const meshes = []
+  const missing = []
+  const shrunk = (t) => { if (!t) return null; if (!(t.image && t.image.width)) { missing.push(t.name || "unnamed"); return null } if (!textures.has(t)) textures.set(t, shrink(t)); return textures.get(t) }
+  root.traverse((o) => {
+    if (o.isBone) o.name = bone(o.name)
+    if (!o.isMesh) return
+    o.geometry = mergeVertices(o.geometry, 1e-4)   // the loader gives every triangle its own corners
+    const piece = o.name.replace(/^Ch\d+_/, '')
+    o.name = piece
+    const mats = [o.material].flat().map((m) => {
+      const transparent = m.transparent || m.opacity < 1 || !!m.alphaMap
+      return new THREE.MeshStandardMaterial({
+        name: m.name.replace(/^Ch\d+_/, ''), map: shrunk(m.map), normalMap: shrunk(m.normalMap),
+        color: m.map ? 0xffffff : m.color, roughness: 0.8, metalness: 0,
+        transparent, alphaTest: transparent ? 0.5 : 0, side: transparent ? THREE.DoubleSide : THREE.FrontSide,
+      })
+    })
+    o.material = mats.length === 1 ? mats[0] : mats
+    meshes.push({ name: piece, role: ROLE(`${piece} ${mats.map((m) => m.name).join(' ')}`), tris: trisOf(o.geometry) })
+  })
+  root.scale.setScalar(0.01)          // centimetres -> metres
+  root.updateMatrixWorld(true)
+  const box = new THREE.Box3().setFromObject(root)
+  const hips = root.getObjectByName('Hips')
+  const hipsHeight = new THREE.Vector3().setFromMatrixPosition(hips.matrixWorld).y
+  return { root, meshes, missing, height: +(box.max.y - box.min.y).toFixed(3), hipsHeight: +hipsHeight.toFixed(3) }
+}
+
+/** A move trimmed to rotations and the hips' position, put in place or on the seat. */
+function prepare(clip, name, kind) {
+  let metresPerSecond = null, step = null, seatHeight = null, hipsRange = null
+  const tracks = []
+  for (const t of clip.tracks) {
+    const [target, prop] = t.name.split('.')
+    const b = bone(target)
+    if (prop === 'scale' || (prop === 'position' && b !== 'Hips')) continue
+    const track = t.clone()
+    track.name = `${b}.${prop}`
+    tracks.push(track)
+    if (prop !== 'position') continue
+    const v = track.values, n = v.length / 3
+    if (kind === 'travel') {
+      metresPerSecond = Math.hypot(v[3 * n - 3] - v[0], v[3 * n - 1] - v[2]) / 100 / clip.duration
+      for (let i = 0; i < n; i++) { v[3 * i] = v[0]; v[3 * i + 2] = v[2] }   // keep the bob, drop the travel
+    }
+    // the frame whose hips mark the spot: the seat for seated moves, the start for the rest
+    let lowest = 0
+    for (let i = 1; i < n; i++) if (v[3 * i + 1] < v[3 * lowest + 1]) lowest = i
+    const [spot, other] = kind === 'sit' ? [n - 1, 0] : kind === 'rise' ? [0, n - 1] : kind === 'seated' ? [lowest, null] : [0, null]
+    const [x, z] = [v[3 * spot], v[3 * spot + 2]]
+    if (other !== null) step = Math.hypot(v[3 * other] - x, v[3 * other + 2] - z) / 100
+    if (kind === 'sit' || kind === 'rise' || kind === 'seated') seatHeight = v[3 * spot + 1] / 100
+    for (let i = 0; i < n; i++) { v[3 * i] -= x; v[3 * i + 2] -= z }
+    let lo = Infinity, hi = -Infinity
+    for (let i = 0; i < n; i++) { lo = Math.min(lo, v[3 * i + 1]); hi = Math.max(hi, v[3 * i + 1]) }
+    hipsRange = [lo / 100, hi / 100]
+  }
+  return { clip: new THREE.AnimationClip(name, clip.duration, tracks), metresPerSecond, step, seatHeight, hipsRange }
+}
+
+/** A clip holding `clip`'s last frame. */
+function lastFrame(clip, name) {
+  const tracks = clip.tracks.map((t) => {
+    const size = t.getValueSize(), last = Array.from(t.values.slice(-size))
+    return new t.constructor(t.name, [0, 1], [...last, ...last])
+  })
+  return new THREE.AnimationClip(name, 1, tracks)
+}
+
+const toBinary = (object, animations = []) => new Promise((ok, no) =>
+  new GLTFExporter().parse(object, ok, no, { binary: true, animations, onlyVisible: true }))
+const upload = (name, buf) => fetch('/out/' + name, { method: 'PUT', body: buf })   // to bake.mjs, which writes it
+
+/** One character -> <id>.glb; the page is reloaded between characters (a long run starves image decoding). */
+window.bakeBody = async (file) => {
+  const report = []
+  const name = nameOf(file)
+  if (!BODIES[name]) return { report: [`skipped ${file}: not in BODIES`] }
+  const id = name.toLowerCase()
+  console.log(`body ${file}`)
+  const { root, meshes, missing, height, hipsHeight } = await loadBody(file)
+  if (missing.length) report.push(`WARNING: ${id} has textures that did not load (left out): ${missing.join(", ")}`)
+  await upload(`${id}.glb`, await toBinary(root))
+  dispose(root)
+  const tris = meshes.reduce((n, m) => n + m.tris, 0)
+  report.push(`${id}: ${height} m, ${tris} tris, ${meshes.map((m) => `${m.name}=${m.role}`).join(" ")}`)
+  return { file: `${id}.glb`, body: { id, name, build: BODIES[name], height, hipsHeight, url: `/assets/people/${id}.glb`, tris, meshes }, report }
+}
+
+/** Every move -> moves.glb (core) and moves-extra.glb. */
+window.bakeMoves = async () => {
+  const files = [], report = []
+  const missing = Object.keys(MOVES).filter((f) => !inputs.animations.includes(f))
+  if (missing.length) throw new Error(`missing moves: ${missing.join(', ')}`)
+  const sets = { core: [], extra: [] }, speeds = {}, steps = {}, seats = {}
+  let skeleton = null, skeletonHips = null
+  for (const [file, [name, kind, set]] of Object.entries(MOVES)) {
+    console.log(`move ${file}`)
+    const source = await load('animations', file)
+    const before = source.animations[0].tracks.length
+    const { clip, metresPerSecond, step, seatHeight, hipsRange } = prepare(source.animations[0], name, kind)
+    sets[set].push(clip)
+    if (kind === 'sit') sets[set].push(lastFrame(clip, SEATED))
+    if (metresPerSecond) speeds[name] = +metresPerSecond.toFixed(3)
+    if (step) steps[name] = step
+    if (seatHeight !== null) seats[name] = seatHeight
+    if (!skeleton) {
+      skeleton = source
+      skeleton.traverse((o) => { if (o.isBone) o.name = bone(o.name) })
+      skeleton.animations = []
+      skeleton.scale.setScalar(0.01)
+      skeleton.updateMatrixWorld(true)
+      skeletonHips = new THREE.Vector3().setFromMatrixPosition(skeleton.getObjectByName('Hips').matrixWorld).y
+    }
+    report.push(`${name.padEnd(14)} ${clip.duration.toFixed(2).padStart(6)} s, ${before} -> ${clip.tracks.length} tracks${metresPerSecond ? `, ${metresPerSecond.toFixed(2)} m/s` : ''}${step ? `, ${step.toFixed(3)} m standing to seat` : ''}${seatHeight !== null ? `, hips ${seatHeight.toFixed(3)} m on the seat` : ''}, hips ${hipsRange[0].toFixed(2)}-${hipsRange[1].toFixed(2)} m`)
+  }
+  if (Math.abs(steps.sit_down - steps.stand_up) > 0.03) report.push(`WARNING: sitting down and getting up step ${steps.sit_down.toFixed(3)} and ${steps.stand_up.toFixed(3)} m`)
+  const seatOff = Object.entries(seats).filter(([, h]) => Math.abs(h - seats.sit_down) > 0.04)
+  if (seatOff.length) report.push(`WARNING: hips height on the seat differs from sitting down (${seats.sit_down.toFixed(3)} m): ${seatOff.map(([n, h]) => `${n} ${h.toFixed(3)}`).join(', ')}`)
+  skeleton.traverse((o) => { if (o.isMesh) o.visible = false })
+  const moves = []
+  for (const [set, clips] of Object.entries(sets)) {
+    const file = set === 'core' ? 'moves.glb' : `moves-${set}.glb`
+    console.log(`exporting ${file}`)
+    await upload(file, await toBinary(skeleton, clips))
+    files.push(file)
+    moves.push({ set, url: `/assets/people/${file}`, clips: clips.map((c) => ({ name: c.name, seconds: +c.duration.toFixed(3) })) })
+  }
+  return { moves, metresPerSecond: speeds, standToSeat: +steps.sit_down.toFixed(3), movesHipsHeight: +skeletonHips.toFixed(3), report, files }
+}
+
+window.__ready = true
+</script>
+</body>
+</html>

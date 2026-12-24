@@ -14,9 +14,12 @@ import { useLoading } from './loading'
 import Me, { walkTo } from './Me'
 import './office.css'
 import Others from './Others'
+import Crowd, { CROWD } from './Crowd'
 import { PALETTE } from './palette'
 import Sprites from './Sprites'
 import { OVERVIEW } from './state'
+import TrialStage from '../trial/TrialStage'
+import { TRIAL } from '../trial/store'
 
 /**
  * The 3D office, full screen under Office mode's bubbles. The camera follows the local person;
@@ -52,13 +55,14 @@ export default function OfficeScene() {
         <CameraRig />
         <Lighting />
         <Suspense fallback={null}>
-          <Architecture onPick={OVERVIEW ? undefined : (p) => { deselect(null); walkTo({ x: p.x, z: p.z }) }} />
+          <Architecture onPick={OVERVIEW || TRIAL ? undefined : (p) => { deselect(null); walkTo({ x: p.x, z: p.z }) }} />
           <Furniture />
           <Desktops />
           <Sprites />
           <Cityscape />
-          {!OVERVIEW && <Me />}
-          <Others />
+          {!OVERVIEW && !TRIAL && <Me />}
+          {TRIAL ? <TrialStage /> : <Others />}
+          {CROWD > 0 && <Crowd />}
           <ReadySignal />
         </Suspense>
         <EffectComposer multisampling={4}>

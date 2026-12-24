@@ -9,14 +9,17 @@ import { useApp } from './app/store'
 import { connect } from './net/room'
 import OfficeScene from './office/OfficeScene'
 import { OVERVIEW } from './office/state'
+import TrialHud from './trial/TrialHud'
+import { TRIAL } from './trial/store'
 
 export default function App() {
   const name = useApp((s) => s.name)
   const mode = useApp((s) => s.mode)
   useEffect(() => {
-    if (name && !OVERVIEW) void connect(name)
+    if (name && !OVERVIEW && !TRIAL) void connect(name)
   }, [name])
   if (OVERVIEW) return <OfficeScene />
+  if (TRIAL) return <><OfficeScene /><TrialHud /></>
   if (!name) return <JoinScreen />
   return (
     <>

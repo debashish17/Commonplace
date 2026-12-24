@@ -6,7 +6,8 @@ import { Predictor } from '../net/predict'
 import { liveKitRoom, useMedia } from '../calls/media'
 import { isOnline, myCall, send, useNet } from '../net/room'
 import { useApp } from '../app/store'
-import Capsule from './Capsule'
+import { bodyFor } from '@office/shared'
+import Person from './Person'
 import { avatar, useOfficeUi } from './state'
 
 /**
@@ -102,6 +103,8 @@ function useKeys() {
   return held
 }
 
+const myMotion = () => avatar
+
 export default function Me() {
   const held = useKeys()
   const root = useRef<THREE.Group>(null)
@@ -140,13 +143,14 @@ export default function Me() {
     avatar.z = pos.z
     avatar.facing = p.sim.facing
     avatar.pose = p.sim.pose
+    avatar.speed = p.sim.speed
     root.current?.position.set(avatar.x, 0, avatar.z)
     if (root.current) root.current.rotation.y = avatar.facing
     const zone = zoneAt(avatar.x, avatar.z)
     if (zone?.id !== useOfficeUi.getState().zone?.id) setZone(zone)
   })
 
-  return <Capsule ref={root} name={name || 'You'} me video={bubble ? video : undefined} talking={talking} />
+  return <Person ref={root} name={name || 'You'} bodyId={bodyFor(selfId ?? name ?? 'me').id} motion={myMotion} me video={bubble ? video : undefined} talking={talking} />
 }
 
 if (import.meta.env.DEV && typeof window !== 'undefined') {

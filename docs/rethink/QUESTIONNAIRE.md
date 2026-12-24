@@ -111,8 +111,12 @@ Status key: [ ] open, [x] answered, [~] parked (decide later)
 24. [x] **Art style:** stylized/toon / semi-realistic / anime-leaning (VRM). Please share 2–3 reference images.
     **Answer:** Stylized, soft: slightly larger heads, clean simple shapes, soft materials; friendly but grown-up, readable from the isometric camera. (Reference images still welcome.)
 
-25. [~] **Where do the characters come from?** Buy a modular kit / build our own through the Blender pipeline / VRM ecosystem.
-    **Answer:** Undecided: research and try all four (paid modular kit, build our own, free/open packs, AI-generated 3D) in a time-boxed spike before choosing.
+25. [x] **Where do the characters come from?** Buy a modular kit / build our own through the Blender pipeline / VRM ecosystem.
+    **Answer (2026-12-23, after the M2 trial):** Mixamo characters + Mixamo animations. Expand the cast beyond the old
+    repo's three (more men and women, ages, skin tones, outfits) and optimise the animations. Customisation is recolouring
+    for now; Mixamo's shared skeleton lets a customisable kit or an artist's set replace the bodies later without redoing
+    animation. Rejected: Quaternius free pack (superhero bodies, no clothes), our own scripted Blender build (too simple),
+    Meshy (download needs Pro). Licence: royalty-free in the app; files must not be redistributed, so the repo stays private.
     Proposed spike (to confirm): about 4 days. Each option gets one test character in the real office, scored on: fits the office look, customisable parts, rig works with shared animations, face/mouth shapes for talking, performance with 15 people, licence allows use in the app, cost and time. Paid packs need approval of the pack and price before buying.
 
 26. [x] **How deep is customisation?** Presets only / body + face + hair + outfit / plus accessories and colours / full sliders.
