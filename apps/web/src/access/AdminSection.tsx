@@ -5,8 +5,8 @@ import { useAuth } from '../auth/store'
 import AiUsage from './AiUsage'
 import OfficeSettings from './OfficeSettings'
 import { LeadSelect, PrivateBox, TeamChips } from './client/Team'
-import { useAct } from './client/fields'
-import { act, loadClients, loadGuestRooms, loadInvites, loadPeople, loadRooms, useRecords, type PersonRow } from './data'
+import { Remove, useAct } from './client/fields'
+import { act, loadClients, loadGuestRooms, loadInvites, loadPeople, loadRooms, useRecords } from './data'
 
 /** Admin (M3, Q44): people and roles, invites, Leads and teams, private clients, rooms, the AI's use. */
 export type AdminPage = 'people' | 'clients' | 'records' | 'rooms' | 'office' | 'ai'
@@ -26,19 +26,6 @@ export function AdminSidebar() {
 }
 const ROLES: Role[] = ['admin', 'member', 'guest']
 const ROOMS = ROOM_ZONES.filter((z) => !z.id.startsWith('pod_'))
-
-/** Removing somebody asks once, where they stand in the list. */
-function RemovePerson({ person, run }: { person: PersonRow; run: (p: Promise<string | null>) => void }) {
-  const [asking, setAsking] = useState(false)
-  if (!asking) return <button className="mini ghost" aria-label={`Remove ${person.name}`} onClick={() => setAsking(true)}>Remove</button>
-  return (
-    <span className="confirm" role="group" aria-label={`Remove ${person.name}?`}>
-      <span className="mut">They lose the office at once. What they did stays; their tasks have no owner.</span>
-      <button className="mini danger" onClick={() => { setAsking(false); run(act('remove_person', { person: person.id })) }}>Remove {person.name.split(' ')[0]}</button>
-      <button className="mini ghost" autoFocus onClick={() => setAsking(false)}>Keep</button>
-    </span>
-  )
-}
 
 function People() {
   const me = useAuth((s) => s.me)
@@ -65,7 +52,7 @@ function People() {
                     </select>
                   )}
                 </td>
-                <td>{!p.isOwner && p.id !== me?.id && <RemovePerson person={p} run={run} />}</td>
+                <td>{!p.isOwner && p.id !== me?.id && <Remove name={p.name} button="Remove" warning="They lose the office at once. What they did stays; their tasks have no owner." onRemove={() => run(act('remove_person', { person: p.id }))} />}</td>
               </tr>
             ))}
           </tbody>

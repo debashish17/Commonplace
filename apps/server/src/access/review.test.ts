@@ -151,6 +151,33 @@ describe.runIf(seeded)("review: people and sign-in", () => {
   });
 });
 
+describe.runIf(seeded)("review: correcting mistakes (PRODUCT_REVIEW.md, P7)", () => {
+  it("the Lead renames a client, with a line in its history; others may not", async () => {
+    const acme = await clientId("Acme Co");
+    await as(demo.lead, async (tx) => {
+      await tx`select public.rename_client(${acme}, ' Acme Group ')`;
+      expect((await tx`select name from public.clients where id = ${acme}`)[0].name).toBe("Acme Group");
+      expect(await tx`select 1 from public.timeline where client_id = ${acme} and text = 'Renamed from Acme Co to Acme Group'`).toHaveLength(1);
+      await expect(tx.savepoint((s) => s`select public.rename_client(${acme}, '  ')`)).rejects.toThrow(/check constraint/);
+    });
+    await expect(as(demo.member, (tx) => tx`select public.rename_client(${acme}, 'Mine now')`)).rejects.toThrow(/forbidden/);
+  });
+
+  it("only an admin removes a client, and everything filed under it goes along", async () => {
+    const acme = await clientId("Acme Co");
+    await expect(as(demo.lead, (tx) => tx`select public.delete_client(${acme})`)).rejects.toThrow(/forbidden/);
+    await as(demo.admin, async (tx) => {
+      await tx`select public.delete_client(${acme})`;
+      await superuser(tx);
+      for (const table of ["clients", "projects", "promises", "timeline", "changes", "client_team", "brain_pages", "search_docs", "room_records"]) {
+        expect(await tx`select 1 from ${tx(`public.${table}`)} where ${tx(table === "clients" ? "id" : "client_id")} = ${acme}`, table).toHaveLength(0);
+      }
+    });
+    // Never by a proposed change: that would wait in an approval list like any date.
+    await expect(as(demo.admin, (tx) => tx`select public.propose_change('client', 'delete', ${acme}, '{}'::jsonb, 'x')`)).rejects.toThrow(/changes_never_delete_a_client/);
+  });
+});
+
 describe.runIf(seeded)("review: the brain", () => {
   it("R10: an AI line a person removed stays removed", async () => {
     const acme = await clientId("Acme Co");

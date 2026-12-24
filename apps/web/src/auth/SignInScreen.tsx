@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { DEMO_PEOPLE, DISPLAY_NAME_MAX, ROLE_LABEL } from '@office/shared'
-import { guessName, saveName, sendLink, signInDemo, signOut, useAuth } from './store'
+import { claimAgain, guessName, saveName, sendLink, signInDemo, signOut, useAuth } from './store'
 
 /** The first time you sign in: your name, before anyone sees you. */
 function YourName() {
@@ -28,6 +28,7 @@ export default function SignInScreen() {
   const phase = useAuth((s) => s.phase)
   const demo = useAuth((s) => s.demo)
   const error = useAuth((s) => s.error)
+  const again = useAuth((s) => s.again)
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
@@ -40,9 +41,10 @@ export default function SignInScreen() {
     return (
       <main className="join">
         <div className="join-card">
-          <h1>Not in this office yet</h1>
-          <p className="mut">{error}</p>
-          <button className="btn-dark" onClick={() => void signOut()}>Use another email</button>
+          <h1>{again ? 'Could not sign you in' : 'Not in this office yet'}</h1>
+          <p className="mut" role="alert">{error}</p>
+          {again && <button className="btn-dark" onClick={claimAgain}>Try again</button>}
+          <button className={again ? 'mini' : 'btn-dark'} onClick={() => void signOut()}>Use another email</button>
         </div>
       </main>
     )

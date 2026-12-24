@@ -9,7 +9,7 @@ import Contact from './client/Contact'
 import Project from './client/Project'
 import Promises from './client/Promises'
 import TeamEditor from './client/Team'
-import { AddRow, Important, save, useAct } from './client/fields'
+import { AddRow, EditableText, Important, save, useAct } from './client/fields'
 import { accessOf, act, dayOf, loadBrainPageOf, loadClientRecords, loadPeople, loadRooms, useRecords, type ClientRow } from './data'
 
 /** A client's record (M4): how it stands, what waits, its projects and promises, and what happened. */
@@ -32,7 +32,7 @@ export default function ClientPage({ client, me }: { client: ClientRow; me: Me }
   return (
     <div className="placeholder client-page">
       <header className="client-head">
-        <h2>{client.name}</h2>
+        <h2>{leads ? <EditableText value={client.name} label="Client name" maxLength={80} onSave={(name) => run(act('rename_client', { client: client.id, new_name: name }, client.id))} /> : client.name}</h2>
         <select aria-label="Client status" className={`status-pill ${client.status}`} value={client.status}
           onChange={(e) => void save({ target: 'client', action: 'update', targetId: client.id, fields: { status: e.target.value },
             summary: `Status: ${CLIENT_STATUS_LABEL[e.target.value as ClientStatus]}` })}>
@@ -60,7 +60,7 @@ export default function ClientPage({ client, me }: { client: ClientRow; me: Me }
         </section>
       )}
 
-      {client.projects.map((project) => <Project key={project.id} project={project} records={records} staff={staff} me={me.id} />)}
+      {client.projects.map((project) => <Project key={project.id} project={project} records={records} staff={staff} me={me.id} leads={leads} />)}
       {leads && (
         <section aria-label="New project">
           {client.projects.length === 0 && <><h3>Projects</h3><p className="mut">Work for {client.name} lives in projects: each has its own milestones and tasks.</p></>}

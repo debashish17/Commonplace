@@ -6,20 +6,20 @@ import {
   shortDate,
 } from '@office/shared'
 import type { ClientRecords, Milestone, PersonRow, Task } from '../data'
-import { AddRow, DateField, EditableText, Important, OwnerSelect, save } from './fields'
+import { AddRow, DateField, EditableText, Important, OwnerSelect, Remove, save } from './fields'
 
 function MilestoneRow({ m }: { m: Milestone }) {
   const update = (fields: Record<string, string | null>, summary: string) => void save({ target: 'milestone', action: 'update', targetId: m.id, fields, summary })
   return (
     <tr className="milestone">
-      <td>◇ {m.name} <Important /></td>
+      <td>◇ <EditableText value={m.name} label={`Name of ${m.name}`} maxLength={120} onSave={(name) => update({ name }, `${m.name}: now called ${name}`.slice(0, 300))} /> <Important /></td>
       <td><DateField value={m.dueDate} label={`${m.name} date`} onSave={(v) => update({ due_date: v }, v ? `Move ${m.name} to ${shortDate(v)}` : `${m.name}: no date`)} /></td>
       <td>
         <select aria-label={`${m.name} status`} value={m.status} onChange={(e) => update({ status: e.target.value }, `${m.name}: ${MILESTONE_STATUS_LABEL[e.target.value as MilestoneStatus]}`)}>
           {MilestoneStatus.options.map((st) => <option key={st} value={st}>{MILESTONE_STATUS_LABEL[st]}</option>)}
         </select>
       </td>
-      <td />
+      <td className="end"><Remove name={m.name} onRemove={() => void save({ target: 'milestone', action: 'delete', targetId: m.id, fields: {}, summary: `Remove milestone: ${m.name}` })} /></td>
     </tr>
   )
 }
@@ -29,8 +29,8 @@ function TaskRow({ t, staff }: { t: Task; staff: PersonRow[] }) {
   return (
     <tr className={`task ${t.status}`}>
       <td>
-        {t.title}
-        <div className="mut note"><EditableText value={t.note} label={`${t.title} note`} empty="Add a note" maxLength={500} onSave={(note) => update({ note }, note ? `${t.title}: note “${note}”` : `${t.title}: note removed`)} /></div>
+        <EditableText value={t.title} label={`Title of ${t.title}`} maxLength={200} onSave={(title) => update({ title }, `${t.title}: now “${title}”`)} />
+        <div className="mut note"><EditableText value={t.note} label={`${t.title} note`} empty="Add a note" maxLength={500} onSave={(note) => update({ note: note || null }, note ? `${t.title}: note “${note}”` : `${t.title}: note removed`)} /></div>
       </td>
       <td><DateField value={t.dueDate} label={`${t.title} due`} onSave={(v) => update({ due_date: v }, v ? `${t.title}: due ${shortDate(v)}` : `${t.title}: no due date`)} /></td>
       <td>
@@ -38,22 +38,26 @@ function TaskRow({ t, staff }: { t: Task; staff: PersonRow[] }) {
           {TaskStatus.options.map((st) => <option key={st} value={st}>{TASK_STATUS_LABEL[st]}</option>)}
         </select>
       </td>
-      <td>
+      <td className="end">
         <OwnerSelect value={t.ownerId} people={staff} label={`${t.title} owner`} onSave={(id, name) => update({ owner_id: id }, id ? `${t.title}: now ${name}'s` : `${t.title}: nobody's`)} />
-        <button className="mini ghost" aria-label={`Delete ${t.title}`} title="Delete (needs the Lead or an admin)"
-          onClick={() => void save({ target: 'task', action: 'delete', targetId: t.id, fields: {}, summary: `Delete task: ${t.title}` })}>✕</button>
+        <Remove name={t.title} onRemove={() => void save({ target: 'task', action: 'delete', targetId: t.id, fields: {}, summary: `Remove task: ${t.title}` })} />
       </td>
     </tr>
   )
 }
 
 /** One project: its milestones and tasks, each editable where it stands. */
-export default function Project({ project, records, staff, me }: { project: { id: string; name: string }; records: ClientRecords | null; staff: PersonRow[]; me: string }) {
+export default function Project({ project, records, staff, me, leads }: { project: { id: string; name: string }; records: ClientRecords | null; staff: PersonRow[]; me: string; leads: boolean }) {
   const milestones = records?.milestones.filter((m) => m.projectId === project.id) ?? []
   const tasks = records?.tasks.filter((t) => t.projectId === project.id) ?? []
   return (
     <section aria-label={`Project ${project.name}`}>
-      <h3>{project.name}</h3>
+      <header className="record-head">
+        <h3>{leads ? <EditableText value={project.name} label={`Name of ${project.name}`} maxLength={80}
+          onSave={(name) => void save({ target: 'project', action: 'update', targetId: project.id, fields: { name }, summary: `${project.name}: now called ${name}` })} /> : project.name}</h3>
+        {leads && <Remove name={project.name} button="Remove" warning={`Its ${milestones.length + tasks.length} milestones and tasks go with it.`}
+          onRemove={() => void save({ target: 'project', action: 'delete', targetId: project.id, fields: {}, summary: `Remove project: ${project.name}` })} />}
+      </header>
       <table className="records">
         <tbody>
           {milestones.map((m) => <MilestoneRow key={m.id} m={m} />)}

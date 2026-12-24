@@ -5,7 +5,7 @@ import postgres from "postgres";
 /**
  * The local Supabase database for row-level security tests (`pnpm db:start`, `pnpm db:reset`).
  * Each case signs in as a seeded demo person inside a transaction that is always rolled back.
- * `seeded` is false when no database answers; the tests skip then.
+ * `seeded` is false when no database answers; the tests skip then, unless DB_TESTS=required (CI).
  */
 const envFile = fileURLToPath(new URL("../../../../.env.local", import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -13,6 +13,16 @@ const url = process.env.DATABASE_URL;
 export const sql = url ? postgres(url, { onnotice: () => {}, connect_timeout: 3, max: 2 }) : null;
 const reachable = sql ? await sql`select 1`.then(() => true, () => false) : false;
 export const seeded = reachable && sql ? (await sql`select count(*)::int as n from public.people where is_demo`)[0].n === 4 : false;
+if (!seeded && process.env.DB_TESTS === "required") throw new Error("DB_TESTS=required, but no seeded local database answers");
+if (seeded) {
+  // The tests know the demo office by its dates and counts: say so when it has been used since.
+  const [now] = await sql!`
+    select (select count(*)::int from public.clients) as clients, (select count(*)::int from public.meetings) as meetings, (select count(*)::int from public.changes) as changes,
+           (select due_date::text from public.milestones where name = 'Go-live' limit 1) as go_live`;
+  if (now.clients !== 3 || now.meetings !== 0 || now.changes !== 6 || now.go_live !== "2027-01-29") {
+    throw new Error("The local demo office was used since it was seeded, so these tests cannot rely on it. Put it back with `node apps/server/scripts/seed.mjs`, or with `pnpm db:reset` if it has clients of your own (that empties the local database).");
+  }
+}
 
 export type Tx = postgres.TransactionSql;
 const ROLLBACK = new Error("rollback");

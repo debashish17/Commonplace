@@ -132,6 +132,14 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     for (const office of OfficeRoom.open) void office.refreshPeople().catch(() => undefined);
   }
 
+  /** Records changed over HTTP (Ada proposed something, a document came in): the team reloads. */
+  static recordsChanged(): void {
+    for (const office of OfficeRoom.open) {
+      office.tellTeam(SERVER_MESSAGE.recordsChanged, {});
+      office.brainSoon();
+    }
+  }
+
   override onCreate(): void {
     OfficeRoom.open.add(this);
     this.setState(new OfficeState());
