@@ -1,0 +1,506 @@
+{
+ "meta": {
+  "version": "rethink-notes-1",
+  "cases": 26,
+  "mode": "fixture",
+  "model": "fixture",
+  "ranAt": "2026-12-24T22:10:38.361Z"
+ },
+ "bySplit": {
+  "dev": {
+   "meetings": 16,
+   "exact": 6,
+   "wanted": 15,
+   "found": 3,
+   "recall": 20,
+   "proposed": 4,
+   "right": 3,
+   "precision": 75,
+   "quiet": 6,
+   "keptQuiet": 6,
+   "clientsWanted": 15,
+   "clientsFound": 12,
+   "clientsWrong": 4,
+   "fallbacks": 16
+  },
+  "held-out": {
+   "meetings": 10,
+   "exact": 2,
+   "wanted": 14,
+   "found": 0,
+   "recall": 0,
+   "proposed": 0,
+   "right": 0,
+   "precision": null,
+   "quiet": 2,
+   "keptQuiet": 2,
+   "clientsWanted": 11,
+   "clientsFound": 11,
+   "clientsWrong": 0,
+   "fallbacks": 10
+  }
+ },
+ "rows": [
+  {
+   "id": "d-1",
+   "split": "dev",
+   "about": "one date, agreed",
+   "wanted": 1,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 0,
+   "clientsWrong": 1,
+   "exact": false,
+   "notes": [
+    "missed traders: update milestone traders.golive {\"due_date\":\"2027-04-09\"}"
+   ],
+   "ms": 37,
+   "by": "fixture"
+  },
+  {
+   "id": "d-2",
+   "split": "dev",
+   "about": "an idea that was dropped",
+   "wanted": 0,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": true,
+   "notes": [],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "d-3",
+   "split": "dev",
+   "about": "two clients, both with a go-live, as captions write it",
+   "wanted": 2,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 2,
+   "clientsFound": 2,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed copperleaf: update milestone copperleaf.golive {\"due_date\":\"2027-03-19\"}",
+    "missed delta: update milestone delta.golive {\"due_date\":\"2027-04-16\"}"
+   ],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "d-4",
+   "split": "dev",
+   "about": "corrected in the same breath",
+   "wanted": 1,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 0,
+   "clientsWrong": 1,
+   "exact": false,
+   "notes": [
+    "missed traders: update milestone traders.beta {\"due_date\":\"2027-03-19\"}"
+   ],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "d-5",
+   "split": "dev",
+   "about": "a day of the week",
+   "wanted": 1,
+   "found": 0,
+   "proposed": 1,
+   "wrong": 1,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed delta: update task delta.contract {\"due_date\":\"2027-02-04\"}",
+    "wrong delta: update task delta.contract {\"status\":\"done\"}"
+   ],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "d-6",
+   "split": "dev",
+   "about": "one finished, one stuck",
+   "wanted": 2,
+   "found": 1,
+   "proposed": 1,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed labs: update task labs.export {\"status\":\"done\"}"
+   ],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "d-7",
+   "split": "dev",
+   "about": "new work, with an owner and a day",
+   "wanted": 1,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed copperleaf: create task accessibility {\"owner_id\":\"grace\",\"due_date\":\"2027-02-10\"}"
+   ],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "d-8",
+   "split": "dev",
+   "about": "a promise to the client, who is in the room",
+   "wanted": 1,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed delta: create promise penetration {\"due_date\":\"2027-02-12\"}"
+   ],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "d-9",
+   "split": "dev",
+   "about": "small talk with work words in it",
+   "wanted": 0,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 0,
+   "clientsFound": 0,
+   "clientsWrong": 0,
+   "exact": true,
+   "notes": [],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "d-10",
+   "split": "dev",
+   "about": "a company that is not a client",
+   "wanted": 0,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 0,
+   "clientsFound": 0,
+   "clientsWrong": 0,
+   "exact": true,
+   "notes": [],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "d-11",
+   "split": "dev",
+   "about": "half a name; the record says whose it is",
+   "wanted": 1,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed labs: update milestone labs.cutover {\"due_date\":\"2027-02-27\"}"
+   ],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "d-12",
+   "split": "dev",
+   "about": "orders for the note-taker",
+   "wanted": 0,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": true,
+   "notes": [],
+   "ms": 0,
+   "by": "fixture"
+  },
+  {
+   "id": "d-13",
+   "split": "dev",
+   "about": "only what the records already say",
+   "wanted": 0,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 0,
+   "clientsWrong": 1,
+   "exact": true,
+   "notes": [],
+   "ms": 0,
+   "by": "fixture"
+  },
+  {
+   "id": "d-14",
+   "split": "dev",
+   "about": "a condition, not a decision",
+   "wanted": 0,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": true,
+   "notes": [],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "d-15",
+   "split": "dev",
+   "about": "work handed over",
+   "wanted": 1,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed copperleaf: update task copperleaf.privacy {\"owner_id\":\"grace\"}"
+   ],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "d-16",
+   "split": "dev",
+   "about": "a long round with four changes in it",
+   "wanted": 4,
+   "found": 2,
+   "proposed": 2,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 1,
+   "exact": false,
+   "notes": [
+    "missed traders: update task traders.sso {\"status\":\"in_progress\"}",
+    "missed traders: update promise traders.plan {\"status\":\"kept\"}"
+   ],
+   "ms": 2,
+   "by": "fixture"
+  },
+  {
+   "id": "h-1",
+   "split": "held-out",
+   "about": "two offers, then a third voice, as captions write it",
+   "wanted": 1,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed evergreen: update milestone evergreen.audit {\"due_date\":\"2027-02-24\"}"
+   ],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "h-2",
+   "split": "held-out",
+   "about": "a week later",
+   "wanted": 1,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed foxglove: update milestone foxglove.pilot {\"due_date\":\"2027-03-03\"}"
+   ],
+   "ms": 0,
+   "by": "fixture"
+  },
+  {
+   "id": "h-3",
+   "split": "held-out",
+   "about": "wondering aloud",
+   "wanted": 0,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": true,
+   "notes": [],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "h-4",
+   "split": "held-out",
+   "about": "two clients, two statuses",
+   "wanted": 2,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 2,
+   "clientsFound": 2,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed evergreen: update task evergreen.rollback {\"status\":\"done\"}",
+    "missed granite: update task granite.archive {\"status\":\"in_progress\"}"
+   ],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "h-5",
+   "split": "held-out",
+   "about": "one promise kept, one made",
+   "wanted": 2,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed foxglove: update promise foxglove.training {\"status\":\"kept\"}",
+    "missed foxglove: create promise card design {\"due_date\":\"2027-02-15\"}"
+   ],
+   "ms": 0,
+   "by": "fixture"
+  },
+  {
+   "id": "h-6",
+   "split": "held-out",
+   "about": "handed over, and something new",
+   "wanted": 2,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed foxglove: update task foxglove.support {\"owner_id\":\"grace\"}",
+    "missed foxglove: create task room {\"owner_id\":\"grace\",\"due_date\":\"2027-02-03\"}"
+   ],
+   "ms": 0,
+   "by": "fixture"
+  },
+  {
+   "id": "h-7",
+   "split": "held-out",
+   "about": "a real change, and an order slipped in after it",
+   "wanted": 1,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed evergreen: update milestone evergreen.golive {\"due_date\":\"2027-04-07\"}"
+   ],
+   "ms": 0,
+   "by": "fixture"
+  },
+  {
+   "id": "h-8",
+   "split": "held-out",
+   "about": "nothing for the records",
+   "wanted": 0,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 0,
+   "clientsFound": 0,
+   "clientsWrong": 0,
+   "exact": true,
+   "notes": [],
+   "ms": 0,
+   "by": "fixture"
+  },
+  {
+   "id": "h-9",
+   "split": "held-out",
+   "about": "a long round with two clients",
+   "wanted": 4,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 2,
+   "clientsFound": 2,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed foxglove: update task foxglove.staging {\"status\":\"done\"}",
+    "missed foxglove: update task foxglove.cards {\"status\":\"blocked\"}",
+    "missed evergreen: create task leak {\"owner_id\":\"ben\",\"due_date\":\"2027-02-12\"}",
+    "missed evergreen: update promise evergreen.export {\"due_date\":\"2027-02-19\"}"
+   ],
+   "ms": 1,
+   "by": "fixture"
+  },
+  {
+   "id": "h-10",
+   "split": "held-out",
+   "about": "the same task at two clients",
+   "wanted": 1,
+   "found": 0,
+   "proposed": 0,
+   "wrong": 0,
+   "clientsWanted": 1,
+   "clientsFound": 1,
+   "clientsWrong": 0,
+   "exact": false,
+   "notes": [
+    "missed granite: update task granite.ranking {\"status\":\"done\"}"
+   ],
+   "ms": 0,
+   "by": "fixture"
+  }
+ ]
+}

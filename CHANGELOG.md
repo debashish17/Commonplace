@@ -1,5 +1,14 @@
 # Changelog
 
+## After M11 · Independent review and fixes (2026-12-25)
+
+- Engineering review with 46 findings: `docs/rethink/REVIEW.md`. Product review: `docs/rethink/PRODUCT_REVIEW.md`.
+- Inviting people works (it never had), people can be removed, and clients can be added, renamed and removed.
+- Private clients, guests and removed people: many leaks closed, each with a test.
+- Meetings and chat survive a restart, and the page rejoins by itself.
+- AI: asks which record is meant, answers about the past and about waiting changes, complete lists, usage page, daily limits, and an evaluation of 243 cases (`docs/rethink/eval/README.md`).
+- My day: what to do first, tasks to tick off, Ada's drafts kept. The walking instructions are gone from the office.
+
 ## After M11 · Quieter pages, a seat on every chair (2026-12-24)
 
 - Workspace pages: the members list shows only beside Home, the fake "Details" tab and the "Not in a call" box are gone, room rows show a dot and reveal Join on hover, and only client, project, unread or open room channels are listed.
