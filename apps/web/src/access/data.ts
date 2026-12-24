@@ -3,6 +3,9 @@ import { create } from 'zustand'
 import {
   ChangeRequest,
   Role,
+  dayIn,
+  shortDate,
+  type ChangeAction,
   type ChangeKind,
   type ChangeStatus,
   type ChangeTarget,
@@ -12,7 +15,7 @@ import {
   type TaskStatus,
 } from '@office/shared'
 import { supabase, useAuth } from '../auth/store'
-import { recordListeners, send } from '../net/room'
+import { recordListeners, send, useNet } from '../net/room'
 
 /**
  * Records the signed-in person may read (M3, M4). Every query runs as them: row-level security
@@ -41,18 +44,30 @@ export type Change = {
   id: string
   clientId: string
   target: ChangeTarget
-  action: string
+  action: ChangeAction
+  targetId: string | null
+  /** The values it sets, and the record as it was when it was proposed. */
+  fields: Record<string, string | null>
+  before: Record<string, unknown> | null
   summary: string
+  /** The words it came from, for one taken from a meeting or asked of Ada. */
+  quote: string | null
   kind: ChangeKind
   status: ChangeStatus
   source: string
   proposedBy: string | null
   decidedBy: string | null
+  /** Whoever corrected the values before approving. */
+  editedBy: string | null
   createdAt: string
   decidedAt: string | null
   meetingId: string | null
 }
-export type ClientRecords = { milestones: Milestone[]; tasks: Task[]; promises: Promise_[]; timeline: TimelineItem[]; changes: Change[] }
+/** `waiting`: the changes to this client nobody has decided yet. */
+export type ClientRecords = { milestones: Milestone[]; tasks: Task[]; promises: Promise_[]; timeline: TimelineItem[]; waiting: Change[] }
+
+/** "24 Dec" for a moment, in this browser's time zone: the day it was for whoever is looking. */
+export const dayOf = (at: string): string => shortDate(dayIn(Intl.DateTimeFormat().resolvedOptions().timeZone, new Date(at)))
 
 /** Your place on a client, as the shared rules take it. */
 export function accessOf(client: ClientRow, me: string | undefined): ClientAccess {
@@ -111,36 +126,41 @@ const toChange = (r: Raw): Change => ({
   id: String(r.id),
   clientId: String(r.client_id),
   target: r.target as ChangeTarget,
-  action: String(r.action),
+  action: r.action as ChangeAction,
+  targetId: s(r.target_id),
+  fields: (r.fields ?? {}) as Record<string, string | null>,
+  before: (r.before ?? null) as Record<string, unknown> | null,
   summary: String(r.summary),
+  quote: s(r.quote),
   kind: r.kind as ChangeKind,
   status: r.status as ChangeStatus,
   source: String(r.source),
   proposedBy: s(r.proposed_by),
   decidedBy: s(r.decided_by),
+  editedBy: s(r.edited_by),
   createdAt: String(r.created_at),
   decidedAt: s(r.decided_at),
   meetingId: s(r.meeting_id),
 })
 
-const CHANGE_COLUMNS = 'id, client_id, target, action, summary, kind, status, source, proposed_by, decided_by, created_at, decided_at, meeting_id'
+const CHANGE_COLUMNS = 'id, client_id, target, action, target_id, fields, before, summary, quote, kind, status, source, proposed_by, decided_by, edited_by, created_at, decided_at, meeting_id'
 
 /** Everything recorded for one client you may see; projects come with the client row. */
 export async function loadClientRecords(clientId: string, projectIds: string[]): Promise<ClientRecords> {
-  if (!supabase) return { milestones: [], tasks: [], promises: [], timeline: [], changes: [] }
+  if (!supabase) return { milestones: [], tasks: [], promises: [], timeline: [], waiting: [] }
   const [m, t, p, tl, ch] = await Promise.all([
     supabase.from('milestones').select('id, project_id, name, due_date, status').in('project_id', projectIds).order('due_date', { nullsFirst: false }),
     supabase.from('tasks').select('id, project_id, title, owner_id, due_date, status, note').in('project_id', projectIds).order('created_at'),
     supabase.from('promises').select('id, client_id, text, owner_id, due_date, status').eq('client_id', clientId).order('created_at'),
     supabase.from('timeline').select('id, client_id, project_id, kind, text, actor_id, at').eq('client_id', clientId).order('at', { ascending: false }).limit(30),
-    supabase.from('changes').select(CHANGE_COLUMNS).eq('client_id', clientId).order('created_at', { ascending: false }).limit(30),
+    supabase.from('changes').select(CHANGE_COLUMNS).eq('client_id', clientId).eq('status', 'pending').order('created_at'),
   ])
   return {
     milestones: (must(m) as Raw[]).map((r) => ({ id: String(r.id), projectId: String(r.project_id), name: String(r.name), dueDate: s(r.due_date), status: r.status as MilestoneStatus })),
     tasks: (must(t) as Raw[]).map((r) => ({ id: String(r.id), projectId: String(r.project_id), title: String(r.title), ownerId: s(r.owner_id), dueDate: s(r.due_date), status: r.status as TaskStatus, note: s(r.note) })),
     promises: (must(p) as Raw[]).map((r) => ({ id: String(r.id), clientId: String(r.client_id), text: String(r.text), ownerId: s(r.owner_id), dueDate: s(r.due_date), status: r.status as PromiseStatus })),
     timeline: (must(tl) as Raw[]).map((r) => ({ id: String(r.id), clientId: String(r.client_id), projectId: s(r.project_id), kind: String(r.kind), text: String(r.text), actorId: s(r.actor_id), at: String(r.at) })),
-    changes: (must(ch) as Raw[]).map(toChange),
+    waiting: (must(ch) as Raw[]).map(toChange),
   }
 }
 
@@ -154,14 +174,21 @@ export async function loadChanges(): Promise<Change[]> {
   return [...(must(pending) as Raw[]), ...(must(decided) as Raw[])].map(toChange)
 }
 
-export type Topic = { id: string; meetingId: string; clientId: string | null; title: string; summary: string; lines: number[]; proposals: number }
-export type Meeting = { id: string; zoneId: string | null; startedAt: string; endedAt: string; attendees: string[]; summary: string; extractor: string; topics: Topic[] }
+/** What one meeting proposed, decided or not. */
+export async function loadMeetingChanges(meetingId: string): Promise<Change[]> {
+  if (!supabase) return []
+  return (must(await supabase.from('changes').select(CHANGE_COLUMNS).eq('meeting_id', meetingId).order('created_at')) as Raw[]).map(toChange)
+}
 
-/** Meetings you may see (M5): summaries and topics; transcripts load separately (stricter). */
+export type Topic = { id: string; meetingId: string; clientId: string | null; title: string; summary: string; lines: number[]; proposals: number }
+/** `summary` is of the whole meeting; null when part of it was about a client you may not see. */
+export type Meeting = { id: string; zoneId: string | null; startedAt: string; endedAt: string; attendees: string[]; summary: string | null; extractor: string; topics: Topic[] }
+
+/** Meetings you may see (M5), with the topics you may see; transcripts load separately (stricter). */
 export async function loadMeetings(): Promise<Meeting[]> {
   if (!supabase) return []
   const rows = must(await supabase.from('meetings')
-    .select('id, zone_id, started_at, ended_at, attendees, summary, extractor, meeting_topics(id, meeting_id, client_id, title, summary, lines, proposals)')
+    .select('id, zone_id, started_at, ended_at, attendees, extractor, meeting_summaries(text), meeting_topics(id, meeting_id, client_id, title, summary, lines, proposals)')
     .order('ended_at', { ascending: false }).limit(50)) as Raw[]
   return rows.map((r) => ({
     id: String(r.id),
@@ -169,7 +196,7 @@ export async function loadMeetings(): Promise<Meeting[]> {
     startedAt: String(r.started_at),
     endedAt: String(r.ended_at),
     attendees: (r.attendees as string[]) ?? [],
-    summary: String(r.summary),
+    summary: s((r.meeting_summaries as Raw | null)?.text),
     extractor: String(r.extractor),
     topics: ((r.meeting_topics as Raw[]) ?? []).map((t) => ({
       id: String(t.id), meetingId: String(t.meeting_id), clientId: s(t.client_id), title: String(t.title), summary: String(t.summary),
@@ -198,6 +225,12 @@ export async function loadBrainLines(pageId: string): Promise<BrainLine[]> {
     .map((r) => ({ id: String(r.id), text: String(r.text), sourceKind: String(r.source_kind), sourceId: s(r.source_id), clientId: s(r.client_id), author: r.author as 'ai' | 'person', editedBy: s(r.edited_by), editedAt: s(r.edited_at) }))
 }
 
+/** The brain page of a client, or null before the brain has written one. */
+export async function loadBrainPageOf(clientId: string): Promise<string | null> {
+  if (!supabase) return null
+  return s((must(await supabase.from('brain_pages').select('id').eq('kind', 'client').eq('client_id', clientId)) as Raw[])[0]?.id)
+}
+
 export type Line = { speaker: string; text: string }
 /** The transcript, or null when you may not read it (attendees, the Lead, admins may). */
 export async function loadTranscript(meetingId: string): Promise<Line[] | null> {
@@ -211,38 +244,93 @@ const useVersion = create<{ v: number }>(() => ({ v: 0 }))
 export const changed = () => useVersion.setState((st) => ({ v: st.v + 1 }))
 // Someone else changed records: the room says so (M4).
 recordListeners.add(() => changed())
+// Back after losing the office, or with other rooms open to you: what you see may have changed.
+useNet.subscribe((now, before) => {
+  if ((before.lost && !now.lost) || (before.pass && now.pass !== before.pass)) changed()
+})
 
 type Loaded<T> = { data: T | null; error: string | null }
+
+/** Views that share a loader (clients, people, rooms) share its one answer until something changes. */
+type Kept = { v: number; who: string | undefined; work: Promise<unknown>; data?: unknown }
+const kept = new WeakMap<object, Kept>()
+
+function shared<T>(load: () => Promise<T>, v: number, who: string | undefined): Promise<T> {
+  const had = kept.get(load)
+  if (had && had.v === v && had.who === who) return had.work as Promise<T>
+  const entry: Kept = { v, who, work: load() }
+  kept.set(load, entry)
+  entry.work.then((data) => { entry.data = data }, () => { if (kept.get(load) === entry) kept.delete(load) })
+  return entry.work as Promise<T>
+}
+
+/** Loads that failed, by view: shown once for the whole page (`LoadProblem`). */
+const useFailing = create<{ views: ReadonlySet<symbol> }>(() => ({ views: new Set() }))
+const setFailing = (view: symbol, on: boolean) => useFailing.setState((st) => {
+  if (st.views.has(view) === on) return st
+  const views = new Set(st.views)
+  if (on) views.add(view)
+  else views.delete(view)
+  return { views }
+})
+export const useLoadFailed = () => useFailing((st) => st.views.size > 0)
 
 /** Load as the signed-in person; reloads after any change and when `key` changes. */
 export function useRecords<T>(load: () => Promise<T>, key = ''): Loaded<T> {
   const v = useVersion((st) => st.v)
   const who = useAuth((st) => st.me?.id)
-  const [state, setState] = useState<Loaded<T>>({ data: null, error: null })
+  const [state, setState] = useState<Loaded<T>>(() => {
+    const had = key ? undefined : kept.get(load)
+    return { data: had && had.v === v && had.who === who && 'data' in had ? had.data as T : null, error: null }
+  })
   const latest = useRef(load)
   latest.current = load
+  const view = useRef(Symbol('view')).current
   useEffect(() => {
+    // Nobody signed in (development name joins): there is nothing they may read.
+    if (!who) return setState({ data: null, error: null })
     let live = true
-    latest.current().then(
-      (data) => { if (live) setState({ data, error: null }) },
-      (e: unknown) => { if (live) setState((old) => ({ data: old.data, error: e instanceof Error ? e.message : 'could not load' })) },
+    // A loader without a key is the same for every view; one with a key is this view's own.
+    const work = key ? latest.current() : shared(latest.current, v, who)
+    work.then(
+      (data) => { if (live) { setState({ data, error: null }); setFailing(view, false) } },
+      (e: unknown) => { if (live) { setState((old) => ({ data: old.data, error: e instanceof Error ? e.message : 'could not load' })); setFailing(view, true) } },
     )
     return () => { live = false }
-  }, [v, who, key])
+  }, [v, who, key, view])
+  useEffect(() => () => setFailing(view, false), [view])
   return state
 }
 
-const explain = (message: string) =>
-  /forbidden/.test(message) ? "You can't make that change." : /not pending/.test(message) ? 'Someone already decided that one.' : message
+/** "nobody else is here" -> "Nobody else is here." */
+export const sentence = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}${/[.!?]$/.test(text) ? '' : '.'}`
 
-/** Run a checked office change (admin pages); resolves to an error message or null. */
-export async function act(fn: string, args: Record<string, unknown>, clientId?: string): Promise<string | null> {
-  if (!supabase) return 'Sign-in is off.'
-  const { error } = await supabase.rpc(fn, args)
-  if (error) return explain(error.message)
+/** The database's refusal in plain words. */
+export const explain = (message: string): string =>
+  /not pending/.test(message) ? 'Someone already decided that one.'
+    : /forbidden/.test(message) ? "You can't make that change."
+    : /violates check constraint/.test(message) ? 'That is empty, or too long to keep.'
+    : /does not fit that record/.test(message) ? 'One of those values does not fit: check the date and the owner.'
+    : /failed to fetch|network/i.test(message) ? 'Could not reach the database. Check your connection and try again.'
+    : sentence(message)
+
+export type Done<T> = { ok: true; data: T } | { ok: false; error: string }
+
+/** Run a checked office change and return what it made (a new client's id). */
+export async function make<T>(fn: string, args: Record<string, unknown>, clientOf?: (data: T) => string | undefined): Promise<Done<T>> {
+  if (!supabase) return { ok: false, error: 'Sign-in is off.' }
+  const { data, error } = await supabase.rpc(fn, args)
+  if (error) return { ok: false, error: explain(error.message) }
   changed()
+  const clientId = clientOf?.(data as T)
   if (clientId) send.recordsChanged(clientId)
-  return null
+  return { ok: true, data: data as T }
+}
+
+/** Run a checked office change; resolves to an error message or null. */
+export async function act(fn: string, args: Record<string, unknown>, clientId?: string): Promise<string | null> {
+  const done = await make(fn, args, () => clientId)
+  return done.ok ? null : done.error
 }
 
 export type Proposed = { ok: true; status: ChangeStatus; kind: ChangeKind } | { ok: false; error: string }
@@ -262,17 +350,35 @@ export async function propose(request: ChangeRequest): Promise<Proposed> {
   return { ok: true, status: row.status as ChangeStatus, kind: row.kind as ChangeKind }
 }
 
-export async function decide(change: Change, approve: boolean): Promise<string | null> {
-  if (!supabase) return 'Sign-in is off.'
-  const { data, error } = await supabase.rpc('decide_change', { change: change.id, approve })
-  if (error) return explain(error.message)
-  changed()
-  send.recordsChanged(change.clientId)
-  return (data as Raw | null)?.status === 'stale' ? 'The record changed since this was proposed, so it was not applied.' : null
+/** Approve or reject; `edited` corrects the change's own values first, and `summary` says so. */
+export async function decide(change: Change, approve: boolean, edited?: Record<string, string | null>, summary?: string): Promise<string | null> {
+  const done = await make<Raw | null>('decide_change', { change: change.id, approve, edited: edited ?? null, new_summary: summary ?? null }, () => change.clientId)
+  if (!done.ok) return done.error
+  return done.data?.status === 'stale' ? 'The record changed since this was proposed, so it was not applied.' : null
 }
 
-/** The client open in the Clients section. */
-export const useClientPick = create<{ id: string | null; pick: (id: string) => void }>((set) => ({
+/** The Clients section: the client open in it, and which ones its list shows. */
+export type ClientFilter = 'all' | 'mine' | 'at_risk'
+type ClientPick = { id: string | null; filter: ClientFilter; query: string; adding: boolean; pick: (id: string) => void }
+export const useClientPick = create<ClientPick>((set) => ({
   id: null,
-  pick: (id) => set({ id }),
+  filter: 'all',
+  query: '',
+  adding: false,
+  pick: (id) => set({ id, adding: false }),
 }))
+
+/** The clients a filter and a search leave, open ones first (Q53: All / Mine / At risk). */
+export function shownClients(clients: readonly ClientRow[], filter: ClientFilter, query: string, me: string | undefined): ClientRow[] {
+  const q = query.trim().toLowerCase()
+  return clients
+    .filter((c) => filter === 'all' || (filter === 'at_risk' ? c.status === 'at_risk' : c.team.some((t) => t.personId === me)))
+    .filter((c) => !q || [c.name, c.contact.name ?? '', ...c.projects.map((p) => p.name)].some((x) => x.toLowerCase().includes(q)))
+    .sort((a, b) => Number(a.status === 'closed') - Number(b.status === 'closed') || a.name.localeCompare(b.name))
+}
+
+/** The client to talk about first: one you lead, then one you are on, then any that is open. */
+export function ownClient(clients: readonly ClientRow[], me: string | undefined): ClientRow | undefined {
+  const rank = (c: ClientRow) => (c.team.some((t) => t.personId === me && t.isLead) ? 0 : c.team.some((t) => t.personId === me) ? 1 : 2)
+  return clients.filter((c) => c.status !== 'closed').sort((a, b) => rank(a) - rank(b) || b.projects.length - a.projects.length || a.name.localeCompare(b.name))[0]
+}

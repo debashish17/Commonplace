@@ -2,18 +2,21 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { useAuth } from '../auth/store'
 import { act, loadBrain, loadBrainLines, loadPeople, useClientPick, useRecords, type BrainKind, type BrainLine, type BrainPage } from '../access/data'
+import { useMeetingPick } from '../access/MeetingsSection'
 import { useApp } from '../app/store'
 import { KIND_COLOR, layoutGraph } from './graph'
+import Standing from './Standing'
 
 /**
- * The Brain (M7): linked pages for clients, projects, people, decisions and meetings. The AI
- * (the office's brain writer) keeps its lines in step with the records; people edit or add
- * lines, and an edited line is theirs for good. Each line shows its source. The graph shows
- * how pages link; click a page to open it.
+ * The Brain (M7): linked pages for clients, projects, people, decisions, meetings and documents.
+ * The office writes their lines from the records and keeps them in step; people edit or add
+ * lines, and an edited line is theirs for good. Each line shows its source. On top of a client's
+ * or project's page the AI says where things stand, from those lines. The graph shows how pages
+ * link; click a page to open it.
  */
 const KIND_LABEL: Record<BrainKind, string> = { client: 'Clients', project: 'Projects', person: 'People', decision: 'Decisions', topic: 'Meetings', document: 'Documents' }
 const ORDER: BrainKind[] = ['client', 'project', 'person', 'decision', 'topic', 'document']
-const SOURCE_LABEL: Record<string, string> = { record: 'record', timeline: 'timeline', meeting: 'meeting', change: 'approved change', chat: 'room chat', person: 'written by a person' }
+const SOURCE_LABEL: Record<string, string> = { record: 'record', timeline: 'timeline', meeting: 'meeting', change: 'approved change', chat: 'room chat', person: 'written by a person', document: 'document' }
 
 export const useBrainPick = create<{ id: string | null; filter: string; pick: (id: string | null) => void; setFilter: (f: string) => void }>((set) => ({
   id: null, filter: '', pick: (id) => set({ id }), setFilter: (filter) => set({ filter }),
@@ -25,7 +28,7 @@ export function BrainSidebar() {
   const pick = useBrainPick((s) => s.pick)
   const filter = useBrainPick((s) => s.filter)
   const setFilter = useBrainPick((s) => s.setFilter)
-  if (!brain) return <div className="it muted">Loading…</div>
+  if (!brain) return <div className="it muted">{useAuth.getState().me ? 'Loading…' : 'Sign in to see the brain.'}</div>
   const shown = brain.pages.filter((p) => p.title.toLowerCase().includes(filter.trim().toLowerCase()))
   return (
     <div className="brain-side">
@@ -66,6 +69,10 @@ function Linked({ text, pages }: { text: string; pages: BrainPage[] }) {
 }
 
 function LineRow({ line, pages, canEdit, nameOf, onOpenClient }: { line: BrainLine; pages: BrainPage[]; canEdit: boolean; nameOf: (id: string | null) => string; onOpenClient: (id: string) => void }) {
+  const setSection = useApp((s) => s.setSection)
+  // Where the line came from, when that is a page somebody can open.
+  const from = line.sourceKind === 'meeting' && line.sourceId ? () => { useMeetingPick.getState().pick(line.sourceId!); setSection('meetings') }
+    : line.clientId && line.sourceKind !== 'record' && line.sourceKind !== 'document' ? () => onOpenClient(line.clientId!) : null
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(line.text)
   const [error, setError] = useState<string | null>(null)
@@ -93,8 +100,8 @@ function LineRow({ line, pages, canEdit, nameOf, onOpenClient }: { line: BrainLi
       <span className="meta">
         {line.author === 'person'
           ? <span className="tag edited" title={line.editedAt ? new Date(line.editedAt).toLocaleString() : undefined}>{line.sourceKind === 'person' ? 'added' : 'edited'} by {nameOf(line.editedBy)}</span>
-          : line.clientId && line.sourceKind !== 'record'
-            ? <button className="src" onClick={() => onOpenClient(line.clientId!)}>{SOURCE_LABEL[line.sourceKind] ?? line.sourceKind}</button>
+          : from
+            ? <button className="src" onClick={from}>{SOURCE_LABEL[line.sourceKind] ?? line.sourceKind}</button>
             : <span className="src plain">{SOURCE_LABEL[line.sourceKind] ?? line.sourceKind}</span>}
         {canEdit && <button className="ghost small" aria-label="Edit this line" onClick={() => setEditing(true)}>Edit</button>}
       </span>
@@ -108,13 +115,12 @@ function PageView({ page, pages, backlinks }: { page: BrainPage; pages: BrainPag
   const people = useRecords(loadPeople).data ?? []
   const [adding, setAdding] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const setMode = useApp((s) => s.setMode)
   const setSection = useApp((s) => s.setSection)
   const pickClient = useClientPick((s) => s.pick)
   const pick = useBrainPick((s) => s.pick)
   const canEdit = me?.role === 'admin' || me?.role === 'member'
   const nameOf = (id: string | null) => people.find((p) => p.id === id)?.name ?? 'someone'
-  const openClient = (id: string) => { pickClient(id); setMode('workspace'); setSection('clients') }
+  const openClient = (id: string) => { pickClient(id); setSection('clients') }
   const add = async () => {
     const problem = await act('add_brain_line', { page: page.id, body: adding }, page.clientId ?? undefined)
     setError(problem)
@@ -124,6 +130,7 @@ function PageView({ page, pages, backlinks }: { page: BrainPage; pages: BrainPag
     <div className="placeholder brain-page">
       <p className="mut brain-kind"><span className="kind-dot" style={{ background: KIND_COLOR[page.kind] }} />{KIND_LABEL[page.kind].replace(/s$/, '').replace('Peopl', 'Person')}{page.clientId && <> · <button className="wikilink" onClick={() => openClient(page.clientId!)}>open the client</button></>}</p>
       <h2>{page.title}</h2>
+      {(page.kind === 'client' || page.kind === 'project') && <Standing page={page.id} />}
       {lines === null ? <p className="mut">Loading…</p> : (
         <ul className="brain-lines" aria-label="Lines">
           {lines.map((l) => <LineRow key={l.id + l.text} line={l} pages={pages} canEdit={canEdit} nameOf={nameOf} onOpenClient={openClient} />)}
@@ -179,7 +186,7 @@ export function BrainMain() {
   const picked = useBrainPick((s) => s.id)
   const pick = useBrainPick((s) => s.pick)
   if (me?.role === 'guest') return <div className="placeholder"><h2>Brain</h2><p className="mut">Guests do not see the company brain.</p></div>
-  if (!brain) return <div className="placeholder"><h2>Brain</h2><p className="mut">Loading…</p></div>
+  if (!brain) return <div className="placeholder"><h2>Brain</h2><p className="mut">{me ? 'Loading…' : 'Sign in to see the brain.'}</p></div>
   const page = brain.pages.find((p) => p.id === picked)
   if (page) {
     const backlinks = brain.links.filter((l) => l.to === page.id).map((l) => brain.pages.find((p) => p.id === l.from)).filter((p): p is BrainPage => Boolean(p))
@@ -188,7 +195,7 @@ export function BrainMain() {
   return (
     <div className="placeholder brain-home">
       <h2>Brain</h2>
-      <p className="mut">{brain.pages.length} pages, {brain.links.length} links. The AI writes pages from records, meetings and decisions noted in client rooms; people edit them. Hover a page to see its links, click to open it.</p>
+      <p className="mut">{brain.pages.length} pages, {brain.links.length} links. The office writes them from its records, meetings, documents and decisions noted in client rooms; people edit them. Hover a page to see its links, click to open it.</p>
       <div className="legend">{ORDER.map((k) => <span key={k}><span className="kind-dot" style={{ background: KIND_COLOR[k] }} />{KIND_LABEL[k]}</span>)}</div>
       <BrainGraph pages={brain.pages} links={brain.links} onOpen={pick} />
     </div>

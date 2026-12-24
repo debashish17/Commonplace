@@ -54,6 +54,10 @@ export default function Transcriber() {
     useCaptions.setState({ lines: [], interim: '', problem: null })
   }, [callId])
   useEffect(() => {
+    // Said to everyone as they enter such a call, and when a call becomes one.
+    if (business) notify('This is a business call: what is said is transcribed, and becomes notes for the people in it and the client’s team.', 12)
+  }, [business, callId])
+  useEffect(() => {
     if (!business || !live) return
     if (!track) {
       useCaptions.setState({ problem: PROBLEM['no-audio-track'] })

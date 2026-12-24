@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PRESENCE_LABEL, canSetPrivacy, type RoomAccess } from '@office/shared'
 import { useApp } from '../app/store'
-import { myCall, send, useNet } from '../net/room'
+import { myCall, othersHere, send, useNet } from '../net/room'
 import { toggleCamera, toggleMic, useMedia } from './media'
 import { callTitle, presence } from './people'
 import { CaptionStrip } from './Transcriber'
@@ -23,17 +23,16 @@ function useSeconds(callId: string | undefined) {
 
 const MEDIA_NOTE: Record<string, string> = {
   connecting: 'Connecting audio…',
-  unavailable: 'Audio off: no call server configured',
-  failed: 'Audio could not connect',
+  unavailable: 'Audio is off: this office has no call server yet',
 }
 
 /**
  * The controls of the call you are in. `pill`: Office's top-centre pill (Q56); `panel`: pinned at
- * the bottom of Workspace's sidebar. Business calls show a badge; transcription itself arrives in M5.
+ * the bottom of Workspace's sidebar. A business call says it is being transcribed.
  */
 export default function CallControls({ variant }: { variant: 'pill' | 'panel' }) {
   const call = useNet((s) => myCall(s))
-  const players = useNet((s) => s.players)
+  const people = useNet((s) => s.people)
   const selfId = useNet((s) => s.selfId)
   const access = useNet((s) => (call?.place ? s.access[call.place] : undefined))
   const media = useMedia()
@@ -46,13 +45,13 @@ export default function CallControls({ variant }: { variant: 'pill' | 'panel' })
   }
   const starter = call.startedBy === selfId
   const nextPrivacy = call.privacy === 'business' ? 'personal' : 'business'
-  const candidates = Object.values(players).filter((p) => p.id !== selfId && !call.members.includes(p.id))
-  const note = MEDIA_NOTE[media.state] ?? media.error
+  const candidates = othersHere({ people, selfId }).filter((p) => !call.members.includes(p.id))
+  const note = MEDIA_NOTE[media.state] ?? media.error ?? (media.state === 'failed' ? 'Audio could not connect' : null)
   return (
     <section className={`call-ctl ${variant}`} aria-label="Call">
       <div className="call-head">
         <span className="live-dot" />
-        <b className="call-title">{callTitle(call, players, selfId)}</b>
+        <b className="call-title">{callTitle(call, people, selfId)}</b>
         <span className={`badge ${call.privacy}`} title={call.privacy === 'business' ? 'Business: transcribed; notes and proposals after it ends' : 'Personal: never recorded'}>
           {call.privacy === 'business' ? <><span className="rec-dot" />Transcribing</> : 'Personal'}
         </span>

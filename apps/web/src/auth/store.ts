@@ -1,7 +1,7 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import { create } from 'zustand'
-import { DemoSession, Role, type DemoKey } from '@office/shared'
-import { serverUrl } from '../net/room'
+import { DISPLAY_NAME_MAX, DemoSession, Role, type DemoKey } from '@office/shared'
+import { serverUrl, useNet, type JoinAs } from '../net/room'
 
 /**
  * Sign-in (M3). The browser holds only the public anon key; the database's row-level security
@@ -13,7 +13,8 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export const supabase: SupabaseClient | null = url && anonKey ? createClient(url, anonKey) : null
 
 export type Me = { id: string; name: string; email: string | null; role: Role; isOwner: boolean; isDemo: boolean }
-type Phase = 'loading' | 'name' | 'signedOut' | 'checking' | 'refused' | 'signedIn'
+/** "naming": signed in for the first time, before anyone has seen you: what should people call you? */
+type Phase = 'loading' | 'name' | 'signedOut' | 'checking' | 'refused' | 'naming' | 'signedIn'
 
 type AuthState = {
   phase: Phase
@@ -50,6 +51,40 @@ export async function startAuth(): Promise<void> {
   if (!data.session) useAuth.setState({ phase: 'signedOut' })
 }
 
+/** Who to join the office as, with a sign-in that is still good; null when signed out. */
+export async function credentials(): Promise<JoinAs | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.auth.getSession()
+  if (error) throw error
+  return data.session ? { accessToken: data.session.access_token, userId: data.session.user.id } : null
+}
+
+// An admin changed your role while you are here: the pages follow at once, as the rooms do.
+useNet.subscribe((s, before) => {
+  const { me } = useAuth.getState()
+  if (s.pass && s.pass !== before.pass && me && me.role !== s.pass.role) useAuth.setState({ me: { ...me, role: s.pass.role } })
+})
+
+const namedKey = (id: string) => `commonplace.named.${id}`
+/** Joining without a name takes the start of your email address; until you choose, that is only a stand-in. */
+const neverNamed = (row: { id: string; name: string; email: string | null; is_demo: boolean }) =>
+  !row.is_demo && row.name === (row.email ?? '').split('@')[0].slice(0, DISPLAY_NAME_MAX) && !localStorage.getItem(namedKey(row.id))
+
+/** "maya.patel" -> "Maya Patel": a first guess at a name, to correct. */
+export const guessName = (mail: string | null) =>
+  (mail ?? '').split('@')[0].split(/[._-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ').slice(0, DISPLAY_NAME_MAX)
+
+/** Change what people call you. Resolves to an error message or null. */
+export async function saveName(name: string): Promise<string | null> {
+  const { me } = useAuth.getState()
+  if (!supabase || !me) return 'Sign in first.'
+  const { error } = await supabase.rpc('set_my_name', { new_name: name.trim() })
+  if (error) return `Use a name of 1 to ${DISPLAY_NAME_MAX} characters.`
+  localStorage.setItem(namedKey(me.id), '1')
+  useAuth.setState({ phase: 'signedIn', me: { ...me, name: name.trim() } })
+  return null
+}
+
 async function claim(session: Session): Promise<void> {
   useAuth.setState({ phase: 'checking', error: null })
   const name = (session.user.user_metadata?.name as string | undefined) ?? null
@@ -57,13 +92,15 @@ async function claim(session: Session): Promise<void> {
   if (error || !data) {
     useAuth.setState({
       phase: 'refused',
-      error: /not invited/.test(error?.message ?? '') ? 'This email has not been invited to the office yet. Ask an admin for an invite.' : 'Could not check your membership. Try again.',
+      error: /not invited/.test(error?.message ?? '') ? 'This email has not been invited to the office yet. Ask an admin for an invite.'
+        : /email link/.test(error?.message ?? '') ? 'To join, open the sign-in link we email you: it shows that the address is yours.'
+        : 'Could not check your membership. Try again.',
     })
     return
   }
   const row = data as { id: string; name: string; email: string | null; role: string; is_owner: boolean; is_demo: boolean }
   useAuth.setState({
-    phase: 'signedIn',
+    phase: neverNamed(row) ? 'naming' : 'signedIn',
     me: { id: row.id, name: row.name, email: row.email, role: Role.parse(row.role), isOwner: row.is_owner, isDemo: row.is_demo },
   })
 }
@@ -78,7 +115,7 @@ export async function signInDemo(person: DemoKey): Promise<void> {
   }).catch(() => null)
   const parsed = res?.ok ? DemoSession.safeParse(await res.json()) : null
   if (!parsed?.success) {
-    useAuth.setState({ error: 'The demo sign-in did not work. Is the local database running (pnpm db:start)?' })
+    useAuth.setState({ error: res?.status === 429 ? 'Too many tries at once. Wait a minute and try again.' : `The demo sign-in did not work. Try again in a moment.${import.meta.env.DEV ? ' Is the local database running (pnpm db:start)?' : ''}` })
     return
   }
   const { error } = await supabase!.auth.setSession(parsed.data)

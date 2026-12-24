@@ -3,9 +3,11 @@ import { PRESENCE_LABEL, dmChannel, isRoomZone, ringDecision, zoneDisplayName } 
 import CallControls from '../calls/CallControls'
 import ActionBar from '../office/ActionBar'
 import MeetingGrid from '../calls/MeetingGrid'
-import { presence } from '../calls/people'
+import { presence, useMayCall } from '../calls/people'
 import { useOfficeUi } from '../office/state'
 import { browserUserId, myCall, send, useNet } from '../net/room'
+import FirstSteps, { WalkHint } from './FirstSteps'
+import { useMayEnter } from './home/channels'
 import { useApp } from './store'
 
 const RING_LABEL = { ring: 'Call', request: 'Request a call', message_only: 'Message only (do not disturb)' } as const
@@ -15,9 +17,10 @@ function PersonMenu() {
   const selected = useApp((s) => s.selected)
   const select = useApp((s) => s.selectPerson)
   const openChannel = useApp((s) => s.openChannel)
-  const person = useNet((s) => (selected ? s.players[selected.id] : undefined))
+  const person = useNet((s) => (selected ? s.people[selected.id] : undefined))
   const calls = useNet((s) => s.calls)
   const mine = useNet((s) => myCall(s))
+  const mayCall = useMayCall()
   if (!selected) return null
   if (!person) {
     return (
@@ -34,14 +37,13 @@ function PersonMenu() {
     <div className="person-menu" role="dialog" aria-label={person.name}>
       <div className="person-head"><b>{person.name}</b><button aria-label="Close" onClick={() => select(null)}>×</button></div>
       <span className="mut">{PRESENCE_LABEL[state]}</span>
-      {!together && decision !== 'message_only' && (
+      {!together && decision !== 'message_only' && mayCall(person.id) && (
         <button onClick={() => { send.call(person.id); select(null) }}>
           {mine ? (decision === 'ring' ? 'Add to this call' : RING_LABEL[decision]) : RING_LABEL[decision]}
         </button>
       )}
       {decision === 'message_only' && <span className="mut">{RING_LABEL.message_only}</span>}
       <button onClick={() => openChannel(dmChannel(browserUserId(), person.userId))}>Message</button>
-      <button disabled title="Profiles arrive in M3">Profile</button>
     </div>
   )
 }
@@ -53,7 +55,9 @@ function RoomDoor() {
   const call = useNet((s) => (zoneId ? s.calls[`room-${zoneId}`] : undefined))
   const access = useNet((s) => (zoneId ? s.access[zoneId] : undefined))
   const inIt = useNet((s) => myCall(s)?.id === `room-${zoneId}`)
+  const mayEnter = useMayEnter()
   if (!zoneId || inIt) return null
+  if (!mayEnter(zoneId)) return <div className="bubble door-bubble closed"><span className="mut">{zoneDisplayName(zoneId)}: private to its team</span></div>
   const people = call?.members.length ?? 0
   const label = people === 0 || access === 'open' ? `Join ${zoneDisplayName(zoneId)}` : access === 'locked' ? 'Locked' : 'Knock'
   return (
@@ -71,9 +75,7 @@ function RoomDoor() {
  */
 export default function OfficeOverlay() {
   const zone = useOfficeUi((s) => s.zone)
-  const count = useNet((s) => Object.keys(s.players).length)
-  const status = useNet((s) => s.status)
-  const error = useNet((s) => s.error)
+  const count = useNet((s) => Object.keys(s.people).length)
   const unread = useNet((s) => Object.values(s.unread).reduce((a, b) => a + b, 0))
   const meeting = useNet((s) => myCall(s)?.kind === 'meeting')
   const setSection = useApp((s) => s.setSection)
@@ -86,13 +88,11 @@ export default function OfficeOverlay() {
         <button className="bubble" onClick={() => setSection('home')}>{count || 1} here</button>
         <button className="bubble has-badge" onClick={() => openChannel('office')}>Messages{unread > 0 && <span className="corner-badge">{unread > 99 ? '99+' : unread}</span>}</button>
       </div>
-      {status === 'offline' && (
-        <div className="bubble warn" role="status">Offline: walking on your own{error ? ` (${error})` : ''}</div>
-      )}
+      <FirstSteps />
       <PersonMenu />
       {meeting && <aside className="meeting-panel" aria-label="Meeting"><MeetingGrid /></aside>}
       {/* M11: the door and the action buttons share one row, so they never overlap */}
-      <div className="dock"><RoomDoor /><ActionBar /></div>
+      <div className="dock"><RoomDoor /><WalkHint /><ActionBar /></div>
       <button className="ai-bar" onClick={openAsk}><span className="ada">Ada</span>Ask the office… <span className="mut">Ctrl K</span></button>
     </div>
   )

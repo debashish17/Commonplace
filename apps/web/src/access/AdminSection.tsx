@@ -1,25 +1,43 @@
-import { useState } from 'react'
+import { useState, type ComponentType } from 'react'
 import { ROLE_LABEL, ROOM_ZONES, type Role } from '@office/shared'
+import { create } from 'zustand'
 import { useAuth } from '../auth/store'
+import AiUsage from './AiUsage'
 import OfficeSettings from './OfficeSettings'
-import { act, loadClients, loadGuestRooms, loadInvites, loadPeople, loadRooms, useRecords } from './data'
+import { LeadSelect, PrivateBox, TeamChips } from './client/Team'
+import { useAct } from './client/fields'
+import { act, loadClients, loadGuestRooms, loadInvites, loadPeople, loadRooms, useRecords, type PersonRow } from './data'
 
-/** Admin (M3, Q44): people and roles, invites, Leads and teams, private clients, guest rooms. */
-export type AdminPage = 'people' | 'clients' | 'records' | 'rooms' | 'office'
-export const ADMIN_PAGES: { id: AdminPage; label: string }[] = [
+/** Admin (M3, Q44): people and roles, invites, Leads and teams, private clients, rooms, the AI's use. */
+export type AdminPage = 'people' | 'clients' | 'records' | 'rooms' | 'office' | 'ai'
+const ADMIN_PAGES: { id: AdminPage; label: string }[] = [
   { id: 'people', label: 'People & roles' },
   { id: 'clients', label: 'Leads & private clients' },
   { id: 'records', label: 'Rooms for clients' },
   { id: 'rooms', label: 'Guest room access' },
   { id: 'office', label: 'Office layout & theme' },
+  { id: 'ai', label: 'AI usage' },
 ]
+export const useAdminPage = create<{ page: AdminPage; open: (page: AdminPage) => void }>((set) => ({ page: 'people', open: (page) => set({ page }) }))
+
+export function AdminSidebar() {
+  const { page, open } = useAdminPage()
+  return ADMIN_PAGES.map((p) => <button key={p.id} className={p.id === page ? 'it on' : 'it'} onClick={() => open(p.id)}>{p.label}</button>)
+}
 const ROLES: Role[] = ['admin', 'member', 'guest']
 const ROOMS = ROOM_ZONES.filter((z) => !z.id.startsWith('pod_'))
 
-function useError() {
-  const [error, setError] = useState<string | null>(null)
-  const run = (p: Promise<string | null>) => void p.then(setError)
-  return { error, run }
+/** Removing somebody asks once, where they stand in the list. */
+function RemovePerson({ person, run }: { person: PersonRow; run: (p: Promise<string | null>) => void }) {
+  const [asking, setAsking] = useState(false)
+  if (!asking) return <button className="mini ghost" aria-label={`Remove ${person.name}`} onClick={() => setAsking(true)}>Remove</button>
+  return (
+    <span className="confirm" role="group" aria-label={`Remove ${person.name}?`}>
+      <span className="mut">They lose the office at once. What they did stays; their tasks have no owner.</span>
+      <button className="mini danger" onClick={() => { setAsking(false); run(act('remove_person', { person: person.id })) }}>Remove {person.name.split(' ')[0]}</button>
+      <button className="mini ghost" autoFocus onClick={() => setAsking(false)}>Keep</button>
+    </span>
+  )
 }
 
 function People() {
@@ -28,13 +46,13 @@ function People() {
   const invites = useRecords(loadInvites).data ?? []
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<Role>('member')
-  const { error, run } = useError()
+  const { error, run } = useAct()
   return (
     <>
       <section>
         <h3>People</h3>
         <table className="admin-table">
-          <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th aria-label="Remove" /></tr></thead>
           <tbody>
             {people.map((p) => (
               <tr key={p.id}>
@@ -47,6 +65,7 @@ function People() {
                     </select>
                   )}
                 </td>
+                <td>{!p.isOwner && p.id !== me?.id && <RemovePerson person={p} run={run} />}</td>
               </tr>
             ))}
           </tbody>
@@ -80,8 +99,8 @@ function People() {
 
 function Clients() {
   const clients = useRecords(loadClients).data ?? []
-  const people = (useRecords(loadPeople).data ?? []).filter((p) => p.role !== 'guest')
-  const { error, run } = useError()
+  const staff = (useRecords(loadPeople).data ?? []).filter((p) => p.role !== 'guest')
+  const { error, run } = useAct()
   return (
     <section>
       <h3>Leads, teams and private clients</h3>
@@ -89,36 +108,17 @@ function Clients() {
       <table className="admin-table">
         <thead><tr><th>Client</th><th>Lead</th><th>Team</th><th>Private</th></tr></thead>
         <tbody>
-          {clients.map((c) => {
-            const lead = c.team.find((t) => t.isLead)?.personId ?? ''
-            return (
-              <tr key={c.id}>
-                <td>{c.name}</td>
-                <td>
-                  <select aria-label={`Lead of ${c.name}`} value={lead} onChange={(e) => run(act('set_client_lead', { client: c.id, person: e.target.value }, c.id))}>
-                    {!lead && <option value="">No Lead</option>}
-                    {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
-                </td>
-                <td className="chips">
-                  {people.map((p) => {
-                    const on = c.team.some((t) => t.personId === p.id)
-                    return (
-                      <label key={p.id} className={on ? 'chip on' : 'chip'}>
-                        <input type="checkbox" checked={on} disabled={p.id === lead} onChange={() => run(act('set_client_team', { client: c.id, person: p.id, on_team: !on }, c.id))} />
-                        {p.name.split(' ')[0]}
-                      </label>
-                    )
-                  })}
-                </td>
-                <td>
-                  <input type="checkbox" aria-label={`${c.name} is private`} checked={c.isPrivate} onChange={() => run(act('set_client_private', { client: c.id, private: !c.isPrivate }, c.id))} />
-                </td>
-              </tr>
-            )
-          })}
+          {clients.map((c) => (
+            <tr key={c.id}>
+              <td>{c.name}</td>
+              <td><LeadSelect client={c} staff={staff} run={run} /></td>
+              <td><TeamChips client={c} staff={staff} run={run} /></td>
+              <td><PrivateBox client={c} run={run} /></td>
+            </tr>
+          ))}
         </tbody>
       </table>
+      {clients.length === 0 && <p className="mut">No clients yet. Add the first one under Clients.</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   )
@@ -128,7 +128,7 @@ function Clients() {
 function RoomRecords() {
   const clients = useRecords(loadClients).data ?? []
   const rooms = useRecords(loadRooms).data ?? []
-  const { error, run } = useError()
+  const { error, run } = useAct()
   const valueOf = (zoneId: string) => {
     const r = rooms.find((x) => x.zoneId === zoneId)
     return r?.clientId ? `c:${r.clientId}` : r?.projectId ? `p:${r.projectId}` : ''
@@ -170,7 +170,7 @@ function RoomRecords() {
 function Rooms() {
   const guests = (useRecords(loadPeople).data ?? []).filter((p) => p.role === 'guest')
   const rooms = useRecords(loadGuestRooms).data ?? []
-  const { error, run } = useError()
+  const { error, run } = useAct()
   return (
     <section>
       <h3>Guest room access</h3>
@@ -192,20 +192,24 @@ function Rooms() {
           </div>
         </div>
       ))}
-      <p className="mut">Changes apply the next time the guest joins the office.</p>
+      <p className="mut">Changes apply at once, also to a guest who is in the office now.</p>
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   )
 }
 
-export function AdminMain({ page }: { page: AdminPage }) {
+const PAGE: Record<AdminPage, ComponentType> = { people: People, clients: Clients, records: RoomRecords, rooms: Rooms, office: OfficeSettings, ai: AiUsage }
+
+export function AdminMain() {
   const me = useAuth((s) => s.me)
-  if (!me) return <div className="placeholder"><h2>Admin</h2><p className="mut">Admin needs sign-in: start the local database (pnpm db:start) and sign in as an admin.</p></div>
+  const page = useAdminPage((s) => s.page)
+  if (!me) return <div className="placeholder"><h2>Admin</h2><p className="mut">Admin needs sign-in{import.meta.env.DEV ? ': start the local database (pnpm db:start) and sign in as an admin' : ''}.</p></div>
   if (me.role !== 'admin') return <div className="placeholder"><h2>Admin</h2><p className="mut">Only admins run the office.</p></div>
+  const Page = PAGE[page]
   return (
     <div className="placeholder admin">
       <h2>{ADMIN_PAGES.find((p) => p.id === page)?.label}</h2>
-      {page === 'people' ? <People /> : page === 'clients' ? <Clients /> : page === 'records' ? <RoomRecords /> : page === 'office' ? <OfficeSettings /> : <Rooms />}
+      <Page />
     </div>
   )
 }

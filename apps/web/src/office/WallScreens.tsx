@@ -9,7 +9,7 @@ import {
   type ClientStatus as Status,
 } from '@office/shared'
 import { useApp } from '../app/store'
-import { loadClientRecords, loadClients, loadRooms, useClientPick, useRecords, type ClientRow, type RoomRecord } from '../access/data'
+import { dayOf, loadClientRecords, loadClients, loadRooms, useClientPick, useRecords, type ClientRow, type RoomRecord } from '../access/data'
 
 /**
  * Wall screens (M4): a room given to a client or project shows its record on the room's TV:
@@ -54,7 +54,7 @@ async function loadScreens(rooms: RoomRecord[], clients: ClientRow[]): Promise<S
         { label: 'Open tasks', value: `${open.length}${blocked ? ` (${blocked} blocked)` : ''}` },
         { label: 'Promises', value: promises.length ? `${promises.length} open${promises[0].dueDate ? ` · next ${shortDate(promises[0].dueDate)}` : ''}` : 'None open' },
       ],
-      timeline: timeline.slice(0, 3).map((t) => `${shortDate(t.at)}  ${t.text}`),
+      timeline: timeline.slice(0, 3).map((t) => `${dayOf(t.at)}  ${t.text}`),
       clientId: client.id,
     }
   }))
