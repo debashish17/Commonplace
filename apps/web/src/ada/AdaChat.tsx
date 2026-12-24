@@ -17,11 +17,18 @@ function Starters({ onPick }: { onPick: (text: string) => void }) {
   return <div className="ada-starters">{starters.map((s) => <button key={s} className="chip" onClick={() => onPick(s)}>{s}</button>)}</div>
 }
 
-function Draft({ title, body }: { title: string; body: string }) {
+/** A draft to check and send yourself; My day keeps them (`onRemove`). */
+export function Draft({ title, body, onRemove }: { title: string; body: string; onRemove?: () => void }) {
   const [copied, setCopied] = useState(false)
   return (
     <article className="ada-draft" aria-label={`Draft: ${title}`}>
-      <header><b>{title}</b><button onClick={() => void navigator.clipboard?.writeText(body).then(() => setCopied(true), () => setCopied(false))}>{copied ? 'Copied' : 'Copy'}</button></header>
+      <header>
+        <b>{title}</b>
+        <span>
+          <button onClick={() => void navigator.clipboard?.writeText(body).then(() => setCopied(true), () => setCopied(false))}>{copied ? 'Copied' : 'Copy'}</button>
+          {onRemove && <button onClick={onRemove}>Remove</button>}
+        </span>
+      </header>
       <pre>{body}</pre>
     </article>
   )

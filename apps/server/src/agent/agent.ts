@@ -2,6 +2,7 @@ import { AgentStep, CHOICES_MAX, type AgentReply } from "@office/shared";
 import { refreshSearch, type AskDeps } from "../ask/pipeline.js";
 import { officeToday } from "../clock.js";
 import { isFixture, structured } from "../llm/llm.js";
+import { withClients } from "./keep.js";
 import { offlineAgent, proposedText, type Message } from "./offline.js";
 import { cited, runTool, visibleClients, type Ctx } from "./tools.js";
 
@@ -45,6 +46,11 @@ export async function runAgent(deps: AgentDeps, personId: string, name: string, 
   const asked = [...messages].reverse().find((m) => m.role === "user")?.text ?? "";
   const ctx: Ctx = { deps, personId, name, today, asked, retrieved: [], proposed: [], filed: new Set(), steps: [] };
   await refreshSearch(deps);
+  return withClients(ctx, messages, await answer(ctx, messages));
+}
+
+async function answer(ctx: Ctx, messages: Message[]): Promise<AgentReply> {
+  const { deps, today, name } = ctx;
   if (isFixture(deps.llm)) return offlineAgent(ctx, messages);
 
   const results: { tool: string; args: unknown; result: unknown }[] = [];

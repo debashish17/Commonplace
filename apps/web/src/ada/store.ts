@@ -1,6 +1,6 @@
 import type { AgentReply } from '@office/shared'
 import { create } from 'zustand'
-import { sentence } from '../access/data'
+import { changed, sentence } from '../access/data'
 import { supabase } from '../auth/store'
 import { serverUrl } from '../net/room'
 
@@ -41,6 +41,7 @@ export async function tellAda(text: string): Promise<void> {
   try {
     const reply = await call<AgentReply>('/agent', { messages })
     useAda.setState((s) => ({ turns: [...s.turns, { role: 'ada', text: reply.reply, reply }] }))
+    if (reply.drafts.length) changed() // My day keeps them
   } catch (e) {
     useAda.setState({ error: e instanceof Error ? e.message : 'Ada could not do that right now.' })
   } finally {

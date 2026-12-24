@@ -30,8 +30,12 @@ export async function buildBrief(sql: postgres.Sql, personId: string, today: str
       where pr.status = 'open' and pr.due_date is not null and pr.due_date <= ${today}::date + ${horizonDays}::int
         and (public.is_admin() or exists (select 1 from public.client_team t where t.client_id = c.id and t.person_id = ${personId}))
       order by pr.due_date`;
-    // The same changes the Approvals badge counts, your own through Ada included.
-    const [{ n: needsMe }] = await tx`select count(*)::int as n from public.changes where status = 'pending' and public.can_approve(client_id, kind)`;
+    // The same changes the Approvals badge counts, your own through Ada included; the important ones first.
+    const waiting = await tx`
+      select ch.id, ch.summary, c.name as client, c.id as client_id, count(*) over ()::int as n
+      from public.changes ch join public.clients c on c.id = ch.client_id
+      where ch.status = 'pending' and public.can_approve(ch.client_id, ch.kind) order by ch.kind = 'important' desc, ch.created_at limit 1`;
+    const needsMe = (waiting[0]?.n as number | undefined) ?? 0;
     const meetings = (await recentMeetings(tx, 3)).filter((m) => happenedOn(m.ended_at) >= addDays(today, -2));
     const brief: Brief = {
       date: today,
@@ -40,12 +44,35 @@ export async function buildBrief(sql: postgres.Sql, personId: string, today: str
         const dueDate = dateColumn(p.due_date)!;
         return { id: p.id, text: p.text, client: p.client, dueDate, overdue: dueDate < today, clientId: p.client_id };
       }),
-      needsMe: needsMe as number,
+      needsMe,
       meetings: meetings.map((m) => ({ id: m.id, summary: m.summary, endedAt: m.ended_at.toISOString() })),
+      first: [],
       lines: [],
     };
-    return { ...brief, lines: briefLines(brief) };
+    const next = waiting[0] && { text: `${waiting[0].summary} (${waiting[0].client})`, clientId: waiting[0].client_id as string };
+    return { ...brief, first: firstThings(brief, next), lines: briefLines(brief) };
   });
+}
+
+/**
+ * What to do first today, three at most: what is late, what is due today, the change that waits
+ * for your decision, what is stuck, and what is due within a week. Each record counts once.
+ */
+export function firstThings(brief: Pick<Brief, "date" | "tasks" | "promisesDue" | "needsMe">, next?: { text: string; clientId: string }): Brief["first"] {
+  type Thing = Brief["first"][number] & { id: string };
+  const dated = [
+    ...brief.promisesDue.map((p) => ({ id: p.id, due: p.dueDate, clientId: p.clientId, say: `${p.text} (promised to ${p.client})` })),
+    ...brief.tasks.flatMap((t) => (t.dueDate ? [{ id: t.id, due: t.dueDate, clientId: t.clientId, say: `${t.title} (${t.client})` }] : [])),
+  ].sort((a, b) => a.due.localeCompare(b.due));
+  const about = (d: { id: string; clientId: string }, text: string): Thing => ({ id: d.id, text, open: "client", clientId: d.clientId });
+  const things: Thing[] = [
+    ...dated.filter((d) => d.due < brief.date).map((d) => about(d, `Late since ${weekday(d.due)}: ${d.say}`)),
+    ...dated.filter((d) => d.due === brief.date).map((d) => about(d, `Due today: ${d.say}`)),
+    ...(next ? [{ id: "approvals", text: `Decide: ${next.text}${brief.needsMe > 1 ? `, and ${brief.needsMe - 1} more` : ""}`, open: "approvals" as const, clientId: next.clientId }] : []),
+    ...brief.tasks.filter((t) => t.status === "blocked").map((t) => about(t, `Unblock: ${t.title} (${t.client})`)),
+    ...dated.filter((d) => d.due > brief.date && d.due <= addDays(brief.date, 7)).map((d) => about(d, `Due ${weekday(d.due)}: ${d.say}`)),
+  ];
+  return things.filter((t, i) => things.findIndex((x) => x.id === t.id) === i).slice(0, 3).map(({ text, open, clientId }) => ({ text, open, clientId }));
 }
 
 /** The brief in sentences; `cite` puts the number of a record after its name (Ada's sources). */

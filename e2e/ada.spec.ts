@@ -85,6 +85,36 @@ test("Ada drafts a follow-up, briefs Theo, and proposes a change that waits", as
   await expect(theo.getByText("Fix the checkout redirect: done").first()).toBeVisible();
 });
 
+test("My day keeps what Ada drafts, and ticks a task off", async ({ browser }) => {
+  const theo = await signInAs(browser, /Theo Grant/);
+  const openMyDay = async () => {
+    await theo.getByRole("tab", { name: "Workspace" }).click();
+    await rail(theo).getByRole("button", { name: "My day" }).click();
+  };
+  await openMyDay();
+  await expect(theo.getByRole("region", { name: "Brief" })).toContainText("Unblock: Fix the checkout redirect (Acme Co)");
+  await theo.getByRole("button", { name: "Ask Ada for a follow-up draft" }).click();
+  await expect(theo.getByRole("article", { name: "Draft: Follow-up to Alex Morgan (Acme Co)" }).first()).toBeVisible();
+
+  await theo.reload();
+  await theo.waitForFunction(() => (window as unknown as { __officeReady?: boolean }).__officeReady === true, null, { timeout: 60_000 });
+  await openMyDay();
+  const drafts = theo.getByRole("region", { name: "Drafts from Ada" });
+  const kept = drafts.locator(".kept-draft").first();
+  await kept.locator("summary").click();
+  await expect(kept).toContainText("Send the launch plan by 10 Jan");
+  while (await drafts.locator(".kept-draft").count()) {
+    const left = await drafts.locator(".kept-draft").count();
+    if (!(await kept.getByRole("button", { name: "Remove" }).isVisible())) await kept.locator("summary").click();
+    await kept.getByRole("button", { name: "Remove" }).click();
+    await expect(drafts.locator(".kept-draft")).toHaveCount(left - 1);
+  }
+  await expect(drafts).toContainText("Ada keeps here what she writes for you");
+
+  await theo.getByRole("checkbox", { name: "Done: Fix the checkout redirect" }).check();
+  await expect(theo.getByRole("region", { name: "My tasks" })).toContainText("No open tasks.");
+});
+
 test("an uploaded document lands in the brain and in Ada's answers", async ({ browser }) => {
   const priya = await signInAs(browser, /Priya Shah/);
   await priya.getByRole("tab", { name: "Workspace" }).click();

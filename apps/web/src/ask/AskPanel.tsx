@@ -18,12 +18,19 @@ function useExamples(): string[] {
   ]
 }
 
+/** Why there is no answer. An empty list was looked up in full, which is an answer in itself. */
+function whyNone({ looked, question }: AskResponse): string {
+  const empty = looked?.match(/^(.*) \(0\)$/)?.[1]
+  if (empty) return `There are none among the records you can see: ${empty}.`
+  return looked ? `Looked for ${looked}.` : `Nothing you may see answers “${question}”.`
+}
+
 function Answer({ answer, busy, onPick }: { answer: AskResponse; busy: boolean; onPick: (about: AskAbout) => void }) {
   const open = (s: AskSource) => { void openSource(s); closeAsk() }
   return (
     <div className="ask-answer" aria-label="Answer" aria-busy={busy}>
       {answer.none ? (
-        <p className="none">{NO_RECORD} <span className="mut">{answer.looked ? `Looked for ${answer.looked}.` : `Nothing you may see answers “${answer.question}”.`}</span></p>
+        <p className="none">{NO_RECORD} <span className="mut">{whyNone(answer)}</span></p>
       ) : answer.options.length > 0 ? (
         <div role="group" aria-label="Which one do you mean?">
           <p className="none">Which one do you mean?</p>
