@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CallKind, Privacy, RoomAccess, Status } from "./calls.js";
 import { CHAT_MAX } from "./chat.js";
+import { Role } from "../access/index.js";
 
 export * from "./calls.js";
 export * from "./chat.js";
@@ -11,7 +12,7 @@ export * from "./chat.js";
  */
 
 /** Bumped whenever a message shape changes; the room refuses other versions. */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 /** The fixed simulation rate the server (authority) and the client (prediction) both step at. */
 export const TICK_HZ = 20;
@@ -36,14 +37,21 @@ export type Seq = z.infer<typeof Seq>;
 export const Axis = z.union([z.literal(-1), z.literal(0), z.literal(1)]);
 export type Axis = z.infer<typeof Axis>;
 
-/** No sign-in until M3: a person joins with a display name and a random id their browser keeps. */
-export const JoinOptions = z
-  .object({
-    protocol: z.number().int(),
-    displayName: z.string().trim().min(DISPLAY_NAME_MIN).max(DISPLAY_NAME_MAX),
-    userId: z.string().regex(/^[a-zA-Z0-9_-]{8,64}$/),
-  })
-  .strict();
+/**
+ * Joining the office (M3): signed in, with the Supabase access token (the server reads who you
+ * are and your role from it); or, in development only, with a display name and a random id the
+ * browser keeps (`?name=`, the e2e tests). The server refuses name joins in production.
+ */
+export const JoinOptions = z.union([
+  z.object({ protocol: z.number().int(), accessToken: z.string().min(20).max(4096) }).strict(),
+  z
+    .object({
+      protocol: z.number().int(),
+      displayName: z.string().trim().min(DISPLAY_NAME_MIN).max(DISPLAY_NAME_MAX),
+      userId: z.string().regex(/^[a-zA-Z0-9_-]{8,64}$/),
+    })
+    .strict(),
+]);
 export type JoinOptions = z.infer<typeof JoinOptions>;
 
 /** Held keys on world axes, sent at `TICK_HZ` while held and once more on release. */
@@ -84,6 +92,8 @@ export const PlayerView = z
     speed: z.number().finite().nonnegative(),
     lastSeq: z.number().int().nonnegative(),
     status: Status,
+    /** Their office role: guests wear a badge. */
+    role: Role,
     /** The call they are in, or "" (the schema cannot hold null). */
     callId: z.string(),
   })

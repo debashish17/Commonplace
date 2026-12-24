@@ -9,9 +9,11 @@ function setup() {
   const state = new OfficeState();
   const sent: Sent[] = [];
   const granted: { to: string; callId: string }[] = [];
+  const invited: Record<string, string[]> = {};
   const book = new CallBook(state, {
     send: (to, type, message) => sent.push({ to, type, message }),
     grant: (to, callId) => granted.push({ to, callId }),
+    guestRooms: (id) => invited[id] ?? [],
   }, 1000);
   const add = (id: string, status: Status = "available") => {
     const p = new PlayerState();
@@ -24,13 +26,49 @@ function setup() {
   };
   const ofType = (type: string, to?: string) => sent.filter((s) => s.type === type && (!to || s.to === to));
   const noticesTo = (to: string) => ofType(SERVER_MESSAGE.notice, to).map((s) => (s.message as { text: string }).text);
-  return { state, book, sent, granted, add, ofType, noticesTo };
+  return { state, book, sent, granted, invited, add, ofType, noticesTo };
 }
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("CallBook", () => {
+  it("lets a guest into invited rooms only, and call only people inside them (M3, Q47)", () => {
+    const { state, book, invited, add, ofType, noticesTo } = setup();
+    const sam = add("sam");
+    sam.role = "guest";
+    invited.sam = ["acme_room"];
+    const maya = add("maya");
+    book.joinRoom("sam", "boardroom");
+    expect(sam.callId).toBe("");
+    expect(noticesTo("sam").at(-1)).toMatch(/only the rooms you're invited to/);
+    book.start("sam", "maya");
+    expect(ofType(SERVER_MESSAGE.ring, "maya")).toHaveLength(0);
+    expect(noticesTo("sam").at(-1)).toMatch(/rooms you're invited to/);
+    book.joinRoom("maya", "acme_room");
+    book.joinRoom("sam", "acme_room");
+    expect(state.calls.get(maya.callId)?.members.length).toBe(1);
+    const knocks = ofType(SERVER_MESSAGE.knock, "maya");
+    expect(knocks).toHaveLength(1);
+    book.admit("maya", "acme_room", "sam", true);
+    expect(sam.callId).toBe(maya.callId);
+  });
+
+  it("lets members call a guest and guests call people in their room", () => {
+    const { book, invited, add, ofType } = setup();
+    const sam = add("sam");
+    sam.role = "guest";
+    invited.sam = ["acme_room"];
+    add("maya");
+    book.start("maya", "sam");
+    expect(ofType(SERVER_MESSAGE.ring, "sam")).toHaveLength(1);
+    const theo = add("theo");
+    theo.x = 15; // inside the Acme room
+    theo.z = 3;
+    book.start("sam", "theo");
+    expect(ofType(SERVER_MESSAGE.ring, "theo")).toHaveLength(1);
+  });
+
   it("rings an available person, and both are in one call once they accept", () => {
     const { state, book, add, ofType, granted } = setup();
     const maya = add("maya");

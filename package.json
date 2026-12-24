@@ -11,13 +11,18 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "test:e2e": "playwright test",
-    "screenshot": "node scripts/screenshot.mjs"
+    "screenshot": "node scripts/screenshot.mjs",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset && pnpm db:seed",
+    "db:seed": "node apps/server/scripts/seed.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.24.0",
     "@playwright/test": "^1.64.1",
     "eslint": "^9.24.0",
     "prettier": "^3.5.3",
+    "supabase": "^2.122.1",
     "turbo": "^2.5.4",
     "typescript": "~5.9.0",
     "typescript-eslint": "^8.29.0",

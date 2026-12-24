@@ -15,6 +15,7 @@ function Other({ id, name }: { id: string; name: string }) {
   const video = useMedia((s) => s.videos[id])
   const talking = useMedia((s) => s.speaking.includes(id))
   const bubble = useNet((s) => myCall(s)?.kind === 'call')
+  const guest = useNet((s) => s.players[id]?.role === 'guest')
   const motion = useRef<Motion>({ pose: 'stand', speed: 0 })
   useFrame(() => {
     const s = buffers.get(id)?.buf.sample(performance.now())
@@ -25,7 +26,7 @@ function Other({ id, name }: { id: string; name: string }) {
     root.current.rotation.y = s.facing
   })
   return <Person ref={root} name={name} bodyId={bodyFor(id).id} motion={() => motion.current}
-    onSelect={() => select({ id, name })} video={bubble ? video : undefined} talking={talking} />
+    onSelect={() => select({ id, name })} video={bubble ? video : undefined} talking={talking} guest={guest} />
 }
 
 export default function Others() {

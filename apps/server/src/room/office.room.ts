@@ -1,4 +1,5 @@
 import { Room, type Client } from "@colyseus/core";
+import { AccessDenied, identify, type AccessConfig, type Identity } from "../access/identity.js";
 import { CallBook } from "../calls/callBook.js";
 import { liveKitFromEnv, mintCallToken, type LiveKitEnv } from "../calls/livekit.js";
 import { ChatBook } from "../chat/chatBook.js";
@@ -38,6 +39,8 @@ import { OfficeState, PlayerState } from "./schema.js";
 const TICK_POLL_MS = 5;
 
 type Session = {
+  /** Room zone ids this person may enter (guests only; see canEnterRoom). */
+  guestRooms: string[];
   route: Point[];
   inputs: InputQueue<SimPlayer>;
   moveHits: number[];
@@ -59,6 +62,8 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   private readonly chat = new ChatBook();
   /** LiveKit settings; tests set it before the room is created. */
   static liveKit: LiveKitEnv = liveKitFromEnv();
+  /** Sign-in (M3): set at startup from env; tests set their own. */
+  static access: AccessConfig = { allowNameJoin: true };
 
   override onCreate(): void {
     this.setState(new OfficeState());
@@ -70,6 +75,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.calls = new CallBook(this.state, {
       send: (sessionId, type, message) => this.clients.getById(sessionId)?.send(type, message),
       grant: (sessionId, callId) => void this.grant(sessionId, callId),
+      guestRooms: (sessionId) => this.sessions.get(sessionId)?.guestRooms ?? [],
     });
     this.handle(CLIENT_MESSAGE.statusSet, StatusSet, (c, m) => this.calls.setStatus(c.sessionId, m.status));
     this.handle(CLIENT_MESSAGE.callStart, CallStart, (c, m) => this.calls.start(c.sessionId, m.to));
@@ -88,22 +94,32 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.handle(CLIENT_MESSAGE.chatHistory, ChatHistoryRequest, (c, m) => this.onHistory(c, m.channel));
   }
 
-  override onJoin(client: Client, options: unknown): void {
+  /** Who is joining (M3): a verified sign-in, or a development name join. Refuses everyone else. */
+  override async onAuth(_client: Client, options: unknown): Promise<Identity> {
     const parsed = JoinOptions.safeParse(options);
     if (!parsed.success) throw new Error("invalid_message: bad join options");
     if (parsed.data.protocol !== PROTOCOL_VERSION) {
       throw new Error(`protocol_mismatch: expected ${PROTOCOL_VERSION}`);
     }
-    this.releaseDropped(parsed.data.userId);
+    try {
+      return await identify(parsed.data, OfficeRoom.access);
+    } catch (e) {
+      throw e instanceof AccessDenied ? e : new AccessDenied("could not check your sign-in");
+    }
+  }
+
+  override onJoin(client: Client, _options: unknown, who: Identity): void {
+    this.releaseDropped(who.userId);
     const at = this.freeSpawn();
     const player = new PlayerState();
     player.id = client.sessionId;
-    player.userId = parsed.data.userId;
-    player.name = parsed.data.displayName;
+    player.userId = who.userId;
+    player.name = who.name;
+    player.role = who.role;
     player.x = at.x;
     player.z = at.z;
     this.state.players.set(client.sessionId, player);
-    this.sessions.set(client.sessionId, { route: [], inputs: new InputQueue<SimPlayer>(), moveHits: [] });
+    this.sessions.set(client.sessionId, { guestRooms: who.guestRooms, route: [], inputs: new InputQueue<SimPlayer>(), moveHits: [] });
   }
 
   override async onDrop(client: Client): Promise<void> {

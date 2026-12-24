@@ -15,16 +15,22 @@ const origins = (process.env.ALLOWED_ORIGINS || `http://localhost:${webPort}`)
 
 const { OfficeRoom } = await import("./room/office.room.js");
 const { liveKitFromEnv } = await import("./calls/livekit.js");
+const { accessFromEnv, demoSignIn } = await import("./access/supabase.js");
 OfficeRoom.liveKit = liveKitFromEnv();
+const access = accessFromEnv();
+OfficeRoom.access = access.config;
+if (!access.supabase && !access.config.allowNameJoin) throw new Error("No sign-in configured: set SUPABASE_URL, SUPABASE_ANON_KEY and DATABASE_URL");
 
-const gameServer = createServer({ origins });
+const gameServer = createServer({ origins, signIn: Boolean(access.supabase), demo: access.supabase ? demoSignIn(access.supabase) : null });
 await gameServer.listen(port);
-console.log(`[server] office listening on :${port} (call media: ${OfficeRoom.liveKit ? "LiveKit" : "off"})`);
+const signIn = access.supabase ? "Supabase" : "off";
+console.log(`[server] office listening on :${port} (call media: ${OfficeRoom.liveKit ? "LiveKit" : "off"}; sign-in: ${signIn}; name joins: ${access.config.allowNameJoin ? "dev only" : "off"})`);
 
 const shutdown = (): void => {
   void gameServer
     .gracefullyShutdown(false)
     .catch(() => undefined)
+    .then(() => access.close())
     .finally(() => process.exit(0));
 };
 process.on("SIGTERM", shutdown);

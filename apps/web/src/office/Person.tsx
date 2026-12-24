@@ -27,6 +27,8 @@ type Props = {
   /** Camera track for the bubble above the head, when shown. */
   video?: MediaStreamTrack
   talking?: boolean
+  /** Guests (M3) wear a badge on their name pill. */
+  guest?: boolean
 }
 
 export function StandIn({ name }: { name: string }) {
@@ -38,7 +40,7 @@ export function StandIn({ name }: { name: string }) {
   )
 }
 
-const Person = forwardRef<THREE.Group, Props>(function Person({ name, bodyId, motion, me, onSelect, video, talking }, ref) {
+const Person = forwardRef<THREE.Group, Props>(function Person({ name, bodyId, motion, me, onSelect, video, talking, guest }, ref) {
   return (
     <group ref={ref}>
       <Suspense fallback={<StandIn name={name} />}>
@@ -57,7 +59,7 @@ const Person = forwardRef<THREE.Group, Props>(function Person({ name, bodyId, mo
       <Html position={[0, 2.0, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
         <div className="head-stack">
           {video && <Video track={video} mirror={me} className="video-bubble" />}
-          <div className={`name-pill${me ? ' me' : ''}${talking ? ' talking' : ''}`}>{name}</div>
+          <div className={`name-pill${me ? ' me' : ''}${talking ? ' talking' : ''}`}>{name}{guest && <span className="pill-guest">Guest</span>}</div>
         </div>
       </Html>
     </group>
