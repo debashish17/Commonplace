@@ -4,8 +4,8 @@ A shared 3D office for client-services teams: walk up to people and call them, m
 rooms, and let meetings update the team's records and company brain, with an AI coworker that
 cites its sources.
 
-Status: **M6** (ask the office) on top of M0 to M5: the office scene, multiplayer movement,
-Mixamo people, calls and chat, sign-in with roles, records and approvals, business meetings. See `docs/rethink/ROADMAP.md` and `CHANGELOG.md`.
+Status: **M7** (company brain) on top of M0 to M6: the office scene, multiplayer movement,
+Mixamo people, calls and chat, sign-in with roles, records and approvals, business meetings, ask the office. See `docs/rethink/ROADMAP.md` and `CHANGELOG.md`.
 
 ```
 pnpm install

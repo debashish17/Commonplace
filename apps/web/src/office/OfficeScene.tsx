@@ -18,6 +18,7 @@ import Crowd, { CROWD } from './Crowd'
 import { PALETTE } from './palette'
 import Sprites from './Sprites'
 import WallScreens from './WallScreens'
+import BrainWall from './BrainWall'
 import { OVERVIEW } from './state'
 import TrialStage from '../trial/TrialStage'
 import { TRIAL } from '../trial/store'
@@ -61,6 +62,7 @@ export default function OfficeScene() {
           <Desktops />
           <Sprites />
           {!OVERVIEW && !TRIAL && <WallScreens />}
+          {!TRIAL && <BrainWall />}
           <Cityscape />
           {!OVERVIEW && !TRIAL && <Me />}
           {TRIAL ? <TrialStage /> : <Others />}

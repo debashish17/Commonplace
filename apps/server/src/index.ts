@@ -30,6 +30,10 @@ if (!access.supabase && !access.config.allowNameJoin) throw new Error("No sign-i
 
 const gameServer = createServer({ origins, ai: llm.name === "fixture" ? "fixture" : "model", ask, signIn: Boolean(access.supabase), demo: access.supabase ? demoSignIn(access.supabase) : null });
 await gameServer.listen(port);
+if (access.sql) {
+  const { syncBrain } = await import("./brain/writer.js");
+  void syncBrain(access.sql).catch(() => console.warn("[brain] could not update the brain"));
+}
 const signIn = access.supabase ? "Supabase" : "off";
 console.log(`[server] office listening on :${port} (call media: ${OfficeRoom.liveKit ? "LiveKit" : "off"}; sign-in: ${signIn}; name joins: ${access.config.allowNameJoin ? "dev only" : "off"}; AI: ${llm.name}; search: ${embedder.model})`);
 

@@ -10,7 +10,7 @@ import { ask, closeAsk, NO_RECORD, openAsk, QUESTION_MAX, useAsk } from './store
  * says it has no record. Opens from the top bar, the office's Ada bar, or Ctrl K.
  */
 const KIND: Record<AskSource['kind'], string> = {
-  client: 'Client', project: 'Project', milestone: 'Milestone', task: 'Task', promise: 'Promise', timeline: 'Timeline', topic: 'Meeting',
+  client: 'Client', project: 'Project', milestone: 'Milestone', task: 'Task', promise: 'Promise', timeline: 'Timeline', topic: 'Meeting', brain: 'Brain',
 }
 const EXAMPLES = ['What did we promise Acme?', 'What is blocked on the website relaunch?', 'Who is Acme\'s contact?']
 

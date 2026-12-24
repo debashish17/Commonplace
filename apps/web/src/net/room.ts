@@ -222,7 +222,7 @@ function listen(joined: Room): void {
   joined.onMessage(SERVER_MESSAGE.recordsChanged, (m: { clientId: string }) => {
     for (const listener of recordListeners) listener(m.clientId);
   });
-  for (const type of [SERVER_MESSAGE.caption, SERVER_MESSAGE.meetingSaved]) {
+  for (const type of [SERVER_MESSAGE.caption, SERVER_MESSAGE.meetingSaved, SERVER_MESSAGE.brainChanged]) {
     joined.onMessage(type, (m: unknown) => {
       for (const listener of messageListeners) listener(type, m);
     });
