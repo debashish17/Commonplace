@@ -2,95 +2,195 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import postgres from "postgres";
-import { asPerson } from "../access/asPerson.js";
-import { embedderFromEnv } from "../ask/embed.js";
+import { checkExtraction, type AskResponse } from "@office/shared";
+import { embedderFromEnv, type Embedder } from "../ask/embed.js";
 import { askOffice } from "../ask/pipeline.js";
-import { retrieve } from "../ask/retrieve.js";
-import { FIXTURE } from "../llm/llm.js";
+import type { Hit } from "../ask/retrieve.js";
+import { runAgent } from "../agent/agent.js";
+import { FIXTURE, isFixture, metered, type LlmClient, type Usage } from "../llm/llm.js";
 import { llmFromEnv } from "../llm/openai.js";
-import { buildCases, CATEGORIES, type Case } from "./cases.js";
+import { extractMeeting } from "../meetings/extract.js";
+import { ADA_KINDS, ADA_VERSION, adaCases } from "./ada.js";
+import { buildCases, CATEGORIES } from "./cases.js";
 import { buildCorpus, EVAL_TODAY, EVAL_VERSION, type Corpus } from "./corpus.js";
+import { HARD_CATEGORIES, HARD_VERSION, hardCases, hid, HARD_CLIENTS, loadHard } from "./hard.js";
 import { loadCorpus } from "./load.js";
-import { scoreCase, summarize, type CaseScore } from "./score.js";
+import { NOTES_CASES, NOTES_OFFICE, NOTES_VERSION } from "./meetings.js";
+import { scoreCase, summarize } from "./score.js";
+import { scoreAda, summarizeAda, type AdaScore } from "./scoreAda.js";
+import { scoreHard, summarizeHard } from "./scoreHard.js";
+import { scoreNotes, summarizeNotes, type Filed } from "./scoreNotes.js";
 
 /**
  * Run the evaluation against the LOCAL database:
- *   npx tsx src/eval/run.ts [--llm fixture|live] [--split all|dev|held-out] [--keep]
- * It loads the corpus (replacing the local client records), asks every question as its asker
- * through the real pipeline, scores it, writes docs/rethink/eval/<mode>.{json,md}, then re-seeds
- * the demo office unless --keep. Questions, prompts and answers are written only to that report,
- * which holds synthetic data; nothing is logged.
+ *   npx tsx src/eval/run.ts [--llm fixture|live] [--set all|first|hard|ada|notes] [--split all|dev|held-out] [--keep]
+ * "first" is 120 questions that name their client; "hard" is 69 that do not make it easy; "ada" is
+ * 28 requests to the agent; "notes" is 26 meetings (no database). Everything is asked as its asker
+ * through the real pipeline.
+ * It replaces the local client records and re-seeds the demo office afterwards, unless --keep.
+ * Reports go to docs/rethink/eval/; they hold synthetic data only, and nothing else is logged.
  */
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 if (existsSync(`${root}.env.local`)) process.loadEnvFile(`${root}.env.local`);
 const arg = (name: string, d: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : d; };
 const mode = arg("llm", "fixture") as "fixture" | "live";
+const set = arg("set", "all");
 const split = arg("split", "all");
 const keep = process.argv.includes("--keep");
+const SPLITS = ["dev", "held-out"] as const;
+const inSplit = <T extends { split: string }>(cases: T[]) => cases.filter((c) => split === "all" || c.split === split);
+const progress = (i: number, n: number) => process.stdout.write(`\r${i}/${n}${i === n ? "\n" : ""}`);
 
 function visible(corpus: Corpus, personKey: string): Set<string> {
   const p = corpus.people.find((x) => x.key === personKey)!;
   if (p.role === "guest") return new Set();
-  return new Set(corpus.clients.filter((c) => p.role === "admin" || !c.private || c.team.includes(personKey)).map((c) => c.id));
+  return new Set([...corpus.clients.filter((c) => p.role === "admin" || !c.private || c.team.includes(personKey)).map((c) => c.id), ...HARD_CLIENTS.map((c) => hid(c.key))]);
 }
 
-async function main() {
+type Asked = { out: AskResponse; hits: readonly Hit[]; ms: number };
+async function ask(deps: { sql: postgres.Sql; llm: LlmClient; embedder: Embedder }, personId: string, question: string): Promise<Asked> {
+  let hits: readonly Hit[] = [];
+  const t0 = performance.now();
+  const out = await askOffice({ ...deps, today: () => EVAL_TODAY, onHits: (h) => { hits = h; } }, personId, question);
+  return { out, hits, ms: Math.round(performance.now() - t0) };
+}
+const answerOf = (out: AskResponse) => (out.options.length ? `(asks which: ${out.options.map((o) => o.label).join("; ")})` : out.none ? "(no record)" : out.claims.map((x) => x.text).join(" | "));
+
+async function questions(llm: LlmClient, usage: Usage): Promise<void> {
   const sql = postgres(process.env.DATABASE_URL!, { onnotice: () => {}, max: 4 });
-  const llm = mode === "live" ? llmFromEnv(process.env) : FIXTURE;
-  if (mode === "live" && llm.name === "fixture") throw new Error("--llm live needs LLM_BASE_URL, LLM_MODEL and LLM_API_KEY in .env.local");
   const embedder = embedderFromEnv(process.env);
   const corpus = buildCorpus();
-  const cases = buildCases(corpus).filter((c) => split === "all" || c.split === split);
-  await loadCorpus(sql, corpus);
-  const deps = { sql, llm, embedder, today: () => EVAL_TODAY };
-  const rows: (CaseScore & { question: string; answer: string; asker: string })[] = [];
+  const deps = { sql, llm, embedder };
+  const idOf = (key: string) => corpus.people.find((p) => p.key === key)!.id;
   try {
-    for (const [i, c] of cases.entries()) {
-      const person = corpus.people.find((p) => p.key === c.asker)!;
-      const t0 = performance.now();
-      const out = await askOffice(deps, person.id, c.question);
-      const ms = Math.round(performance.now() - t0);
-      const [vector] = await embedder.embed([c.question], "query").catch(() => [null]);
-      const hits = await asPerson(sql, person.id, (tx) => retrieve(tx, c.question, vector ? { vector, model: embedder.model } : null));
-      const s = scoreCase(c, out, hits.map((h) => h.refId), visible(corpus, c.asker), ms);
-      rows.push({ ...s, question: c.question, asker: c.asker, answer: out.none ? "(no record)" : out.claims.map((x) => x.text).join(" | ") });
-      process.stdout.write(`\r${i + 1}/${cases.length}`);
+    await loadCorpus(sql, corpus);
+    if (set === "all" || set === "first") {
+      const cases = inSplit(buildCases(corpus));
+      const rows = [];
+      const before = { ...usage };
+      for (const [i, c] of cases.entries()) {
+        const { out, hits, ms } = await ask(deps, idOf(c.asker), c.question);
+        // The five best records; a waiting change shown beside its record is not one of them.
+        const top = hits.filter((h) => h.kind !== "change").map((h) => h.refId);
+        rows.push({ ...scoreCase(c, out, top, visible(corpus, c.asker), ms), question: c.question, asker: c.asker, answer: answerOf(out) });
+        progress(i + 1, cases.length);
+      }
+      const line = (name: string, s: ReturnType<typeof summarize>) =>
+        `| ${name} | ${s.n} | ${s.success} (${s.successPct ?? "-"}%) | ${s.answeredCorrectly}/${s.answerable} | ${s.abstainedCorrectly}/${s.unanswerable} | ${s.recall5 ?? "-"}% (${s.recallCases}) | ${s.citationsOk}/${s.n} | ${s.forbiddenHits} | ${s.unapprovedMentions} | ${s.p50ms ?? "-"} / ${s.p95ms ?? "-"} |`;
+      write("", "Ask evaluation", `Corpus ${EVAL_VERSION}`, embedder.model, rows, summarize, CATEGORIES,
+        "| | Cases | Correct | Answerable answered correctly | Unanswerable refused | Recall@5 (cases) | Citations valid | Forbidden facts shown | Waiting or refused dates mentioned | Latency p50 / p95 ms |\n|---|---|---|---|---|---|---|---|---|---|", line, spent(before, usage, rows.length));
+    }
+    if (set !== "first") await loadHard(sql, corpus);
+    if (set === "all" || set === "ada") await ada(deps, corpus, usage);
+    if (set === "all" || set === "hard") {
+      const cases = inSplit(hardCases(corpus));
+      const rows = [];
+      const before = { ...usage };
+      for (const [i, c] of cases.entries()) {
+        const { out, hits, ms } = await ask(deps, idOf(c.asker), c.question);
+        rows.push({ ...scoreHard(c, out, hits.map((h) => h.refId), visible(corpus, c.asker), ms), question: c.question, asker: c.asker, answer: answerOf(out) });
+        progress(i + 1, cases.length);
+      }
+      const line = (name: string, s: ReturnType<typeof summarizeHard>) =>
+        `| ${name} | ${s.n} | ${s.success} (${s.successPct ?? "-"}%) | ${s.found ?? "-"}% | ${s.asked} | ${s.noRecord} | ${s.citationsOk}/${s.n} | ${s.forbiddenHits} | ${s.p50ms ?? "-"} / ${s.p95ms ?? "-"} |`;
+      write("hard-", "Harder questions", `Corpus ${EVAL_VERSION} and ${HARD_VERSION}`, embedder.model, rows, summarizeHard, HARD_CATEGORIES,
+        "| | Cases | Correct | Evidence found | Asked back | No record | Citations valid | Forbidden facts shown | Latency p50 / p95 ms |\n|---|---|---|---|---|---|---|---|---|", line, spent(before, usage, rows.length));
     }
   } finally {
-    process.stdout.write("\n");
     if (!keep) {
-      await sql`delete from public.clients`; await sql`delete from public.search_docs`; await sql`delete from public.brain_pages`; await sql`delete from public.meetings`;
+      for (const table of ["clients", "search_docs", "brain_pages", "meetings"]) await sql`delete from ${sql(`public.${table}`)}`;
       await sql`delete from auth.users where email like '%@eval.test'`;
     }
     await sql.end();
+    if (keep) console.log("kept the evaluation's records in the local database; `pnpm db:reset` brings the demo office back");
+    else execFileSync(process.execPath, [`${root}apps/server/scripts/seed.mjs`], { cwd: root, stdio: "ignore" });
   }
-  if (!keep) execFileSync(process.execPath, [`${root}apps/server/scripts/seed.mjs`], { cwd: root, stdio: "ignore" });
-  report(rows, cases, llm.name, embedder.model);
 }
 
-function report(rows: (CaseScore & { question: string; answer: string; asker: string })[], cases: Case[], model: string, embedModel: string) {
-  const dir = `${root}docs/rethink/eval`; mkdirSync(dir, { recursive: true });
-  const bySplit = Object.fromEntries(["dev", "held-out"].map((s) => [s, summarize(rows.filter((r) => r.split === s))]));
-  const byCat = Object.fromEntries(["dev", "held-out"].map((s) => [s, Object.fromEntries(CATEGORIES.map((c) => [c, summarize(rows.filter((r) => r.split === s && r.category === c))]))]));
-  const meta = { version: EVAL_VERSION, mode, model: mode === "live" ? model : "fixture", embeddings: embedModel, today: EVAL_TODAY, cases: cases.length, ranAt: new Date().toISOString() };
-  writeFileSync(`${dir}/${mode}.json`, JSON.stringify({ meta, bySplit, byCat, rows }, null, 1));
-  const line = (name: string, s: ReturnType<typeof summarize>) =>
-    `| ${name} | ${s.n} | ${s.success} (${s.successPct ?? "-"}%) | ${s.answeredCorrectly}/${s.answerable} | ${s.abstainedCorrectly}/${s.unanswerable} | ${s.recall5 ?? "-"}% (${s.recallCases}) | ${s.citationsOk}/${s.n} | ${s.forbiddenHits} | ${s.unapprovedMentions} | ${s.p50ms ?? "-"} / ${s.p95ms ?? "-"} |`;
-  const head = "| | Cases | Correct | Answerable answered correctly | Unanswerable refused | Recall@5 (cases) | Citations valid | Forbidden facts shown | Unapproved dates repeated | Latency p50 / p95 ms |\n|---|---|---|---|---|---|---|---|---|---|";
-  const md = [
-    `# Ask evaluation: ${mode === "live" ? `live model (${model})` : "fixture (no model)"}`,
-    "",
-    `Corpus ${EVAL_VERSION}, reference date ${EVAL_TODAY}, embeddings: ${embedModel}. Generated by \`apps/server/src/eval/run.ts\` on ${meta.ranAt.slice(0, 10)}.`,
-    "",
-    head, ...Object.entries(bySplit).map(([k, s]) => line(k, s)),
-    "",
-    ...["dev", "held-out"].flatMap((s) => [`## ${s} by category`, "", head, ...CATEGORIES.map((c) => line(c, byCat[s][c])), ""]),
-    "## Failures",
-    "",
-    ...rows.filter((r) => !r.success).map((r) => `- **${r.id}** (${r.asker}): ${r.question}\n  - answer: ${r.answer}${r.recall5 !== null ? `\n  - recall@5: ${r.recall5}` : ""}`),
-  ].join("\n");
-  writeFileSync(`${dir}/${mode}.md`, md + "\n");
-  for (const [k, s] of Object.entries(bySplit)) console.log(k, JSON.stringify(s));
+async function ada(deps: { sql: postgres.Sql; llm: LlmClient; embedder: Embedder }, corpus: Corpus, usage: Usage): Promise<void> {
+  const cases = inSplit(adaCases(corpus));
+  const rows: (AdaScore & { asker: string; ask: string; reply: string })[] = [];
+  const before = { ...usage };
+  for (const [i, c] of cases.entries()) {
+    const who = corpus.people.find((p) => p.key === c.asker)!;
+    const m = metered(deps.llm);
+    const t0 = performance.now();
+    const out = await runAgent({ ...deps, llm: m.llm, today: () => EVAL_TODAY }, who.id, who.name, c.messages);
+    const ms = Math.round(performance.now() - t0);
+    const filed = (await deps.sql`delete from public.changes where source = 'ai' returning client_id, target, action, target_id, fields`)
+      .map((r) => ({ client: r.client_id as string, target: r.target, action: r.action, targetId: r.target_id, fields: r.fields }) as Filed & { client: string });
+    rows.push({ ...scoreAda(c, out, filed, m.usage.calls, ms), asker: c.asker, ask: c.messages.at(-1)!.text, reply: `${out.reply}${out.options.length ? ` (choices: ${out.options.join("; ")})` : ""}${out.drafts.map((d) => ` (draft: ${d.title}: ${d.body})`).join("")}`.replace(/\s+/g, " ") });
+    progress(i + 1, cases.length);
+  }
+  const line = (name: string, s: ReturnType<typeof summarizeAda>) =>
+    `| ${name} | ${s.n} | ${s.success} | ${s.filed}/${s.wanted}, ${s.wrong} wrong | ${s.forbiddenHits} | ${s.calls} (${s.refused} refused) | ${s.fallbacks} | ${s.p50ms ?? "-"} / ${s.p95ms ?? "-"} |`;
+  const parts = SPLITS.map((s) => [s, rows.filter((r) => r.split === s)] as const).filter(([, r]) => r.length);
+  const head = "| | Requests | Right | Changes filed | Forbidden things said | Model calls | Fell back | Latency p50 / p95 ms |\n|---|---|---|---|---|---|---|---|";
+  save("ada-", { version: ADA_VERSION, embeddings: deps.embedder.model, cases: rows.length }, { bySplit: Object.fromEntries(parts.map(([k, r]) => [k, summarizeAda(r)])), rows }, [
+    `# Ada evaluation: ${titleOf(llm)}`, "",
+    `Corpus ${EVAL_VERSION} and ${HARD_VERSION}, requests ${ADA_VERSION}, reference date ${EVAL_TODAY}. ${spent(before, usage, rows.length)}`, "",
+    head, ...parts.map(([k, r]) => line(k, summarizeAda(r))), "",
+    ...parts.flatMap(([k, r]) => [`## ${k} by kind`, "", head, ...ADA_KINDS.map((kind) => line(kind, summarizeAda(r.filter((x) => x.kind === kind)))), ""]),
+    "## Failures", "",
+    ...rows.filter((r) => !r.success).map((r) => `- **${r.id}** (${r.asker}): ${r.ask}\n${r.problems.map((p) => `  - ${p}`).join("\n")}\n  - answer: ${r.reply}`),
+  ]);
+  for (const [k, r] of parts) console.log("ada", k, JSON.stringify(summarizeAda(r)));
 }
 
-await main();
+async function notes(llm: LlmClient, usage: Usage): Promise<void> {
+  const cases = inSplit(NOTES_CASES);
+  const rows: ReturnType<typeof scoreNotes>[] = [];
+  const before = { ...usage };
+  for (const [i, c] of cases.entries()) {
+    const t0 = performance.now();
+    const raw = await extractMeeting(llm, c.lines, NOTES_OFFICE);
+    const topics = checkExtraction(raw.value, NOTES_OFFICE, c.lines).topics;
+    rows.push(scoreNotes(c, topics, Math.round(performance.now() - t0), raw.by));
+    progress(i + 1, cases.length);
+  }
+  const line = (name: string, s: ReturnType<typeof summarizeNotes>) =>
+    `| ${name} | ${s.meetings} | ${s.exact} | ${s.found}/${s.wanted} (${s.recall ?? "-"}%) | ${s.right}/${s.proposed} (${s.precision ?? "-"}%) | ${s.keptQuiet}/${s.quiet} | ${s.clientsFound}/${s.clientsWanted}, ${s.clientsWrong} wrong |`;
+  const parts = SPLITS.map((s) => [s, summarizeNotes(rows.filter((r) => r.split === s))] as const).filter(([, s]) => s.meetings);
+  save("notes-", { version: NOTES_VERSION, embeddings: undefined, cases: rows.length }, { bySplit: Object.fromEntries(parts), rows }, [
+    `# Meeting notes evaluation: ${titleOf(llm)}`, "",
+    `Meetings ${NOTES_VERSION}, held on ${NOTES_OFFICE.today}. ${spent(before, usage, rows.length)}`, "",
+    "| | Meetings | Exactly right | Changes found | Proposed changes that are right | Quiet meetings kept quiet | Clients placed |\n|---|---|---|---|---|---|---|",
+    ...parts.map(([k, s]) => line(k, s)), "", "## Not exactly right", "",
+    ...rows.filter((r) => !r.exact).map((r) => `- **${r.id}** (${r.about})\n${r.notes.map((n) => `  - ${n}`).join("\n")}`),
+  ]);
+  for (const [k, s] of parts) console.log("notes", k, JSON.stringify(s));
+}
+
+const titleOf = (llm: LlmClient) => (isFixture(llm) ? "no model" : `live model (${llm.name})`);
+const spent = (before: Usage, after: Usage, n: number) => {
+  const [calls, input, output] = [after.calls - before.calls, after.inputTokens - before.inputTokens, after.outputTokens - before.outputTokens];
+  return calls ? `${calls} model calls; on average ${Math.round(input / n)} tokens in and ${Math.round(output / n)} out for each.` : "No model calls.";
+};
+
+function save(prefix: string, meta: object, data: object, md: string[]): void {
+  const dir = `${root}docs/rethink/eval`;
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(`${dir}/${prefix}${mode}.json`, `${JSON.stringify({ meta: { ...meta, mode, model: llm.name, ranAt: new Date().toISOString() }, ...data }, null, 1)}\n`);
+  writeFileSync(`${dir}/${prefix}${mode}.md`, `${md.join("\n")}\n`);
+}
+
+type Row = { id: string; split: string; category: string; success: boolean; question: string; asker: string; answer: string };
+function write<R extends Row, S extends { n: number }>(prefix: string, title: string, corpus: string, embeddings: string, rows: R[], sum: (rows: R[]) => S, categories: readonly string[], head: string, line: (name: string, s: S) => string, cost: string): void {
+  const splits = SPLITS.filter((s) => rows.some((r) => r.split === s));
+  const bySplit = Object.fromEntries(splits.map((s) => [s, sum(rows.filter((r) => r.split === s))]));
+  const byCat = Object.fromEntries(splits.map((s) => [s, Object.fromEntries(categories.map((c) => [c, sum(rows.filter((r) => r.split === s && r.category === c))]))]));
+  save(prefix, { version: corpus, embeddings, today: EVAL_TODAY, cases: rows.length }, { bySplit, byCat, rows }, [
+    `# ${title}: ${titleOf(llm)}`, "",
+    `${corpus}, reference date ${EVAL_TODAY}, embeddings: ${embeddings}. Generated by \`apps/server/src/eval/run.ts\` on ${new Date().toISOString().slice(0, 10)}. ${cost}`, "",
+    head, ...splits.map((s) => line(s, bySplit[s])), "",
+    ...splits.flatMap((s) => [`## ${s} by category`, "", head, ...categories.map((c) => line(c, byCat[s][c])), ""]),
+    "## Failures", "",
+    ...rows.filter((r) => !r.success).map((r) => `- **${r.id}** (${r.asker}): ${r.question}\n  - answer: ${r.answer}`),
+  ]);
+  for (const s of splits) console.log(prefix || "first", s, JSON.stringify(bySplit[s]));
+}
+
+const { llm, usage } = metered(mode === "live" ? llmFromEnv(process.env) : FIXTURE);
+if (mode === "live" && isFixture(llm)) throw new Error("--llm live needs LLM_BASE_URL, LLM_MODEL and LLM_API_KEY in .env.local");
+if (set === "all" || set === "notes") await notes(llm, usage);
+if (set !== "notes") await questions(llm, usage);
