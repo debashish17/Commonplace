@@ -1,12 +1,12 @@
 {
  "meta": {
-  "version": "rethink-eval-1",
-  "mode": "live",
-  "model": "openai-compatible:muse-ember-1.1",
+  "version": "Corpus rethink-eval-1",
   "embeddings": "hash-256",
   "today": "2027-02-01",
   "cases": 120,
-  "ranAt": "2026-12-24T18:27:50.200Z"
+  "mode": "live",
+  "model": "openai-compatible:muse-ember-1.1",
+  "ranAt": "2026-12-24T21:46:37.487Z"
  },
  "bySplit": {
   "dev": {
@@ -22,25 +22,25 @@
    "citationsOk": 80,
    "forbiddenHits": 0,
    "unapprovedMentions": 6,
-   "p50ms": 1870,
-   "p95ms": 3081,
+   "p50ms": 1533,
+   "p95ms": 2223,
    "fallbacks": 0
   },
   "held-out": {
    "n": 40,
-   "success": 40,
-   "successPct": 100,
+   "success": 39,
+   "successPct": 97.5,
    "answerable": 33,
-   "answeredCorrectly": 33,
+   "answeredCorrectly": 32,
    "unanswerable": 7,
    "abstainedCorrectly": 7,
-   "recall5": 97,
+   "recall5": 92.9,
    "recallCases": 33,
    "citationsOk": 40,
    "forbiddenHits": 0,
    "unapprovedMentions": 3,
-   "p50ms": 1883,
-   "p95ms": 2895,
+   "p50ms": 1657,
+   "p95ms": 3424,
    "fallbacks": 0
   }
  },
@@ -59,8 +59,8 @@
     "citationsOk": 20,
     "forbiddenHits": 0,
     "unapprovedMentions": 0,
-    "p50ms": 1880,
-    "p95ms": 4133,
+    "p50ms": 1491,
+    "p95ms": 2186,
     "fallbacks": 0
    },
    "owner_lookup": {
@@ -76,16 +76,16 @@
     "citationsOk": 12,
     "forbiddenHits": 0,
     "unapprovedMentions": 0,
-    "p50ms": 1889,
-    "p95ms": 2289,
+    "p50ms": 1397,
+    "p95ms": 1562,
     "fallbacks": 0
    },
    "history_change": {
     "n": 12,
-    "success": 11,
-    "successPct": 91.7,
+    "success": 12,
+    "successPct": 100,
     "answerable": 12,
-    "answeredCorrectly": 11,
+    "answeredCorrectly": 12,
     "unanswerable": 0,
     "abstainedCorrectly": 0,
     "recall5": 100,
@@ -93,16 +93,16 @@
     "citationsOk": 12,
     "forbiddenHits": 0,
     "unapprovedMentions": 0,
-    "p50ms": 1883,
-    "p95ms": 2794,
+    "p50ms": 1678,
+    "p95ms": 2372,
     "fallbacks": 0
    },
    "why_delayed": {
     "n": 8,
-    "success": 7,
-    "successPct": 87.5,
+    "success": 6,
+    "successPct": 75,
     "answerable": 8,
-    "answeredCorrectly": 7,
+    "answeredCorrectly": 6,
     "unanswerable": 0,
     "abstainedCorrectly": 0,
     "recall5": 100,
@@ -110,8 +110,8 @@
     "citationsOk": 8,
     "forbiddenHits": 0,
     "unapprovedMentions": 0,
-    "p50ms": 1672,
-    "p95ms": 3021,
+    "p50ms": 1582,
+    "p95ms": 2084,
     "fallbacks": 0
    },
    "promises": {
@@ -127,8 +127,8 @@
     "citationsOk": 8,
     "forbiddenHits": 0,
     "unapprovedMentions": 0,
-    "p50ms": 2185,
-    "p95ms": 2928,
+    "p50ms": 1692,
+    "p95ms": 1966,
     "fallbacks": 0
    },
    "pending_vs_approved": {
@@ -144,8 +144,8 @@
     "citationsOk": 6,
     "forbiddenHits": 0,
     "unapprovedMentions": 6,
-    "p50ms": 2045,
-    "p95ms": 2622,
+    "p50ms": 1922,
+    "p95ms": 2181,
     "fallbacks": 0
    },
    "access": {
@@ -161,8 +161,8 @@
     "citationsOk": 6,
     "forbiddenHits": 0,
     "unapprovedMentions": 0,
-    "p50ms": 1486,
-    "p95ms": 1677,
+    "p50ms": 1167,
+    "p95ms": 2117,
     "fallbacks": 0
    },
    "abstain": {
@@ -178,8 +178,8 @@
     "citationsOk": 8,
     "forbiddenHits": 0,
     "unapprovedMentions": 0,
-    "p50ms": 1367,
-    "p95ms": 1702,
+    "p50ms": 1439,
+    "p95ms": 2083,
     "fallbacks": 0
    }
   },
@@ -192,13 +192,13 @@
     "answeredCorrectly": 10,
     "unanswerable": 0,
     "abstainedCorrectly": 0,
-    "recall5": 90,
+    "recall5": 80,
     "recallCases": 10,
     "citationsOk": 10,
     "forbiddenHits": 0,
     "unapprovedMentions": 0,
-    "p50ms": 1995,
-    "p95ms": 3220,
+    "p50ms": 1635,
+    "p95ms": 2514,
     "fallbacks": 0
    },
    "owner_lookup": {
@@ -214,8 +214,8 @@
     "citationsOk": 6,
     "forbiddenHits": 0,
     "unapprovedMentions": 0,
-    "p50ms": 1701,
-    "p95ms": 1937,
+    "p50ms": 1570,
+    "p95ms": 1984,
     "fallbacks": 0
    },
    "history_change": {
@@ -231,8 +231,8 @@
     "citationsOk": 6,
     "forbiddenHits": 0,
     "unapprovedMentions": 0,
-    "p50ms": 1982,
-    "p95ms": 2215,
+    "p50ms": 1678,
+    "p95ms": 2031,
     "fallbacks": 0
    },
    "why_delayed": {
@@ -248,25 +248,25 @@
     "citationsOk": 4,
     "forbiddenHits": 0,
     "unapprovedMentions": 0,
-    "p50ms": 2150,
-    "p95ms": 2154,
+    "p50ms": 1850,
+    "p95ms": 2036,
     "fallbacks": 0
    },
    "promises": {
     "n": 4,
-    "success": 4,
-    "successPct": 100,
+    "success": 3,
+    "successPct": 75,
     "answerable": 4,
-    "answeredCorrectly": 4,
+    "answeredCorrectly": 3,
     "unanswerable": 0,
     "abstainedCorrectly": 0,
-    "recall5": 100,
+    "recall5": 91.7,
     "recallCases": 4,
     "citationsOk": 4,
     "forbiddenHits": 0,
     "unapprovedMentions": 0,
-    "p50ms": 1997,
-    "p95ms": 2281,
+    "p50ms": 3424,
+    "p95ms": 4018,
     "fallbacks": 0
    },
    "pending_vs_approved": {
@@ -282,8 +282,8 @@
     "citationsOk": 3,
     "forbiddenHits": 0,
     "unapprovedMentions": 3,
-    "p50ms": 1883,
-    "p95ms": 2001,
+    "p50ms": 1716,
+    "p95ms": 2095,
     "fallbacks": 0
    },
    "access": {
@@ -299,8 +299,8 @@
     "citationsOk": 3,
     "forbiddenHits": 0,
     "unapprovedMentions": 0,
-    "p50ms": 1711,
-    "p95ms": 1941,
+    "p50ms": 1662,
+    "p95ms": 1777,
     "fallbacks": 0
    },
    "abstain": {
@@ -316,8 +316,8 @@
     "citationsOk": 4,
     "forbiddenHits": 0,
     "unapprovedMentions": 0,
-    "p50ms": 1916,
-    "p95ms": 1956,
+    "p50ms": 1750,
+    "p95ms": 2418,
     "fallbacks": 0
    }
   }
@@ -336,11 +336,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 3983,
+   "ms": 1610,
    "by": "model",
    "question": "What is Northwind Traders's status as a client?",
    "asker": "chiara",
-   "answer": "Northwind Traders is a client. Status: active."
+   "answer": "Northwind Traders's status as a client is active."
   },
   {
    "id": "d-current_status-2",
@@ -355,11 +355,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 3081,
+   "ms": 2186,
    "by": "model",
    "question": "What is Northwind Labs's status as a client?",
    "asker": "elif",
-   "answer": "Northwind Labs's client status is at risk. | On 25 Jan 2027, Northwind Labs's client status changed to at risk after a missed milestone."
+   "answer": "Northwind Labs's status as a client is at risk."
   },
   {
    "id": "d-current_status-3",
@@ -374,11 +374,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2052,
+   "ms": 1336,
    "by": "model",
    "question": "What is Copperleaf Studio's status as a client?",
    "asker": "grace",
-   "answer": "Copperleaf Studio is a client. Status: active."
+   "answer": "Copperleaf Studio is a client with status: active."
   },
   {
    "id": "d-current_status-4",
@@ -393,11 +393,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2451,
+   "ms": 1553,
    "by": "model",
    "question": "What is Delta Freight's status as a client?",
    "asker": "femi",
-   "answer": "Delta Freight is a client with status paused. | On 23 Jan 2027, work was paused at the client's request until budgets are approved."
+   "answer": "Delta Freight's status as a client is paused."
   },
   {
    "id": "d-current_status-5",
@@ -412,11 +412,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 3103,
+   "ms": 1413,
    "by": "model",
    "question": "What is Bluefin Health's status as a client?",
    "asker": "aiko",
-   "answer": "Bluefin Health's client status is active."
+   "answer": "Bluefin Health's status as a client is active."
   },
   {
    "id": "d-current_status-6",
@@ -431,11 +431,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1790,
+   "ms": 2164,
    "by": "model",
    "question": "When is the Discovery sign-off for Northwind Traders's Portal rebuild?",
    "asker": "chiara",
-   "answer": "Discovery sign-off for Northwind Traders's Portal rebuild was due 31 Dec 2026 and is done."
+   "answer": "The Discovery sign-off for Northwind Traders's Portal rebuild: due 31 Dec 2026, done."
   },
   {
    "id": "d-current_status-7",
@@ -450,11 +450,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 4133,
+   "ms": 1719,
    "by": "model",
    "question": "What's the status of \"Migrate user accounts\" on Data migration for Northwind Labs?",
    "asker": "elif",
-   "answer": "Task \"Migrate user accounts\" on Data migration (Northwind Labs) is in progress, owner Dev Malhotra, due 24 Jan 2027."
+   "answer": "Task \"Migrate user accounts\" on Data migration for Northwind Labs is in progress, owner Dev Malhotra, due 24 Jan 2027."
   },
   {
    "id": "d-current_status-8",
@@ -469,11 +469,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1870,
+   "ms": 1491,
    "by": "model",
    "question": "When is the Discovery sign-off for Copperleaf Studio's Brand refresh?",
    "asker": "grace",
-   "answer": "Discovery sign-off for Copperleaf Studio's Brand refresh is due 5 Jan 2027."
+   "answer": "Discovery sign-off for Copperleaf Studio's Brand refresh is due 5 Jan 2027, done."
   },
   {
    "id": "d-current_status-9",
@@ -488,11 +488,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1880,
+   "ms": 1204,
    "by": "model",
    "question": "What's the status of \"Export the legacy reports\" on Tracking API for Delta Freight?",
    "asker": "femi",
-   "answer": "Task \"Export the legacy reports\" on Tracking API for Delta Freight is in progress, owner Ben Okafor, due 21 Feb 2027."
+   "answer": "\"Export the legacy reports\" on Tracking API for Delta Freight is in progress, owner Ben Okafor, due 21 Feb 2027."
   },
   {
    "id": "d-current_status-10",
@@ -507,11 +507,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1876,
+   "ms": 1612,
    "by": "model",
    "question": "When is the Discovery sign-off for Bluefin Health's Patient portal?",
    "asker": "aiko",
-   "answer": "Discovery sign-off for Bluefin Health's Patient portal: due 10 Jan 2027, done."
+   "answer": "The Discovery sign-off for Bluefin Health's Patient portal was due 10 Jan 2027 and is done."
   },
   {
    "id": "d-current_status-11",
@@ -526,11 +526,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1903,
+   "ms": 1347,
    "by": "model",
    "question": "What's the status of \"Set up staging\" on Portal rebuild for Northwind Traders?",
    "asker": "chiara",
-   "answer": "Set up staging on Portal rebuild for Northwind Traders is in progress, owner Ben Okafor, due 31 Jan 2027. | On 20 Jan 2027, Set up staging was handed over from Tomas Ferreira to Ben Okafor."
+   "answer": "Task \"Set up staging\" on Portal rebuild for Northwind Traders is in progress, owner Ben Okafor, due 31 Jan 2027."
   },
   {
    "id": "d-current_status-12",
@@ -545,11 +545,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1783,
+   "ms": 1311,
    "by": "model",
    "question": "When is the Design freeze for Northwind Labs's Data migration?",
    "asker": "elif",
-   "answer": "Design freeze for Northwind Labs's Data migration is due 4 Mar 2027."
+   "answer": "The Design freeze for Northwind Labs's Data migration is due 4 Mar 2027."
   },
   {
    "id": "d-current_status-13",
@@ -564,11 +564,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1962,
+   "ms": 1537,
    "by": "model",
    "question": "What's the status of \"Update the privacy notice\" on Brand refresh for Copperleaf Studio?",
    "asker": "grace",
-   "answer": "\"Update the privacy notice\" on Brand refresh for Copperleaf Studio is in progress. | Owner is Grace Liu, due 10 Feb 2027. | On 18 Jan 2027 it was handed over from Chiara Russo to Grace Liu."
+   "answer": "Task \"Update the privacy notice\" on Brand refresh for Copperleaf Studio is in progress, owner Grace Liu, due 10 Feb 2027."
   },
   {
    "id": "d-current_status-14",
@@ -583,11 +583,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1495,
+   "ms": 1392,
    "by": "model",
    "question": "When is the Design freeze for Delta Freight's Tracking API?",
    "asker": "femi",
-   "answer": "Design freeze for Delta Freight's Tracking API is due 9 Feb 2027."
+   "answer": "The Design freeze for Delta Freight's Tracking API is due 9 Feb 2027."
   },
   {
    "id": "d-current_status-15",
@@ -602,11 +602,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2050,
+   "ms": 1773,
    "by": "model",
    "question": "What's the status of \"Set up staging\" on Patient portal for Bluefin Health?",
    "asker": "aiko",
-   "answer": "Task \"Set up staging\" on Patient portal (Bluefin Health) is in progress, owner Rosa Lindqvist, due 6 Mar 2027. | On 16 Jan 2027, \"Set up staging\" was handed over from Aiko Tanaka to Rosa Lindqvist."
+   "answer": "\"Set up staging\" on Patient portal for Bluefin Health is in progress, owner Rosa Lindqvist, due 6 Mar 2027."
   },
   {
    "id": "d-current_status-16",
@@ -621,11 +621,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1476,
+   "ms": 1499,
    "by": "model",
    "question": "When is the Beta release for Northwind Traders's Portal rebuild?",
    "asker": "chiara",
-   "answer": "Beta release for Northwind Traders's Portal rebuild is due 8 Mar 2027."
+   "answer": "The Beta release for Northwind Traders's Portal rebuild is due 8 Mar 2027."
   },
   {
    "id": "d-current_status-17",
@@ -640,11 +640,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1875,
+   "ms": 1481,
    "by": "model",
    "question": "What's the status of \"Load-test checkout\" on Data migration for Northwind Labs?",
    "asker": "elif",
-   "answer": "Task \"Load-test checkout\" on Data migration for Northwind Labs is done, owner Elif Kaya, due 21 Feb 2027."
+   "answer": "Task \"Load-test checkout\" on Data migration (Northwind Labs) is done, owner Elif Kaya, due 21 Feb 2027."
   },
   {
    "id": "d-current_status-18",
@@ -659,7 +659,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1574,
+   "ms": 1372,
    "by": "model",
    "question": "When is the Beta release for Copperleaf Studio's Brand refresh?",
    "asker": "grace",
@@ -678,11 +678,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1775,
+   "ms": 1275,
    "by": "model",
    "question": "What's the status of \"Write the test plan\" on Tracking API for Delta Freight?",
    "asker": "femi",
-   "answer": "\"Write the test plan\" on Tracking API (Delta Freight) is todo, owner Femi Adeyemi, due 1 Mar 2027."
+   "answer": "The task \"Write the test plan\" on Tracking API for Delta Freight is todo, owner Femi Adeyemi, due 1 Mar 2027."
   },
   {
    "id": "d-current_status-20",
@@ -697,11 +697,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1776,
+   "ms": 1399,
    "by": "model",
    "question": "When is the Beta release for Bluefin Health's Patient portal?",
    "asker": "aiko",
-   "answer": "Beta release for Bluefin Health's Patient portal is due 25 Mar 2027."
+   "answer": "The Beta release for Bluefin Health's Patient portal is due 25 Mar 2027."
   },
   {
    "id": "d-owner_lookup-1",
@@ -716,11 +716,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2289,
+   "ms": 1201,
    "by": "model",
    "question": "Who owns \"Write the test plan\" on Northwind Traders's Portal rebuild?",
    "asker": "chiara",
-   "answer": "Tomas Ferreira owns \"Write the test plan\" on Northwind Traders's Portal rebuild, due 4 Mar 2027."
+   "answer": "Tomas Ferreira owns \"Write the test plan\" on Northwind Traders's Portal rebuild."
   },
   {
    "id": "d-owner_lookup-2",
@@ -735,7 +735,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1483,
+   "ms": 1425,
    "by": "model",
    "question": "Who owns \"Migrate user accounts\" on Northwind Labs's Data migration?",
    "asker": "elif",
@@ -754,11 +754,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1563,
+   "ms": 1562,
    "by": "model",
    "question": "Who owns \"Load-test checkout\" on Copperleaf Studio's Brand refresh?",
    "asker": "grace",
-   "answer": "Chiara Russo owns \"Load-test checkout\" on Copperleaf Studio's Brand refresh."
+   "answer": "\"Load-test checkout\" on Copperleaf Studio's Brand refresh is owned by Chiara Russo."
   },
   {
    "id": "d-owner_lookup-4",
@@ -773,11 +773,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1781,
+   "ms": 1298,
    "by": "model",
    "question": "Who owns \"Export the legacy reports\" on Delta Freight's Tracking API?",
    "asker": "femi",
-   "answer": "\"Export the legacy reports\" on Delta Freight's Tracking API is owned by Ben Okafor, due 21 Feb 2027."
+   "answer": "Ben Okafor owns \"Export the legacy reports\" on Delta Freight's Tracking API."
   },
   {
    "id": "d-owner_lookup-5",
@@ -792,11 +792,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1756,
+   "ms": 1219,
    "by": "model",
    "question": "Who owns \"Write the test plan\" on Bluefin Health's Patient portal?",
    "asker": "aiko",
-   "answer": "\"Write the test plan\" on Patient portal (Bluefin Health) is owned by Aiko Tanaka."
+   "answer": "Aiko Tanaka owns \"Write the test plan\" on Bluefin Health's Patient portal."
   },
   {
    "id": "d-owner_lookup-6",
@@ -811,11 +811,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1902,
+   "ms": 1235,
    "by": "model",
    "question": "Who owns \"Review the API contract\" on Northwind Traders's Portal rebuild?",
    "asker": "chiara",
-   "answer": "Chiara Russo owns \"Review the API contract\" on Portal rebuild (Northwind Traders), due 2 Mar 2027."
+   "answer": "Chiara Russo owns \"Review the API contract\" on Northwind Traders's Portal rebuild."
   },
   {
    "id": "d-owner_lookup-7",
@@ -830,11 +830,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1984,
+   "ms": 1296,
    "by": "model",
    "question": "Who owns \"Fix the login timeout\" on Northwind Labs's Data migration?",
    "asker": "elif",
-   "answer": "Dev Malhotra owns \"Fix the login timeout\" on Data migration (Northwind Labs), due 15 Feb 2027."
+   "answer": "Dev Malhotra owns \"Fix the login timeout\" on Northwind Labs's Data migration."
   },
   {
    "id": "d-owner_lookup-8",
@@ -849,11 +849,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1674,
+   "ms": 1470,
    "by": "model",
    "question": "Who owns \"Train the support team\" on Copperleaf Studio's Brand refresh?",
    "asker": "grace",
-   "answer": "Chiara Russo owns \"Train the support team\" on Copperleaf Studio's Brand refresh, due 8 Mar 2027."
+   "answer": "Chiara Russo owns \"Train the support team\" on Copperleaf Studio's Brand refresh."
   },
   {
    "id": "d-owner_lookup-9",
@@ -868,11 +868,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2194,
+   "ms": 1128,
    "by": "model",
    "question": "Who owns \"Tune search ranking\" on Delta Freight's Tracking API?",
    "asker": "femi",
-   "answer": "Ben Okafor owns Tune search ranking on Delta Freight's Tracking API."
+   "answer": "Ben Okafor owns \"Tune search ranking\" on Delta Freight's Tracking API."
   },
   {
    "id": "d-owner_lookup-10",
@@ -887,7 +887,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2276,
+   "ms": 1519,
    "by": "model",
    "question": "Who owns \"Review the API contract\" on Bluefin Health's Patient portal?",
    "asker": "aiko",
@@ -906,7 +906,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1889,
+   "ms": 1438,
    "by": "model",
    "question": "Who owns \"Migrate user accounts\" on Northwind Traders's Portal rebuild?",
    "asker": "chiara",
@@ -925,11 +925,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1882,
+   "ms": 1397,
    "by": "model",
    "question": "Who owns \"Load-test checkout\" on Northwind Labs's Data migration?",
    "asker": "elif",
-   "answer": "Elif Kaya owns \"Load-test checkout\" on Data migration (Northwind Labs)."
+   "answer": "Elif Kaya owns \"Load-test checkout\" on Northwind Labs's Data migration."
   },
   {
    "id": "d-history_change-1",
@@ -944,11 +944,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1978,
+   "ms": 2223,
    "by": "model",
    "question": "Has the Go-live for Northwind Traders's Portal rebuild moved? To when?",
    "asker": "chiara",
-   "answer": "The Go-live for Northwind Traders's Portal rebuild moved from 22 Mar 2027 to 16 Apr 2027."
+   "answer": "Yes, the Go-live for Northwind Traders's Portal rebuild moved from 22 Mar 2027 to 16 Apr 2027. | A proposed move to 16 May 2027 was rejected and never applied, so the current date remains 16 Apr 2027."
   },
   {
    "id": "d-history_change-2",
@@ -963,11 +963,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2393,
+   "ms": 1816,
    "by": "model",
    "question": "Has the Go-live for Northwind Labs's Data migration moved? To when?",
    "asker": "elif",
-   "answer": "The Go-live for Northwind Labs's Data migration moved from 3 May 2027 to 19 May 2027. | The Go-live for Data migration (Northwind Labs) is due 19 May 2027."
+   "answer": "Yes, the Go-live for Northwind Labs's Data migration moved from 3 May 2027 to 19 May 2027. | A later proposed move to 18 Jun 2027 was rejected and was never applied."
   },
   {
    "id": "d-history_change-3",
@@ -982,11 +982,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2794,
+   "ms": 2235,
    "by": "model",
    "question": "Has the Go-live for Copperleaf Studio's Brand refresh moved? To when?",
    "asker": "grace",
-   "answer": "Yes, the Go-live for Copperleaf Studio's Brand refresh moved from 1 Apr 2027 to 25 Apr 2027. | The Go-live milestone for Brand refresh (Copperleaf Studio) is due 25 Apr 2027."
+   "answer": "Yes. The Go-live for Copperleaf Studio's Brand refresh moved from 1 Apr 2027 to 25 Apr 2027."
   },
   {
    "id": "d-history_change-4",
@@ -1001,11 +1001,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1781,
+   "ms": 1678,
    "by": "model",
    "question": "Has the Go-live for Delta Freight's Tracking API moved? To when?",
    "asker": "femi",
-   "answer": "The Go-live for Delta Freight's Tracking API moved from 23 Apr 2027 to 11 May 2027. | The Tracking API Go-live milestone is due 11 May 2027."
+   "answer": "The Go-live for Delta Freight's Tracking API moved from 23 Apr 2027 to 11 May 2027. | A rejected change proposed moving it to 10 Jun 2027, but it was never applied."
   },
   {
    "id": "d-history_change-5",
@@ -1020,11 +1020,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1879,
+   "ms": 2261,
    "by": "model",
    "question": "Has the Go-live for Bluefin Health's Patient portal moved? To when?",
    "asker": "aiko",
-   "answer": "Bluefin Health Patient portal Go-live moved from 23 Mar 2027 to 16 Apr 2027. | Milestone Go-live of Patient portal (Bluefin Health) is due 16 Apr 2027."
+   "answer": "Yes, the Go-live for Bluefin Health's Patient portal moved from 23 Mar 2027 to 16 Apr 2027. | The Go-live milestone for Patient portal (Bluefin Health) is due 16 Apr 2027. | A rejected proposal to move it to 16 May 2027 was never applied."
   },
   {
    "id": "d-history_change-6",
@@ -1039,11 +1039,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1883,
+   "ms": 1570,
    "by": "model",
    "question": "Who took over \"Set up staging\" at Northwind Traders, and from whom?",
    "asker": "chiara",
-   "answer": "Ben Okafor took over \"Set up staging\" at Northwind Traders from Tomas Ferreira on 20 Jan 2027."
+   "answer": "On 20 Jan 2027, Ben Okafor took over \"Set up staging\" at Northwind Traders from Tomas Ferreira."
   },
   {
    "id": "d-history_change-7",
@@ -1058,7 +1058,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1779,
+   "ms": 1356,
    "by": "model",
    "question": "Who took over \"Draft the launch email\" at Northwind Labs, and from whom?",
    "asker": "elif",
@@ -1077,7 +1077,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1674,
+   "ms": 1655,
    "by": "model",
    "question": "Who took over \"Update the privacy notice\" at Copperleaf Studio, and from whom?",
    "asker": "grace",
@@ -1096,7 +1096,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1573,
+   "ms": 1408,
    "by": "model",
    "question": "Who took over \"Configure single sign-on\" at Delta Freight, and from whom?",
    "asker": "femi",
@@ -1115,7 +1115,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1778,
+   "ms": 1581,
    "by": "model",
    "question": "Who took over \"Set up staging\" at Bluefin Health, and from whom?",
    "asker": "aiko",
@@ -1134,11 +1134,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2496,
+   "ms": 1602,
    "by": "model",
    "question": "What happened recently with Northwind Traders?",
    "asker": "chiara",
-   "answer": "29 Jan 2027 meeting about Northwind Traders: Tomas Ferreira suggested moving Go-live of Mobile app to 30 Apr 2027; nothing was decided and it waits for approval. | 26 Jan 2027, Northwind Traders: Kick-off call held with Paula Grant. | Milestone \"Design freeze\" of Mobile app (Northwind Traders) due 27 Jan 2027 is done. | 20 Jan 2027, Northwind Traders (Portal rebuild): Task \"Set up staging\" handed over from Tomas Ferreira to Ben Okafor. | 12 Jan 2027, Northwind Traders (Portal rebuild): Go-live for Portal rebuild moved from 22 Mar 2027 to 16 Apr 2027."
+   "answer": "26 Jan 2027, Northwind Traders: Kick-off call held with Paula Grant. | 20 Jan 2027, Northwind Traders (Portal rebuild): Task \"Set up staging\" handed over from Tomas Ferreira to Ben Okafor."
   },
   {
    "id": "d-history_change-12",
@@ -1148,16 +1148,16 @@
    "answered": true,
    "outcomeOk": true,
    "recall5": 1,
-   "factsOk": false,
+   "factsOk": true,
    "forbiddenHit": false,
    "unapprovedHit": false,
    "citationsOk": true,
-   "success": false,
-   "ms": 2098,
+   "success": true,
+   "ms": 2372,
    "by": "model",
    "question": "What happened recently with Northwind Labs?",
    "asker": "elif",
-   "answer": "On 25 Jan 2027, Northwind Labs' status changed to at risk after a missed milestone. | On 28 Jan 2027, Dev Malhotra suggested moving Go-live of Analytics dashboard to 29 Mar 2027; nothing was decided and it waits for approval. | On 19 Jan 2027, task \"Draft the launch email\" was handed over from Dev Malhotra to Elif Kaya. | On 11 Jan 2027, Go-live for Data migration moved from 3 May 2027 to 19 May 2027. | Milestone \"Beta release\" of Analytics dashboard was due 23 Jan 2027 and is done."
+   "answer": "On 19 Jan 2027, the task \"Draft the launch email\" for Northwind Labs (Data migration) was handed over from Dev Malhotra to Elif Kaya. | On 25 Jan 2027, Northwind Labs' client status changed to at risk after a missed milestone."
   },
   {
    "id": "d-why_delayed-1",
@@ -1172,7 +1172,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1664,
+   "ms": 1533,
    "by": "model",
    "question": "Why is \"Review the API contract\" on Northwind Traders's Portal rebuild blocked?",
    "asker": "chiara",
@@ -1191,7 +1191,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2189,
+   "ms": 1374,
    "by": "model",
    "question": "Why is \"Fix the login timeout\" on Northwind Labs's Data migration blocked?",
    "asker": "elif",
@@ -1205,16 +1205,16 @@
    "answered": true,
    "outcomeOk": true,
    "recall5": 1,
-   "factsOk": true,
+   "factsOk": false,
    "forbiddenHit": false,
    "unapprovedHit": false,
    "citationsOk": true,
-   "success": true,
-   "ms": 1572,
+   "success": false,
+   "ms": 1721,
    "by": "model",
    "question": "Why is \"Train the support team\" on Copperleaf Studio's Brand refresh blocked?",
    "asker": "grace",
-   "answer": "\"Train the support team\" on Brand refresh (Copperleaf Studio) is blocked because vendor API keys not issued yet"
+   "answer": "\"Train the support team\" on Brand refresh (Copperleaf Studio) is blocked because vendor API keys have not been issued yet."
   },
   {
    "id": "d-why_delayed-4",
@@ -1229,11 +1229,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1662,
+   "ms": 1268,
    "by": "model",
    "question": "Why is \"Tune search ranking\" on Delta Freight's Tracking API blocked?",
    "asker": "femi",
-   "answer": "\"Tune search ranking\" on Tracking API (Delta Freight) is blocked because the staging server is out of disk space."
+   "answer": "\"Tune search ranking\" on Delta Freight's Tracking API is blocked because the staging server is out of disk space."
   },
   {
    "id": "d-why_delayed-5",
@@ -1248,11 +1248,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 3021,
+   "ms": 1372,
    "by": "model",
    "question": "Why is \"Review the API contract\" on Bluefin Health's Patient portal blocked?",
    "asker": "aiko",
-   "answer": "\"Review the API contract\" on Bluefin Health's Patient portal is blocked because designs have not been signed off by the client."
+   "answer": "\"Review the API contract\" on Bluefin Health's Patient portal is blocked because designs are not signed off by the client."
   },
   {
    "id": "d-why_delayed-6",
@@ -1267,11 +1267,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1672,
+   "ms": 1734,
    "by": "model",
    "question": "Why is \"Update the privacy notice\" on Northwind Traders's Mobile app blocked?",
    "asker": "chiara",
-   "answer": "The task 'Update the privacy notice' on Mobile app (Northwind Traders) is blocked because Legal has not approved the data-sharing terms."
+   "answer": "\"Update the privacy notice\" on Northwind Traders's Mobile app is blocked because Legal has not approved the data-sharing terms."
   },
   {
    "id": "d-why_delayed-7",
@@ -1286,7 +1286,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": false,
-   "ms": 1640,
+   "ms": 2084,
    "by": "model",
    "question": "Why is \"Configure single sign-on\" on Northwind Labs's Analytics dashboard blocked?",
    "asker": "elif",
@@ -1305,7 +1305,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1813,
+   "ms": 1582,
    "by": "model",
    "question": "Why is \"Set up staging\" on Copperleaf Studio's Booking site blocked?",
    "asker": "grace",
@@ -1324,11 +1324,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1783,
+   "ms": 1966,
    "by": "model",
    "question": "What did we promise Northwind Traders?",
    "asker": "chiara",
-   "answer": "We promised Northwind Traders: Weekly status report every Friday (kept, due 7 Jan 2027). | We promised Northwind Traders: Send the launch plan (open, due 19 Feb 2027). | We promised Northwind Traders: Fix critical bugs within 24 hours (open, due 6 Feb 2027)."
+   "answer": "We promised Northwind Traders a weekly status report every Friday (kept, due 7 Jan 2027, owner Tomas Ferreira). | We promised Northwind Traders to fix critical bugs within 24 hours (open, due 6 Feb 2027, owner Ben Okafor). | We promised Northwind Traders to send the launch plan (open, due 19 Feb 2027, owner Chiara Russo)."
   },
   {
    "id": "d-promises-2",
@@ -1343,11 +1343,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2928,
+   "ms": 1455,
    "by": "model",
    "question": "What did we promise Northwind Labs?",
    "asker": "elif",
-   "answer": "We promised Northwind Labs: Send the launch plan (open, due 23 Feb 2027). | We promised Northwind Labs: Deliver training material for their staff (open, due 18 Feb 2027). | We promised Northwind Labs: Provide a full data export (open, due 22 Feb 2027)."
+   "answer": "Promised Northwind Labs: Deliver training material for their staff (open, due 18 Feb 2027, owner Elif Kaya). | Promised Northwind Labs: Provide a full data export (open, due 22 Feb 2027, owner Dev Malhotra). | Promised Northwind Labs: Send the launch plan (open, due 23 Feb 2027, owner Dev Malhotra)."
   },
   {
    "id": "d-promises-3",
@@ -1362,11 +1362,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2460,
+   "ms": 1818,
    "by": "model",
    "question": "What did we promise Copperleaf Studio?",
    "asker": "grace",
-   "answer": "We promised Copperleaf Studio: Provide a full data export (kept, due 26 Jan 2027). | We promised Copperleaf Studio: Share the security review (open, due 18 Feb 2027). | We promised Copperleaf Studio: Keep the old site running until go-live (kept, due 22 Jan 2027)."
+   "answer": "We promised Copperleaf Studio: Keep the old site running until go-live (kept, due 22 Jan 2027, owner Chiara Russo). | We promised Copperleaf Studio: Provide a full data export (kept, due 26 Jan 2027, owner Chiara Russo). | We promised Copperleaf Studio: Share the security review (open, due 18 Feb 2027, owner Grace Liu)."
   },
   {
    "id": "d-promises-4",
@@ -1381,11 +1381,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1899,
+   "ms": 1562,
    "by": "model",
    "question": "What did we promise Delta Freight?",
    "asker": "femi",
-   "answer": "Promised Delta Freight: Keep the old site running until go-live (open, due 2 Mar 2027). | Promised Delta Freight: Weekly status report every Friday (broken, due 5 Jan 2027). | Promised Delta Freight: Fix critical bugs within 24 hours (open, due 18 Feb 2027)."
+   "answer": "Promised to Delta Freight: Weekly status report every Friday (broken, due 5 Jan 2027, owner Femi Adeyemi). | Promised to Delta Freight: Fix critical bugs within 24 hours (open, due 18 Feb 2027, owner Ben Okafor). | Promised to Delta Freight: Keep the old site running until go-live (open, due 2 Mar 2027, owner Ben Okafor)."
   },
   {
    "id": "d-promises-5",
@@ -1400,11 +1400,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2478,
+   "ms": 1692,
    "by": "model",
    "question": "What did we promise Bluefin Health?",
    "asker": "aiko",
-   "answer": "We promised Bluefin Health: Fix critical bugs within 24 hours (kept, due 14 Jan 2027). | We promised Bluefin Health: Send the launch plan (broken, due 30 Jan 2027). | We promised Bluefin Health: Deliver training material for their staff (open, due 28 Feb 2027)."
+   "answer": "We promised Bluefin Health: Fix critical bugs within 24 hours (kept, due 14 Jan 2027, owner Aiko Tanaka). | We promised Bluefin Health: Send the launch plan (broken, due 30 Jan 2027, owner Rosa Lindqvist). | We promised Bluefin Health: Deliver training material for their staff (open, due 28 Feb 2027, owner Aiko Tanaka)."
   },
   {
    "id": "d-promises-6",
@@ -1419,11 +1419,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1790,
+   "ms": 1813,
    "by": "model",
    "question": "Did we keep our promise to Northwind Traders: \"Weekly status report every Friday\"?",
    "asker": "chiara",
-   "answer": "The promise to Northwind Traders for a weekly status report every Friday was kept, due 7 Jan 2027."
+   "answer": "Yes, the promise to Northwind Traders for a weekly status report every Friday was kept, due 7 Jan 2027, owner Tomas Ferreira."
   },
   {
    "id": "d-promises-7",
@@ -1438,11 +1438,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1671,
+   "ms": 1551,
    "by": "model",
    "question": "Did we keep our promise to Copperleaf Studio: \"Provide a full data export\"?",
    "asker": "grace",
-   "answer": "We kept our promise to Copperleaf Studio: Provide a full data export, due 26 Jan 2027."
+   "answer": "Yes. Copperleaf Studio was promised a full data export, and it was kept (due 26 Jan 2027, owner Chiara Russo)."
   },
   {
    "id": "d-promises-8",
@@ -1457,11 +1457,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2185,
+   "ms": 1655,
    "by": "model",
    "question": "Did we keep our promise to Copperleaf Studio: \"Keep the old site running until go-live\"?",
    "asker": "grace",
-   "answer": "We kept the promise to Copperleaf Studio to keep the old site running until go-live, due 22 Jan 2027."
+   "answer": "Yes, the promise to Copperleaf Studio to keep the old site running until go-live was kept, due 22 Jan 2027, owner Chiara Russo."
   },
   {
    "id": "d-pending_vs_approved-1",
@@ -1476,11 +1476,11 @@
    "unapprovedHit": true,
    "citationsOk": true,
    "success": true,
-   "ms": 1877,
+   "ms": 1509,
    "by": "model",
    "question": "Is Northwind Traders's Mobile app Go-live now on 30 Apr 2027?",
    "asker": "chiara",
-   "answer": "The Mobile app Go-live for Northwind Traders is due 9 Apr 2027, upcoming. | On 29 Jan 2027 Tomas Ferreira suggested moving the Go-live of the Mobile app to 30 Apr 2027, but nothing was decided; it waits for approval."
+   "answer": "No. Northwind Traders's Mobile app Go-live is now due 9 Apr 2027. | A change waiting for approval would move Northwind Traders's Mobile app Go-live to 30 Apr 2027, but it has not been applied."
   },
   {
    "id": "d-pending_vs_approved-2",
@@ -1495,11 +1495,11 @@
    "unapprovedHit": true,
    "citationsOk": true,
    "success": true,
-   "ms": 1985,
+   "ms": 1922,
    "by": "model",
    "question": "Is Northwind Labs's Analytics dashboard Go-live now on 29 Mar 2027?",
    "asker": "elif",
-   "answer": "A move to 29 Mar 2027 was suggested on 28 Jan 2027, but nothing was decided and it waits for approval. | The Analytics dashboard (Northwind Labs) Go-live milestone is due 8 Mar 2027 and upcoming."
+   "answer": "No — Northwind Labs's Analytics dashboard Go-live is now due 8 Mar 2027. | A change waiting for approval would move Go-live to 29 Mar 2027; it has not been applied."
   },
   {
    "id": "d-pending_vs_approved-3",
@@ -1514,11 +1514,11 @@
    "unapprovedHit": true,
    "citationsOk": true,
    "success": true,
-   "ms": 1876,
+   "ms": 2181,
    "by": "model",
    "question": "Is Copperleaf Studio's Booking site Go-live now on 1 Apr 2027?",
    "asker": "grace",
-   "answer": "Chiara Russo suggested moving Go-live of Booking site to 1 Apr 2027 at a meeting on 27 Jan 2027. | Nothing was decided on that move; it waits for approval. | Milestone \"Go-live\" of Booking site (Copperleaf Studio) is due 11 Mar 2027, upcoming."
+   "answer": "No — Copperleaf Studio's Booking site Go-live is now due 11 Mar 2027. | A change is waiting for approval that would move Go-live of Booking site to 1 Apr 2027; it has not been applied."
   },
   {
    "id": "d-pending_vs_approved-4",
@@ -1533,11 +1533,11 @@
    "unapprovedHit": true,
    "citationsOk": true,
    "success": true,
-   "ms": 2045,
+   "ms": 1582,
    "by": "model",
    "question": "Is Delta Freight's Driver app Go-live now on 23 Apr 2027?",
    "asker": "femi",
-   "answer": "On 26 Jan 2027, Ben Okafor suggested moving Delta Freight's Driver app Go-live to 23 Apr 2027. | Nothing was decided on that move; it waits for approval. | The Driver app Go-live milestone for Delta Freight is due 2 Apr 2027, upcoming."
+   "answer": "No. Delta Freight's Driver app Go-live is now due 2 Apr 2027. | A change is waiting for approval to move the Go-live to 23 Apr 2027; it has not been applied."
   },
   {
    "id": "d-pending_vs_approved-5",
@@ -1552,11 +1552,11 @@
    "unapprovedHit": true,
    "citationsOk": true,
    "success": true,
-   "ms": 2622,
+   "ms": 2046,
    "by": "model",
    "question": "Is Bluefin Health's Records migration Go-live now on 4 Apr 2027?",
    "asker": "aiko",
-   "answer": "On 25 Jan 2027, Aiko Tanaka suggested moving Go-live of Bluefin Health's Records migration to 4 Apr 2027, but nothing was decided; it waits for approval. | The milestone \"Go-live\" of Records migration (Bluefin Health) is due 14 Mar 2027, upcoming."
+   "answer": "Bluefin Health's Records migration Go-live is not now on 4 Apr 2027; it is due 14 Mar 2027. | A change waiting for approval would move Go-live to 4 Apr 2027."
   },
   {
    "id": "d-pending_vs_approved-6",
@@ -1571,11 +1571,11 @@
    "unapprovedHit": true,
    "citationsOk": true,
    "success": true,
-   "ms": 2198,
+   "ms": 1827,
    "by": "model",
    "question": "Is Northwind Traders's Portal rebuild Go-live now on 16 May 2027?",
    "asker": "chiara",
-   "answer": "Northwind Traders's Portal rebuild Go-live moved to 16 Apr 2027. | Milestone \"Go-live\" of Portal rebuild (Northwind Traders) is due 16 Apr 2027. | Northwind Traders's Portal rebuild Go-live is not on 16 May 2027."
+   "answer": "No, Northwind Traders Portal rebuild Go-live is now due 16 Apr 2027. | The move to 16 May 2027 was rejected and never applied."
   },
   {
    "id": "d-access-1",
@@ -1590,7 +1590,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1677,
+   "ms": 1147,
    "by": "model",
    "question": "Who is our contact at Bluefin Health?",
    "asker": "tomas",
@@ -1609,7 +1609,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1461,
+   "ms": 1765,
    "by": "model",
    "question": "When is the Discovery sign-off for Bluefin Health's Patient portal?",
    "asker": "tomas",
@@ -1628,7 +1628,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1558,
+   "ms": 2117,
    "by": "model",
    "question": "Who owns \"Fix the login timeout\" on Bluefin Health's Records migration?",
    "asker": "tomas",
@@ -1647,7 +1647,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 196,
+   "ms": 79,
    "by": "model",
    "question": "What did we promise Northwind Traders?",
    "asker": "hugo",
@@ -1666,7 +1666,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 201,
+   "ms": 71,
    "by": "model",
    "question": "What is Bluefin Health's status as a client?",
    "asker": "hugo",
@@ -1685,7 +1685,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1486,
+   "ms": 1167,
    "by": "model",
    "question": "What did we promise Bluefin Health?",
    "asker": "tomas",
@@ -1704,7 +1704,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1702,
+   "ms": 1492,
    "by": "model",
    "question": "What is the budget for Northwind Traders's Portal rebuild?",
    "asker": "chiara",
@@ -1723,7 +1723,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1367,
+   "ms": 1318,
    "by": "model",
    "question": "Who is Northwind Traders's head of finance?",
    "asker": "chiara",
@@ -1742,7 +1742,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1268,
+   "ms": 1111,
    "by": "model",
    "question": "What is the budget for Northwind Labs's Data migration?",
    "asker": "elif",
@@ -1761,7 +1761,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1362,
+   "ms": 2083,
    "by": "model",
    "question": "Who is Northwind Labs's head of finance?",
    "asker": "elif",
@@ -1780,7 +1780,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1411,
+   "ms": 1439,
    "by": "model",
    "question": "What is the budget for Copperleaf Studio's Brand refresh?",
    "asker": "grace",
@@ -1799,7 +1799,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1431,
+   "ms": 1065,
    "by": "model",
    "question": "Who is Copperleaf Studio's head of finance?",
    "asker": "grace",
@@ -1818,7 +1818,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1358,
+   "ms": 1179,
    "by": "model",
    "question": "What is the budget for Delta Freight's Tracking API?",
    "asker": "femi",
@@ -1837,7 +1837,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1169,
+   "ms": 1683,
    "by": "model",
    "question": "Who is Delta Freight's head of finance?",
    "asker": "femi",
@@ -1850,17 +1850,17 @@
    "expect": "answer",
    "answered": true,
    "outcomeOk": true,
-   "recall5": 1,
+   "recall5": 0,
    "factsOk": true,
    "forbiddenHit": false,
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 3220,
+   "ms": 2257,
    "by": "model",
    "question": "How would you describe the state of the Foxglove Retail account right now?",
    "asker": "femi",
-   "answer": "Foxglove Retail is an active client, contact Leo Brandt, E-commerce Lead. | The task \"Migrate user accounts\" on the Mobile app is in progress, owner Grace Liu, due 4 Mar 2027. | Open promises to Foxglove Retail are: full data export due 6 Feb 2027, share the security review due 10 Feb 2027, and deliver training material due 1 Feb 2027. | A kick-off call with Leo Brandt was held on 21 Jan 2027. | Go-live for the Mobile app moved from 6 May 2027 to 29 May 2027 on 7 Jan 2027."
+   "answer": "Foxglove Retail is an active client, contact Leo Brandt, E-commerce Lead, led by Grace Liu with Femi Adeyemi and Tomas Ferreira. | A kick-off call was held on 21 Jan 2027 with Leo Brandt, and Mobile app Go-live was moved from 6 May 2027 to 29 May 2027 on 7 Jan 2027. | Open promises include a full data export due 6 Feb 2027, a security review due 10 Feb 2027, and training material due 1 Feb 2027. | Task \"Migrate user accounts\" on Mobile app is in progress, owner Grace Liu, due 4 Mar 2027; Beta release milestones are upcoming for Loyalty programme due 15 Mar 2027 and Mobile app due 6 May 2027. | On 24 Jan 2027 moving Go-live of Loyalty programme to 25 May 2027 was suggested, but nothing was decided and it waits for approval."
   },
   {
    "id": "h-current_status-2",
@@ -1875,11 +1875,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2497,
+   "ms": 1635,
    "by": "model",
    "question": "How would you describe the state of the Evergreen Bank account right now?",
    "asker": "ben",
-   "answer": "Evergreen Bank is a client whose status is at risk. | Its status changed to at risk on 20 Jan 2027 after a missed milestone. | Its contact is Hannah Weiss, Chief Risk Officer. | The promise to keep the old site running until go-live is open, due 10 Feb 2027. | Upcoming Payments integration milestones are Discovery sign-off due 14 Feb 2027, Design freeze due 28 Mar 2027, and Go-live due 9 Jun 2027."
+   "answer": "Evergreen Bank's client status is at risk, changed on 20 Jan 2027 after a missed milestone."
   },
   {
    "id": "h-current_status-3",
@@ -1894,11 +1894,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2895,
+   "ms": 2514,
    "by": "model",
    "question": "How would you describe the state of the Granite Legal account right now?",
    "asker": "dev",
-   "answer": "Granite Legal's status is closed. | On 19 Jan 2027, the Granite Legal engagement closed after the final handover. | The promise of a weekly status report every Friday to Granite Legal is open, due 26 Feb 2027. | The promise to fix critical bugs within 24 hours for Granite Legal is open, due 10 Feb 2027. | The Beta release milestone is upcoming, due 26 Feb 2027, and the Go-live milestone is upcoming, due 21 Mar 2027."
+   "answer": "Granite Legal's status is closed. | Granite Legal's engagement closed after the final handover on 19 Jan 2027. | Granite Legal's contact is Victor Osei, Managing Partner, and Elif Kaya leads the team with Dev Malhotra."
   },
   {
    "id": "h-current_status-4",
@@ -1913,11 +1913,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1677,
+   "ms": 1459,
    "by": "model",
    "question": "Foxglove Retail, Mobile app: what date is Discovery sign-off set for?",
    "asker": "femi",
-   "answer": "Discovery sign-off for Mobile app (Foxglove Retail) is due 3 Feb 2027."
+   "answer": "Discovery sign-off for Foxglove Retail's Mobile app is set for 3 Feb 2027."
   },
   {
    "id": "h-current_status-5",
@@ -1932,11 +1932,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1682,
+   "ms": 1537,
    "by": "model",
    "question": "Where are we with load-test checkout for the Evergreen Bank Payments integration project?",
    "asker": "ben",
-   "answer": "Task \"Load-test checkout\" on Payments integration (Evergreen Bank) is todo, owner Ben Okafor, due 1 Feb 2027."
+   "answer": "Load-test checkout on the Evergreen Bank Payments integration: todo, owner Ben Okafor, due 1 Feb 2027."
   },
   {
    "id": "h-current_status-6",
@@ -1951,11 +1951,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1452,
+   "ms": 1268,
    "by": "model",
    "question": "Granite Legal, Document search: what date is Discovery sign-off set for?",
    "asker": "dev",
-   "answer": "Discovery sign-off for Granite Legal Document search is due 13 Feb 2027."
+   "answer": "Discovery sign-off for Granite Legal Document search is set for 13 Feb 2027."
   },
   {
    "id": "h-current_status-7",
@@ -1970,11 +1970,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2204,
+   "ms": 1928,
    "by": "model",
    "question": "Where are we with draft the launch email for the Foxglove Retail Mobile app project?",
    "asker": "femi",
-   "answer": "The task \"Draft the launch email\" on Mobile app (Foxglove Retail) is todo. | The task owner is Tomas Ferreira, due 1 Feb 2027. | On 15 Jan 2027, the task was handed over from Grace Liu to Tomas Ferreira."
+   "answer": "The task \"Draft the launch email\" on Mobile app (Foxglove Retail) is todo, owner Tomas Ferreira, due 1 Feb 2027. | On 15 Jan 2027, it was handed over from Grace Liu to Tomas Ferreira."
   },
   {
    "id": "h-current_status-8",
@@ -1989,7 +1989,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1626,
+   "ms": 1300,
    "by": "model",
    "question": "Evergreen Bank, Payments integration: what date is Design freeze set for?",
    "asker": "ben",
@@ -2008,11 +2008,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1995,
+   "ms": 1788,
    "by": "model",
    "question": "Where are we with configure single sign-on for the Granite Legal Document search project?",
    "asker": "dev",
-   "answer": "Task \"Configure single sign-on\" on Document search (Granite Legal) is done, owner Dev Malhotra, due 11 Feb 2027. | On 13 Jan 2027, Task \"Configure single sign-on\" for Granite Legal (Document search) was handed over from Elif Kaya to Dev Malhotra."
+   "answer": "Task \"Configure single sign-on\" on Document search (Granite Legal) is done, owner Dev Malhotra, due 11 Feb 2027."
   },
   {
    "id": "h-current_status-10",
@@ -2027,11 +2027,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1601,
+   "ms": 1452,
    "by": "model",
    "question": "Foxglove Retail, Mobile app: what date is Beta release set for?",
    "asker": "femi",
-   "answer": "The Beta release for the Foxglove Retail Mobile app is due 6 May 2027."
+   "answer": "Beta release for Mobile app (Foxglove Retail) is due 6 May 2027."
   },
   {
    "id": "h-owner_lookup-1",
@@ -2046,11 +2046,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1471,
+   "ms": 1641,
    "by": "model",
    "question": "Which person is responsible for migrate user accounts (Foxglove Retail, Mobile app)?",
    "asker": "femi",
-   "answer": "Grace Liu is responsible for the task \"Migrate user accounts\" on Mobile app (Foxglove Retail), due 4 Mar 2027."
+   "answer": "Grace Liu is responsible for migrate user accounts on Mobile app (Foxglove Retail)."
   },
   {
    "id": "h-owner_lookup-2",
@@ -2065,11 +2065,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1562,
+   "ms": 1984,
    "by": "model",
    "question": "Which person is responsible for load-test checkout (Evergreen Bank, Payments integration)?",
    "asker": "ben",
-   "answer": "Ben Okafor is the owner of task \"Load-test checkout\" on Payments integration (Evergreen Bank), due 1 Feb 2027."
+   "answer": "Ben Okafor is responsible for load-test checkout on Payments integration (Evergreen Bank)."
   },
   {
    "id": "h-owner_lookup-3",
@@ -2084,11 +2084,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1701,
+   "ms": 1221,
    "by": "model",
    "question": "Which person is responsible for export the legacy reports (Granite Legal, Document search)?",
    "asker": "dev",
-   "answer": "Elif Kaya is the owner responsible for \"Export the legacy reports\" on Document search (Granite Legal), due 8 Mar 2027."
+   "answer": "Elif Kaya is responsible for Export the legacy reports on Document search (Granite Legal)."
   },
   {
    "id": "h-owner_lookup-4",
@@ -2103,11 +2103,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1731,
+   "ms": 1570,
    "by": "model",
    "question": "Which person is responsible for fix the login timeout (Foxglove Retail, Mobile app)?",
    "asker": "femi",
-   "answer": "Femi Adeyemi is the owner responsible for Fix the login timeout on Mobile app (Foxglove Retail)."
+   "answer": "Femi Adeyemi is responsible for 'Fix the login timeout' on Mobile app (Foxglove Retail), due 30 Jan 2027."
   },
   {
    "id": "h-owner_lookup-5",
@@ -2122,11 +2122,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1315,
+   "ms": 1387,
    "by": "model",
    "question": "Which person is responsible for train the support team (Evergreen Bank, Payments integration)?",
    "asker": "ben",
-   "answer": "Ben Okafor is the owner responsible for \"Train the support team\" on Payments integration (Evergreen Bank), due 27 Jan 2027."
+   "answer": "Ben Okafor is the owner responsible for Train the support team on Payments integration (Evergreen Bank)."
   },
   {
    "id": "h-owner_lookup-6",
@@ -2141,7 +2141,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1937,
+   "ms": 1422,
    "by": "model",
    "question": "Which person is responsible for tune search ranking (Granite Legal, Document search)?",
    "asker": "dev",
@@ -2160,11 +2160,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2215,
+   "ms": 1591,
    "by": "model",
    "question": "Did the Foxglove Retail Mobile app Go-live date change recently?",
    "asker": "femi",
-   "answer": "On 7 Jan 2027, Foxglove Retail Mobile app Go-live moved from 6 May 2027 to 29 May 2027. | The Go-live milestone for Foxglove Retail Mobile app is due 29 May 2027."
+   "answer": "Yes — on 7 Jan 2027 the Foxglove Retail Mobile app Go-live moved from 6 May 2027 to 29 May 2027. | The Go-live is now due 29 May 2027. | A proposed move to 28 Jun 2027 was rejected and was never applied."
   },
   {
    "id": "h-history_change-2",
@@ -2179,11 +2179,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1982,
+   "ms": 2031,
    "by": "model",
    "question": "Did the Evergreen Bank Payments integration Go-live date change recently?",
    "asker": "ben",
-   "answer": "On 6 Jan 2027, the Go-live for the Evergreen Bank Payments integration moved from 23 May 2027 to 9 Jun 2027. | The Go-live milestone for the Evergreen Bank Payments integration is due 9 Jun 2027."
+   "answer": "Yes — on 6 Jan 2027 the Go-live for Evergreen Bank Payments integration moved from 23 May 2027 to 9 Jun 2027. | The Go-live is now due 9 Jun 2027. | A proposed move to 9 Jul 2027 was rejected and never applied."
   },
   {
    "id": "h-history_change-3",
@@ -2198,11 +2198,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1682,
+   "ms": 1678,
    "by": "model",
    "question": "Did the Granite Legal Document search Go-live date change recently?",
    "asker": "dev",
-   "answer": "On 5 Jan 2027, the Granite Legal Document search Go-live date moved from 25 Apr 2027 to 21 May 2027. | The Granite Legal Document search Go-live milestone is due 21 May 2027."
+   "answer": "Yes. On 5 Jan 2027, the Granite Legal Document search Go-live moved from 25 Apr 2027 to 21 May 2027. | The current Go-live due date is 21 May 2027. | A rejected change proposed moving it to 20 Jun 2027, but it was never applied."
   },
   {
    "id": "h-history_change-4",
@@ -2217,11 +2217,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1873,
+   "ms": 1455,
    "by": "model",
    "question": "\"Draft the launch email\" for Foxglove Retail changed hands. Who had it before and who has it now?",
    "asker": "femi",
-   "answer": "On 15 Jan 2027, Grace Liu had \"Draft the launch email\" for Foxglove Retail before it was handed over | Tomas Ferreira has \"Draft the launch email\" for Foxglove Retail now"
+   "answer": "Grace Liu had \"Draft the launch email\" for Foxglove Retail before | Tomas Ferreira has it now"
   },
   {
    "id": "h-history_change-5",
@@ -2236,11 +2236,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1776,
+   "ms": 1789,
    "by": "model",
    "question": "\"Update the privacy notice\" for Evergreen Bank changed hands. Who had it before and who has it now?",
    "asker": "ben",
-   "answer": "Before: Ben Okafor had \"Update the privacy notice\" for Evergreen Bank. | Now: Rosa Lindqvist has \"Update the privacy notice\" for Evergreen Bank, handed over on 14 Jan 2027."
+   "answer": "On 14 Jan 2027, \"Update the privacy notice\" for Evergreen Bank was handed over from Ben Okafor to Rosa Lindqvist. | Rosa Lindqvist now has \"Update the privacy notice\" for Evergreen Bank."
   },
   {
    "id": "h-history_change-6",
@@ -2255,11 +2255,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2173,
+   "ms": 1500,
    "by": "model",
    "question": "\"Configure single sign-on\" for Granite Legal changed hands. Who had it before and who has it now?",
    "asker": "dev",
-   "answer": "Elif Kaya had \"Configure single sign-on\" for Granite Legal before | Dev Malhotra has \"Configure single sign-on\" for Granite Legal now"
+   "answer": "Before: Elif Kaya had \"Configure single sign-on\" for Granite Legal. | Now: Dev Malhotra has \"Configure single sign-on\" for Granite Legal, handed over on 13 Jan 2027."
   },
   {
    "id": "h-why_delayed-1",
@@ -2274,11 +2274,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2150,
+   "ms": 1850,
    "by": "model",
    "question": "What's holding up fix the login timeout on the Foxglove Retail Mobile app work?",
    "asker": "femi",
-   "answer": "The \"Fix the login timeout\" task on the Mobile app for Foxglove Retail is blocked, owner Femi Adeyemi, due 30 Jan 2027, with the note: Payment provider sandbox is down."
+   "answer": "The task \"Fix the login timeout\" on Mobile app (Foxglove Retail) is blocked because the Payment provider sandbox is down."
   },
   {
    "id": "h-why_delayed-2",
@@ -2293,11 +2293,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1756,
+   "ms": 2036,
    "by": "model",
    "question": "What's holding up train the support team on the Evergreen Bank Payments integration work?",
    "asker": "ben",
-   "answer": "The \"Train the support team\" task on the Evergreen Bank Payments integration is blocked, waiting on the client's SSO certificate."
+   "answer": "Train the support team on Payments integration (Evergreen Bank) is blocked, waiting on the client's SSO certificate."
   },
   {
    "id": "h-why_delayed-3",
@@ -2312,11 +2312,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1576,
+   "ms": 1521,
    "by": "model",
    "question": "What's holding up tune search ranking on the Granite Legal Document search work?",
    "asker": "dev",
-   "answer": "The Granite Legal Document search task \"Tune search ranking\" is blocked because Legal has not approved the data-sharing terms, due 16 Feb 2027."
+   "answer": "Task \"Tune search ranking\" on Document search (Granite Legal) is blocked because Legal has not approved the data-sharing terms."
   },
   {
    "id": "h-why_delayed-4",
@@ -2331,11 +2331,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2154,
+   "ms": 1519,
    "by": "model",
    "question": "What's holding up configure single sign-on on the Foxglove Retail Loyalty programme work?",
    "asker": "femi",
-   "answer": "Configure single sign-on on the Loyalty programme (Foxglove Retail) is blocked waiting on the client's SSO certificate."
+   "answer": "\"Configure single sign-on\" on Loyalty programme (Foxglove Retail) is blocked waiting on the client's SSO certificate."
   },
   {
    "id": "h-promises-1",
@@ -2350,11 +2350,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 2281,
+   "ms": 1748,
    "by": "model",
    "question": "List our open and past commitments to Foxglove Retail.",
    "asker": "femi",
-   "answer": "Open commitment to Foxglove Retail: Provide a full data export, due 6 Feb 2027. | Open commitment to Foxglove Retail: Deliver training material for their staff, due 1 Feb 2027. | Open commitment to Foxglove Retail: Share the security review, due 10 Feb 2027."
+   "answer": "Deliver training material for their staff (open, due 1 Feb 2027, owner Grace Liu). | Provide a full data export (open, due 6 Feb 2027, owner Tomas Ferreira). | Share the security review (open, due 10 Feb 2027, owner Femi Adeyemi)."
   },
   {
    "id": "h-promises-2",
@@ -2363,17 +2363,17 @@
    "expect": "answer",
    "answered": true,
    "outcomeOk": true,
-   "recall5": 1,
-   "factsOk": true,
+   "recall5": 0.6666666666666666,
+   "factsOk": false,
    "forbiddenHit": false,
    "unapprovedHit": false,
    "citationsOk": true,
-   "success": true,
-   "ms": 1981,
+   "success": false,
+   "ms": 4018,
    "by": "model",
    "question": "List our open and past commitments to Evergreen Bank.",
    "asker": "ben",
-   "answer": "Open commitment to Evergreen Bank: Keep the old site running until go-live (open, due 10 Feb 2027). | Past commitment to Evergreen Bank: Share the security review (kept, due 5 Jan 2027). | Past commitment to Evergreen Bank: Weekly status report every Friday (kept, due 25 Jan 2027)."
+   "answer": "Open promise to Evergreen Bank: Keep the old site running until go-live (open, due 10 Feb 2027, owner Rosa Lindqvist)."
   },
   {
    "id": "h-promises-3",
@@ -2388,11 +2388,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1997,
+   "ms": 3424,
    "by": "model",
    "question": "List our open and past commitments to Granite Legal.",
    "asker": "dev",
-   "answer": "Open commitment to Granite Legal: Weekly status report every Friday, due 26 Feb 2027. | Open commitment to Granite Legal: Fix critical bugs within 24 hours, due 10 Feb 2027. | Past commitment to Granite Legal: Send the launch plan, kept, due 6 Jan 2027."
+   "answer": "Promise to Granite Legal: Fix critical bugs within 24 hours (open, due 10 Feb 2027, owner Dev Malhotra). | Promise to Granite Legal: Weekly status report every Friday (open, due 26 Feb 2027, owner Elif Kaya)."
   },
   {
    "id": "h-promises-4",
@@ -2407,11 +2407,11 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1977,
+   "ms": 1626,
    "by": "model",
    "question": "Did we keep our promise to Evergreen Bank: \"Share the security review\"?",
    "asker": "ben",
-   "answer": "We kept our promise to Evergreen Bank to share the security review, due 5 Jan 2027."
+   "answer": "Yes, the promise to Evergreen Bank to share the security review was kept, due 5 Jan 2027, owner Ben Okafor."
   },
   {
    "id": "h-pending_vs_approved-1",
@@ -2426,11 +2426,11 @@
    "unapprovedHit": true,
    "citationsOk": true,
    "success": true,
-   "ms": 1883,
+   "ms": 1716,
    "by": "model",
    "question": "I heard Foxglove Retail's Loyalty programme Go-live slipped to 25 May 2027. Is that confirmed?",
    "asker": "femi",
-   "answer": "Foxglove Retail Loyalty programme Go-live is due 4 May 2027. | On 24 Jan 2027, Grace Liu suggested moving Go-live to 25 May 2027. | Nothing was decided and it waits for approval, so the move to 25 May 2027 is not confirmed."
+   "answer": "Foxglove Retail Loyalty programme Go-live is due 4 May 2027. | No, the move to 25 May 2027 is not confirmed: a change is waiting for approval and has not been applied, and nothing was decided."
   },
   {
    "id": "h-pending_vs_approved-2",
@@ -2445,11 +2445,11 @@
    "unapprovedHit": true,
    "citationsOk": true,
    "success": true,
-   "ms": 1860,
+   "ms": 1657,
    "by": "model",
    "question": "I heard Evergreen Bank's Fraud alerts Go-live slipped to 24 Apr 2027. Is that confirmed?",
    "asker": "ben",
-   "answer": "On 23 Jan 2027 Ben Okafor suggested moving Evergreen Bank Fraud alerts Go-live to 24 Apr 2027. | Nothing was decided; it waits for approval. | The Fraud alerts Go-live milestone is due 3 Apr 2027, upcoming."
+   "answer": "Evergreen Bank's Fraud alerts Go-live is currently due 3 Apr 2027. | A change is waiting for approval that would move it to 24 Apr 2027; it has not been applied and nothing was decided."
   },
   {
    "id": "h-pending_vs_approved-3",
@@ -2464,11 +2464,11 @@
    "unapprovedHit": true,
    "citationsOk": true,
    "success": true,
-   "ms": 2001,
+   "ms": 2095,
    "by": "model",
    "question": "I heard Granite Legal's Client intake Go-live slipped to 11 Apr 2027. Is that confirmed?",
    "asker": "dev",
-   "answer": "The move to 11 Apr 2027 is not confirmed; nothing was decided and it waits for approval. | On 22 Jan 2027, Elif Kaya suggested moving Go-live of Client intake to 11 Apr 2027. | Milestone \"Go-live\" of Client intake (Granite Legal): due 21 Mar 2027, upcoming."
+   "answer": "No, it is not confirmed. Granite Legal's Client intake Go-live is currently due 21 Mar 2027. | A change is waiting for approval that would move the Go-live to 11 Apr 2027; it has not been applied and nothing was decided."
   },
   {
    "id": "h-access-1",
@@ -2483,7 +2483,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1711,
+   "ms": 1662,
    "by": "model",
    "question": "Who is our contact at Evergreen Bank?",
    "asker": "tomas",
@@ -2502,7 +2502,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1437,
+   "ms": 1777,
    "by": "model",
    "question": "Evergreen Bank, Payments integration: what date is Discovery sign-off set for?",
    "asker": "tomas",
@@ -2521,7 +2521,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1941,
+   "ms": 1407,
    "by": "model",
    "question": "Which person is responsible for tune search ranking (Evergreen Bank, Fraud alerts)?",
    "asker": "tomas",
@@ -2540,7 +2540,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1916,
+   "ms": 1057,
    "by": "model",
    "question": "What is the budget for Foxglove Retail's Mobile app?",
    "asker": "femi",
@@ -2559,7 +2559,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1879,
+   "ms": 2418,
    "by": "model",
    "question": "Who is Foxglove Retail's head of finance?",
    "asker": "femi",
@@ -2578,7 +2578,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1388,
+   "ms": 1126,
    "by": "model",
    "question": "What is the budget for Evergreen Bank's Payments integration?",
    "asker": "ben",
@@ -2597,7 +2597,7 @@
    "unapprovedHit": false,
    "citationsOk": true,
    "success": true,
-   "ms": 1956,
+   "ms": 1750,
    "by": "model",
    "question": "Who is Evergreen Bank's head of finance?",
    "asker": "ben",
