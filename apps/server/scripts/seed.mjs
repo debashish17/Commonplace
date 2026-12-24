@@ -165,7 +165,37 @@ try {
   await sql`delete from public.guest_rooms where person_id = ${ids.guest}`
   await sql`insert into public.guest_rooms (person_id, zone_id) values (${ids.guest}, 'acme_room')`
 
-  console.log(`seed: ${PEOPLE.length} demo people, 3 clients with projects, records, 2 waiting changes and 2 rooms`)
+  // M11: `--history` adds last week's Acme and Globex check-in, for a demo that opens with a meeting
+  // already on the timelines, in Meetings and in the brain. Tests seed without it.
+  if (process.argv.includes('--history')) await history({ acme, globex, relaunch, migration, ids })
+
+  console.log(`seed: ${PEOPLE.length} demo people, 3 clients with projects, records, 2 waiting changes and 2 rooms${process.argv.includes('--history') ? ', 1 past meeting' : ''}`)
 } finally {
   await sql.end()
+}
+
+/** One past business meeting in the Acme room (4 days ago) with its transcript and two topics. */
+async function history({ acme, globex, relaunch, migration, ids }) {
+  const at = Date.now() - 4 * 86400_000
+  const said = [
+    ['lead', 'Theo Grant', 'Quick check-in on Acme first. The relaunch design is signed off for 8 January.'],
+    ['member', 'Priya Shah', 'Product pages are half migrated. The checkout redirect is still blocked on their payment provider.'],
+    ['lead', 'Theo Grant', 'I will chase their provider on Monday and send Acme the launch plan by the 10th.'],
+    ['admin', 'Maya Patel', 'On Globex: the cut-over weekend stays on 6 February, backups run daily until then.'],
+    ['admin', 'Maya Patel', 'They are nervous about the legacy fields, so I will walk them through the mapping next week.'],
+  ].map(([who, speaker, text], i) => ({ speakerId: ids[who], speaker, text, at: at + i * 45_000 }))
+  const [m] = await sql`
+    insert into public.meetings (call_id, zone_id, started_at, ended_at, attendees, summary, extractor)
+    values ('demo-history', 'acme_room', to_timestamp(${at / 1000}), to_timestamp(${(at + 15 * 60_000) / 1000}),
+            ${[ids.admin, ids.lead, ids.member]}::uuid[], 'Weekly check-in on Acme and Globex.', 'fixture')
+    returning id`
+  await sql`insert into public.meeting_transcripts (meeting_id, lines) values (${m.id}, ${sql.json(said)})`
+  const topic = async (clientId, projectId, title, summary, lines) => {
+    await sql`insert into public.meeting_topics (meeting_id, client_id, project_id, title, summary, lines)
+      values (${m.id}, ${clientId}, ${projectId}, ${title}, ${summary}, ${lines}::int[])`
+    await sql`insert into public.timeline (client_id, project_id, kind, text, meeting_id, at)
+      values (${clientId}, ${projectId}, 'meeting', ${`Meeting: ${summary}`}, ${m.id}, to_timestamp(${(at + 15 * 60_000) / 1000}))`
+  }
+  await topic(acme, relaunch, 'Acme relaunch', 'Design signed off for 8 Jan; product pages half migrated; checkout redirect blocked on the payment provider. Theo chases the provider and sends the launch plan by 10 Jan.', [0, 1, 2])
+  await topic(globex, migration, 'Globex migration', 'Cut-over weekend stays on 6 Feb with daily backups; Maya walks Globex through the legacy field mapping next week.', [3, 4])
 }

@@ -84,17 +84,16 @@ export default function OfficeOverlay() {
       <div className="call-pill-slot"><CallControls variant="pill" /></div>
       <div className="bubbles-right">
         <button className="bubble" onClick={() => setSection('home')}>{count || 1} here</button>
-        <button className="bubble" onClick={() => openChannel('office')}>Messages{unread ? ` · ${unread}` : ''}</button>
+        <button className="bubble has-badge" onClick={() => openChannel('office')}>Messages{unread > 0 && <span className="corner-badge">{unread > 99 ? '99+' : unread}</span>}</button>
       </div>
       {status === 'offline' && (
         <div className="bubble warn" role="status">Offline: walking on your own{error ? ` (${error})` : ''}</div>
       )}
       <PersonMenu />
       {meeting && <aside className="meeting-panel" aria-label="Meeting"><MeetingGrid /></aside>}
-      <RoomDoor />
-      <ActionBar />
+      {/* M11: the door and the action buttons share one row, so they never overlap */}
+      <div className="dock"><RoomDoor /><ActionBar /></div>
       <button className="ai-bar" onClick={openAsk}><span className="ada">Ada</span>Ask the office… <span className="mut">Ctrl K</span></button>
-      <div className="hint mut">WASD or click to walk · Shift jogs · scroll to zoom · click a person for options</div>
     </div>
   )
 }

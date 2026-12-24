@@ -1,5 +1,13 @@
 # Changelog
 
+## M11 · Demo polish (2026-12-24)
+- Demo script (docs/rethink/DEMO.md), `pnpm demo:seed` (adds a past meeting) and `pnpm demo:record` (a recorded two-person run).
+- Performance: SMAA instead of 4x MSAA: 42 to 60 fps in the office, 35 to 45 fps with 15 people.
+- No capsules: a loading ring while a body loads; the loading screen waits for the people already in.
+- Sit-down and stand-up moves; people turn smoothly; walking blends in and out.
+- Office overlay: the door and actions share one row; the hint line is removed; the mode toggle stays put.
+- Workspace rail: brand mark, icons, groups, red corner badges; compact account controls; an SVG bell.
+
 ## M10 · Layouts and themes (2026-12-24)
 - Three layout presets for the team floors: Team clusters, Focus (single desks), Hybrid social (half benches, half lounges and high tables). Rooms and walls do not move.
 - Three themes: Daylight, Evening, Nordic (sun, fill, sky light, window shafts, floor finishes, walls, background).

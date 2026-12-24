@@ -25,9 +25,10 @@ button:disabled { cursor: default; opacity: .5; }
 .btn-dark { height: 40px; border: 0; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 600; }
 
 /* top bar */
-.topbar { position: fixed; top: 12px; left: 12px; right: 12px; height: 44px; display: flex; align-items: center; gap: 12px; z-index: 30; pointer-events: none; }
+/* M11: same box in both modes, so the Office | Workspace toggle never moves */
+.topbar { position: fixed; top: 0; left: 0; right: 0; height: 56px; padding: 0 12px; border-bottom: 1px solid transparent; display: flex; align-items: center; gap: 12px; z-index: 30; pointer-events: none; }
 .topbar > * { pointer-events: auto; }
-.topbar.workspace { top: 0; left: 0; right: 0; height: 56px; padding: 0 12px; background: var(--white); border-bottom: 1px solid var(--line); }
+.topbar.workspace { inset: 0 0 auto 0; z-index: 30; background: var(--white); border-bottom-color: var(--line); }   /* also matches .workspace (the page): keep the bar on top */
 .toggle { display: flex; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 3px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
 .toggle button { border: 0; background: none; padding: 7px 14px; border-radius: 9px; font-weight: 600; color: var(--mut); }
 .toggle button.on { background: var(--ink); color: #fff; }
@@ -48,17 +49,22 @@ button:disabled { cursor: default; opacity: .5; }
 .person-head { display: flex; justify-content: space-between; align-items: center; padding: 0 2px 4px; }
 .person-head button { border: 0; background: none; font-size: 18px; }
 .person-menu > button { height: 34px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); text-align: left; padding: 0 10px; }
-.ai-bar { position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 48px)); display: flex; align-items: center; gap: 10px; background: var(--white); border: 1px solid var(--line); border-radius: 24px; padding: 6px 16px 6px 6px; color: var(--mut); box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+.ai-bar { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 48px)); display: flex; align-items: center; gap: 10px; background: var(--white); border: 1px solid var(--line); border-radius: 24px; padding: 6px 16px 6px 6px; color: var(--mut); box-shadow: 0 4px 16px rgba(0,0,0,.08); }
 .ada { width: 32px; height: 32px; border-radius: 16px; background: #6f8fa8; color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; }
-.hint { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .name-pill { background: rgba(255,255,255,.92); border-radius: 10px; padding: 2px 8px; font: 600 11px/1.4 Inter, system-ui, sans-serif; color: var(--ink); white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 .name-pill.me { background: var(--ink); color: #fff; }
 
 /* workspace: rail 70 + sidebar 240 + main + right 300 (collapses under 1360 px) */
 .workspace { position: fixed; inset: 56px 0 0 0; display: flex; background: var(--bg); z-index: 20; }
-.rail { width: 70px; flex-shrink: 0; background: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0; }
-.ri { width: 58px; min-height: 44px; border: 0; border-radius: 10px; background: none; color: #c9c6bd; font-size: 11px; font-weight: 600; }
+/* M11 rail: brand, grouped icon items, a red count in each item's top-right corner */
+.rail { width: 72px; flex-shrink: 0; background: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0; }
+.rail-brand { width: 36px; height: 36px; border-radius: 10px; background: var(--oak); color: var(--ink); font-weight: 800; font-size: 17px; display: grid; place-items: center; margin-bottom: 6px; }
+.rail-group { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid #34332f; }
+.ri { position: relative; width: 60px; padding: 7px 0 6px; border: 0; border-radius: 12px; background: none; color: #a9a69c; font-size: 10.5px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; transition: background .15s, color .15s; }
+.ri:hover { background: #2e2d2a; color: #e6e3da; }
 .ri.on { background: #3a3936; color: #fff; }
+.ri.on::before { content: ''; position: absolute; left: -6px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--oak); }
+.ri-label { line-height: 1.1; }
 .rail-gap { flex: 1; }
 .sidebar { width: 240px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 8px; }
 .sidebar-title { font-weight: 700; font-size: 16px; padding: 8px; }
@@ -81,7 +87,11 @@ button:disabled { cursor: default; opacity: .5; }
 .bell { position: relative; }
 .bell-badge, .rail-badge, .count { min-width: 18px; height: 18px; border-radius: 9px; background: var(--oak); color: var(--ink); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; padding: 0 5px; }
 .bell-badge { position: absolute; top: -4px; right: -4px; }
-.rail-badge { display: block; margin: 2px auto 0; width: fit-content; }
+/* M11: every count is a red badge on its item's top-right corner */
+.bell-badge, .corner-badge { background: #d84a3a; color: #fff; min-width: 17px; height: 17px; font-size: 10px; padding: 0 4px; box-shadow: 0 0 0 2px var(--white); }
+.has-badge, .bubbles-right .bubble.has-badge { position: relative; }
+.corner-badge { position: absolute; top: -5px; right: -5px; border-radius: 9px; font-weight: 700; display: inline-grid; place-items: center; }
+.rail-badge { position: absolute; top: 2px; right: 6px; min-width: 17px; height: 17px; border-radius: 9px; padding: 0 4px; background: #d84a3a; color: #fff; font-size: 10px; line-height: 17px; box-shadow: 0 0 0 2px var(--ink); }
 
 .call-pill-slot { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 31; }
 .call-ctl { display: flex; flex-direction: column; gap: 6px; }
@@ -114,7 +124,9 @@ button:disabled { cursor: default; opacity: .5; }
 .alert-btns button { height: 32px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; }
 .alert-btns .accept { background: var(--ok); border-color: var(--ok); color: #fff; }
 
-.door-bubble { left: 50%; transform: translateX(-50%); bottom: 100px; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; }
+.dock { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; pointer-events: none; z-index: 12; }
+.dock > * { pointer-events: auto; }
+.door-bubble { position: static; display: flex; align-items: center; gap: 10px; padding: 5px 5px 5px 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .1); }
 .meeting-panel { position: absolute; top: 116px; right: 12px; bottom: 110px; width: 360px; background: rgba(31,31,31,.92); border-radius: 16px; padding: 10px; overflow: auto; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .tile { position: relative; aspect-ratio: 4 / 3; background: #2c2b29; border-radius: 12px; overflow: hidden; display: grid; place-items: center; outline: 2px solid transparent; }
@@ -176,7 +188,11 @@ button.it:hover { background: var(--line-soft); }
 .role-badge.admin { background: #e5e9f7; color: #2d3f8f; }
 .role-badge.guest { background: #fbeedd; color: #8a4b0f; }
 .account { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 10px; background: var(--white); border: 1px solid var(--line); border-radius: 18px; }
-.account select { border: 0; background: none; font: inherit; font-size: 12px; }
+.account select { border: 0; background: none; font: inherit; font-size: 12px; color: var(--mut); cursor: pointer; }
+.account { gap: 4px; padding: 0 4px 0 8px; }
+.icon-btn { width: 28px; height: 28px; border: 0; border-radius: 14px; background: none; color: var(--mut); display: grid; place-items: center; cursor: pointer; }
+.icon-btn:hover { background: var(--bg); color: var(--ink); }
+.bell { display: grid; place-items: center; position: relative; }
 .tag { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 8px; background: var(--line-soft); color: var(--mut); margin-left: 6px; }
 .tag.lead { background: #e3f1e6; color: #24683a; }
 .client-page section, .admin section { margin-top: 18px; }
@@ -339,7 +355,7 @@ button.tab { font: inherit; font-size: 13px; border: 0; background: none; cursor
 button.tab:hover { color: var(--ink); background: var(--line-soft); }
 
 /* M9: what E does, and emotes */
-.action-bar { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); display: flex; gap: 8px; align-items: flex-end; z-index: 12; pointer-events: none; }
+.action-bar { display: flex; gap: 8px; align-items: center; pointer-events: none; }
 .action-bar > * { pointer-events: auto; }
 .action-bar .act-btn { white-space: nowrap; font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--white); border-radius: 18px; padding: 6px 12px; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .1); }
 .action-bar kbd { font: inherit; font-size: 11px; font-weight: 700; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; margin-right: 4px; background: var(--bg); }

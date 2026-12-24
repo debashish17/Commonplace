@@ -9,6 +9,7 @@ import { useApp } from '../app/store'
 import { bodyFor } from '@office/shared'
 import { useMemo } from 'react'
 import Person from './Person'
+import { turnToward } from './turn'
 import { avatar, useOfficeUi } from './state'
 
 /**
@@ -207,7 +208,8 @@ export default function Me() {
     avatar.pose = p.sim.pose
     avatar.speed = p.sim.speed
     root.current?.position.set(avatar.x, 0, avatar.z)
-    if (root.current) root.current.rotation.y = avatar.facing
+    // seated: face the desk at once; otherwise ease round (M11)
+    if (root.current) root.current.rotation.y = me.seat ? avatar.facing : turnToward(root.current.rotation.y, avatar.facing, dt)
     const zone = zoneAt(avatar.x, avatar.z)
     if (zone?.id !== useOfficeUi.getState().zone?.id) setZone(zone)
   })

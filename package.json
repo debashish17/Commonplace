@@ -15,7 +15,9 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset && pnpm db:seed",
-    "db:seed": "node apps/server/scripts/seed.mjs"
+    "db:seed": "node apps/server/scripts/seed.mjs",
+    "demo:seed": "node apps/server/scripts/seed.mjs --history",
+    "demo:record": "playwright test -c playwright.demo.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.24.0",

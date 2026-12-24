@@ -8,6 +8,14 @@ import { create } from 'zustand'
  */
 export const useLoading = create<{ shown: boolean; gone: boolean }>(() => ({ shown: false, gone: false }))
 
+/** M11: bodies still loading (each Person's fallback counts itself); the loading screen waits for 0. */
+let pendingBodies = 0
+export const bodiesLoading = {
+  add: () => { pendingBodies += 1 },
+  done: () => { pendingBodies = Math.max(0, pendingBodies - 1) },
+  count: () => pendingBodies,
+}
+
 /** How long the screen fades before it unmounts (matches `.office-loading` in office.css). */
 export const LOADING_FADE_MS = 280
 

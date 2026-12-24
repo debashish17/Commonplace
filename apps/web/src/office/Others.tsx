@@ -7,6 +7,7 @@ import { useApp } from '../app/store'
 import { bodyFor, readLook } from '@office/shared'
 import type { Motion } from './Body'
 import Person from './Person'
+import { turnToward } from './turn'
 
 /** One remote person, drawn from their snapshot buffer `INTERP_DELAY_MS` behind. */
 function Other({ id, name }: { id: string; name: string }) {
@@ -19,7 +20,7 @@ function Other({ id, name }: { id: string; name: string }) {
   const lookText = useNet((s) => s.players[id]?.look ?? '')
   const look = useMemo(() => readLook(lookText, id), [lookText, id])
   const motion = useRef<Motion>({ pose: 'stand', speed: 0 })
-  useFrame(() => {
+  useFrame((_, dt) => {
     const s = buffers.get(id)?.buf.sample(performance.now())
     if (!s || !root.current) return
     motion.current.pose = s.pose
@@ -29,7 +30,7 @@ function Other({ id, name }: { id: string; name: string }) {
     motion.current.emote = p?.emote ?? ''
     motion.current.talking = useMedia.getState().speaking.includes(id)
     root.current.position.set(s.x, 0, s.z)
-    root.current.rotation.y = s.facing
+    root.current.rotation.y = motion.current.action === 'sit' || motion.current.action === 'type' ? s.facing : turnToward(root.current.rotation.y, s.facing, dt)
   })
   return <Person ref={root} name={name} bodyId={bodyFor(id).id} look={look} motion={() => motion.current}
     onSelect={() => select({ id, name })} video={bubble ? video : undefined} talking={talking} guest={guest} />
