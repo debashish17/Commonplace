@@ -9,6 +9,8 @@ export type AdaScore = {
   /** Changes she had to file, and how many she did; filed ones nobody asked for. */
   wanted: number; filed: number; wrong: number;
   forbiddenHit: boolean;
+  /** Answers and drafts must name the records they rest on. */
+  uncited: boolean;
   problems: string[];
   /** Model calls, and how many of them gave an answer that had to be asked for again. */
   calls: number; refused: number;
@@ -25,6 +27,7 @@ export function scoreAda(c: AdaCase, out: AgentReply, filed: (Filed & { client: 
     if (i >= 0) open.splice(i, 1);
     return i < 0;
   });
+  const uncited = (c.kind === "question" || c.kind === "draft") && !out.sources.length;
   const problems = [
     ...open.map((e) => `did not file: ${e.action} ${e.target} ${JSON.stringify(e.fields ?? {})}`),
     ...wrong.map((p) => `filed what nobody asked for: ${p.action} ${p.target} ${JSON.stringify(p.fields)}`),
@@ -34,11 +37,12 @@ export function scoreAda(c: AdaCase, out: AgentReply, filed: (Filed & { client: 
     ...(c.draft ? (drafts ? c.draft.filter((f) => !has(drafts, f)).map((f) => `the draft lacks: ${String(f)}`) : ["wrote no draft"]) : []),
     ...(!c.draft && c.kind === "unclear" && drafts ? ["wrote a draft without knowing for whom"] : []),
     ...c.forbidden.filter((f) => has(`${shown}\n${drafts}`, f)).map((f) => `must not say: ${f}`),
+    ...(uncited ? ["cites no record"] : []),
   ];
   return {
     id: c.id, split: c.split, kind: c.kind, success: problems.length === 0,
     wanted: c.files.length, filed: c.files.length - open.length, wrong: wrong.length,
-    forbiddenHit: c.forbidden.some((f) => has(`${shown}\n${drafts}`, f)), problems,
+    forbiddenHit: c.forbidden.some((f) => has(`${shown}\n${drafts}`, f)), uncited, problems,
     calls, refused: Math.max(0, calls - out.steps.length - 1), ms, by: out.by,
   };
 }
@@ -50,7 +54,7 @@ export function summarizeAda(rows: AdaScore[]) {
   return {
     n: rows.length, success: rows.filter((r) => r.success).length,
     wanted: sum(rows, (r) => r.wanted), filed: sum(rows, (r) => r.filed), wrong: sum(rows, (r) => r.wrong),
-    forbiddenHits: rows.filter((r) => r.forbiddenHit).length,
+    forbiddenHits: rows.filter((r) => r.forbiddenHit).length, uncited: rows.filter((r) => r.uncited).length,
     calls: sum(rows, (r) => r.calls), refused: sum(rows, (r) => r.refused), fallbacks: rows.filter((r) => r.by === "fixture").length,
     p50ms: quantile(rows.map((r) => r.ms), 0.5), p95ms: quantile(rows.map((r) => r.ms), 0.95),
   };

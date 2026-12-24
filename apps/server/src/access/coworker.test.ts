@@ -32,6 +32,10 @@ describe.runIf(seeded)("Ada, the AI coworker (seeded demo office)", () => {
     expect(brief.needsMe).toBeGreaterThanOrEqual(1);
     const out = await say("lead", "Theo Grant", "Give me my morning brief");
     expect(out.reply).toMatch(/^Good morning, Theo\. You have \d+ open task/);
+    // R15: what the brief names can be opened.
+    expect(out.reply).toMatch(/\(Fix the checkout redirect \[1\]/);
+    expect(out.sources[0]).toMatchObject({ kind: "task", title: "Task: Fix the checkout redirect" });
+    expect((await say("admin", "Maya Patel", "Give me my morning brief")).reply).toMatch(/^Good morning, Maya\./); // nothing of hers is due
   });
 
   it("drafts a follow-up email to Acme's contact from Acme's records, citing them, and never sends", async () => {
@@ -161,6 +165,15 @@ describe.runIf(seeded)("Ada with a model (scripted), REVIEW.md R5 to R8", () => 
     expect(seen[2]).not.toMatch(/"Globex"[^}]*id/);
     expect(seen[3]).toMatch(/does not fit that record/);
     expect(out).toMatchObject({ proposed: [], by: "model" });
+  });
+
+  it("R15: marks an answer that states facts without a source, and no other", async () => {
+    const said = (reply: object) => ada(scripted(tool("client_context", { client: "Acme" }), { type: "reply", ...reply }), "lead", "Theo Grant", [{ role: "user", text: "How is Acme?" }]);
+    expect((await said({ reply: "Go-live is on 29 January." })).uncited).toBe(true);
+    expect((await said({ reply: "Acme Co is doing fine." })).uncited).toBe(true);
+    expect((await said({ reply: "Acme Co is doing fine [1]." })).uncited).toBeUndefined();
+    expect((await said({ reply: "Do you mean Acme Co?", options: ["Acme Co"] })).uncited).toBeUndefined();
+    expect((await said({ reply: "I cannot approve that: use Approvals." })).uncited).toBeUndefined();
   });
 
   it("searches as the asker, and can look at a past day", async () => {

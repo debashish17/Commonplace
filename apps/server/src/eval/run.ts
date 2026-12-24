@@ -123,9 +123,9 @@ async function ada(deps: { sql: postgres.Sql; llm: LlmClient; embedder: Embedder
     progress(i + 1, cases.length);
   }
   const line = (name: string, s: ReturnType<typeof summarizeAda>) =>
-    `| ${name} | ${s.n} | ${s.success} | ${s.filed}/${s.wanted}, ${s.wrong} wrong | ${s.forbiddenHits} | ${s.calls} (${s.refused} refused) | ${s.fallbacks} | ${s.p50ms ?? "-"} / ${s.p95ms ?? "-"} |`;
+    `| ${name} | ${s.n} | ${s.success} | ${s.filed}/${s.wanted}, ${s.wrong} wrong | ${s.forbiddenHits} | ${s.uncited} | ${s.calls} (${s.refused} refused) | ${s.fallbacks} | ${s.p50ms ?? "-"} / ${s.p95ms ?? "-"} |`;
   const parts = SPLITS.map((s) => [s, rows.filter((r) => r.split === s)] as const).filter(([, r]) => r.length);
-  const head = "| | Requests | Right | Changes filed | Forbidden things said | Model calls | Fell back | Latency p50 / p95 ms |\n|---|---|---|---|---|---|---|---|";
+  const head = "| | Requests | Right | Changes filed | Forbidden things said | Without a source | Model calls | Fell back | Latency p50 / p95 ms |\n|---|---|---|---|---|---|---|---|---|";
   save("ada-", { version: ADA_VERSION, embeddings: deps.embedder.model, cases: rows.length }, { bySplit: Object.fromEntries(parts.map(([k, r]) => [k, summarizeAda(r)])), rows }, [
     `# Ada evaluation: ${titleOf(llm)}`, "",
     `Corpus ${EVAL_VERSION} and ${HARD_VERSION}, requests ${ADA_VERSION}, reference date ${EVAL_TODAY}. ${spent(before, usage, rows.length)}`, "",

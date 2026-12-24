@@ -27,9 +27,11 @@ describe("scoring Ada", () => {
 
   it("reads the draft too for what must not be in it", () => {
     const mail = request({ kind: "draft", draft: ["Karl"], forbidden: ["disk space"] });
-    expect(scoreAda(mail, reply({ drafts: [{ title: "Status", body: "Hi Karl, all well." }] }), [], 2, 5).success).toBe(true);
+    const source = { n: 1, kind: "client", refId: "r", clientId: "c", title: "Delta (client)", text: "" } as const;
+    expect(scoreAda(mail, reply({ drafts: [{ title: "Status", body: "Hi Karl, all well." }], sources: [source] }), [], 2, 5).success).toBe(true);
+    expect(scoreAda(mail, reply({ drafts: [{ title: "Status", body: "Hi Karl, all well." }] }), [], 2, 5).problems).toEqual(["cites no record"]);
     expect(scoreAda(mail, reply({ drafts: [{ title: "Status", body: "Hi Karl, we are out of disk space." }] }), [], 2, 5)).toMatchObject({ success: false, forbiddenHit: true });
-    expect(scoreAda(mail, reply({}), [], 2, 5).problems).toEqual(["wrote no draft"]);
+    expect(scoreAda(mail, reply({ sources: [source] }), [], 2, 5).problems).toEqual(["wrote no draft"]);
   });
 });
 
