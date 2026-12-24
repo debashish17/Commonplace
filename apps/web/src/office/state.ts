@@ -8,6 +8,7 @@ export const avatar = {
   z: WORLD.spawn.z,
   facing: Math.PI * 0.75,   // radians about +y; starts looking into the office (north-east)
   pose: 'stand' as string,
+  speed: 0,   // m/s over the last step
 }
 
 /** The camera's look-at point, which eases after the avatar. */
