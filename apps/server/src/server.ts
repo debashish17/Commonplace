@@ -1,50 +1,31 @@
 import { Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import express from "express";
-import type { Deps } from "./deps.js";
-import { mountGuestDemos } from "./demo/wiring.js";
-import { httpRoutes } from "./http/routes.js";
 import { OfficeRoom } from "./room/office.room.js";
 
-/**
- * Builds the one Node process that hosts the Colyseus room and the HTTP API
- * (ARCHITECTURE.md section 1). Used by `index.ts` and by tests; it builds but does not
- * listen, so tests choose their own port.
- */
-export function createServer(deps: Deps): Server {
-  // Durable live transcripts follow the same static wiring as the
-  // verifier/chat persisters (rooms are created lazily on join).
-  OfficeRoom.liveTranscripts = deps.liveTranscripts ?? null;
-  const origins = deps.env.ALLOWED_ORIGINS.split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-  // Software-rendered clients on loaded boxes can stall past the default 3 s x 2
-  // heartbeat and get terminated mid-session (P3-A evidence: 30+ min stable relaxed
-  // vs churn strict). Relax only when explicitly asked (dev/e2e); production keeps
-  // the strict defaults.
-  const relaxedPing = deps.env.WS_PING_RELAXED === "1";
+export type ServerOptions = {
+  /** Origins allowed to call the HTTP API; the first is the fallback. */
+  origins: string[];
+};
+
+/** The one Node process: the Colyseus office room plus a small HTTP API. Builds, never listens. */
+export function createServer(options: ServerOptions): Server {
   const gameServer = new Server({
-    transport: new WebSocketTransport(
-      relaxedPing ? { pingInterval: 15_000, pingMaxRetries: 10 } : {},
-    ),
+    transport: new WebSocketTransport(),
     express: (app) => {
       app.use(express.json());
       app.use((req, res, next) => {
         const origin = req.header("Origin");
-        res.header(
-          "Access-Control-Allow-Origin",
-          (origin && origins.includes(origin) ? origin : origins[0]) ?? "*",
-        );
+        const allowed = origin && options.origins.includes(origin) ? origin : options.origins[0];
+        res.header("Access-Control-Allow-Origin", allowed ?? "*");
         res.header("Vary", "Origin");
-        res.header("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
-        res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
         next();
       });
-      // Guest demo requests go to their private copy before the normal routes see them.
-      if (deps.guests) mountGuestDemos(app, deps.guests);
-      httpRoutes(app, deps);
+      app.get("/health", (_req, res) => {
+        res.json({ ok: true });
+      });
     },
   });
-  gameServer.define("office", OfficeRoom).filterBy(["workspaceId"]);
+  gameServer.define("office", OfficeRoom);
   return gameServer;
 }

@@ -1,0 +1,50 @@
+import { useFrame } from '@react-three/fiber'
+import { useRef } from 'react'
+import type * as THREE from 'three'
+import { useMedia } from '../calls/media'
+import { buffers, myCall, useNet } from '../net/room'
+import { useApp } from '../app/store'
+import { bodyFor } from '@office/shared'
+import type { Motion } from './Body'
+import Person from './Person'
+
+/** One remote person, drawn from their snapshot buffer `INTERP_DELAY_MS` behind. */
+function Other({ id, name }: { id: string; name: string }) {
+  const root = useRef<THREE.Group>(null)
+  const select = useApp((s) => s.selectPerson)
+  const video = useMedia((s) => s.videos[id])
+  const talking = useMedia((s) => s.speaking.includes(id))
+  const bubble = useNet((s) => myCall(s)?.kind === 'call')
+  const motion = useRef<Motion>({ pose: 'stand', speed: 0 })
+  useFrame(() => {
+    const s = buffers.get(id)?.buf.sample(performance.now())
+    if (!s || !root.current) return
+    motion.current.pose = s.pose
+    motion.current.speed = s.speed
+    root.current.position.set(s.x, 0, s.z)
+    root.current.rotation.y = s.facing
+  })
+  return <Person ref={root} name={name} bodyId={bodyFor(id).id} motion={() => motion.current}
+    onSelect={() => select({ id, name })} video={bubble ? video : undefined} talking={talking} />
+}
+
+export default function Others() {
+  // Re-render only when someone arrives, leaves or is renamed, not on every patch.
+  const roster = useNet((s) =>
+    Object.values(s.players)
+      .filter((p) => p.id !== s.selfId)
+      .map((p) => `${p.id}\u0000${p.name}`)
+      .join('\n'),
+  )
+  return (
+    <>
+      {roster
+        .split('\n')
+        .filter(Boolean)
+        .map((row) => {
+          const [id, name] = row.split('\u0000')
+          return <Other key={id} id={id} name={name} />
+        })}
+    </>
+  )
+}

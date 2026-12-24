@@ -1,0 +1,151 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>People preview</title>
+<style>
+  html, body { margin: 0; background: #efe9df; font: 12px system-ui, sans-serif; color: #3a332b; overflow: hidden }
+  .label { position: absolute; transform: translate(-50%, 0); white-space: nowrap; background: #fffaf2cc; padding: 1px 5px; border-radius: 4px }
+  h1 { position: absolute; left: 14px; top: 8px; margin: 0; font-size: 15px; font-weight: 600 }
+</style>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+</head>
+<body>
+<h1 id="title"></h1>
+<script type="module">
+// A check sheet for the baked people, driven by bake.mjs --preview: ?sheet=cast (every body,
+// front and the office's isometric view) or ?sheet=moves&body=<id> (one body in every move).
+// The hips' position track is scaled to each body's hip height, as the app will do.
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js'
+
+const params = new URLSearchParams(location.search)
+const sheet = params.get('sheet') ?? 'cast'
+const [W, H] = [innerWidth, innerHeight]
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+renderer.setSize(W, H)
+renderer.setPixelRatio(1)
+renderer.outputColorSpace = THREE.SRGBColorSpace
+document.body.appendChild(renderer.domElement)
+const scene = new THREE.Scene()
+scene.background = new THREE.Color(0xefe9df)
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8a990, 1.6))
+const sun = new THREE.DirectionalLight(0xffffff, 1.8)
+sun.position.set(-3, 6, 5)
+scene.add(sun)
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshStandardMaterial({ color: 0xd9cdb8, roughness: 1 }))
+floor.rotation.x = -Math.PI / 2
+scene.add(floor)
+
+const manifest = await fetch('/manifest.json').then((r) => r.json())
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+const gltf = (url) => loader.loadAsync(url.replace('/assets/people/', '/people/'))
+const sets = await Promise.all(manifest.moves.map((m) => gltf(m.url)))
+const clips = new Map(sets.flatMap((g) => g.animations).map((c) => [c.name, c]))
+
+/** The clip with its hips' travel scaled from the moves' skeleton to this body. */
+function fitted(clip, body) {
+  const k = body.hipsHeight / manifest.movesHipsHeight
+  const c = clip.clone()
+  for (const t of c.tracks) if (t.name === 'Hips.position') t.values = t.values.map((v) => v * k)
+  return c
+}
+
+const labels = []
+function label(text, at) { const el = document.createElement('div'); el.className = 'label'; el.textContent = text; document.body.appendChild(el); labels.push([el, at.clone()]) }
+
+async function person(body, clipName, at, turn = 0, layer = 0, fraction = null) {
+  const g = await gltf(body.url)
+  const root = SkeletonUtils.clone(g.scene)
+  root.position.copy(at)
+  root.rotation.y = turn
+  root.traverse((o) => o.layers.set(layer))
+  scene.add(root)
+  const mixer = new THREE.AnimationMixer(root)
+  const clip = clips.get(clipName)
+  const action = mixer.clipAction(fitted(clip, body))
+  action.play()
+  mixer.setTime(clip.duration * (fraction ?? (clip.duration > 1.05 ? 0.4 : 0)))
+  return root
+}
+
+function chair(at, turn) {   // a plain seat under the hips: its top a little below the seated hips
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), new THREE.MeshStandardMaterial({ color: 0x8c7a66 }))
+  seat.position.set(at.x, 0.23, at.z)
+  seat.rotation.y = turn
+  scene.add(seat)
+}
+
+let camera
+const SEATED = new Set(['seated', 'sit_idle', 'type', 'sit_talk', 'sit_talk_2', 'sit_clap', 'sit_laugh', 'sit_fist_pump', 'sit_cheer', 'sit_write'])
+if (sheet === 'cast') {
+  document.getElementById('title').textContent = `Cast: ${manifest.bodies.length} bodies, idle. Top: front. Bottom: office view (isometric).`
+  const n = manifest.bodies.length, gap = 0.72
+  for (const [i, body] of manifest.bodies.entries()) {
+    const x = (i - (n - 1) / 2) * gap
+    await person(body, 'idle', new THREE.Vector3(x, 0, 0), 0, 1)
+    // a second copy on a row behind, turned to face the office camera (it sits along (-1, 1, 1))
+    await person(body, 'idle', new THREE.Vector3(x * Math.SQRT1_2, 0, x * Math.SQRT1_2), -Math.PI / 4, 2)
+    label(`${body.name} · ${(body.tris / 1000).toFixed(0)}k`, new THREE.Vector3(x, -0.12, 0.3))
+  }
+  camera = new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 0.1, 100)
+  camera.zoom = W / (n * gap + 0.4)
+  camera.position.set(0, 1.4, 20)
+  camera.lookAt(0, 1.4, 0)
+  camera.updateProjectionMatrix()
+  renderer.setScissorTest(true)
+  // top half: front view
+  const draw = (cam, y0, h) => { renderer.setViewport(0, y0, W, h); renderer.setScissor(0, y0, W, h); renderer.render(scene, cam) }
+  for (const o of [floor, ...scene.children.filter((c) => c.isLight)]) { o.layers.enable(1); o.layers.enable(2) }
+  const front = camera.clone()
+  front.layers.set(1)
+  front.top = H / 4; front.bottom = -H / 4; front.updateProjectionMatrix()
+  draw(front, H / 2, H / 2)
+  const iso = new THREE.OrthographicCamera(-W / 2, W / 2, H / 4, -H / 4, 0.1, 200)
+  iso.zoom = camera.zoom * 0.8
+  iso.layers.set(2)
+  iso.position.set(-20, 20.9, 20)
+  iso.lookAt(0, 0.9, 0)
+  iso.updateProjectionMatrix()
+  draw(iso, 0, H / 2)
+  // labels sit under the front row
+  for (const [el, at] of labels) { const p = at.clone().project(front); el.style.left = `${(p.x + 1) / 2 * W}px`; el.style.top = `${(1 - p.y) / 2 * (H / 2)}px` }
+} else {
+  const body = manifest.bodies.find((b) => b.id === params.get('body')) ?? manifest.bodies[0]
+  document.getElementById('title').textContent = `${body.name}: every move, 40% of the way through. Seated moves on a 46 cm box seat. Office camera angle.`
+  // one cell per move, each with its own camera from the office's angle
+  // ?clips=a,b&times=0,0.25,... films chosen moves over time instead
+  const times = params.get('times')?.split(',').map(Number) ?? [null]
+  const chosen = params.get('clips')?.split(',') ?? [...clips.keys()]
+  const names = chosen.flatMap((n) => times.map((t) => [n, t]))
+  const cols = times[0] === null ? 8 : times.length, rows = Math.ceil(names.length / cols)
+  const cw = W / cols, ch = (H - 30) / rows
+  const cells = []
+  for (const [i, [name, time]] of names.entries()) {
+    const at = new THREE.Vector3(i * 10, 0, 0)
+    if (SEATED.has(name)) chair(at, 0)
+    await person(body, name, at, -Math.PI / 4, 0, time)
+    const cam = new THREE.OrthographicCamera(-cw / 2, cw / 2, ch / 2, -ch / 2, 0.1, 100)
+    cam.zoom = ch / 2.3
+    cam.position.copy(at).add(new THREE.Vector3(-10, 10.85, 10))
+    cam.lookAt(at.clone().add(new THREE.Vector3(0, 0.85, 0)))
+    cam.updateProjectionMatrix()
+    const set = manifest.moves.find((m) => m.clips.some((c) => c.name === name)).set
+    cells.push({ cam, name: `${name}${set === 'extra' ? ' (extra)' : ''}${time === null ? '' : ` at ${Math.round(time * 100)}%`}`, x: (i % cols) * cw, y: Math.floor(i / cols) * ch })
+  }
+  renderer.setScissorTest(true)
+  for (const c of cells) {
+    renderer.setViewport(c.x, H - c.y - ch, cw, ch)
+    renderer.setScissor(c.x + 1, H - c.y - ch + 1, cw - 2, ch - 2)
+    renderer.render(scene, c.cam)
+    const el = document.createElement('div'); el.className = 'label'; el.textContent = c.name
+    el.style.left = `${c.x + cw / 2}px`; el.style.top = `${c.y + ch - 22}px`
+    document.body.appendChild(el)
+  }
+}
+window.__done = true
+</script>
+</body>
+</html>
