@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { ROOM_ZONES } from "@office/shared";
 import { officeApi } from "../agent/http.js";
+import { DRAFTS_KEPT, keepDrafts } from "../agent/keep.js";
 import { hashEmbedder } from "../ask/embed.js";
 import { FIXTURE, type LlmClient } from "../llm/llm.js";
 import { scripted } from "../llm/scripted.js";
@@ -100,6 +101,53 @@ describe.runIf(seeded)("the HTTP API (REVIEW.md S14, AI gap 7)", () => {
       expect([out.proposed.map((p) => p.summary), told]).toEqual([["Fix the checkout redirect: done"], 1]);
     } finally {
       await sql!`delete from public.changes where source = 'ai'`;
+    }
+  });
+
+  it("keeps what Ada drafts for the one who asked, while they may see the clients in it", async () => {
+    await sql!`delete from public.ada_drafts`;
+    const theirs = (who: string, role?: "off the team" | "client gone") => sql!.begin(async (tx) => {
+      const acme = await clientId("Acme Co");
+      if (role === "off the team") {
+        await tx`update public.clients set is_private = true where id = ${acme}`;
+        await tx`delete from public.client_team where client_id = ${acme}`;
+      }
+      if (role === "client gone") await tx`delete from public.clients where id = ${acme}`;
+      const left = (await tx`select count(*)::int as n from public.ada_drafts`)[0].n as number;
+      await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: demo[who].id, role: "authenticated" })}, true)`;
+      await tx`set local role authenticated`;
+      const titles = (await tx`select title from public.ada_drafts`).map((d) => d.title as string);
+      throw Object.assign(new Error("rollback"), { found: { left, titles } });
+    }).catch((e: Error & { found?: { left: number; titles: string[] } }) => {
+      if (!e.found) throw e;
+      return e.found;
+    });
+    try {
+      await api(FIXTURE).agent(as("lead"), { messages: [{ role: "user", text: "Draft a follow-up email to Acme" }] });
+      const title = "Follow-up to Alex Morgan (Acme Co)";
+      expect(await theirs("lead")).toEqual({ left: 1, titles: [title] });
+      expect(await theirs("admin")).toEqual({ left: 1, titles: [] }); // nobody else's, not even an admin's
+      expect(await theirs("lead", "off the team")).toEqual({ left: 1, titles: [] });
+      expect(await theirs("lead", "client gone")).toEqual({ left: 0, titles: [] });
+
+      // A model that cites nothing, in a turn that read nothing: the draft still belongs to Acme.
+      const short = { type: "reply", reply: "Shorter now.", drafts: [{ title: "Short version", body: "Hi, all on track." }], options: [] };
+      await api(scripted(short)).agent(as("lead"), { messages: [{ role: "user", text: "Draft a mail to Acme Co" }, { role: "ada", text: "Here it is." }, { role: "user", text: "Make it shorter" }] });
+      expect((await theirs("lead")).titles).toContain("Short version");
+      expect((await theirs("lead", "off the team")).titles).toEqual([]);
+
+      // Only the server writes them, and only the latest are kept.
+      await expect(sql!.begin(async (tx) => {
+        await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: demo.lead.id, role: "authenticated" })}, true)`;
+        await tx`set local role authenticated`;
+        await tx`insert into public.ada_drafts (person_id, title, body) values (${demo.lead.id}, 'x', 'y')`;
+      })).rejects.toThrow(/permission denied/);
+      for (let i = 0; i < DRAFTS_KEPT + 2; i += 1) await keepDrafts(sql!, demo.lead.id, { reply: "", options: [], proposed: [], sources: [], by: "model", steps: [], drafts: [{ title: `Draft ${i}`, body: "…" }] });
+      const kept = (await sql!`select title from public.ada_drafts order by created_at desc`).map((d) => d.title as string);
+      expect([kept.length, kept[0]]).toEqual([DRAFTS_KEPT, `Draft ${DRAFTS_KEPT + 1}`]);
+    } finally {
+      await sql!`delete from public.ada_drafts`;
+      await sql!`delete from public.ai_usage`;
     }
   });
 

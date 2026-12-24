@@ -364,6 +364,16 @@ button.ai-bar .mut { margin-left: auto; font-size: 12px; }
 .myday section { margin-top: 18px; }
 .myday h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); margin: 0 0 6px; }
 .myday .brief { font-size: 15px; line-height: 1.6; background: var(--white); border: 1px solid var(--line-soft); border-radius: 12px; padding: 12px 16px; }
+.myday .first { margin-bottom: 8px; font-size: 15px; background: #fbf6ea; border-radius: 12px; padding: 12px 16px; }
+.myday .first ol { margin: 4px 0 0; padding-left: 20px; line-height: 1.7; }
+.myday .first button { font: inherit; text-align: left; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
+.myday .first button:hover { text-decoration: underline; }
+.kept-draft { border-bottom: 1px solid var(--line-soft); padding: 6px 0; }
+.kept-draft summary { display: flex; gap: 10px; cursor: pointer; }
+.kept-draft summary .grow { flex: 1; }
+.kept-draft summary::before { content: "▸"; color: var(--mut); }
+.kept-draft[open] summary::before { content: "▾"; }
+.ada-draft header span { display: flex; gap: 6px; flex-shrink: 0; }
 .myday .row { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
 .myday .row .grow { flex: 1; }
 .myday .overdue { color: #b4442c; font-weight: 600; }

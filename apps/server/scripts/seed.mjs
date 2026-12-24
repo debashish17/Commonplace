@@ -103,6 +103,7 @@ try {
   await sql`delete from public.room_notes`
   await sql`delete from public.chat_messages`
   await sql`delete from public.chat_reads`
+  await sql`delete from public.ada_drafts`
   await sql`delete from public.changes where client_id in ${sql(clients)}`
   await sql`delete from public.timeline where client_id in ${sql(clients)}`
   await sql`delete from public.promises where client_id in ${sql(clients)}`

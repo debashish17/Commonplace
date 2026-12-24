@@ -1,21 +1,25 @@
 import { useState } from 'react'
 import type { Brief } from '@office/shared'
+import { save } from '../access/client/fields'
 import { changed, dayOf, loadClients, ownClient, useClientPick, useRecords } from '../access/data'
 import { useMeetingPick } from '../access/MeetingsSection'
 import { supabase, useAuth } from '../auth/store'
 import { useApp } from '../app/store'
+import { notify } from '../net/room'
+import { Draft } from './AdaChat'
 import { call, openAda } from './store'
 
 /**
- * My day (M8): the morning brief from Ada, your open tasks, promises coming due on your clients,
- * recent meetings, and documents. Uploads go to your own private folder; the office reads their
- * text into the brain.
+ * My day (M8): the morning brief from Ada with what to do first, your open tasks to tick off,
+ * promises coming due on your clients, recent meetings, what Ada drafted for you, and documents.
+ * Uploads go to your own private folder; the office reads their text into the brain.
  */
 const PARTS = [
   { id: 'brief', label: 'Brief' },
   { id: 'tasks', label: 'My tasks' },
   { id: 'promises', label: 'Promises coming due' },
   { id: 'meetings', label: 'Recent meetings' },
+  { id: 'drafts', label: 'Drafts from Ada' },
   { id: 'documents', label: 'Documents' },
 ] as const
 
@@ -32,14 +36,63 @@ const loadDocs = async (): Promise<Doc[]> => {
   if (error) throw new Error(error.message)
   return data as Doc[]
 }
+type SavedDraft = { id: string; title: string; body: string; created_at: string }
+const loadDrafts = async (): Promise<SavedDraft[]> => {
+  if (!supabase) return []
+  const { data, error } = await supabase.from('ada_drafts').select('id, title, body, created_at').order('created_at', { ascending: false })
+  if (error) throw new Error(error.message)
+  return data as SavedDraft[]
+}
+
+function Drafts() {
+  const { data: drafts, error } = useRecords(loadDrafts)
+  const remove = async (d: SavedDraft) => {
+    const { error } = await supabase!.from('ada_drafts').delete().eq('id', d.id)
+    if (error) notify('That draft could not be removed. Try again.')
+    changed()
+  }
+  return (
+    <section id="myday-drafts" aria-label="Drafts from Ada">
+      <h3>Drafts from Ada</h3>
+      {drafts?.map((d) => (
+        <details key={d.id} className="kept-draft">
+          <summary><span className="grow">{d.title}</span> <span className="mut">{dayOf(d.created_at)}</span></summary>
+          <Draft title={d.title} body={d.body} onRemove={() => void remove(d)} />
+        </details>
+      ))}
+      {!drafts?.length && <p className="mut">{error ? 'Your drafts could not be loaded.' : 'Ada keeps here what she writes for you. She never sends anything.'}</p>}
+    </section>
+  )
+}
+
+/** One of your tasks, to tick off: done at once, or sent for approval when somebody else decides. */
+function MyTask({ task: t, today, onOpen }: { task: Brief['tasks'][number]; today: string; onOpen: () => void }) {
+  const [ticked, setTicked] = useState(false)
+  const done = async () => {
+    setTicked(true)
+    const went = await save({ target: 'task', action: 'update', targetId: t.id, fields: { status: 'done' }, summary: `${t.title}: done` })
+    if (!went) setTicked(false)
+  }
+  return (
+    <div className="row">
+      <input type="checkbox" aria-label={`Done: ${t.title}`} checked={ticked} disabled={ticked} onChange={() => void done()} />
+      <span className="grow">{t.title} <span className="mut">· {t.project}, {t.client}</span></span>
+      <span className={t.status === 'blocked' ? 'overdue' : 'mut'}>{t.status.replace('_', ' ')}</span>
+      {t.dueDate && <span className={t.dueDate < today ? 'overdue' : 'mut'}>{dueDay(t.dueDate)}</span>}
+      <button className="chip" onClick={onOpen}>Open</button>
+    </div>
+  )
+}
+
 /** "Fri 10 Jan" for a due date, which is a plain day. */
 const dueDay = (day: string) => new Date(`${day.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 export function MyDaySidebar() {
   const me = useAuth((s) => s.me)
   const brief = useRecords(loadMyBrief).data
+  const drafts = useRecords(loadDrafts).data
   if (!me || me.role === 'guest') return <div className="it muted">My day is for members and admins.</div>
-  const count: Partial<Record<(typeof PARTS)[number]['id'], number>> = { tasks: brief?.tasks.length, promises: brief?.promisesDue.length, meetings: brief?.meetings.length }
+  const count: Partial<Record<(typeof PARTS)[number]['id'], number>> = { tasks: brief?.tasks.length, promises: brief?.promisesDue.length, meetings: brief?.meetings.length, drafts: drafts?.length }
   return PARTS.map((p) => (
     <button key={p.id} className="it" onClick={() => document.getElementById(`myday-${p.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
       <span className="it-text">{p.label}</span>{count[p.id] ? <span className="mut">{count[p.id]}</span> : null}
@@ -105,6 +158,12 @@ export function MyDayMain() {
       <h2>My day</h2>
       <section id="myday-brief" aria-label="Brief">
         <h3>Morning brief from Ada</h3>
+        {brief && brief.first.length > 0 && (
+          <div className="first">
+            <b>{brief.first.length === 1 ? 'First today' : `${brief.first.length === 2 ? 'Two' : 'Three'} things first today`}</b>
+            <ol>{brief.first.map((f) => <li key={f.text}><button onClick={() => (f.open === 'approvals' ? setSection('approvals') : openClient(f.clientId))}>{f.text}</button></li>)}</ol>
+          </div>
+        )}
         <div className="brief">{brief ? brief.lines.map((l, i) => <div key={i}>{l}</div>) : <span className="mut">{error ? 'The brief could not be loaded.' : 'Loading…'}</span>}</div>
         <p>
           {mine && <button className="chip" onClick={() => openAda(`Draft a follow-up email to ${mine.name}`)}>Ask Ada for a follow-up draft</button>}{' '}
@@ -115,14 +174,12 @@ export function MyDayMain() {
         <>
           <section id="myday-tasks" aria-label="My tasks">
             <h3>My tasks</h3>
-            {brief.tasks.length ? brief.tasks.map((t, i) => (
-              <div key={i} className="row"><span className="grow">{t.title} <span className="mut">· {t.project}, {t.client}</span></span><span className={t.status === 'blocked' ? 'overdue' : 'mut'}>{t.status.replace('_', ' ')}</span>{t.dueDate && <span className={t.dueDate < brief.date ? 'overdue' : 'mut'}>{dueDay(t.dueDate)}</span>}<button className="chip" onClick={() => openClient(t.clientId)}>Open</button></div>
-            )) : <p className="mut">No open tasks.</p>}
+            {brief.tasks.length ? brief.tasks.map((t) => <MyTask key={t.id} task={t} today={brief.date} onOpen={() => openClient(t.clientId)} />) : <p className="mut">No open tasks.</p>}
           </section>
           <section id="myday-promises" aria-label="Promises due">
             <h3>Promises coming due</h3>
-            {brief.promisesDue.length ? brief.promisesDue.map((p, i) => (
-              <div key={i} className="row"><span className="grow">{p.text} <span className="mut">· {p.client}</span></span><span className={p.overdue ? 'overdue' : 'mut'}>{p.overdue ? 'Overdue ' : ''}{dueDay(p.dueDate)}</span><button className="chip" onClick={() => openClient(p.clientId)}>Open</button></div>
+            {brief.promisesDue.length ? brief.promisesDue.map((p) => (
+              <div key={p.id} className="row"><span className="grow">{p.text} <span className="mut">· {p.client}</span></span><span className={p.overdue ? 'overdue' : 'mut'}>{p.overdue ? 'Overdue ' : ''}{dueDay(p.dueDate)}</span><button className="chip" onClick={() => openClient(p.clientId)}>Open</button></div>
             )) : <p className="mut">Nothing due in the next three weeks.</p>}
           </section>
           <section id="myday-meetings" aria-label="Recent meetings">
@@ -133,6 +190,7 @@ export function MyDayMain() {
           </section>
         </>
       )}
+      <Drafts />
       <section id="myday-documents" aria-label="Documents">
         <h3>Documents</h3>
         <Upload />

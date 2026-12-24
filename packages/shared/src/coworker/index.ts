@@ -72,7 +72,8 @@ export const AgentRequest = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "ada"]), text: z.string().trim().min(1).max(2000) })).min(1).max(12),
 });
 export type AgentRequest = z.infer<typeof AgentRequest>;
-export type AgentDraft = { title: string; body: string };
+/** `clientIds`: the clients it is about, which decide who may still read it later. */
+export type AgentDraft = { title: string; body: string; clientIds?: string[] };
 export type AgentProposal = { summary: string; status: string; kind: string };
 export type AgentReply = {
   reply: string;
@@ -96,6 +97,8 @@ export type Brief = {
   promisesDue: { id: string; text: string; client: string; dueDate: string; overdue: boolean; clientId: string }[];
   needsMe: number;
   meetings: { id: string; summary: string; endedAt: string }[];
+  /** What to do first today, three at most, the most pressing first. */
+  first: { text: string; open: "client" | "approvals"; clientId: string }[];
   lines: string[];
 };
 

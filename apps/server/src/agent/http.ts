@@ -1,7 +1,7 @@
 import type postgres from "postgres";
 import type { AgentReply, AgentRequest, AiUsageReport, AskAbout, AskResponse, BrainSummary, Brief, IngestRequest } from "@office/shared";
 import { AskError } from "../ask/http.js";
-import { askOffice, type AskDeps } from "../ask/pipeline.js";
+import { askOffice, faultOf, type AskDeps } from "../ask/pipeline.js";
 import { summaryPage, writeSummary } from "../brain/summary.js";
 import { officeToday } from "../clock.js";
 import { ingestDocument, type StorageEnv } from "../documents/ingest.js";
@@ -9,6 +9,7 @@ import { RateLimit } from "../limits.js";
 import { limitsFromEnv, pricesFromEnv, usageReport, type AiMeter } from "../llm/usage.js";
 import { runAgent } from "./agent.js";
 import { buildBrief } from "./brief.js";
+import { keepDrafts } from "./keep.js";
 
 /**
  * What a signed-in person may ask of the server over HTTP: ask the office, Ada, the morning
@@ -74,6 +75,7 @@ export function officeApi(deps: Omit<AskDeps, "llm">, meter: AiMeter, verify: (t
       return one(`agent ${me.id}`, async () => {
         const { out, limited } = await meter.use(me.id, "agent", (llm) => runAgent({ ...deps, llm }, me.id, me.name, req.messages), (r) => r.by);
         if (out.proposed.length) changed();
+        await keepDrafts(sql, me.id, out).catch((e: unknown) => console.warn("[ada] a draft could not be kept:", faultOf(e)));
         return limited ? { ...out, limited } : out;
       });
     },
