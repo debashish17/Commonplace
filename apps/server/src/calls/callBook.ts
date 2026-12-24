@@ -5,11 +5,14 @@ import {
   ROOM_ZONES,
   SERVER_MESSAGE,
   callKindFor,
+  canCallPerson,
+  canEnterRoom,
   canSetPrivacy,
   defaultPrivacy,
   isRoomZone,
   presenceOf,
   ringDecision,
+  zoneAt,
   type CallRequest,
   type Privacy,
   type RoomAccess,
@@ -22,6 +25,8 @@ export interface CallIo {
   send(sessionId: string, type: string, message: unknown): void;
   /** Hand a member their media access for the call (LiveKit token, or none when off). */
   grant(sessionId: string, callId: string): void;
+  /** The rooms a guest is invited to (M3); empty for everyone else. */
+  guestRooms(sessionId: string): readonly string[];
 }
 
 type Ring = { callee: string; caller: string; timer: ReturnType<typeof setTimeout> };
@@ -62,6 +67,12 @@ export class CallBook {
     if (!from || !to || fromId === toId) return;
     if (from.callId && from.callId === to.callId) return;
     const toCall = to.callId ? this.state.calls.get(to.callId) : undefined;
+    // Q47: guests call only people inside a room they are invited to.
+    const toRoom = toCall?.place || zoneAt(to.x, to.z)?.id || null;
+    if (!canCallPerson(from.role, this.io.guestRooms(fromId), toRoom)) {
+      this.notice(fromId, "As a guest you can call people in the rooms you're invited to.");
+      return;
+    }
     const decision = ringDecision(presenceOf(to.status, toCall?.kind ?? null));
     if (decision === "message_only") {
       this.notice(fromId, `${to.name} is on do not disturb. Send a message instead.`);
@@ -142,6 +153,10 @@ export class CallBook {
   joinRoom(sessionId: string, zoneId: string): void {
     const player = this.player(sessionId);
     if (!player || !isRoomZone(zoneId)) return;
+    if (!canEnterRoom(player.role, this.io.guestRooms(sessionId), zoneId)) {
+      this.notice(sessionId, "As a guest you can join only the rooms you're invited to.");
+      return;
+    }
     const id = roomCallId(zoneId);
     if (player.callId === id) return;
     const call = this.state.calls.get(id);

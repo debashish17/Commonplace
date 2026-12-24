@@ -1,6 +1,7 @@
 import { PRESENCE_LABEL, type Status } from '@office/shared'
 import { presence } from '../calls/people'
 import { selfView, send, useNet } from '../net/room'
+import AccountMenu from '../auth/AccountMenu'
 import { useApp } from './store'
 
 /** Top bar of both modes: the Office | Workspace toggle, search, notifications and your status. */
@@ -40,6 +41,7 @@ export default function TopBar() {
             </select>
           )}
         </span>
+        <AccountMenu />
       </div>
     </header>
   )

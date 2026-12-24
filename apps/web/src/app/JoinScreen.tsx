@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useApp } from './store'
 
-/** M0 has no accounts (roles and sign-in arrive in M3): you enter with a display name. */
+/** Development without Supabase (or with ?name=): you enter with a display name, as a member. */
 export default function JoinScreen() {
   const setName = useApp((s) => s.setName)
   const [value, setValue] = useState('')

@@ -16,6 +16,7 @@ import {
   type PlayerView,
   type Pose,
   type Privacy,
+  type Role,
   type RoomAccess,
   type Status,
 } from "@office/shared";
@@ -79,8 +80,12 @@ export const serverUrl = (): string =>
 
 const USER_KEY = "commonplace.userId";
 
-/** This browser's stable id until accounts arrive (M3): DMs and call requests follow it. */
+/** Who you joined as: the signed-in account (M3), or this browser's stable id for dev name joins. */
+let joinedAs: string | null = null;
+
+/** Your user id: DMs and call requests follow it. */
 export function browserUserId(): string {
+  if (joinedAs) return joinedAs;
   let id = localStorage.getItem(USER_KEY);
   if (!id || !/^[a-zA-Z0-9_-]{8,64}$/.test(id)) {
     id = `u_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
@@ -110,6 +115,7 @@ function playerView(raw: RawPlayer): PlayerView {
     speed: raw.speed,
     lastSeq: raw.lastSeq,
     status: raw.status as Status,
+    role: raw.role as Role,
     callId: raw.callId,
   };
 }
@@ -135,23 +141,26 @@ export function notify(text: string): void {
   setTimeout(() => useNet.setState((s) => ({ notices: s.notices.filter((n) => n.id !== id) })), 6000);
 }
 
-export function connect(displayName: string): Promise<void> {
+/** Join as a signed-in person (their access token and user id) or, in development, by name. */
+export type JoinAs = { accessToken: string; userId: string } | { displayName: string };
+
+export function connect(as: JoinAs): Promise<void> {
   if (room) return Promise.resolve();
-  joining ??= join(displayName).finally(() => {
+  joining ??= join(as).finally(() => {
     joining = null;
   });
   return joining;
 }
 
-async function join(displayName: string): Promise<void> {
+async function join(as: JoinAs): Promise<void> {
   useNet.setState({ status: "connecting", error: null });
   let joined: Room;
   try {
-    joined = await new Client(serverUrl()).joinOrCreate("office", {
-      protocol: PROTOCOL_VERSION,
-      displayName,
-      userId: browserUserId(),
-    });
+    const options = "accessToken" in as
+      ? { protocol: PROTOCOL_VERSION, accessToken: as.accessToken }
+      : { protocol: PROTOCOL_VERSION, displayName: as.displayName, userId: browserUserId() };
+    joinedAs = "accessToken" in as ? as.userId : null;
+    joined = await new Client(serverUrl()).joinOrCreate("office", options);
   } catch (err) {
     useNet.setState({ status: "offline", error: err instanceof Error ? err.message : "could not join" });
     return;

@@ -1,3 +1,7 @@
+import { useState } from 'react'
+import { ADMIN_PAGES, AdminMain, type AdminPage } from '../access/AdminSection'
+import { ClientsMain, ClientsSidebar } from '../access/ClientsSection'
+import { useAuth } from '../auth/store'
 import CallControls from '../calls/CallControls'
 import MeetingGrid from '../calls/MeetingGrid'
 import { myCall, useNet } from '../net/room'
@@ -13,12 +17,12 @@ import { useApp, type Section } from './store'
  */
 const SECTIONS: { id: Section; label: string; milestone: string; sidebar: string[] }[] = [
   { id: 'home', label: 'Home', milestone: 'M1 · calls & chat', sidebar: [] },
-  { id: 'clients', label: 'Clients', milestone: 'M4 · rooms are records', sidebar: ['Search', 'All · Mine · At risk', 'Client list'] },
+  { id: 'clients', label: 'Clients', milestone: 'M4 · rooms are records', sidebar: [] },
   { id: 'meetings', label: 'Meetings', milestone: 'M5 · business meetings', sidebar: ['Live now', 'Today', 'Earlier'] },
   { id: 'approvals', label: 'Approvals', milestone: 'M5 · business meetings', sidebar: ['Needs me', 'Important', 'Everyday', 'Unassigned topics', 'History'] },
   { id: 'myday', label: 'My day', milestone: 'M6 · AI answers', sidebar: ['Brief', 'My tasks', 'Promises due', 'Meetings today', 'Drafts from Ada'] },
   { id: 'brain', label: 'Brain', milestone: 'M7 · company brain', sidebar: ['Search', 'Graph view', 'Page tree'] },
-  { id: 'admin', label: 'Admin', milestone: 'M3 · roles & sign-in', sidebar: ['People & roles', 'Leads', 'Private clients', 'Office layout & theme', 'Room access', 'AI & providers'] },
+  { id: 'admin', label: 'Admin', milestone: 'M3 · roles & sign-in', sidebar: [] },
 ]
 
 function Stage() {
@@ -38,7 +42,12 @@ export default function Workspace() {
   const stage = useApp((s) => s.stage)
   const requests = useNet((s) => s.requests.length)
   const unread = useNet((s) => Object.values(s.unread).reduce((a, b) => a + b, 0))
+  const role = useAuth((s) => s.me?.role)
+  const signIn = useAuth((s) => s.phase === 'signedIn')
+  const [adminPage, setAdminPage] = useState<AdminPage>('people')
   const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0]
+  // Q44: only admins run the office; with sign-in on, others do not see the Admin entry.
+  const showAdmin = !signIn || role === 'admin'
   const top = SECTIONS.filter((s) => s.id !== 'admin')
   return (
     <div className="workspace">
@@ -50,17 +59,21 @@ export default function Workspace() {
           </button>
         ))}
         <div className="rail-gap" />
-        <button className={section === 'admin' ? 'ri on' : 'ri'} onClick={() => setSection('admin')}>Admin</button>
+        {showAdmin && <button className={section === 'admin' ? 'ri on' : 'ri'} onClick={() => setSection('admin')}>Admin</button>}
       </nav>
       <aside className="sidebar">
         <div className="sidebar-scroll">
           <div className="sidebar-title">{current.label}</div>
-          {section === 'home' ? <HomeSidebar /> : current.sidebar.map((row) => <div className="it muted" key={row}>{row}</div>)}
+          {section === 'home' ? <HomeSidebar /> : section === 'clients' ? <ClientsSidebar /> : section === 'admin' ? (
+            ADMIN_PAGES.map((p) => (
+              <button key={p.id} className={p.id === adminPage ? 'it on' : 'it'} onClick={() => setAdminPage(p.id)}>{p.label}</button>
+            ))
+          ) : current.sidebar.map((row) => <div className="it muted" key={row}>{row}</div>)}
         </div>
         <CallControls variant="panel" />
       </aside>
       <main className="ws-main">
-        {section === 'home' ? (stage ? <Stage /> : <ChatView />) : (
+        {section === 'home' ? (stage ? <Stage /> : <ChatView />) : section === 'clients' ? <ClientsMain /> : section === 'admin' ? <AdminMain page={adminPage} /> : (
           <div className="placeholder">
             <h2>{current.label}</h2>
             <p className="mut">This section is built in {current.milestone}. The layout follows the approved mockups.</p>

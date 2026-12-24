@@ -4,13 +4,18 @@ A shared 3D office for client-services teams: walk up to people and call them, m
 rooms, and let meetings update the team's records and company brain, with an AI coworker that
 cites its sources.
 
-Status: **M1** (calls and chat) on top of M0: the office scene, multiplayer movement with capsule stand-ins, and the
-Office | Workspace frame. See `docs/rethink/ROADMAP.md`.
+Status: **M3** (roles, sign-in and access) on top of M0 to M2: the office scene, multiplayer movement,
+Mixamo people, calls and chat. See `docs/rethink/ROADMAP.md` and `CHANGELOG.md`.
 
 ```
 pnpm install
-cp .env.example .env.local   # add LiveKit settings for call audio and video
-pnpm dev     # http://localhost:5173
+cp .env.example .env.local   # LiveKit for call media; Supabase values from pnpm db:start
+pnpm db:start   # local Supabase in Docker (first run downloads images)
+pnpm db:reset   # migrations and the demo office
+pnpm dev        # http://localhost:5173: Try the demo as Admin, Lead, Member or Guest
 ```
 
-Private repository. The furniture kit is built from `/reference` by `blender-asset-pipeline/`.
+Without Supabase settings the office falls back to a name join (development only). In development
+`?name=Maya` also skips sign-in.
+
+Private repository (the Mixamo people in `apps/web/public/assets/people/` must not be redistributed). The furniture kit is built from `/reference` by `blender-asset-pipeline/`.

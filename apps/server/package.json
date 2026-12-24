@@ -16,8 +16,11 @@
     "@colyseus/schema": "^5.0.0",
     "@colyseus/ws-transport": "^0.18.0",
     "@office/shared": "workspace:*",
+    "@supabase/supabase-js": "^2.121.0",
     "express": "^4.21.2",
-    "livekit-server-sdk": "^2.21.0"
+    "jose": "^6.3.1",
+    "livekit-server-sdk": "^2.21.0",
+    "postgres": "^4.3.0"
   },
   "devDependencies": {
     "@colyseus/testing": "~0.18.6",

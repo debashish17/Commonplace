@@ -16,9 +16,10 @@ describe("net contract", () => {
   });
 
   it("keeps the synced player shape strict", () => {
-    const view = { id: "a", userId: "u1", name: "Maya", status: "available", callId: "", x: 0, z: 0, facing: 0, pose: "stand", speed: 0, lastSeq: 0 };
+    const view = { id: "a", userId: "u1", name: "Maya", status: "available", role: "member", callId: "", x: 0, z: 0, facing: 0, pose: "stand", speed: 0, lastSeq: 0 };
     expect(PlayerView.safeParse(view).success).toBe(true);
     expect(PlayerView.safeParse({ ...view, pose: "fly" }).success).toBe(false);
+    expect(PlayerView.safeParse({ ...view, role: "owner" }).success).toBe(false);
   });
 
   it("maps screen directions onto the corner-on camera", () => {

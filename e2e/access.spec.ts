@@ -1,0 +1,88 @@
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+
+/**
+ * M3: sign in as each demo person and check what they see. Needs the local database with the
+ * demo office (`pnpm db:start && pnpm db:reset`); skipped when the server has no demo sign-in.
+ */
+const serverUrl = process.env.VITE_SERVER_URL ?? `http://localhost:${process.env.PORT ?? 2567}`;
+
+/** Playwright waits for the web page only; give the game server up to 30 s to answer too. */
+async function demoOn(): Promise<boolean> {
+  for (let i = 0; i < 60; i += 1) {
+    const res = await fetch(`${serverUrl}/auth/config`).catch(() => null);
+    if (res?.ok) return ((await res.json()) as { demo: boolean }).demo;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return false;
+}
+
+// Closed after each test, so these people leave the office before the next spec looks around.
+const opened: BrowserContext[] = [];
+
+async function signInAs(browser: Browser, who: RegExp): Promise<Page> {
+  const context = await browser.newContext();
+  opened.push(context);
+  const page = await context.newPage();
+  await page.goto("/");
+  await page.getByRole("region", { name: "Try the demo" }).getByRole("button", { name: who }).click();
+  await page.waitForFunction(() => (window as unknown as { __officeReady?: boolean }).__officeReady === true, null, { timeout: 60_000 });
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  return page;
+}
+
+async function openClients(page: Page): Promise<void> {
+  await page.getByRole("tab", { name: "Workspace" }).click();
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Clients" }).click();
+}
+
+const sidebar = (page: Page) => page.locator(".sidebar");
+
+test.afterEach(async () => {
+  await Promise.all(opened.splice(0).map((c) => c.close()));
+});
+
+test.beforeAll(async () => {
+  test.skip(!(await demoOn()), "the server has no demo sign-in (start the local database and seed it)");
+});
+
+test("the admin sees every client and runs the office", async ({ browser }) => {
+  const maya = await signInAs(browser, /Maya Patel/);
+  await expect(maya.locator(".account .role-badge")).toHaveText("Admin");
+  await openClients(maya);
+  for (const name of ["Acme Co", "Globex", "Initech"]) await expect(sidebar(maya).getByRole("button", { name: new RegExp(name) })).toBeVisible();
+  await maya.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Admin" }).click();
+  await expect(maya.getByRole("combobox", { name: "Role of Priya Shah" })).toHaveValue("member");
+  await sidebar(maya).getByRole("button", { name: "Guest room access" }).click();
+  await expect(maya.locator(".guest-rooms").filter({ hasText: "Sam Rivera" }).getByRole("checkbox", { name: "Acme room" })).toBeChecked();
+});
+
+test("a Lead approves important changes on their client only; members do not see private clients", async ({ browser }) => {
+  const theo = await signInAs(browser, /Theo Grant/);
+  await openClients(theo);
+  await expect(sidebar(theo).getByRole("button", { name: /Globex/ })).toHaveCount(0);
+  await sidebar(theo).getByRole("button", { name: /Acme Co/ }).click();
+  const can = theo.getByRole("region", { name: "What you can do" });
+  await expect(can).toContainText("Approve dates, status and team");
+  await sidebar(theo).getByRole("button", { name: /Initech/ }).click();
+  await expect(can).not.toContainText("Approve everyday changes");
+  await expect(theo.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Admin" })).toHaveCount(0);
+
+  const priya = await signInAs(browser, /Priya Shah/);
+  await openClients(priya);
+  await sidebar(priya).getByRole("button", { name: /Acme Co/ }).click();
+  const priyaCan = priya.getByRole("region", { name: "What you can do" });
+  await expect(priyaCan).toContainText("Approve everyday changes");
+  await expect(priyaCan).not.toContainText("Approve dates");
+});
+
+test("a guest sees no records and wears a guest badge in the office", async ({ browser }) => {
+  const sam = await signInAs(browser, /Sam Rivera/);
+  await expect(sam.locator(".account .role-badge")).toHaveText("Guest");
+  await openClients(sam);
+  await expect(sam.locator(".ws-main")).toContainText("Client records, summaries and the brain stay with the team");
+  const maya = await signInAs(browser, /Maya Patel/);
+  await maya.waitForFunction(() =>
+    Object.values((window as unknown as { __officeDebug: { players: () => Record<string, { name: string; role?: string }> } }).__officeDebug.players())
+      .some((p) => p.name === "Sam Rivera" && p.role === "guest"),
+  );
+});

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-declaration-merging -- Colyseus schema pattern: the interface types the fields the decorators declare */
 import { ArraySchema, MapSchema, Schema, type } from "@colyseus/schema";
-import type { CallKind, Pose, Privacy, Status } from "@office/shared";
+import type { CallKind, Pose, Privacy, Role, Status } from "@office/shared";
 
 /**
  * Synced room state. Field names mirror `PlayerView` and `CallView` in `@office/shared`
@@ -18,6 +18,7 @@ export interface PlayerState {
   speed: number;
   lastSeq: number;
   status: Status;
+  role: Role;
   callId: string;
 }
 export class PlayerState extends Schema {
@@ -33,6 +34,7 @@ export class PlayerState extends Schema {
     this.speed = 0;
     this.lastSeq = 0;
     this.status = "available";
+    this.role = "member";
     this.callId = "";
   }
 }
@@ -46,6 +48,7 @@ type("string")(PlayerState.prototype, "pose");
 type("float32")(PlayerState.prototype, "speed");
 type("number")(PlayerState.prototype, "lastSeq");
 type("string")(PlayerState.prototype, "status");
+type("string")(PlayerState.prototype, "role");
 type("string")(PlayerState.prototype, "callId");
 
 export interface CallState {

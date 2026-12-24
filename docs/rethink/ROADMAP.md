@@ -29,13 +29,15 @@ Status key: [ ] not started, [>] in progress, [x] done
 - Chat: a channel per room, DMs, #office.
 - **Copy:** `apps/server/src/calls` (tokens, sessions), `apps/web/src/calls` (LiveKit room, store).
 
-## M2. Character trial [ ]
+## M2. Character trial [x] (2026-12-24)
 **You can try:** four test characters side by side in the real office, plus a scored comparison.
 - About 4 days. One character from each source: a paid modular kit, our own Blender build, a free/open pack, AI-generated 3D.
 - Each is scored on: fits the `/reference` look, swappable parts, rig works with shared animations, face/mouth shapes, runs well with 15 people, licence, cost and time.
 - **Outcome:** you pick the source. Any purchase is approved first.
+- **Decided:** Mixamo characters and Mixamo animations, optimised. 12 characters (7 women, 5 men) and 32 moves baked
+  to 14.1 MB and 1.2 MB; 15 people cost about 6 fps over capsules. Details in `CHARACTER_TRIAL.md`.
 
-## M3. Roles, sign-in and access [ ]
+## M3. Roles, sign-in and access [x] (2026-12-24)
 **You can try:** "Try the demo" as Admin, Lead, Member or Guest and seeing what each can do.
 - Roles in the database with row-level security; Lead assigned per client/project; private clients.
 - Demo accounts with a role switcher; Supabase magic-link sign-in.
@@ -95,7 +97,7 @@ Status key: [ ] not started, [>] in progress, [x] done
 ---
 
 ## Not copied from the old repo
-- The Mixamo characters and the bake script: replaced in M2/M9.
+- The old Mixamo bake (3 characters): rebuilt in M2 as a 12-character, 32-move bake with compression.
 - `docs/v2/`, benchmarks and eval runners: kept in the old repo for reference.
 - Office life (check-in, auto-walk to desk), bookings, the company board, notes: re-add only if a milestone needs them.
 - The old phase/gate process.

@@ -1,5 +1,25 @@
 # Changelog
 
+## M3 · Roles, sign-in and access (2026-12-24)
+- Sign in with Supabase: "Try the demo" as Maya (Admin), Theo (Lead on Acme), Priya (Member) or Sam (Guest),
+  or an emailed sign-in link. Locally the mail lands in the inbox at http://127.0.0.1:54324. The first real
+  person to sign in becomes the office Owner (an Admin); after that, only invited emails get in.
+- Roles in the database: Admin, Member, Guest; Lead per client (and per project). Row-level security on every
+  table; signed-in people only read, and every change goes through a database function that checks the rules.
+- Visibility: admins see every client, members all but private clients they are not on, guests no records.
+  Important changes (dates, status, team, privacy) need the Lead or an Admin; everyday changes anyone on the
+  team. These approvals land with M4.
+- Workspace: a Clients slice (the clients you may see, your place on each, what you can do there) and Admin
+  (people and roles, invites, Leads, teams, private clients, guest room access). Admin is hidden from others.
+- The office: the room checks your sign-in at join and takes your role from the database; guests wear a badge,
+  join only the rooms they are invited to, and call only people inside them. A "View as" switcher in the top
+  bar swaps demo people; Sign out.
+- Development keeps name joins (`?name=`) and turns them off in production.
+- Commands: `pnpm db:start`, `pnpm db:reset` (migrations and the demo seed), `pnpm db:seed`, `pnpm db:stop`.
+
+## M2 · Characters (2026-12-24)
+- 12 Mixamo characters and 32 Mixamo moves, baked and compressed (see docs/rethink/CHARACTER_TRIAL.md).
+
 ## M1 · Calls and chat (2026-12-23)
 - Status: Available, Busy, Do not disturb; "In a call" and "In a meeting" show automatically.
 - Calls: click a person (Office) or use Call in Members (Workspace). Available people ring (Accept or Decline);
