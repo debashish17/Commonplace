@@ -42,7 +42,7 @@ export default function CallControls({ variant }: { variant: 'pill' | 'panel' })
   const setStage = useApp((s) => s.setStage)
   const [adding, setAdding] = useState(false)
   if (!call) {
-    return variant === 'panel' ? <div className="call-slot mut">Not in a call</div> : null
+    return null   // M11: no placeholder box; the panel appears only during a call
   }
   const starter = call.startedBy === selfId
   const nextPrivacy = call.privacy === 'business' ? 'personal' : 'business'

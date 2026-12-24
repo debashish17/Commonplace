@@ -41,6 +41,9 @@ test("two people see each other walk, and the mode toggle switches the frame", a
   await expect(a.getByRole("navigation", { name: "Sections" })).toBeVisible();
   await a.getByRole("button", { name: "Clients" }).click();
   await expect(a.getByRole("heading", { name: "Clients" })).toBeVisible();
+  // M11: the members list sits beside Home only (other pages use the full width)
+  await expect(a.getByRole("complementary", { name: "Members" })).toHaveCount(0);
+  await a.getByRole("button", { name: "Home" }).click();
   await expect(a.getByRole("complementary", { name: "Members" }).getByText("Arjun").first()).toBeVisible();
   await a.getByRole("tab", { name: "Office" }).click();
   await expect(a.getByText("Ask the office")).toBeVisible();

@@ -145,6 +145,14 @@ button.it:hover { background: var(--line-soft); }
 .it.on { background: var(--line-soft); color: var(--ink); font-weight: 600; }
 .it-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .room-row, .member { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; }
+/* M11 declutter: quiet room rows, controls that appear when needed */
+.room-row { gap: 8px; padding: 5px 8px; }
+.room-row:hover { background: var(--line-soft); }
+.room-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line); flex-shrink: 0; }
+.room-dot.on { background: var(--ok); }
+.small { font-size: 12px; }
+.mini.reveal { opacity: 0; transition: opacity .12s; }
+.room-row:hover .mini.reveal, .room-row:focus-within .mini.reveal, .room-row.busy .mini.reveal { opacity: 1; }
 .mini { height: 26px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--white); font-size: 12px; font-weight: 600; flex-shrink: 0; }
 .mini.ghost { background: none; }
 
@@ -225,6 +233,15 @@ table.records { border-collapse: collapse; width: 100%; font-size: 13px; }
 table.records td { padding: 5px 6px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
 table.records td:first-child { width: 46%; }
 table.records select, table.records .date, .add-row input { height: 28px; border: 1px solid var(--line); border-radius: 7px; background: var(--white); font: inherit; font-size: 12px; padding: 0 6px; }
+/* M11: record controls read as text until you point at or tab into the row */
+.ws-main table.records select, .ws-main table.records .date, .ws-main table.admin-table select { height: 28px; font-size: 12px; padding: 0 6px; border-radius: 7px; border-color: transparent; background-color: transparent; cursor: pointer; transition: border-color .12s, background-color .12s; }
+.ws-main table.records tr:hover select, .ws-main table.records tr:hover .date, .ws-main table.records select:focus, .ws-main table.records .date:focus,
+.ws-main table.admin-table tr:hover select, .ws-main table.admin-table select:focus { border-color: var(--line); background-color: var(--white); }
+table.records .mini.ghost { opacity: 0; }
+table.records tr:hover .mini.ghost, table.records tr:focus-within .mini.ghost { opacity: 1; }
+/* M11: one look for every plain drop-down */
+select { font: inherit; }
+.ws-main select:not([class]) { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); font-size: 13px; padding: 0 8px; }
 tr.milestone td:first-child { font-weight: 600; }
 tr.task.done td:first-child, tr.promise.kept td:first-child { color: var(--mut); text-decoration: line-through; }
 tr.task.blocked td:first-child { color: #8a4b0f; }

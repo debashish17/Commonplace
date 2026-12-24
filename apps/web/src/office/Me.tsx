@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import type * as THREE from 'three'
-import { EMOTES, OFFICE_WALK, SIT_REACH, TICK_DT, canDrinkAt, inTheWay, readLook, screenToIntent, seatById, seatNear, seats, zoneAt, type Axis, type Point, type Seat } from '@office/shared'
+import { EMOTES, OFFICE_WALK, SIT_REACH, seatLift, TICK_DT, canDrinkAt, inTheWay, readLook, screenToIntent, seatById, seatNear, seats, zoneAt, type Axis, type Point, type Seat } from '@office/shared'
 import { Predictor } from '../net/predict'
 import { liveKitRoom, useMedia } from '../calls/media'
 import { isOnline, myCall, send, useNet } from '../net/room'
@@ -55,9 +55,10 @@ export function goSit(seat: Seat) {
 /** E (M9): stand up, sit in the chair beside you, or have a drink in a kitchen. What it does now: */
 export function eAction(): { label: string; run: () => void } | null {
   if (me.seat) return { label: 'Stand up', run: () => { send.stand(); me.standing = true } }
+  // the tea point's own action comes first (M11: kitchens now have stools; click one to sit)
+  if (canDrinkAt(avatar) && avatar.speed === 0) return { label: avatar.action === 'drink' ? 'Put the cup down' : 'Have a drink', run: () => send.drink() }
   const seat = seatNear(avatar, SIT_REACH - 0.2, takenSeats())
   if (seat) return { label: seat.kind === 'desk' ? 'Sit at the desk' : 'Sit down', run: () => send.sit(seat.id) }
-  if (canDrinkAt(avatar) && avatar.speed === 0) return { label: avatar.action === 'drink' ? 'Put the cup down' : 'Have a drink', run: () => send.drink() }
   return null
 }
 
@@ -207,7 +208,7 @@ export default function Me() {
     avatar.facing = p.sim.facing
     avatar.pose = p.sim.pose
     avatar.speed = p.sim.speed
-    root.current?.position.set(avatar.x, 0, avatar.z)
+    root.current?.position.set(avatar.x, avatar.action === 'sit' || avatar.action === 'type' ? seatLift(me.seat) : 0, avatar.z)   // M11: stools sit higher
     // seated: face the desk at once; otherwise ease round (M11)
     if (root.current) root.current.rotation.y = me.seat ? avatar.facing : turnToward(root.current.rotation.y, avatar.facing, dt)
     const zone = zoneAt(avatar.x, avatar.z)

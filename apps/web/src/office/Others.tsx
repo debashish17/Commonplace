@@ -4,7 +4,7 @@ import type * as THREE from 'three'
 import { useMedia } from '../calls/media'
 import { buffers, myCall, useNet } from '../net/room'
 import { useApp } from '../app/store'
-import { bodyFor, readLook } from '@office/shared'
+import { bodyFor, readLook, seatLift } from '@office/shared'
 import type { Motion } from './Body'
 import Person from './Person'
 import { turnToward } from './turn'
@@ -29,7 +29,7 @@ function Other({ id, name }: { id: string; name: string }) {
     motion.current.action = p?.action ?? ''
     motion.current.emote = p?.emote ?? ''
     motion.current.talking = useMedia.getState().speaking.includes(id)
-    root.current.position.set(s.x, 0, s.z)
+    root.current.position.set(s.x, p?.seat && (p.action === 'sit' || p.action === 'type') ? seatLift(p.seat) : 0, s.z)   // M11: stools sit higher
     root.current.rotation.y = motion.current.action === 'sit' || motion.current.action === 'type' ? s.facing : turnToward(root.current.rotation.y, s.facing, dt)
   })
   return <Person ref={root} name={name} bodyId={bodyFor(id).id} look={look} motion={() => motion.current}

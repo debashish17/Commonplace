@@ -107,7 +107,9 @@ const huddle = (r: Rect): LayoutPart[] => {
   const [cx, cz] = [r.x + r.w / 2, r.z + r.d / 2 + 0.2];
   return [
     part("meeting.round-table-4", cx, cz),
-    ...around("seating.task-chair-grey", cx, cz, { w: 1.0, d: 1.0 }, { along: [0], back: false, ends: true }),
+    // M11: the fourth chair on the door side, where there is floor to stand up to (a chair on the
+    // far side was boxed in by the table, the side chairs and the walls)
+    ...around("seating.task-chair-grey", cx, cz, { w: 1.0, d: 1.0 }, { along: [0], front: false, ends: true }),
     part("greenery.table-plant", cx, cz, 0, TABLE_TOP),
     part("tech.mobile-whiteboard", r.x + r.w - 0.45, cz, 270),
     part("greenery.plant-medium", r.x + 0.45, r.z + r.d - 0.45),
@@ -399,7 +401,8 @@ const windowLounge: LayoutPart[] = [
 
 const townHall: LayoutPart[] = [
   ...placeLayout("tech.presentation-corner", 60.0, 23.3),
-  ...[25.8, 26.9, 28.0, 29.1].flatMap((z) => [57.2, 58.05, 58.9, 61.1, 61.95, 62.8].map((x) => part("seating.conference-chair", x, z, 180))),
+  // M11: rows 1.25 m apart (were 1.1), so you can walk along a row to a middle seat
+  ...[25.8, 27.05, 28.3, 29.55].flatMap((z) => [57.2, 58.05, 58.9, 61.1, 61.95, 62.8].map((x) => part("seating.conference-chair", x, z, 180))),
   part("greenery.large-plant", 56.6, 23.2),
   // the reference's window corner: metal shelving, a printer table and big plants
   part("greenery.large-floor-plant", 63.3, 30.6),
@@ -407,7 +410,8 @@ const townHall: LayoutPart[] = [
   part("storage.storage-cabinet-low", 63.6, 33.6, 270),
   part("utility.a4-desk-printer", 63.6, 33.7, 270, DESK_TOP),
   part("greenery.large-plant", 63.3, 35.2),
-  ...placeLayout("lounge.sofa-plus-chair-set", 62.3, 38.2, 270),
+  // M11: half a metre off the south wall, so you can walk round it to every place on the sofa
+  ...placeLayout("lounge.sofa-plus-chair-set", 62.3, 37.7, 270),
   part("greenery.plant-medium", 57.0, 39.3),
 ];
 

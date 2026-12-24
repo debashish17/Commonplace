@@ -98,10 +98,13 @@ export default function Workspace() {
           </div>
         )}
       </main>
-      <aside className="right" aria-label="Members">
-        <div className="tabs"><span className="tab">Details</span><span className="tab on">Members</span><button className="tab" onClick={() => openAda()}>Ada</button></div>
-        <MembersPanel />
-      </aside>
+      {/* M11: the people list where it helps (Home); other pages get the full width */}
+      {section === 'home' && (
+        <aside className="right" aria-label="Members">
+          <div className="tabs"><span className="tab on">Members</span><button className="tab" onClick={() => openAda()}>Ada</button></div>
+          <MembersPanel />
+        </aside>
+      )}
     </div>
   )
 }
