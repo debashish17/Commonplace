@@ -27,7 +27,7 @@ Requirements:
 - **Windows.** OCR uses the built-in `Windows.Media.Ocr` through `catalog/winocr.ps1`. Results are
   cached in `generated/catalog/ocr/`.
 - **Blender 5.2** at its default install path, or wherever `BLENDER_EXE` points.
-- **Python 3.11+** with `numpy`, `opencv-python`, `pillow` and `trimesh`.
+- **Python 3.12+** (3.11 cannot parse `catalog/review.py`) with `numpy`, `opencv-python`, `pillow` and `trimesh`.
 
 `catalog` exits non-zero if any correction in `data/corrections.toml` matched nothing. That
 usually means a typo, or OCR now reads the text differently.
