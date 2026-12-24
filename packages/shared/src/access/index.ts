@@ -54,16 +54,26 @@ export function canChangeEveryday(role: Role, client: ClientAccess): boolean {
 /** Q44: only admins run the office (people, roles, invites, guest rooms, layout, settings). */
 export const canRunOffice = (role: Role): boolean => role === "admin";
 
-/**
- * Q44/Q47: guests enter only the rooms they are invited to and call only people inside them;
- * everyone else goes anywhere their door allows and calls anyone (status still decides).
- */
-export function canEnterRoom(role: Role, guestRooms: readonly string[], zoneId: string): boolean {
-  return role !== "guest" || guestRooms.includes(zoneId);
+/** Which rooms a person may enter, as the database says (the office server asks it, and asks again on changes). */
+export interface RoomPass {
+  role: Role;
+  /** Rooms a guest is invited to; empty for everyone else. */
+  guestRooms: readonly string[];
+  /** Rooms of a private client this member may not see (Q48); empty for admins. */
+  closedRooms: readonly string[];
 }
 
-export function canCallPerson(role: Role, guestRooms: readonly string[], calleeZone: string | null): boolean {
-  return role !== "guest" || (calleeZone !== null && guestRooms.includes(calleeZone));
+/**
+ * Q44/Q47/Q48: guests enter only the rooms they are invited to; everyone else goes anywhere the
+ * door allows, except the room of a private client they are not on.
+ */
+export function canEnterRoom(pass: RoomPass, zoneId: string): boolean {
+  return pass.role === "guest" ? pass.guestRooms.includes(zoneId) : !pass.closedRooms.includes(zoneId);
+}
+
+/** Q47: guests call only people inside a room they are invited to; everyone else calls anyone. */
+export function canCallPerson(pass: RoomPass, calleeZone: string | null): boolean {
+  return pass.role !== "guest" || (calleeZone !== null && pass.guestRooms.includes(calleeZone));
 }
 
 /** What a person may do with one client, in plain words, for the UI. */

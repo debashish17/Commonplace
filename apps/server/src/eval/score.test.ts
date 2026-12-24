@@ -34,7 +34,7 @@ describe("scoring", () => {
     expect(states("Status: in progress", "in progress")).toBe(true);
   });
   const base = { id: "x", split: "dev" as const, category: "current_status" as const, asker: "rosa", question: "q", evidence: ["a", "b"], facts: ["17 Mar 2027"], forbidden: ["Zed"] };
-  const out = (claims: { text: string; sources: number[] }[], clientId = "c1"): AskResponse => ({ question: "q", none: claims.length === 0, claims, sources: [{ n: 1, kind: "milestone", refId: "a", clientId, title: "t", text: "t" }], by: "fixture" });
+  const out = (claims: { text: string; sources: number[] }[], clientId = "c1"): AskResponse => ({ question: "q", none: claims.length === 0, claims, sources: [{ n: 1, kind: "milestone", refId: "a", clientId, title: "t", text: "t" }], options: [], by: "fixture" });
   it("scores an answer: facts, recall, citations, forbidden", () => {
     const s = scoreCase({ ...base, expect: "answer" }, out([{ text: "Due 17 Mar 2027.", sources: [1] }]), ["a", "z", "z", "z", "z", "b"], new Set(["c1"]), 10);
     expect(s).toMatchObject({ success: true, recall5: 0.5, citationsOk: true, forbiddenHit: false });

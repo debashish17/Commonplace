@@ -3,6 +3,9 @@ import { afterAll, describe, expect, it } from "vitest";
 import { as, clientId, demo, seeded, sql, type Tx } from "./testDb.js";
 
 /** Row-level security for people, clients and teams (M3). Skipped without the local database. */
+
+/** Signed in through an emailed link, which is what joining takes (REVIEW.md S12). */
+const BY_LINK = [{ method: "otp", timestamp: 1 }];
 const names = (rows: readonly Record<string, unknown>[]) => rows.map((r) => String(r.name)).sort();
 
 afterAll(async () => {
@@ -70,7 +73,7 @@ describe.runIf(seeded)("row-level security (seeded demo office)", () => {
     const role = await as(null, async (tx) => {
       await tx`insert into auth.users (id, email, aud, role) values (${id}, ${email}, 'authenticated', 'authenticated')`;
       await tx`insert into public.invites (email, role) values (${email}, 'guest')`;
-      await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: id, role: "authenticated", email })}, true)`;
+      await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: id, role: "authenticated", email, amr: BY_LINK })}, true)`;
       await tx`set local role authenticated`;
       return (await tx`select role from public.claim_membership('Kim')`)[0].role;
     });
@@ -78,7 +81,7 @@ describe.runIf(seeded)("row-level security (seeded demo office)", () => {
     // The first real person in an office of only demo people becomes its owner; after that,
     // nobody gets in without an invite.
     const signIn = (tx: Tx, uid: string, mail: string) => tx`
-      select set_config('request.jwt.claims', ${JSON.stringify({ sub: uid, role: "authenticated", email: mail })}, true)`;
+      select set_config('request.jwt.claims', ${JSON.stringify({ sub: uid, role: "authenticated", email: mail, amr: BY_LINK })}, true)`;
     const owner = randomUUID();
     const stranger = randomUUID();
     const outcome = await as(null, async (tx) => {

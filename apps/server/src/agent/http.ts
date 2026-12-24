@@ -1,46 +1,101 @@
 import type postgres from "postgres";
-import type { AgentReply, AgentRequest, Brief, IngestRequest } from "@office/shared";
+import type { AgentReply, AgentRequest, AiUsageReport, AskAbout, AskResponse, BrainSummary, Brief, IngestRequest } from "@office/shared";
 import { AskError } from "../ask/http.js";
+import { askOffice, type AskDeps } from "../ask/pipeline.js";
+import { summaryPage, writeSummary } from "../brain/summary.js";
+import { officeToday } from "../clock.js";
 import { ingestDocument, type StorageEnv } from "../documents/ingest.js";
-import { runAgent, type AgentDeps } from "./agent.js";
+import { RateLimit } from "../limits.js";
+import { limitsFromEnv, pricesFromEnv, usageReport, type AiMeter } from "../llm/usage.js";
+import { runAgent } from "./agent.js";
 import { buildBrief } from "./brief.js";
 
 /**
- * Ada's routes (M8) for signed-in members and admins: the agent, the morning brief and document
- * ingestion. Each request is verified, then runs as that person. Nothing they say is logged.
+ * What a signed-in person may ask of the server over HTTP: ask the office, Ada, the morning
+ * brief, a page's summary, reading a document, and (admins) what the AI was used for. Each
+ * request is verified, then runs as that person, within limits. Nothing they say is logged.
  */
-export type Coworker = {
-  agent: (token: string, req: AgentRequest) => Promise<AgentReply>;
-  brief: (token: string) => Promise<Brief>;
-  ingest: (token: string, req: IngestRequest) => Promise<{ id: string; chars: number }>;
+export type OfficeApi = {
+  ask(token: string, question: string, about?: AskAbout): Promise<AskResponse>;
+  agent(token: string, req: AgentRequest): Promise<AgentReply>;
+  brief(token: string): Promise<Brief>;
+  summary(token: string, page: string): Promise<BrainSummary>;
+  ingest(token: string, req: IngestRequest): Promise<{ id: string; chars: number }>;
+  usage(token: string): Promise<AiUsageReport>;
 };
 
-export function coworker(deps: AgentDeps, verify: (token: string) => Promise<{ userId: string }>, storage: StorageEnv): Coworker {
+const MINUTE = 60_000;
+
+export function officeApi(deps: Omit<AskDeps, "llm">, meter: AiMeter, verify: (token: string) => Promise<{ userId: string }>, storage: StorageEnv): OfficeApi {
   const sql: postgres.Sql = deps.sql;
   const busy = new Set<string>();
-  const who = async (token: string) => {
+  const asks = new RateLimit(20, MINUTE);
+  const agents = new RateLimit(12, MINUTE);
+  const uploads = new RateLimit(10, 10 * MINUTE);
+  const summaries = new RateLimit(30, MINUTE);
+  const writing = new Map<string, Promise<BrainSummary>>();
+  const today = () => deps.today?.() ?? officeToday();
+
+  const who = async (token: string, needs?: "member" | "admin") => {
     const { userId } = await verify(token).catch(() => { throw new AskError(401, "sign in first"); });
     const [person] = await sql`select id, name, role from public.people where id = ${userId}`;
     if (!person) throw new AskError(403, "not a member of this office");
-    if (person.role === "guest") throw new AskError(403, "Ada works with members and admins");
+    if (needs && person.role === "guest") throw new AskError(403, "Ada works with members and admins");
+    if (needs === "admin" && person.role !== "admin") throw new AskError(403, "only admins can see this");
     return { id: userId, name: person.name as string };
   };
-  /** One agent run or upload at a time per person: each can take several model calls. */
-  const one = async <T,>(id: string, work: () => Promise<T>): Promise<T> => {
-    if (busy.has(id)) throw new AskError(429, "one request at a time");
-    busy.add(id);
-    try { return await work(); } finally { busy.delete(id); }
+  const within = (limit: RateLimit, id: string) => {
+    if (!limit.allow(id)) throw new AskError(429, "that is a lot at once: wait a minute and try again");
   };
-  const today = () => deps.today?.() ?? new Date().toISOString().slice(0, 10);
+  /** One at a time per person and kind: each can take several model calls. */
+  const one = async <T,>(key: string, work: () => Promise<T>): Promise<T> => {
+    if (busy.has(key)) throw new AskError(429, "one request at a time");
+    busy.add(key);
+    try {
+      return await work();
+    } finally {
+      busy.delete(key);
+    }
+  };
+
   return {
-    agent: async (token, req) => {
+    async ask(token, question, about) {
       const me = await who(token);
-      return one(me.id, () => runAgent(deps, me.id, me.name, req.messages));
+      within(asks, me.id);
+      return one(`ask ${me.id}`, async () => {
+        const { out, limited } = await meter.use(me.id, "ask", (llm) => askOffice({ ...deps, llm }, me.id, question, about), (r) => r.by);
+        return limited ? { ...out, limited } : out;
+      });
+    },
+    async agent(token, req) {
+      const me = await who(token, "member");
+      within(agents, me.id);
+      return one(`agent ${me.id}`, async () => {
+        const { out, limited } = await meter.use(me.id, "agent", (llm) => runAgent({ ...deps, llm }, me.id, me.name, req.messages), (r) => r.by);
+        return limited ? { ...out, limited } : out;
+      });
     },
     brief: async (token) => buildBrief(sql, (await who(token)).id, today()),
-    ingest: async (token, req) => {
-      const me = await who(token);
-      return one(me.id, () => ingestDocument(sql, storage, token, me.id, req));
+    async summary(token, pageId) {
+      const me = await who(token, "member");
+      within(summaries, me.id);
+      const page = await summaryPage(sql, me.id, pageId);
+      if (!page) throw new AskError(404, "no such page");
+      // Two people opening the same page at once write it once, and both read it.
+      const had = writing.get(page.id);
+      if (had) return had;
+      const work = meter.use(me.id, "summary", (llm) => writeSummary({ sql, llm }, page, today()), (r) => r.by).then((r) => r.out).finally(() => writing.delete(page.id));
+      writing.set(page.id, work);
+      return work;
+    },
+    async ingest(token, req) {
+      const me = await who(token, "member");
+      within(uploads, me.id);
+      return one(`upload ${me.id}`, () => ingestDocument(sql, storage, token, me.id, req));
+    },
+    async usage(token) {
+      await who(token, "admin");
+      return usageReport(sql, meter.llm, limitsFromEnv(), pricesFromEnv());
     },
   };
 }

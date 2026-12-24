@@ -1,0 +1,136 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, describe, expect, it } from "vitest";
+import { ROOM_ZONES } from "@office/shared";
+import { officeApi } from "../agent/http.js";
+import { hashEmbedder } from "../ask/embed.js";
+import { FIXTURE, type LlmClient } from "../llm/llm.js";
+import { scripted } from "../llm/scripted.js";
+import { AiMeter, usageReport } from "../llm/usage.js";
+import { nameJoinAllowed, nameOwner, personLookup } from "./supabase.js";
+import { clientId, demo, seeded, sql } from "./testDb.js";
+
+/** Joining, rooms, limits and usage against the local database (docs/rethink/REVIEW.md S2, S9, S12 to S14, AI gap 7). */
+afterAll(async () => {
+  await sql?.end();
+});
+
+describe("development name joins (REVIEW.md S13)", () => {
+  it("need `pnpm dev` or NAME_JOIN=on, and never work in production", () => {
+    expect(nameJoinAllowed({}, false)).toBe(false);
+    expect(nameJoinAllowed({}, true)).toBe(true);
+    expect(nameJoinAllowed({ NAME_JOIN: "off" }, true)).toBe(false);
+    expect(nameJoinAllowed({ NAME_JOIN: "on" }, false)).toBe(true);
+    expect(nameJoinAllowed({ NAME_JOIN: "on", NODE_ENV: "production" }, true)).toBe(false);
+  });
+});
+
+describe.runIf(seeded)("who may enter which room", () => {
+  it("S2: closes a private client's room to members who are not on it, and tells the office when that changes", async () => {
+    const zone = ROOM_ZONES.find((z) => !["acme_room", "project_room"].includes(z.id))!; // the seed uses those two
+    const globex = await clientId("Globex");
+    const person = personLookup(sql!);
+    let told = 0;
+    const listening = await sql!.listen("office_access", () => { told += 1; });
+    await sql!`insert into public.room_records (zone_id, client_id) values (${zone.id}, ${globex}) on conflict (zone_id) do update set client_id = excluded.client_id, project_id = null`;
+    try {
+      expect(await person(demo.admin.id)).toMatchObject({ role: "admin", closedRooms: [] });
+      expect(await person(demo.member.id)).toMatchObject({ role: "member", closedRooms: [zone.id] });
+      expect(await person(demo.guest.id)).toMatchObject({ role: "guest", guestRooms: ["acme_room"], closedRooms: [] });
+      await sql!`insert into public.client_team (client_id, person_id) values (${globex}, ${demo.member.id})`;
+      expect((await person(demo.member.id))!.closedRooms).toEqual([]);
+      await sql!`delete from public.client_team where client_id = ${globex} and person_id = ${demo.member.id}`;
+      for (let i = 0; i < 40 && told < 3; i += 1) await new Promise((r) => setTimeout(r, 25));
+      expect(told).toBe(3); // the room, the team, the team again
+    } finally {
+      await listening.unlisten();
+      await sql!`delete from public.room_records where zone_id = ${zone.id}`;
+    }
+    expect(await person(randomUUID())).toBeNull();
+  });
+});
+
+describe.runIf(seeded)("who owns a new office (REVIEW.md S12)", () => {
+  it("invites OWNER_EMAIL as the owner, moves the invite when it changes, and otherwise says nobody", async () => {
+    await sql!.begin(async (tx) => {
+      const as = tx as unknown as typeof sql;
+      // nameOwner opens a transaction of its own; inside this one that is a savepoint.
+      (tx as unknown as { begin: unknown }).begin = (run: (s: unknown) => Promise<unknown>) => tx.savepoint((s) => run(s) as never);
+      expect(await nameOwner(as!, undefined)).toBe("nobody");
+      expect(await nameOwner(as!, "not an address")).toBe("nobody");
+      expect(await nameOwner(as!, " Owner@Example.test ")).toBe("invited");
+      expect(await nameOwner(as!, "second@example.test")).toBe("invited");
+      expect((await tx`select email, role from public.invites where is_owner`).map((r) => [r.email, r.role])).toEqual([["second@example.test", "admin"]]);
+      expect(await nameOwner(as!, undefined)).toBe("invited"); // still named
+      await tx`update public.people set is_owner = true where id = ${demo.admin.id}`;
+      expect(await nameOwner(as!, "third@example.test")).toBe("owned");
+      throw new Error("roll back");
+    }).catch((e: Error) => { if (e.message !== "roll back") throw e; });
+  });
+});
+
+describe.runIf(seeded)("the HTTP API (REVIEW.md S14, AI gap 7)", () => {
+  const api = (llm: LlmClient, limits = { officeTokensPerDay: 1_000_000, personRequestsPerDay: 100 }) =>
+    officeApi({ sql: sql!, embedder: hashEmbedder() }, new AiMeter(sql!, llm, limits), async (token) => {
+      if (!token.startsWith("t:")) throw new Error("bad token");
+      return { userId: token.slice(2) };
+    }, { url: "http://storage.test", anonKey: "anon" });
+  const as = (who: string) => `t:${demo[who].id}`;
+
+  it("lets each role do its part, and refuses the rest plainly", async () => {
+    const office = api(FIXTURE);
+    await expect(office.ask("nonsense", "When is Go-live?")).rejects.toMatchObject({ status: 401 });
+    await expect(office.ask(`t:${randomUUID()}`, "When is Go-live?")).rejects.toMatchObject({ status: 403 });
+    expect((await office.ask(as("guest"), "When is Go-live?")).none).toBe(true);
+    await expect(office.agent(as("guest"), { messages: [{ role: "user", text: "hi" }] })).rejects.toMatchObject({ status: 403 });
+    await expect(office.usage(as("lead"))).rejects.toMatchObject({ status: 403 });
+    const acme = (await sql!`select id from public.brain_pages where title = 'Acme Co'`)[0].id as string;
+    expect((await office.summary(as("member"), acme)).claims.length).toBeGreaterThan(0);
+    await expect(office.summary(as("guest"), acme)).rejects.toMatchObject({ status: 403 });
+    const globex = (await sql!`select id from public.brain_pages where title = 'Globex'`)[0].id as string;
+    await expect(office.summary(as("member"), globex)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("writes a page's summary once for two people who open it together", async () => {
+    await sql!`delete from public.brain_summaries`;
+    const llm = scripted({ none: false, claims: [{ text: "Go-live is next.", sources: [1] }] });
+    const office = api(llm);
+    const acme = (await sql!`select id from public.brain_pages where title = 'Acme Co'`)[0].id as string;
+    try {
+      const both = await Promise.all([office.summary(as("lead"), acme), office.summary(as("member"), acme)]);
+      expect(both.map((s) => s.claims[0].text)).toEqual(["Go-live is next.", "Go-live is next."]);
+      expect(llm.asked).toHaveLength(1);
+    } finally {
+      await sql!`delete from public.brain_summaries`;
+      await sql!`delete from public.ai_usage`;
+    }
+  });
+
+  it("takes one question at a time from a person, and at most twenty a minute", async () => {
+    const office = api(FIXTURE);
+    const two = await Promise.allSettled([office.ask(as("lead"), "When is Go-live?"), office.ask(as("lead"), "When is Go-live?")]);
+    expect(two.map((r) => r.status)).toEqual(["fulfilled", "rejected"]);
+    for (let i = 0; i < 18; i += 1) await office.ask(as("lead"), "When is Go-live?");
+    await expect(office.ask(as("lead"), "When is Go-live?")).rejects.toMatchObject({ status: 429 });
+    expect((await office.ask(as("member"), "When is Go-live?")).none).toBe(false); // others are not held up
+  });
+
+  it("counts what the AI is used for, without its text, and goes offline at the daily limit", async () => {
+    await sql!`delete from public.ai_usage`;
+    try {
+      const yes = { none: false, claims: [{ text: "On 29 Jan 2027.", sources: [1] }] };
+      const office = api(scripted(yes, yes), { officeTokensPerDay: 1_000_000, personRequestsPerDay: 2 });
+      expect(await office.ask(as("lead"), "When is Go-live?")).toMatchObject({ by: "model" });
+      await office.ask(as("lead"), "When is Go-live?");
+      const third = await office.ask(as("lead"), "When is Go-live?");
+      expect(third).toMatchObject({ by: "fixture", limited: true, none: false });
+      const report = await office.usage(as("admin"));
+      expect(report).toMatchObject({ model: "scripted", total: { requests: 3, calls: 2, inputTokens: 200, outputTokens: 20, limited: 1, cost: null }, byFeature: [{ name: "ask", requests: 3, tokens: 220 }], byPerson: [{ name: "Theo Grant" }] });
+      expect((await usageReport(sql!, FIXTURE, { officeTokensPerDay: 1, personRequestsPerDay: 1 }, { input: 1, output: 10 })).total.cost).toBeCloseTo(0.0004);
+      // After a restart the day's use still counts.
+      expect(await api(scripted(yes), { officeTokensPerDay: 100, personRequestsPerDay: 9 }).ask(as("member"), "When is Go-live?")).toMatchObject({ limited: true });
+      expect((await sql!`select column_name from information_schema.columns where table_name = 'ai_usage'`).map((c) => c.column_name)).not.toEqual(expect.arrayContaining(["question"]));
+    } finally {
+      await sql!`delete from public.ai_usage`;
+    }
+  });
+});

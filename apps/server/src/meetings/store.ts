@@ -1,38 +1,70 @@
 import type postgres from "postgres";
 import type { CheckedTopic, MeetingContext, TranscriptLine } from "@office/shared";
+import { asPerson } from "../access/asPerson.js";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Which of these are people of this office (development name joins are not). */
+async function peopleAmong(sql: postgres.Sql | postgres.TransactionSql, ids: readonly string[]): Promise<string[]> {
+  const uuids = ids.filter((id) => UUID.test(id));
+  return uuids.length ? (await sql<{ id: string }[]>`select id from public.people where id in ${sql(uuids)}`).map((r) => r.id) : [];
+}
+
+/** Finished records kept in view, so "the redirect broke again" still finds its task. */
+const RECENTLY_DONE = 10;
+const openAndRecent = <T,>(rows: readonly T[], open: (row: T) => boolean): T[] => {
+  const done = rows.filter((r) => !open(r));
+  const keep = new Set([...rows.filter(open), ...done.slice(-RECENTLY_DONE)]);
+  return rows.filter((r) => keep.has(r));
+};
 
 /**
- * Meetings in the database (M5), through the server's own connection: the records the extractor
- * may place topics on, and the meeting with its transcript, topics, timeline lines and changes,
- * written in one transaction.
+ * The records a meeting may touch: clients and projects at least one of these people may see, as
+ * row-level security says, so notes never name a private client nobody in the room works for.
+ * With no signed-in person (a development name join) that is the clients open to the team.
  */
-export async function loadContext(sql: postgres.Sql, today: string): Promise<MeetingContext> {
-  const clients = await sql<{ id: string; name: string }[]>`select id, name from public.clients where status <> 'closed' order by name`;
-  const projects = await sql<{ id: string; client_id: string; name: string }[]>`select id, client_id, name from public.projects`;
-  const milestones = await sql<{ id: string; project_id: string; name: string; due_date: string | null }[]>`
-    select id, project_id, name, to_char(due_date, 'YYYY-MM-DD') as due_date from public.milestones`;
-  const tasks = await sql<{ id: string; project_id: string; title: string; status: string }[]>`select id, project_id, title, status from public.tasks`;
-  const promises = await sql<{ id: string; client_id: string; text: string; status: string }[]>`select id, client_id, text, status from public.promises`;
+export async function loadContext(sql: postgres.Sql, today: string, personIds: readonly string[]): Promise<MeetingContext> {
+  const people = await peopleAmong(sql, personIds);
+  const seenClients = new Set<string>();
+  const seenProjects = new Set<string>();
+  for (const id of people) {
+    await asPerson(sql, id, async (tx) => {
+      for (const r of await tx`select id from public.clients`) seenClients.add(r.id);
+      for (const r of await tx`select id from public.projects`) seenProjects.add(r.id);
+    });
+  }
+  const clients = (await sql`select id, name, is_private from public.clients where status <> 'closed' order by name`)
+    .filter((c) => (people.length ? seenClients.has(c.id) : !c.is_private));
+  const projects = (await sql`select id, client_id, name, is_private from public.projects order by name`)
+    .filter((p) => (people.length ? seenProjects.has(p.id) : !p.is_private));
+  const milestones = await sql`select id, project_id, name, status, to_char(due_date, 'YYYY-MM-DD') as due_date from public.milestones order by created_at`;
+  const tasks = await sql`select id, project_id, title, status from public.tasks order by created_at`;
+  const promises = await sql`select id, client_id, text, status from public.promises order by created_at`;
+  const team = await sql`select id, name from public.people where role <> 'guest' order by name`;
   return {
     today,
+    people: team.map((p) => ({ id: p.id, name: p.name })),
     clients: clients.map((c) => ({
       id: c.id,
       name: c.name,
       projects: projects.filter((p) => p.client_id === c.id).map((p) => ({
         id: p.id,
         name: p.name,
-        milestones: milestones.filter((m) => m.project_id === p.id).map((m) => ({ id: m.id, name: m.name, dueDate: m.due_date })),
-        tasks: tasks.filter((t) => t.project_id === p.id).map((t) => ({ id: t.id, title: t.title, status: t.status })),
+        milestones: openAndRecent(milestones.filter((m) => m.project_id === p.id), (m) => m.status === "upcoming").map((m) => ({ id: m.id, name: m.name, dueDate: m.due_date })),
+        tasks: openAndRecent(tasks.filter((t) => t.project_id === p.id), (t) => t.status !== "done").map((t) => ({ id: t.id, title: t.title, status: t.status })),
       })),
-      promises: promises.filter((p) => p.client_id === c.id).map((p) => ({ id: p.id, text: p.text, status: p.status })),
+      promises: openAndRecent(promises.filter((p) => p.client_id === c.id), (p) => p.status === "open").map((p) => ({ id: p.id, text: p.text, status: p.status })),
     })),
   };
 }
 
 export type MeetingToSave = {
+  /** The recording's id becomes the meeting's, so trying again never stores it twice. */
+  id: string;
   callId: string;
   zoneId: string | null;
   startedAt: number;
+  endedAt: number;
   attendees: string[];
   lines: TranscriptLine[];
   summary: string;
@@ -40,38 +72,44 @@ export type MeetingToSave = {
   extractor: string;
 };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Store a meeting; returns its id and the clients whose records it touched. */
+/** Store a meeting and drop its draft, in one transaction; returns the clients it touched. */
 export async function saveMeeting(sql: postgres.Sql, m: MeetingToSave): Promise<{ id: string; clients: string[]; proposals: number }> {
   return sql.begin(async (tx) => {
-    // Only signed-in people (database ids) are attendees; development name joins are not.
-    const attendees = m.attendees.filter((a) => UUID.test(a));
-    const known = attendees.length ? (await tx<{ id: string }[]>`select id from public.people where id in ${tx(attendees)}`).map((r) => r.id) : [];
-    const [row] = await tx<{ id: string }[]>`
-      insert into public.meetings (call_id, zone_id, started_at, attendees, summary, extractor)
-      values (${m.callId}, ${m.zoneId}, to_timestamp(${m.startedAt / 1000}), ${known}::uuid[], ${m.summary}, ${m.extractor})
-      returning id`;
-    await tx`insert into public.meeting_transcripts (meeting_id, lines) values (${row.id}, ${tx.json(m.lines as never)})`;
+    const attendees = await peopleAmong(tx, m.attendees);
+    const [row] = await tx`
+      insert into public.meetings (id, call_id, zone_id, started_at, ended_at, attendees, extractor)
+      values (${m.id}, ${m.callId}, ${m.zoneId}, to_timestamp(${m.startedAt / 1000}), to_timestamp(${m.endedAt / 1000}), ${attendees}::uuid[], ${m.extractor})
+      on conflict (id) do nothing returning id`;
+    await tx`delete from public.meeting_drafts where id = ${m.id}`;
+    if (!row) return already(tx, m.id);
+    await tx`insert into public.meeting_summaries (meeting_id, text) values (${m.id}, ${m.summary})`;
+    await tx`insert into public.meeting_transcripts (meeting_id, lines) values (${m.id}, ${tx.json(m.lines as never)})`;
     const clients = new Set<string>();
     let proposals = 0;
     for (const topic of m.topics) {
       await tx`
         insert into public.meeting_topics (meeting_id, client_id, project_id, title, summary, lines, proposals)
-        values (${row.id}, ${topic.clientId}, ${topic.projectId}, ${topic.title}, ${topic.summary}, ${topic.lines}::int[],
+        values (${m.id}, ${topic.clientId}, ${topic.projectId}, ${topic.title}, ${topic.summary}, ${topic.lines}::int[],
                 ${tx.json((topic.clientId ? [] : topic.proposals) as never)})`;
       if (!topic.clientId) continue;
       clients.add(topic.clientId);
       await tx`insert into public.timeline (client_id, project_id, kind, text, meeting_id)
-        values (${topic.clientId}, ${topic.projectId}, 'meeting', ${`Meeting: ${topic.summary}`.slice(0, 300)}, ${row.id})`;
+        values (${topic.clientId}, ${topic.projectId}, 'meeting', ${`Meeting: ${topic.summary}`.slice(0, 300)}, ${m.id})`;
       for (const p of topic.proposals) {
         await tx`
-          insert into public.changes (client_id, target, action, target_id, fields, before, kind, summary, source, meeting_id)
+          insert into public.changes (client_id, target, action, target_id, fields, before, kind, summary, source, meeting_id, quote)
           values (${topic.clientId}, ${p.target}, ${p.action}, ${p.targetId}, ${tx.json(p.fields as never)},
-                  ${p.action === "create" ? null : tx`public.row_of(${p.target}, ${p.targetId})`}, ${p.kind}, ${p.summary}, 'meeting', ${row.id})`;
+                  ${p.action === "create" ? null : tx`public.row_of(${p.target}, ${p.targetId})`}, ${p.kind}, ${p.summary}, 'meeting', ${m.id}, ${p.quote})`;
         proposals += 1;
       }
     }
-    return { id: row.id, clients: [...clients], proposals };
+    return { id: m.id, clients: [...clients], proposals };
   });
+}
+
+/** An earlier try stored it before its answer got through. */
+async function already(tx: postgres.TransactionSql, id: string) {
+  const clients = await tx`select distinct client_id from public.meeting_topics where meeting_id = ${id} and client_id is not null`;
+  const [{ n }] = await tx`select count(*)::int as n from public.changes where meeting_id = ${id}`;
+  return { id, clients: clients.map((c) => c.client_id as string), proposals: n as number };
 }

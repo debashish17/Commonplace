@@ -1,4 +1,4 @@
-import { MeetingExtraction, type MeetingContext, type ProposalOut, type TranscriptLine } from "@office/shared";
+import { MeetingExtraction, isDay, type MeetingContext, type ProposalOut, type TranscriptLine } from "@office/shared";
 import { structured, type LlmClient } from "../llm/llm.js";
 
 /**
@@ -13,19 +13,84 @@ const SYSTEM = `You take notes for a client-services team. From a meeting transc
   comes from. "summary" says what was said about it, using only the transcript.
 - "proposals" per topic: record changes the team clearly agreed on, using only ids from the records:
   {"target":"milestone"|"task"|"promise","action":"update"|"create","targetId":id or null,
-   "fields":{...},"summary":"short imperative line"}.
-  Fields: milestone {due_date YYYY-MM-DD, status upcoming|done|missed}; task {status
-  todo|in_progress|blocked|done, due_date, note, title, project_id}; promise {text, due_date,
-  status open|kept|broken}. New tasks need "title"; new promises need "text".
+   "fields":{...},"summary":"short imperative line","line":transcript line number that agreed on it}.
+  Fields: milestone {name, due_date YYYY-MM-DD, status upcoming|done|missed, project_id}; task {title,
+  status todo|in_progress|blocked|done, owner_id, due_date, note, project_id}; promise {text, owner_id,
+  due_date, status open|kept|broken}. New tasks need "title", new milestones "name", new promises "text".
+  - A task is work someone took on or was given. A promise is something the team told the client it will do.
+  - "owner_id" is the id, from "people", of whoever took it on ("I'll do it" means the speaker). Leave it out when nobody did.
+  - Only what was settled: leave out ideas, questions, worries, conditions and anything the meeting took back.
+    When a later line changes an earlier decision, propose only the final one.
+  - Leave out a change the records already show.
+  - Work out days like "next Friday" from "today" and its weekday.
 Never invent people, dates, records or ids. Leave anything uncertain out. Answer with JSON only.`;
 
+/** A long meeting takes the model longer than a question does. */
+const MEETING_TIMEOUT_MS = 120_000;
+
 export async function extractMeeting(llm: LlmClient, lines: TranscriptLine[], context: MeetingContext) {
+  const weekday = new Date(`${context.today}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+  const { shown, real } = withShortIds(context);
   const user = JSON.stringify({
-    today: context.today,
-    records: context.clients,
+    today: `${context.today} (${weekday})`,
+    people: shown.people,
+    records: shown.clients,
     transcript: lines.map((l, i) => `${i}. ${l.speaker}: ${l.text}`),
   });
-  return structured(llm, { system: SYSTEM, user, schema: MeetingExtraction, fixture: () => fixtureExtract(lines, context) });
+  const out = await structured(llm, { system: SYSTEM, user, schema: MeetingExtraction, fixture: () => fixtureExtract(lines, context), timeoutMs: MEETING_TIMEOUT_MS });
+  return out.by === "model" ? { ...out, value: withRealIds(out.value, real) } : out;
+}
+
+/**
+ * The model works with short ids ("t3") instead of the records' own: they cost far fewer tokens,
+ * and one it makes up or mistypes names nothing, so the check drops it.
+ */
+function withShortIds(context: MeetingContext): { shown: MeetingContext; real: Map<string, string> } {
+  const real = new Map<string, string>();
+  const counts = new Map<string, number>();
+  const short = (letter: string, id: string): string => {
+    const n = (counts.get(letter) ?? 0) + 1;
+    counts.set(letter, n);
+    real.set(`${letter}${n}`, id);
+    return `${letter}${n}`;
+  };
+  const shown: MeetingContext = {
+    today: context.today,
+    people: context.people.map((p) => ({ ...p, id: short("u", p.id) })),
+    clients: context.clients.map((c) => ({
+      ...c,
+      id: short("c", c.id),
+      projects: c.projects.map((p) => ({
+        ...p,
+        id: short("p", p.id),
+        milestones: p.milestones.map((m) => ({ ...m, id: short("m", m.id) })),
+        tasks: p.tasks.map((t) => ({ ...t, id: short("t", t.id) })),
+      })),
+      promises: c.promises.map((p) => ({ ...p, id: short("r", p.id) })),
+    })),
+  };
+  return { shown, real };
+}
+
+function withRealIds(out: MeetingExtraction, real: Map<string, string>): MeetingExtraction {
+  const id = (short: string | null | undefined) => (short ? real.get(short) ?? null : null);
+  return {
+    ...out,
+    topics: out.topics.map((t) => ({
+      ...t,
+      clientId: id(t.clientId),
+      proposals: t.proposals.map((p) => {
+        const fields = { ...p.fields };
+        for (const key of ["owner_id", "project_id", "client_id"]) {
+          if (!(key in fields)) continue;
+          const found = id(fields[key]);
+          if (found) fields[key] = found;
+          else delete fields[key];
+        }
+        return { ...p, targetId: id(p.targetId), fields };
+      }),
+    })),
+  };
 }
 
 // ---------------------------------------------------------------- the offline extractor
@@ -37,7 +102,7 @@ const words = (s: string) => s.toLowerCase().match(/[a-z0-9]+/g)?.filter((w) => 
 /** "5 Feb", "February 5", "2027-02-05" -> YYYY-MM-DD, on or after today. */
 export function parseDate(text: string, today: string): string | null {
   const iso = text.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
-  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  if (iso) return isDay(iso[0]) ? iso[0] : null;
   const t = text.toLowerCase();
   const a = t.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]{3})[a-z]*\b/);
   const b = t.match(/\b([a-z]{3})[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?\b/);
@@ -46,10 +111,11 @@ export function parseDate(text: string, today: string): string | null {
   if (a && MONTHS.includes(a[2])) [day, month] = [Number(a[1]), MONTHS.indexOf(a[2])];
   else if (b && MONTHS.includes(b[1])) [day, month] = [Number(b[2]), MONTHS.indexOf(b[1])];
   if (day === null || month < 0 || day < 1 || day > 31) return null;
-  let year = Number(today.slice(0, 4));
   const pad = (n: number) => String(n).padStart(2, "0");
-  if (`${year}-${pad(month + 1)}-${pad(day)}` < today) year += 1;
-  return `${year}-${pad(month + 1)}-${pad(day)}`;
+  const inYear = (year: number) => `${year}-${pad(month + 1)}-${pad(day)}`;
+  const year = Number(today.slice(0, 4));
+  const found = inYear(year) < today ? inYear(year + 1) : inYear(year);
+  return isDay(found) ? found : null;
 }
 
 function best<T>(phrase: string, items: T[], name: (t: T) => string): T | null {
@@ -75,7 +141,7 @@ const STATUS_WORDS: [RegExp, string][] = [
   [/\b(in progress|started|underway)\b/, "in_progress"],
 ];
 
-function proposalsFor(text: string, client: MeetingContext["clients"][number] | null, today: string): ProposalOut[] {
+function proposalsFor(text: string, client: MeetingContext["clients"][number] | null, today: string, line: number): ProposalOut[] {
   const out: ProposalOut[] = [];
   const milestones = client?.projects.flatMap((p) => p.milestones) ?? [];
   const tasks = client?.projects.flatMap((p) => p.tasks) ?? [];
@@ -86,8 +152,8 @@ function proposalsFor(text: string, client: MeetingContext["clients"][number] | 
     const date = parseDate(move[2], today);
     const m = best(move[1], milestones, (x) => x.name);
     const t = m ? null : best(move[1], tasks, (x) => x.title);
-    if (date && m) out.push({ target: "milestone", action: "update", targetId: m.id, fields: { due_date: date }, summary: `Move ${m.name} to ${date}` });
-    else if (date && t) out.push({ target: "task", action: "update", targetId: t.id, fields: { due_date: date }, summary: `${t.title}: due ${date}` });
+    if (date && m) out.push({ target: "milestone", action: "update", targetId: m.id, fields: { due_date: date }, summary: `Move ${m.name} to ${date}`, line });
+    else if (date && t) out.push({ target: "task", action: "update", targetId: t.id, fields: { due_date: date }, summary: `${t.title}: due ${date}`, line });
     if (date && (m || t)) return out;
   }
 
@@ -95,21 +161,21 @@ function proposalsFor(text: string, client: MeetingContext["clients"][number] | 
   if (promise) {
     const body = promise[1].trim();
     const due = parseDate(body, today);
-    out.push({ target: "promise", action: "create", targetId: null, fields: { text: body[0].toUpperCase() + body.slice(1), ...(due ? { due_date: due } : {}) }, summary: `Promise: ${body}` });
+    out.push({ target: "promise", action: "create", targetId: null, fields: { text: body[0].toUpperCase() + body.slice(1), ...(due ? { due_date: due } : {}) }, summary: `Promise: ${body}`, line });
     return out;
   }
 
   const task = sentence.match(/\b(?:new task|add a task|action item|to-?do)\s*[:-]?\s*(?:to\s+)?(.+)$/i);
   if (task) {
     const title = task[1].trim();
-    out.push({ target: "task", action: "create", targetId: null, fields: { title: title[0].toUpperCase() + title.slice(1) }, summary: `New task: ${title}` });
+    out.push({ target: "task", action: "create", targetId: null, fields: { title: title[0].toUpperCase() + title.slice(1) }, summary: `New task: ${title}`, line });
     return out;
   }
 
   for (const [pattern, status] of STATUS_WORDS) {
     if (!pattern.test(sentence.toLowerCase())) continue;
     const t = best(sentence, tasks, (x) => x.title);
-    if (t && t.status !== status) out.push({ target: "task", action: "update", targetId: t.id, fields: { status }, summary: `${t.title}: ${status.replace("_", " ")}` });
+    if (t && t.status !== status) out.push({ target: "task", action: "update", targetId: t.id, fields: { status }, summary: `${t.title}: ${status.replace("_", " ")}`, line });
     break;
   }
   return out;
@@ -140,7 +206,7 @@ export function fixtureExtract(lines: TranscriptLine[], context: MeetingContext)
     }
     topic.lines.push(i);
     topic.said.push(`${line.speaker}: ${line.text}`);
-    for (const p of proposalsFor(line.text, client, context.today)) {
+    for (const p of proposalsFor(line.text, client, context.today, i)) {
       if (!topic.proposals.some((q) => q.summary === p.summary)) topic.proposals.push(p);
     }
   });

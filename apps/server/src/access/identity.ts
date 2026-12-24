@@ -7,6 +7,8 @@ export interface Identity {
   role: Role;
   /** Room zone ids a guest is invited to (empty for everyone else). */
   guestRooms: string[];
+  /** Rooms of private clients this person may not see (Q48); absent: none. */
+  closedRooms?: string[];
 }
 
 /** The person row behind a signed-in user, or null when they are not in this office. */

@@ -3,6 +3,7 @@ import type { IngestRequest } from "@office/shared";
 import { asPerson } from "../access/asPerson.js";
 import { AskError } from "../ask/http.js";
 import { syncBrain } from "../brain/writer.js";
+import { clip } from "../sync.js";
 import { extractText, kindOf } from "./extract.js";
 
 /**
@@ -11,6 +12,8 @@ import { extractText, kindOf } from "./extract.js";
  * policies apply), extracts the text, saves it and rewrites the brain. Text is never logged.
  */
 export type StorageEnv = { url: string; anonKey: string };
+/** The bucket refuses larger files too; this holds when its settings change. */
+const BYTES_MAX = 10 * 1024 * 1024;
 
 export async function ingestDocument(sql: postgres.Sql, storage: StorageEnv, token: string, personId: string, req: IngestRequest, fetchImpl: typeof fetch = fetch): Promise<{ id: string; chars: number }> {
   if (!req.path.startsWith(`${personId}/`)) throw new AskError(403, "not your upload");
@@ -28,7 +31,9 @@ export async function ingestDocument(sql: postgres.Sql, storage: StorageEnv, tok
     signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new AskError(404, "the upload was not found");
+  if (Number(res.headers.get("content-length") ?? 0) > BYTES_MAX) throw new AskError(413, "that file is over 10 MB");
   const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes.byteLength > BYTES_MAX) throw new AskError(413, "that file is over 10 MB");
   let text: string;
   try {
     text = await extractText(req.name, bytes);
@@ -38,9 +43,9 @@ export async function ingestDocument(sql: postgres.Sql, storage: StorageEnv, tok
   if (!text) throw new AskError(422, "that file has no text to read");
   const [row] = await sql`
     insert into public.documents (client_id, name, path, uploaded_by, chars, text)
-    values (${req.clientId}, ${req.name}, ${req.path}, ${personId}, ${text.length}, ${text})
+    values (${req.clientId}, ${clip(req.name, 200)}, ${req.path}, ${personId}, ${text.length}, ${text})
     on conflict (path) do update set name = excluded.name, client_id = excluded.client_id, chars = excluded.chars, text = excluded.text
     returning id`;
-  await syncBrain(sql);
+  await syncBrain(sql).catch(() => undefined); // it is saved; the brain catches up with the next change
   return { id: row.id as string, chars: text.length };
 }

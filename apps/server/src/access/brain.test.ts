@@ -1,9 +1,11 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { keepRoomNote } from "../brain/notes.js";
+import { summaryPage, writeSummary } from "../brain/summary.js";
 import { syncBrain } from "../brain/writer.js";
 import { askOffice } from "../ask/pipeline.js";
 import { hashEmbedder } from "../ask/embed.js";
 import { FIXTURE } from "../llm/llm.js";
+import { scripted } from "../llm/scripted.js";
 import { as, clientId, demo, seeded, sql } from "./testDb.js";
 
 /**
@@ -88,6 +90,58 @@ describe.runIf(seeded)("company brain (seeded demo office)", () => {
     expect((await lineTexts("Acme Co")).some((t) => t.includes("room chat, [[Priya Shah]]: Decision: test the payment provider sandbox"))).toBe(true);
     const out = await askOffice({ sql: sql!, llm: FIXTURE, embedder: hashEmbedder() }, demo.lead.id, "payment provider sandbox");
     expect(out.sources.some((s) => s.kind === "brain")).toBe(true);
+  });
+});
+
+describe.runIf(seeded)("where things stand (REVIEW.md, AI gap 5)", () => {
+  const summary = async (llm: typeof FIXTURE, who: string, title: string, today = "2026-12-24") => {
+    const found = await summaryPage(sql!, demo[who].id, (await page(title))!);
+    return found && writeSummary({ sql: sql!, llm }, found, today);
+  };
+
+  it("writes a page's summary from its lines, each sentence citing them, once until they change", async () => {
+    await syncBrain(sql!);
+    await sql!`delete from public.brain_summaries`;
+    const llm = scripted(
+      { none: false, claims: [{ text: "Go-live is next, on 29 Jan.", sources: [1, 2] }, { text: "They love us.", sources: [999] }] },
+      { none: false, claims: [{ text: "Written again.", sources: [1] }] },
+    );
+    const first = (await summary(llm, "member", "Acme Co"))!;
+    expect(first.claims.map((c) => c.text)).toEqual(["Go-live is next, on 29 Jan."]); // a claim citing no real line is dropped
+    expect(first.claims[0].sources).toHaveLength(2);
+    expect(first.claims[0].sources[0].text).toMatch(/^Status: /);
+    const again = (await summary(llm, "lead", "Acme Co"))!;
+    expect(again).toEqual(first);
+    expect(llm.asked).toHaveLength(1);
+    await summary(llm, "lead", "Acme Co", "2026-12-25"); // another day: "late" may have changed
+    expect(llm.asked).toHaveLength(2);
+  });
+
+  it("leaves private projects out of the client's summary, which its whole team reads", async () => {
+    const [secret] = await sql!`insert into public.projects (client_id, name, is_private) values (${await clientId("Acme Co")}, 'Secret acquisition', true) returning id`;
+    await sql!`insert into public.tasks (project_id, title, status) values (${secret.id}, 'Draft the offer letter', 'blocked')`;
+    try {
+      await syncBrain(sql!);
+      const nothing = { none: true, claims: [] };
+      const client = scripted(nothing, nothing);
+      await summary(client, "admin", "Acme Co", "2026-12-26");
+      expect(client.asked[0]).not.toMatch(/Secret acquisition|offer letter/);
+      expect(client.asked[0]).toMatch(/Fix the checkout redirect: blocked/);
+      await summary(client, "admin", "Secret acquisition", "2026-12-26");
+      expect(client.asked[1]).toMatch(/offer letter: blocked/);
+      expect(await summary(client, "member", "Secret acquisition")).toBeNull(); // Priya is not on it
+      expect(await summary(client, "guest", "Acme Co")).toBeNull();
+    } finally {
+      await sql!`delete from public.projects where id = ${secret.id}`;
+      await syncBrain(sql!);
+    }
+  });
+
+  it("has an offline version that quotes the lines", async () => {
+    await sql!`delete from public.brain_summaries`;
+    const out = (await summary(FIXTURE, "lead", "Acme Co"))!;
+    expect(out.by).toBe("fixture");
+    expect(out.claims.map((c) => c.text)).toEqual(expect.arrayContaining([expect.stringMatching(/^Status: /), expect.stringMatching(/^Milestone Design sign-off: 8 Jan 2027, upcoming/), expect.stringMatching(/^Task Fix the checkout redirect: blocked/)]));
   });
 });
 

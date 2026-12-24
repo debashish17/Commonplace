@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ChangeRequest, changeKind, shortDate } from "./index";
+import { ChangeRequest, changeKind, changedRecordName, fieldChanges, shortDate, summaryOf } from "./index";
 
 describe("records (M4)", () => {
   it("classifies changes as the database does (Q46)", () => {
@@ -19,6 +19,22 @@ describe("records (M4)", () => {
     expect(ChangeRequest.safeParse({ target: "client", action: "update", targetId: id, fields: { is_private: "true" }, summary: "x" }).success).toBe(false);
     expect(ChangeRequest.safeParse({ target: "task", action: "update", targetId: null, fields: {}, summary: "x" }).success).toBe(false);
     expect(ChangeRequest.safeParse({ target: "task", action: "create", targetId: null, fields: { title: "New" }, summary: "New task" }).success).toBe(true);
+  });
+
+  const nameOf = (id: string) => ({ m: "Maya Patel" })[id];
+  const goLive = { target: "milestone", action: "update", fields: { due_date: "2027-02-05" }, before: { name: "Go-live", due_date: "2027-01-29" } } as const;
+
+  it("shows what a change does, value by value", () => {
+    expect(changedRecordName(goLive)).toBe("Go-live");
+    expect(fieldChanges(goLive, nameOf)).toEqual([{ field: "due_date", label: "Due date", from: "29 Jan 2027", to: "5 Feb 2027" }]);
+    expect(fieldChanges({ target: "task", action: "update", fields: { owner_id: "m", status: "done" }, before: { title: "T", owner_id: "gone", status: "in_progress" } }, nameOf)
+      .map((v) => `${v.label}: ${v.from} -> ${v.to}`)).toEqual(["Owner: Someone who left -> Maya Patel", "Status: In progress -> Done"]);
+  });
+
+  it("writes a corrected change as its values say, not as it was first worded", () => {
+    expect(summaryOf({ ...goLive, fields: { due_date: "2027-02-12" } }, nameOf)).toBe("Go-live: due date 12 Feb 2027");
+    expect(summaryOf({ target: "task", action: "create", fields: { project_id: "p", title: "Renew the contract", owner_id: "m", due_date: null }, before: null }, nameOf)).toBe("New task: Renew the contract (owner Maya Patel)");
+    expect(summaryOf({ target: "promise", action: "delete", fields: {}, before: { text: "Send the plan" } }, nameOf)).toBe("Delete promise: Send the plan");
   });
 
   it("writes short dates", () => {

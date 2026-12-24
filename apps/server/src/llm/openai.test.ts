@@ -20,7 +20,7 @@ describe("llmFromEnv (switchable providers)", () => {
   });
 
   it("calls Chat Completions on an OpenAI-compatible endpoint for JSON", async () => {
-    const { seen, fetchImpl } = stub({ choices: [{ message: { content: "{\"ok\":true}" } }] });
+    const { seen, fetchImpl } = stub({ choices: [{ message: { content: "{\"ok\":true}" } }], usage: { prompt_tokens: 12, completion_tokens: 3 } });
     const llm = llmFromEnv(env, fetchImpl);
     expect(llm.name).toBe("openai-compatible:m-1");
     expect(await llm.completeJson("sys", "user")).toBe("{\"ok\":true}");
@@ -28,6 +28,9 @@ describe("llmFromEnv (switchable providers)", () => {
     const sent = JSON.parse(String(seen[0].init.body));
     expect(sent).toMatchObject({ model: "m-1", response_format: { type: "json_object" } });
     expect((seen[0].init.headers as Record<string, string>).authorization).toBe("Bearer test-key");
+    const used: unknown[] = [];
+    await llm.completeJson("sys", "user", { onTokens: (t) => used.push(t) });
+    expect(used).toEqual([{ input: 12, output: 3 }]);
   });
 
   it("speaks the Responses API when configured, and fails on HTTP errors", async () => {

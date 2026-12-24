@@ -63,7 +63,8 @@ export function embedderFromEnv(env: NodeJS.ProcessEnv = process.env, fetchImpl:
           method: "POST",
           headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
           body: JSON.stringify({ model, input: texts.slice(i, i + 64), ...(inputTypes ? { input_type: purpose } : {}) }),
-          signal: AbortSignal.timeout(30_000),
+          // Somebody waits for a query; keyword search answers without it.
+          signal: AbortSignal.timeout(purpose === "query" ? 4_000 : 30_000),
         });
         if (!res.ok) throw new Error(`embedding call failed: HTTP ${res.status}`);
         const body = (await res.json()) as { data?: { index: number; embedding: number[] }[] };

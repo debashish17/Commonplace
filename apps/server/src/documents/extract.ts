@@ -1,5 +1,6 @@
 import mammoth from "mammoth";
-import { extractText as pdfText, getDocumentProxy } from "unpdf";
+import { setImmediate as breathe } from "node:timers/promises";
+import { getDocumentProxy } from "unpdf";
 
 /**
  * Text out of an uploaded document (M8): PDF (unpdf), Word .docx (mammoth), plain text and
@@ -20,9 +21,7 @@ export async function extractText(name: string, bytes: Uint8Array): Promise<stri
   const kind = kindOf(name);
   let text: string;
   if (kind === "pdf") {
-    const pdf = await getDocumentProxy(new Uint8Array(bytes));
-    const out = await pdfText(pdf, { mergePages: false });
-    text = (Array.isArray(out.text) ? out.text : [out.text]).join("\n\n");
+    text = await pdfText(bytes);
   } else if (kind === "docx") {
     text = (await mammoth.extractRawText({ buffer: Buffer.from(bytes) })).value;
   } else if (kind === "text") {
@@ -31,6 +30,26 @@ export async function extractText(name: string, bytes: Uint8Array): Promise<stri
     throw new Error("unsupported file type");
   }
   return text.replace(/\r\n?/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, TEXT_MAX);
+}
+
+/**
+ * A PDF's text, page by page. The office's movement runs in this process, so it gets its turn
+ * between pages, and reading stops once there is as much text as we keep.
+ */
+async function pdfText(bytes: Uint8Array): Promise<string> {
+  const pdf = await getDocumentProxy(new Uint8Array(bytes));
+  const pages: string[] = [];
+  let length = 0;
+  for (let n = 1; n <= pdf.numPages && length < TEXT_MAX; n += 1) {
+    const page = await pdf.getPage(n);
+    const { items } = await page.getTextContent();
+    const text = items.map((i) => ("str" in i ? i.str + (i.hasEOL ? "\n" : "") : "")).join("");
+    page.cleanup();
+    pages.push(text);
+    length += text.length;
+    await breathe();
+  }
+  return pages.join("\n\n");
 }
 
 /** Paragraph chunks of at most `max` characters, for brain lines and search. */

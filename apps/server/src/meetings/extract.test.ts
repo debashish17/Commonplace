@@ -7,6 +7,7 @@ const ACME = "11111111-1111-4111-8111-111111111111";
 const GLOBEX = "22222222-2222-4222-8222-222222222222";
 const context: MeetingContext = {
   today: "2026-12-24",
+  people: [{ id: "c1111111-1111-4111-8111-111111111111", name: "Priya Shah" }],
   clients: [
     {
       id: ACME,
@@ -48,7 +49,7 @@ describe("meeting extraction (M5)", () => {
   });
 
   it("splits a meeting into one topic per client, with sourced lines and proposals", () => {
-    const out = checkExtraction(fixtureExtract(meeting, context), context, meeting.length);
+    const out = checkExtraction(fixtureExtract(meeting, context), context, meeting);
     const acme = out.topics.find((t) => t.clientId === ACME)!;
     const globex = out.topics.find((t) => t.clientId === GLOBEX)!;
     expect(acme.lines).toEqual([0, 1, 2, 3]);
@@ -58,12 +59,13 @@ describe("meeting extraction (M5)", () => {
       ["promise", "create", { text: "A launch plan by 10 Jan", due_date: "2027-01-10", client_id: ACME }, "important"],
     ]);
     expect(globex.proposals.map((p) => p.fields)).toEqual([{ status: "done" }]);
+    expect(acme.proposals[1].quote).toBe("Theo: Then let's move Go-live to 5 Feb.");
     expect(out.summary).toMatch(/Acme Co and Globex/);
   });
 
   it("keeps the topic it cannot place on a client for the drawer", () => {
     const lines = [line("Maya", "New task: renew the office internet contract.")];
-    const out = checkExtraction(fixtureExtract(lines, context), context, 1);
+    const out = checkExtraction(fixtureExtract(lines, context), context, lines);
     expect(out.topics).toHaveLength(1);
     expect(out.topics[0].clientId).toBeNull();
     expect(out.topics[0].proposals[0].fields).toEqual({ title: "Renew the office internet contract" });
@@ -74,17 +76,58 @@ describe("meeting extraction (M5)", () => {
       summary: "x",
       topics: [
         { title: "Acme", clientId: ACME, summary: "x", lines: [0, 99], proposals: [
-          { target: "task", action: "update", targetId: "b2222222-2222-4222-8222-222222222222", fields: { status: "done" }, summary: "Globex task under Acme" },
-          { target: "task", action: "update", targetId: "a3333333-3333-4333-8333-333333333333", fields: { status: "flying" }, summary: "bad status" },
-          { target: "task", action: "delete", targetId: "a3333333-3333-4333-8333-333333333333", fields: {}, summary: "delete" },
-          { target: "milestone", action: "update", targetId: "a2222222-2222-4222-8222-222222222222", fields: { due_date: "next week" }, summary: "bad date" },
+          { target: "task", action: "update", targetId: "b2222222-2222-4222-8222-222222222222", fields: { status: "done" }, summary: "Globex task under Acme", line: 0 },
+          { target: "task", action: "update", targetId: "a3333333-3333-4333-8333-333333333333", fields: { status: "flying" }, summary: "bad status", line: 0 },
+          { target: "task", action: "delete", targetId: "a3333333-3333-4333-8333-333333333333", fields: {}, summary: "delete", line: 0 },
+          { target: "milestone", action: "update", targetId: "a2222222-2222-4222-8222-222222222222", fields: { due_date: "next week" }, summary: "bad date", line: 0 },
+          { target: "milestone", action: "update", targetId: "a2222222-2222-4222-8222-222222222222", fields: { due_date: "2027-02-30" }, summary: "no such day", line: 0 },
+          { target: "task", action: "update", targetId: "a3333333-3333-4333-8333-333333333333", fields: { status: "done" }, summary: "nobody said it", line: null },
+          { target: "task", action: "update", targetId: "a3333333-3333-4333-8333-333333333333", fields: { status: "done" }, summary: "a line that is not there", line: 7 },
         ] },
-        { title: "Made up", clientId: "99999999-9999-4999-8999-999999999999", summary: "x", lines: [1], proposals: [] },
+        { title: "Made up", clientId: "99999999-9999-4999-8999-999999999999", summary: "x", lines: [1], proposals: [
+          { target: "task", action: "update", targetId: "task-12", fields: { status: "done" }, summary: "a made-up record", line: 1 },
+        ] },
       ],
-    }, context, 2);
+    }, context, meeting.slice(0, 2));
     expect(out.topics[0].lines).toEqual([0]);
     expect(out.topics[0].proposals).toEqual([]);
     expect(out.topics[1].clientId).toBeNull();
+    expect(out.topics[1].proposals).toEqual([]);
+  });
+
+  it("gives work to the person who took it on, and to nobody it does not know", () => {
+    const propose = (owner_id: string) => checkExtraction({
+      summary: "x",
+      topics: [{ title: "Acme", clientId: ACME, summary: "x", lines: [0], proposals: [
+        { target: "task", action: "create", targetId: null, fields: { title: "Chase the provider", owner_id }, summary: "New task", line: 0 },
+      ] }],
+    }, context, meeting.slice(0, 1)).topics[0].proposals[0].fields;
+    expect(propose(context.people[0].id)).toMatchObject({ title: "Chase the provider", owner_id: context.people[0].id });
+    expect(propose("d1111111-1111-4111-8111-111111111111")).not.toHaveProperty("owner_id");
+  });
+
+  it("shows the model short ids and reads them back; ones it makes up name nothing", async () => {
+    let seen = "";
+    const model: LlmClient = {
+      name: "test:model",
+      completeJson: async (_system, user) => {
+        seen = user;
+        return JSON.stringify({ summary: "x", topics: [
+          { title: "Acme", clientId: "c1", summary: "x", lines: [2], proposals: [
+            { target: "milestone", action: "update", targetId: "m1", fields: { due_date: "2027-02-05" }, summary: "Move Go-live", line: 2 },
+            { target: "task", action: "create", targetId: null, fields: { title: "Call the provider", owner_id: "u1", project_id: "p1" }, summary: "New task", line: 1 },
+            { target: "task", action: "update", targetId: "t99", fields: { status: "done" }, summary: "made up", line: 1 },
+          ] },
+        ] });
+      },
+    };
+    const out = checkExtraction((await extractMeeting(model, meeting, context)).value, context, meeting);
+    expect(seen).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}/);
+    expect(out.topics[0].clientId).toBe(ACME);
+    expect(out.topics[0].proposals.map((p) => [p.targetId, p.fields])).toEqual([
+      ["a2222222-2222-4222-8222-222222222222", { due_date: "2027-02-05" }],
+      [null, { title: "Call the provider", owner_id: "c1111111-1111-4111-8111-111111111111", project_id: "a1111111-1111-4111-8111-111111111111" }],
+    ]);
   });
 
   it("validates a model's answer, retries once, then falls back to the fixture", async () => {

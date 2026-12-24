@@ -74,7 +74,18 @@ export const AgentRequest = z.object({
 export type AgentRequest = z.infer<typeof AgentRequest>;
 export type AgentDraft = { title: string; body: string };
 export type AgentProposal = { summary: string; status: string; kind: string };
-export type AgentReply = { reply: string; drafts: AgentDraft[]; proposed: AgentProposal[]; sources: AskSource[]; by: "fixture" | "model"; steps: string[] };
+export type AgentReply = {
+  reply: string;
+  drafts: AgentDraft[];
+  proposed: AgentProposal[];
+  sources: AskSource[];
+  /** Short answers to offer when Ada asks something back ("Acme Co", "Globex"). */
+  options: string[];
+  by: "fixture" | "model";
+  steps: string[];
+  /** Today's AI limit is reached: Ada answered with her offline rules. */
+  limited?: boolean;
+};
 
 /** The morning brief (M8): built from the records the person may see. */
 export type Brief = {
@@ -82,7 +93,7 @@ export type Brief = {
   tasks: { title: string; project: string; client: string; status: string; dueDate: string | null; clientId: string }[];
   promisesDue: { text: string; client: string; dueDate: string; overdue: boolean; clientId: string }[];
   needsMe: number;
-  meetings: { summary: string; endedAt: string }[];
+  meetings: { id: string; summary: string; endedAt: string }[];
   lines: string[];
 };
 
@@ -103,6 +114,22 @@ export const AgentStep = z.discriminatedUnion("type", [
     type: z.literal("reply"),
     reply: z.string().trim().min(1).max(3000),
     drafts: z.array(z.object({ title: z.string().trim().min(1).max(160), body: z.string().trim().min(1).max(4000) })).max(3).default([]),
+    options: z.array(z.string().trim().min(1).max(120)).max(5).default([]),
   }),
 ]);
 export type AgentStep = z.infer<typeof AgentStep>;
+
+/**
+ * What Ada may propose. She names a record by the number her tools gave it, and people, clients
+ * and projects by name; the server finds which they are, so an id is never typed by a model.
+ */
+export const ProposeArgs = z.object({
+  target: z.enum(["task", "milestone", "promise"]),
+  action: z.enum(["create", "update"]),
+  record: z.number().int().min(1).nullish(),
+  client: z.string().trim().max(80).nullish(),
+  project: z.string().trim().max(80).nullish(),
+  fields: z.record(z.string(), z.union([z.string(), z.null()])).default({}),
+  summary: z.string().trim().min(1).max(300),
+});
+export type ProposeArgs = z.infer<typeof ProposeArgs>;

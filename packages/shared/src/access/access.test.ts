@@ -44,12 +44,16 @@ describe("access rules (PRODUCT.md, Q44–Q48)", () => {
   });
 
   it("guests enter and call only inside rooms they are invited to", () => {
-    expect(canEnterRoom("guest", ["acme_room"], "acme_room")).toBe(true);
-    expect(canEnterRoom("guest", ["acme_room"], "boardroom")).toBe(false);
-    expect(canEnterRoom("member", [], "boardroom")).toBe(true);
-    expect(canCallPerson("guest", ["acme_room"], "acme_room")).toBe(true);
-    expect(canCallPerson("guest", ["acme_room"], null)).toBe(false);
-    expect(canCallPerson("member", [], null)).toBe(true);
+    const guest = { role: "guest", guestRooms: ["acme_room"], closedRooms: [] } as const;
+    const member = { role: "member", guestRooms: [], closedRooms: ["globex_room"] } as const;
+    expect(canEnterRoom(guest, "acme_room")).toBe(true);
+    expect(canEnterRoom(guest, "boardroom")).toBe(false);
+    expect(canEnterRoom(member, "boardroom")).toBe(true);
+    expect(canEnterRoom(member, "globex_room")).toBe(false); // a private client's room (Q48)
+    expect(canEnterRoom({ role: "admin", guestRooms: [], closedRooms: [] }, "globex_room")).toBe(true);
+    expect(canCallPerson(guest, "acme_room")).toBe(true);
+    expect(canCallPerson(guest, null)).toBe(false);
+    expect(canCallPerson(member, null)).toBe(true);
   });
 
   it("lists what you can do with a client", () => {
