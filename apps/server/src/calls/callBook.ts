@@ -16,6 +16,7 @@ import {
   type CallRequest,
   type Privacy,
   type RoomAccess,
+  type RoomPass,
   type Status,
 } from "@office/shared";
 import { CallState, type OfficeState, type PlayerState } from "../room/schema.js";
@@ -27,14 +28,16 @@ export interface CallIo {
   grant(sessionId: string, callId: string): void;
   /** The rooms a guest is invited to (M3); empty for everyone else. */
   guestRooms(sessionId: string): readonly string[];
-  /** M5: someone joined a call, and a call ended (the meeting recorder listens). */
-  joined?(callId: string, place: string, sessionId: string): void;
+  /** The rooms of private clients this person may not see (Q48). */
+  closedRooms?(sessionId: string): readonly string[];
+  /** Someone left a call (its media lets them go), and a call ended (so does the recorder). */
+  left?(callId: string, sessionId: string): void;
   ended?(callId: string): void;
 }
 
 type Ring = { callee: string; caller: string; timer: ReturnType<typeof setTimeout> };
 
-const roomCallId = (zoneId: string): string => `room-${zoneId}`;
+export const roomCallId = (zoneId: string): string => `room-${zoneId}`;
 
 /**
  * Who is in which call (Q7, Q7a, Q9, Q47). The synced state holds calls and each player's
@@ -72,7 +75,7 @@ export class CallBook {
     const toCall = to.callId ? this.state.calls.get(to.callId) : undefined;
     // Q47: guests call only people inside a room they are invited to.
     const toRoom = toCall?.place || zoneAt(to.x, to.z)?.id || null;
-    if (!canCallPerson(from.role, this.io.guestRooms(fromId), toRoom)) {
+    if (!canCallPerson(this.pass(from), toRoom)) {
       this.notice(fromId, "As a guest you can call people in the rooms you're invited to.");
       return;
     }
@@ -122,6 +125,7 @@ export class CallBook {
     if (!call) return;
     const at = call.members.indexOf(sessionId);
     if (at >= 0) call.members.splice(at, 1);
+    this.io.left?.(call.id, sessionId);
     // Rings this person started stop with them.
     for (const ring of this.rings.get(call.id) ?? []) {
       if (ring.caller === sessionId) this.cancelRing(call.id, ring.callee);
@@ -156,8 +160,8 @@ export class CallBook {
   joinRoom(sessionId: string, zoneId: string): void {
     const player = this.player(sessionId);
     if (!player || !isRoomZone(zoneId)) return;
-    if (!canEnterRoom(player.role, this.io.guestRooms(sessionId), zoneId)) {
-      this.notice(sessionId, "As a guest you can join only the rooms you're invited to.");
+    if (!canEnterRoom(this.pass(player), zoneId)) {
+      this.notice(sessionId, player.role === "guest" ? "As a guest you can join only the rooms you're invited to." : "This room belongs to a private client you are not on.");
       return;
     }
     const id = roomCallId(zoneId);
@@ -204,6 +208,19 @@ export class CallBook {
     this.state.access.set(zoneId, access);
   }
 
+  /** These rooms just closed to someone who is here (S9): out of their call, and off their doors. */
+  lostRooms(sessionId: string, zoneIds: readonly string[]): void {
+    const player = this.player(sessionId);
+    const place = player?.callId ? this.state.calls.get(player.callId)?.place : undefined;
+    if (place && zoneIds.includes(place)) {
+      this.leave(sessionId);
+      this.notice(sessionId, "You no longer have access to this room.");
+    }
+    for (const zoneId of zoneIds) {
+      if (this.knocks.get(zoneId)?.delete(sessionId)) this.tellRoom(zoneId, SERVER_MESSAGE.knockEnded, { zoneId, sessionId });
+    }
+  }
+
   requestsFor(userId: string): CallRequest[] {
     return this.requests.get(userId) ?? [];
   }
@@ -235,7 +252,6 @@ export class CallBook {
     player.callId = call.id;
     this.refreshKind(call);
     this.io.grant(player.id, call.id);
-    this.io.joined?.(call.id, call.place, player.id);
   }
 
   private refreshKind(call: CallState): void {
@@ -250,6 +266,7 @@ export class CallBook {
       for (const member of [...call.members]) {
         const p = this.player(member);
         if (p) p.callId = "";
+        this.io.left?.(call.id, member);
       }
       for (const ring of this.rings.get(call.id) ?? []) this.cancelRing(call.id, ring.callee);
       this.state.calls.delete(call.id);
@@ -329,6 +346,10 @@ export class CallBook {
 
   private notice(sessionId: string, text: string): void {
     this.io.send(sessionId, SERVER_MESSAGE.notice, { text });
+  }
+
+  private pass(player: PlayerState): RoomPass {
+    return { role: player.role, guestRooms: this.io.guestRooms(player.id), closedRooms: this.io.closedRooms?.(player.id) ?? [] };
   }
 
   private player(sessionId: string): PlayerState | undefined {

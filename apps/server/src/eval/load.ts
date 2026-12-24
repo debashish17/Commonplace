@@ -35,11 +35,12 @@ export async function loadCorpus(sql: postgres.Sql, corpus: Corpus): Promise<voi
       for (const ch of c.proposals) {
         const m = c.projects.flatMap((p) => p.milestones).find((x) => x.key === ch.milestone)!;
         await tx`insert into public.changes (id, client_id, target, action, target_id, fields, before, kind, summary, source, proposed_by, status, decided_by, decided_at)
-                 values (${ch.id}, ${c.id}, 'milestone', 'update', ${m.id}, ${tx.json({ due_date: ch.date })}, ${tx.json({ due_date: m.due })}, 'everyday', ${ch.summary}, 'meeting', ${pid(c.team[0])},
+                 values (${ch.id}, ${c.id}, 'milestone', 'update', ${m.id}, ${tx.json({ due_date: ch.date })}, public.row_of('milestone', ${m.id}), 'everyday', ${ch.summary}, 'meeting', ${pid(c.team[0])},
                          ${ch.status}, ${ch.status === "rejected" ? pid(c.lead) : null}, ${ch.status === "rejected" ? `${m.due}T09:00:00Z` : null})`;
       }
       for (const t of c.topics) {
-        await tx`insert into public.meetings (id, call_id, started_at, ended_at, attendees, summary) values (${t.meetingId}, ${`eval-${c.key}`}, ${`${t.at}T09:00:00Z`}, ${`${t.at}T09:30:00Z`}, ${c.team.map(pid)}::uuid[], ${t.summary})`;
+        await tx`insert into public.meetings (id, call_id, started_at, ended_at, attendees) values (${t.meetingId}, ${`eval-${c.key}`}, ${`${t.at}T09:00:00Z`}, ${`${t.at}T09:30:00Z`}, ${c.team.map(pid)}::uuid[])`;
+        await tx`insert into public.meeting_summaries (meeting_id, text) values (${t.meetingId}, ${t.summary})`;
         await tx`insert into public.meeting_topics (id, meeting_id, client_id, project_id, title, summary) values (${t.id}, ${t.meetingId}, ${c.id}, ${c.projects[1].id}, ${t.title}, ${t.summary})`;
       }
     }

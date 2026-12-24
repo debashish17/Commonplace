@@ -34,13 +34,15 @@ export function tokenVerifier(url: string): (token: string) => Promise<{ userId:
   };
 }
 
+/** Who a user is here: their role, and the rooms opened (guests) or closed (private clients) to them. */
 export function personLookup(sql: postgres.Sql): PersonLookup {
   return async (userId) => {
-    const [row] = await sql<{ name: string; role: string }[]>`select name, role from public.people where id = ${userId}`;
+    const [row] = await sql`
+      select p.name, p.role, public.closed_rooms(p.id) as closed, array(select g.zone_id from public.guest_rooms g where g.person_id = p.id order by g.zone_id) as invited
+      from public.people p where p.id = ${userId}`;
     if (!row) return null;
     const role = Role.parse(row.role);
-    const rooms = role === "guest" ? await sql<{ zone_id: string }[]>`select zone_id from public.guest_rooms where person_id = ${userId}` : [];
-    return { name: row.name, role, guestRooms: rooms.map((r) => r.zone_id) };
+    return { name: row.name as string, role, guestRooms: role === "guest" ? (row.invited as string[]) : [], closedRooms: row.closed as string[] };
   };
 }
 
@@ -59,12 +61,42 @@ export function demoSignIn(env: SupabaseEnv): ((key: DemoKey) => Promise<DemoSes
   };
 }
 
-/** The room's access settings for this process. Name joins stay on outside production. */
-export function accessFromEnv(env: NodeJS.ProcessEnv = process.env): { config: AccessConfig; supabase: SupabaseEnv | null; sql: postgres.Sql | null; close: () => Promise<void> } {
+/**
+ * Who will own this office (REVIEW.md S12). OWNER_EMAIL is invited as its owner and becomes that
+ * by opening their email link. "nobody": with no owner and none named, the first person to sign
+ * in would own it, which is fine on a laptop and not on a public address.
+ */
+export async function nameOwner(sql: postgres.Sql, ownerEmail: string | undefined): Promise<"owned" | "invited" | "nobody"> {
+  const [{ owned }] = await sql`select exists (select 1 from public.people where is_owner) as owned`;
+  if (owned) return "owned";
+  const email = ownerEmail?.trim().toLowerCase();
+  if (email && /^[^\s@]+@[^\s@]+$/.test(email)) {
+    await sql.begin(async (tx) => {
+      await tx`delete from public.invites where is_owner and email <> ${email}`;
+      await tx`insert into public.invites (email, role, is_owner) values (${email}, 'admin', true) on conflict (email) do update set role = 'admin', is_owner = true`;
+    });
+    return "invited";
+  }
+  const [{ named }] = await sql`select exists (select 1 from public.invites where is_owner) as named`;
+  return named ? "invited" : "nobody";
+}
+
+/**
+ * Joining with a name and no account is for development (REVIEW.md S13): on when the server was
+ * started by `pnpm dev`, or by NAME_JOIN=on; never in production.
+ */
+export function nameJoinAllowed(env: NodeJS.ProcessEnv, dev: boolean): boolean {
+  if (env.NODE_ENV === "production") return false;
+  const said = env.NAME_JOIN?.trim().toLowerCase();
+  return said === "on" || (dev && said !== "off");
+}
+
+/** The room's access settings for this process. */
+export function accessFromEnv(env: NodeJS.ProcessEnv = process.env, dev = false): { config: AccessConfig; supabase: SupabaseEnv | null; sql: postgres.Sql | null; close: () => Promise<void> } {
   const supabase = supabaseFromEnv(env);
-  const allowNameJoin = env.NODE_ENV !== "production" && env.NAME_JOIN !== "off";
+  const allowNameJoin = nameJoinAllowed(env, dev);
   if (!supabase) return { config: { allowNameJoin }, supabase: null, sql: null, close: async () => {} };
-  const sql = postgres(supabase.databaseUrl, { max: 4, onnotice: () => {} });
+  const sql = postgres(supabase.databaseUrl, { max: 8, onnotice: () => {} });
   return {
     config: { verify: tokenVerifier(supabase.url), person: personLookup(sql), allowNameJoin },
     supabase,

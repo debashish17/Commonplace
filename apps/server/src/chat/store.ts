@@ -1,0 +1,71 @@
+import type postgres from "postgres";
+import { CHAT_KEEP, type ChatMessage } from "@office/shared";
+
+/**
+ * Where chat is kept. Signed-in offices keep it in the database, so it outlives the server and
+ * waits for people who are away; a development server without a database keeps it in memory.
+ * Who may use a channel is decided before anything reaches the store (chat/desk.ts).
+ */
+export interface ChatStore {
+  add(message: ChatMessage): Promise<void>;
+  /** The newest messages of a channel, oldest first. */
+  history(channel: string): Promise<ChatMessage[]>;
+  /** Messages by others since this person last read each channel. */
+  unread(personId: string): Promise<Record<string, number>>;
+  read(personId: string, channel: string): Promise<void>;
+}
+
+export function memoryChat(): ChatStore {
+  const channels = new Map<string, ChatMessage[]>();
+  const reads = new Map<string, number>();
+  return {
+    async add(message) {
+      channels.set(message.channel, [...(channels.get(message.channel) ?? []), message].slice(-CHAT_KEEP));
+    },
+    async history(channel) {
+      return [...(channels.get(channel) ?? [])];
+    },
+    async unread(personId) {
+      const out: Record<string, number> = {};
+      for (const [channel, list] of channels) {
+        const n = list.filter((m) => m.fromUserId !== personId && m.at > (reads.get(`${personId} ${channel}`) ?? 0)).length;
+        if (n) out[channel] = n;
+      }
+      return out;
+    },
+    async read(personId, channel) {
+      reads.set(`${personId} ${channel}`, Date.now());
+    },
+  };
+}
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export function databaseChat(sql: postgres.Sql): ChatStore {
+  return {
+    async add(m) {
+      await sql`insert into public.chat_messages (id, channel, from_id, from_name, text, at)
+        values (${m.id}, ${m.channel}, ${m.fromUserId}, ${m.fromName}, ${m.text}, to_timestamp(${m.at / 1000}))`;
+    },
+    async history(channel) {
+      const rows = await sql`select id, channel, from_id, from_name, text, at from public.chat_messages where channel = ${channel} order by at desc limit ${CHAT_KEEP}`;
+      return rows.reverse().map((r) => ({ id: r.id, channel: r.channel, fromUserId: r.from_id, fromName: r.from_name, text: r.text, at: (r.at as Date).getTime() }));
+    },
+    async unread(personId) {
+      if (!UUID.test(personId)) return {};
+      const rows = await sql`
+        select m.channel, count(*)::int as n
+        from public.people p
+        join public.chat_messages m on m.from_id <> p.id::text and (not starts_with(m.channel, 'dm:') or strpos(m.channel, p.id::text) > 0)
+        left join public.chat_reads r on r.person_id = p.id and r.channel = m.channel
+        where p.id = ${personId} and m.at > coalesce(r.read_at, p.created_at)
+        group by m.channel`;
+      return Object.fromEntries(rows.map((r) => [r.channel as string, r.n as number]));
+    },
+    async read(personId, channel) {
+      if (!UUID.test(personId)) return;
+      await sql`insert into public.chat_reads (person_id, channel) select id, ${channel} from public.people where id = ${personId}
+        on conflict (person_id, channel) do update set read_at = now()`;
+    },
+  };
+}

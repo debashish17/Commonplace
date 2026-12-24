@@ -1,60 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { Server } from "@colyseus/core";
-import { ColyseusTestServer } from "@colyseus/testing";
-import { WebSocketTransport } from "@colyseus/ws-transport";
 import { CLIENT_MESSAGE, OFFICE_WALK, PROTOCOL_VERSION, SERVER_MESSAGE, WORLD, ZONES, dmChannel, officeLayout, readLook, seats, setOfficeLayout, type CallToken, type ChatMessage } from "@office/shared";
-import { OfficeRoom } from "./office.room.js";
+import { boot, join, serverRoom, shutdown, waitFor } from "./testRoom.js";
 
-// `Server.listen()` imports `@pm2/io`, which sends `axm:` IPC messages that break vitest's forks
-// pool. Swallow only those for this file.
-const realSend = process.send?.bind(process);
-process.send = function (message: unknown, ...rest: never[]): boolean {
-  if (message && typeof message === "object" && "type" in message) {
-    const t = (message as { type: unknown }).type;
-    if (typeof t === "string" && t.startsWith("axm:")) return false;
-  }
-  return realSend?.(message as never, ...(rest as never[])) ?? false;
-} as typeof process.send;
-
-type TestRoom = Awaited<ReturnType<ColyseusTestServer["sdk"]["joinOrCreate"]>>;
-
-let testServer: ColyseusTestServer | null = null;
-
-async function boot(): Promise<ColyseusTestServer> {
-  OfficeRoom.liveKit = null; // media off in tests: tokens come back null
-  const gameServer = new Server({ transport: new WebSocketTransport() });
-  gameServer.define("office", OfficeRoom);
-  await gameServer.listen(0);
-  const address = (gameServer.transport as unknown as { server?: { address(): { port: number } } })
-    .server?.address();
-  if (!address) throw new Error("the test server has no port");
-  (gameServer as unknown as Record<string, unknown>)["port"] = address.port;
-  testServer = new ColyseusTestServer(gameServer);
-  return testServer;
-}
-
-async function join(server: ColyseusTestServer, name: string): Promise<TestRoom> {
-  const room = await server.sdk.joinOrCreate("office", { protocol: PROTOCOL_VERSION, displayName: name, userId: `u_${name.toLowerCase()}_test` });
-  await room.waitForInitialState();
-  return room;
-}
-
-function serverRoom(server: ColyseusTestServer, room: TestRoom): OfficeRoom {
-  return server.getRoomById(room.roomId) as unknown as OfficeRoom;
-}
-
-async function waitFor(cond: () => boolean, what: string, timeoutMs = 5000): Promise<void> {
-  const start = Date.now();
-  while (!cond()) {
-    if (Date.now() - start > timeoutMs) throw new Error(`timed out waiting for ${what}`);
-    await new Promise((r) => setTimeout(r, 30));
-  }
-}
-
-afterEach(async () => {
-  await testServer?.cleanup().catch(() => undefined);
-  testServer = null;
-});
+afterEach(shutdown);
 
 describe("OfficeRoom", () => {
   it("puts two people in one room at the spawn, apart", async () => {

@@ -101,6 +101,8 @@ try {
   await sql`update public.people set look = null`
   await sql`update public.office_settings set layout = ${"clusters"}, theme = ${"daylight"}, updated_by = null`
   await sql`delete from public.room_notes`
+  await sql`delete from public.chat_messages`
+  await sql`delete from public.chat_reads`
   await sql`delete from public.changes where client_id in ${sql(clients)}`
   await sql`delete from public.timeline where client_id in ${sql(clients)}`
   await sql`delete from public.promises where client_id in ${sql(clients)}`
@@ -120,15 +122,15 @@ try {
   const promise = (clientId, text, owner, due, status = 'open') =>
     sql`insert into public.promises (client_id, text, owner_id, due_date, status) values (${clientId}, ${text}, ${ids[owner]}, ${due}, ${status})`
 
-  await milestone(relaunch, 'Design sign-off', '2027-01-08')
+  const signOff = await milestone(relaunch, 'Design sign-off', '2027-01-08')
   const goLive = await milestone(relaunch, 'Go-live', '2027-01-29')
   await task(relaunch, 'Migrate the product pages', 'member', '2027-01-12', 'in_progress')
-  await task(relaunch, 'Fix the checkout redirect', 'lead', '2027-01-09', 'blocked', "Waiting on Acme's payment provider")
+  const redirect = await task(relaunch, 'Fix the checkout redirect', 'lead', '2027-01-09', 'blocked', "Waiting on Acme's payment provider")
   await task(relaunch, 'Write the launch checklist', 'member', '2027-01-20', 'todo')
   await promise(acme, 'Send the launch plan by 10 Jan', 'lead', '2027-01-10')
   await promise(acme, 'A status email every Friday until go-live', 'member', null)
 
-  await milestone(migration, 'Cut-over weekend', '2027-02-06')
+  const cutOver = await milestone(migration, 'Cut-over weekend', '2027-02-06')
   await task(migration, 'Map the legacy fields', 'admin', '2027-01-15', 'in_progress')
   await promise(globex, 'Daily backups during the migration', 'admin', null)
 
@@ -136,16 +138,6 @@ try {
   await task(onboarding, 'Set up their accounts', 'member', '2027-01-04', 'done')
   const training = await task(onboarding, 'Train the support team', 'member', '2027-01-15', 'todo')
   await promise(initech, 'Training material before kick-off', 'admin', '2027-01-04', 'kept')
-
-  // A little history for the timelines.
-  const past = (clientId, projectId, text, actor, daysAgo) =>
-    sql`insert into public.timeline (client_id, project_id, kind, text, actor_id, at)
-      values (${clientId}, ${projectId}, 'change', ${text}, ${ids[actor]}, now() - make_interval(days => ${daysAgo}))`
-  await past(acme, relaunch, 'Design sign-off moved to 8 Jan', 'lead', 6)
-  await past(acme, relaunch, 'Fix the checkout redirect: blocked (waiting on their payment provider)', 'lead', 3)
-  await past(acme, null, 'Promise: send the launch plan by 10 Jan', 'lead', 2)
-  await past(globex, migration, 'Cut-over weekend set for 6 Feb', 'admin', 5)
-  await past(initech, onboarding, 'Kick-off done', 'admin', 1)
 
   // Two changes waiting: an everyday one any Initech team member may approve (Theo is not on that
   // team), and an important one only Acme's Lead or an admin may approve (Priya proposed it).
@@ -155,6 +147,31 @@ try {
               public.change_kind(${target}, 'update', ${sql.json(fields)}), ${summary}, ${ids[by]})`
   await waiting(initech, 'task', training, { status: 'in_progress' }, 'Train the support team: in progress', 'lead')
   await waiting(acme, 'milestone', goLive, { due_date: '2027-02-05' }, 'Move Go-live to 5 Feb', 'member')
+
+  // Decided ones too, so "what was the date before?" and "what did we turn down?" have answers.
+  const decided = async (clientId, target, targetId, fields, before, summary, by, decidedBy, daysAgo, status = 'approved') =>
+    (await sql`insert into public.changes (client_id, target, action, target_id, fields, before, kind, summary, proposed_by, status, decided_by, decided_at, created_at)
+      values (${clientId}, ${target}, 'update', ${targetId}, ${sql.json(fields)}, public.row_of(${target}, ${targetId}) || ${sql.json(before)},
+              public.change_kind(${target}, 'update', ${sql.json(fields)}), ${summary}, ${ids[by]}, ${status}, ${ids[decidedBy]},
+              now() - make_interval(days => ${daysAgo}), now() - make_interval(days => ${daysAgo + 1})) returning id`)[0].id
+  // The timelines: a line per change that was approved, and two from before changes were kept.
+  const past = (clientId, projectId, text, actor, daysAgo, changeId = null) =>
+    sql`insert into public.timeline (client_id, project_id, kind, text, actor_id, at, change_id)
+      values (${clientId}, ${projectId}, 'change', ${text}, ${ids[actor]}, now() - make_interval(days => ${daysAgo}), ${changeId})`
+  await past(acme, relaunch, 'Design sign-off moved to 8 Jan', 'lead', 6,
+    await decided(acme, 'milestone', signOff, { due_date: '2027-01-08' }, { due_date: '2027-01-05' }, 'Design sign-off moved to 8 Jan', 'member', 'lead', 6))
+  await past(acme, relaunch, 'Fix the checkout redirect: blocked (waiting on their payment provider)', 'lead', 3,
+    await decided(acme, 'task', redirect, { status: 'blocked' }, { status: 'in_progress' }, 'Fix the checkout redirect: blocked', 'lead', 'lead', 3))
+  await past(globex, migration, 'Cut-over weekend set for 6 Feb', 'admin', 5,
+    await decided(globex, 'milestone', cutOver, { due_date: '2027-02-06' }, { due_date: '2027-01-30' }, 'Cut-over weekend set for 6 Feb', 'admin', 'admin', 5))
+  await past(acme, null, 'Promise: send the launch plan by 10 Jan', 'lead', 2)
+  await past(initech, onboarding, 'Kick-off done', 'admin', 1)
+  await decided(acme, 'milestone', signOff, { due_date: '2027-01-15' }, {}, 'Move Design sign-off to 15 Jan', 'member', 'lead', 4, 'rejected')
+  // The records themselves are a month old: a question about last week must not find them unborn.
+  for (const [table, column, of] of [['clients', 'id', clients], ['projects', 'client_id', clients], ['promises', 'client_id', clients],
+    ['milestones', 'project_id', [relaunch, migration, onboarding]], ['tasks', 'project_id', [relaunch, migration, onboarding]]]) {
+    await sql`update ${sql('public.' + table)} set created_at = now() - interval '30 days' where ${sql(column)} in ${sql(of)}`
+  }
 
   // Rooms: the Acme room is Acme's, the project room is Initech's onboarding.
   await sql`delete from public.room_records where zone_id in ('acme_room', 'project_room')`
@@ -185,10 +202,11 @@ async function history({ acme, globex, relaunch, migration, ids }) {
     ['admin', 'Maya Patel', 'They are nervous about the legacy fields, so I will walk them through the mapping next week.'],
   ].map(([who, speaker, text], i) => ({ speakerId: ids[who], speaker, text, at: at + i * 45_000 }))
   const [m] = await sql`
-    insert into public.meetings (call_id, zone_id, started_at, ended_at, attendees, summary, extractor)
+    insert into public.meetings (call_id, zone_id, started_at, ended_at, attendees, extractor)
     values ('demo-history', 'acme_room', to_timestamp(${at / 1000}), to_timestamp(${(at + 15 * 60_000) / 1000}),
-            ${[ids.admin, ids.lead, ids.member]}::uuid[], 'Weekly check-in on Acme and Globex.', 'fixture')
+            ${[ids.admin, ids.lead, ids.member]}::uuid[], 'fixture')
     returning id`
+  await sql`insert into public.meeting_summaries (meeting_id, text) values (${m.id}, 'Weekly check-in on Acme and Globex.')`
   await sql`insert into public.meeting_transcripts (meeting_id, lines) values (${m.id}, ${sql.json(said)})`
   const topic = async (clientId, projectId, title, summary, lines) => {
     await sql`insert into public.meeting_topics (meeting_id, client_id, project_id, title, summary, lines)

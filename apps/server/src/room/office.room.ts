@@ -1,18 +1,24 @@
 import { Room, type Client } from "@colyseus/core";
 import { AccessDenied, identify, type AccessConfig, type Identity } from "../access/identity.js";
+import type postgres from "postgres";
 import { CallBook } from "../calls/callBook.js";
-import { liveKitFromEnv, mintCallToken, type LiveKitEnv } from "../calls/livekit.js";
-import { ChatBook } from "../chat/chatBook.js";
-import { processMeeting, type MeetingDeps } from "../meetings/pipeline.js";
+import { CallMedia, liveKitFromEnv, type LiveKitEnv } from "../calls/livekit.js";
+import { ChatDesk, type ChatPerson } from "../chat/desk.js";
+import { memoryChat, type ChatStore } from "../chat/store.js";
 import { keepRoomNote } from "../brain/notes.js";
 import { syncBrain } from "../brain/writer.js";
 import { dueReminder } from "../agent/brief.js";
-import { MeetingRecorder, type Recording } from "../meetings/recorder.js";
+import { officeToday } from "../clock.js";
+import { RateLimit } from "../limits.js";
+import type { MeetingQueue, QueueEvent } from "../meetings/queue.js";
+import { MeetingRecorder, type Journal, type Recording } from "../meetings/recorder.js";
+import { oneAtATime } from "../sync.js";
 import {
   CallAnswer,
   CallPrivacySet,
   CallStart,
   ChatHistoryRequest,
+  ChatSeen,
   ChatSend,
   CLIENT_MESSAGE,
   JoinOptions,
@@ -49,7 +55,10 @@ import {
   SERVER_MESSAGE,
   StatusSet,
   TranscriptLineSend,
-  dmPeer,
+  canEnterRoom,
+  ROOM_ZONES,
+  CLOSE_REMOVED,
+  type RoomPass,
   TICK_DT,
   ADA_DESK,
   adaGoal,
@@ -68,9 +77,23 @@ import { OfficeState, PlayerState } from "./schema.js";
 /** How often the room checks the wall clock for due ticks; FixedStep turns it into 20 Hz. */
 const TICK_POLL_MS = 5;
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** What the office keeps, and where. Without a database nothing outlives the server. */
+export type OfficeServices = {
+  sql: postgres.Sql | null;
+  /** Null: each office keeps its chat in memory. */
+  chat: ChatStore | null;
+  /** Turns finished meetings into notes; null keeps nothing after a meeting. */
+  meetings: MeetingQueue | null;
+  /** Writes a meeting down as it is said. */
+  journal: Journal | null;
+};
+
 type Session = {
-  /** Room zone ids this person may enter (guests only; see canEnterRoom). */
-  guestRooms: string[];
+  /** The rooms this person may enter (see canEnterRoom); their role is on their player. */
+  guestRooms: readonly string[];
+  closedRooms: readonly string[];
   route: Point[];
   inputs: InputQueue<SimPlayer>;
   moveHits: number[];
@@ -82,31 +105,40 @@ type Session = {
  * The office: server-authoritative movement at a fixed tick (M0). Clients send held keys
  * (`move_intent`) or floor clicks (`move_target`); the room steps everyone with the shared
  * `stepPlayer` and sends one patch per batch of ticks, so each snapshot is the state of the tick
- * that set its `lastSeq` (the client reconciles against it). Calls, chat and status arrive in M1.
+ * that set its `lastSeq` (the client reconciles against it). Calls, chat, meeting notes and who
+ * may enter which room each have their own module; this one connects them to people's sockets.
  */
 export class OfficeRoom extends Room<{ state: OfficeState }> {
+  /** The offices running in this process (one, in practice). */
+  private static readonly open = new Set<OfficeRoom>();
   private readonly sessions = new Map<string, Session>();
   /** Dropped sessions waiting in their reconnection window, by session id. */
   private readonly dropped = new Map<string, { userId: string; reconnection: ReturnType<Room["allowReconnection"]> }>();
   private readonly steps = new FixedStep(TICK_DT * 1000);
   private lastPoll = 0;
   private calls!: CallBook;
-  private readonly chat = new ChatBook();
+  private media!: CallMedia;
+  private chat!: ChatDesk;
+  private recorder!: MeetingRecorder;
   /** LiveKit settings; tests set it before the room is created. */
   static liveKit: LiveKitEnv = liveKitFromEnv();
   /** Sign-in (M3): set at startup from env; tests set their own. */
   static access: AccessConfig = { allowNameJoin: true };
-  /** Meeting notes (M5): the database and the LLM; null keeps nothing after a meeting. */
-  static meetings: MeetingDeps | null = null;
-  private readonly recorder = new MeetingRecorder((rec) => void this.saveMeeting(rec));
-  private readonly lineHits = new Map<string, number[]>();
+  static services: OfficeServices = { sql: null, chat: null, meetings: null, journal: null };
+  private readonly onNotes = (event: QueueEvent): void => this.notesReady(event);
+
+  /** Somebody's role, name, team or rooms changed in the database: apply it to those who are here. */
+  static accessChanged(): void {
+    for (const office of OfficeRoom.open) void office.refreshPeople().catch(() => undefined);
+  }
 
   override onCreate(): void {
+    OfficeRoom.open.add(this);
     this.setState(new OfficeState());
     this.state.ada.x = ADA_DESK.x;
     this.state.ada.z = ADA_DESK.z;
     this.state.layout = officeLayout();
-    const settings = OfficeRoom.meetings?.sql;
+    const { sql: settings, chat, journal, meetings } = OfficeRoom.services;
     if (settings) {
       settings`select layout, theme from public.office_settings limit 1`.then(
         ([row]) => { if (row) this.applyOffice({ layout: row.layout, theme: row.theme }); },
@@ -118,45 +150,70 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.setSimulationInterval(() => this.poll(), TICK_POLL_MS);
     this.onMessage(CLIENT_MESSAGE.moveIntent, (client, message) => this.onMoveIntent(client, message));
     this.onMessage(CLIENT_MESSAGE.moveTarget, (client, message) => this.onMoveTarget(client, message));
+    const send = (sessionId: string, type: string, message: unknown): void => { this.clients.getById(sessionId)?.send(type, message); };
+    this.media = new CallMedia(OfficeRoom.liveKit);
+    this.recorder = new MeetingRecorder((rec) => this.finishMeeting(rec), journal);
+    meetings?.listeners.add(this.onNotes);
     this.calls = new CallBook(this.state, {
-      send: (sessionId, type, message) => this.clients.getById(sessionId)?.send(type, message),
+      send,
       grant: (sessionId, callId) => void this.grant(sessionId, callId),
       guestRooms: (sessionId) => this.sessions.get(sessionId)?.guestRooms ?? [],
-      joined: (callId, place, sessionId) => {
-        const p = this.state.players.get(sessionId);
-        if (p) this.recorder.joined(callId, place || null, p.userId);
+      closedRooms: (sessionId) => this.sessions.get(sessionId)?.closedRooms ?? [],
+      left: (callId, sessionId) => this.media.left(callId, sessionId),
+      ended: (callId) => {
+        this.media.ended(callId);
+        this.recorder.ended(callId);
       },
-      ended: (callId) => this.recorder.ended(callId),
     });
-    this.handle(CLIENT_MESSAGE.transcriptLine, TranscriptLineSend, (c, m) => this.onLine(c, m.callId, m.text));
-    this.handle(CLIENT_MESSAGE.statusSet, StatusSet, (c, m) => this.calls.setStatus(c.sessionId, m.status));
-    this.handle(CLIENT_MESSAGE.callStart, CallStart, (c, m) => this.calls.start(c.sessionId, m.to));
+    this.chat = new ChatDesk(chat ?? memoryChat(), {
+      person: (sessionId) => this.chatPerson(sessionId),
+      people: () => [...this.state.players.keys()].map((id) => this.chatPerson(id)).filter((p): p is ChatPerson => p !== null),
+      known: async (userId) => Boolean(settings && UUID.test(userId) && (await settings`select 1 from public.people where id = ${userId}`).length),
+      send,
+      posted: (message, by) => {
+        if (!settings || !message.channel.startsWith("room:") || by.role === "guest") return;
+        keepRoomNote(settings, message.channel.slice(5), by.userId, message.text).then((kept) => { if (kept) this.brainSoon(); }, () => undefined);
+      },
+    });
+    const calling = new RateLimit(8, 10_000);
+    const talking = new RateLimit(10, 5_000);
+    const reading = new RateLimit(30, 5_000);
+    const acting = new RateLimit(10, 5_000);
+    this.handle(CLIENT_MESSAGE.transcriptLine, TranscriptLineSend, (c, m) => this.onLine(c, m.callId, m.text), new RateLimit(3, 1000));
+    this.handle(CLIENT_MESSAGE.statusSet, StatusSet, (c, m) => this.calls.setStatus(c.sessionId, m.status), acting);
+    this.handle(CLIENT_MESSAGE.callStart, CallStart, (c, m) => this.calls.start(c.sessionId, m.to), calling, "That is a lot of calls. Wait a moment.");
     this.handle(CLIENT_MESSAGE.callAnswer, CallAnswer, (c, m) => this.calls.answer(c.sessionId, m.callId, m.accept));
     this.onMessage(CLIENT_MESSAGE.callLeave, (client) => this.calls.leave(client.sessionId));
+    // Asked for on arrival, once the client listens: call requests, rooms, and what was said while away.
     this.onMessage(CLIENT_MESSAGE.requestsGet, (client) => {
       const player = this.state.players.get(client.sessionId);
-      if (player) client.send(SERVER_MESSAGE.requests, this.calls.requestsFor(player.userId));
+      const pass = this.passOf(client.sessionId);
+      if (!player || !pass || !reading.allow(client.sessionId)) return;
+      client.send(SERVER_MESSAGE.requests, this.calls.requestsFor(player.userId));
+      client.send(SERVER_MESSAGE.pass, pass);
+      void this.chat.unread(client.sessionId);
     });
     this.handle(CLIENT_MESSAGE.callPrivacySet, CallPrivacySet, (c, m) => this.calls.setPrivacy(c.sessionId, m.callId, m.privacy));
-    this.handle(CLIENT_MESSAGE.roomJoin, RoomJoin, (c, m) => this.calls.joinRoom(c.sessionId, m.zoneId));
+    this.handle(CLIENT_MESSAGE.roomJoin, RoomJoin, (c, m) => this.calls.joinRoom(c.sessionId, m.zoneId), calling);
     this.handle(CLIENT_MESSAGE.roomAdmit, RoomAdmit, (c, m) => this.calls.admit(c.sessionId, m.zoneId, m.sessionId, m.admit));
     this.handle(CLIENT_MESSAGE.roomAccessSet, RoomAccessSet, (c, m) => this.calls.setAccess(c.sessionId, m.zoneId, m.access));
     this.handle(CLIENT_MESSAGE.requestDismiss, RequestDismiss, (c, m) => this.calls.dismissRequest(c.sessionId, m.fromUserId));
     // M4: tell everyone else to reload a client's records. Guests change no records.
     this.handle(CLIENT_MESSAGE.recordsChanged, RecordsChanged, (c, m) => {
       if (this.state.players.get(c.sessionId)?.role === "guest") return;
-      this.broadcast(SERVER_MESSAGE.recordsChanged, m, { except: c });
+      this.tellTeam(SERVER_MESSAGE.recordsChanged, m, c.sessionId);
       this.brainSoon();
-    });
-    this.handle(CLIENT_MESSAGE.chatSend, ChatSend, (c, m) => this.onChat(c, m.channel, m.text));
-    this.handle(CLIENT_MESSAGE.chatHistory, ChatHistoryRequest, (c, m) => this.onHistory(c, m.channel));
+    }, reading);
+    this.handle(CLIENT_MESSAGE.chatSend, ChatSend, (c, m) => void this.chat.post(c.sessionId, m.channel, m.text), talking, "Slow down a little: that message was not sent.");
+    this.handle(CLIENT_MESSAGE.chatHistory, ChatHistoryRequest, (c, m) => void this.chat.history(c.sessionId, m.channel), reading);
+    this.handle(CLIENT_MESSAGE.chatSeen, ChatSeen, (c, m) => void this.chat.seen(c.sessionId, m.channel), reading);
     // M9: sitting, drinks, emotes and looks.
-    this.handle(CLIENT_MESSAGE.sit, SitDown, (c, m) => this.sit(c, m.seatId));
+    this.handle(CLIENT_MESSAGE.sit, SitDown, (c, m) => this.sit(c, m.seatId), acting);
     this.onMessage(CLIENT_MESSAGE.stand, (c) => this.standUp(c.sessionId));
     this.onMessage(CLIENT_MESSAGE.drink, (c) => this.drink(c.sessionId));
-    this.handle(CLIENT_MESSAGE.emote, EmotePlay, (c, m) => this.emote(c.sessionId, m.emote));
-    this.handle(CLIENT_MESSAGE.lookSet, LookSet, (c, m) => this.setLook(c.sessionId, m.look));
-    this.handle(CLIENT_MESSAGE.officeSet, OfficeSet, (c, m) => this.onOfficeSet(c, m));
+    this.handle(CLIENT_MESSAGE.emote, EmotePlay, (c, m) => this.emote(c.sessionId, m.emote), acting);
+    this.handle(CLIENT_MESSAGE.lookSet, LookSet, (c, m) => this.setLook(c.sessionId, m.look), acting);
+    this.handle(CLIENT_MESSAGE.officeSet, OfficeSet, (c, m) => this.onOfficeSet(c, m), acting);
   }
 
   /** Who is joining (M3): a verified sign-in, or a development name join. Refuses everyone else. */
@@ -177,9 +234,9 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.releaseDropped(who.userId);
     this.brainSoon(); // records may have changed outside the office (a seed, an import)
     // M8: a reminder about promises coming due on your clients, once as you arrive.
-    const sql = OfficeRoom.meetings?.sql;
-    if (sql && who.role !== "guest" && /^[0-9a-f-]{36}$/i.test(who.userId)) {
-      dueReminder(sql, who.userId, new Date().toISOString().slice(0, 10)).then(
+    const { sql } = OfficeRoom.services;
+    if (sql && who.role !== "guest" && UUID.test(who.userId)) {
+      dueReminder(sql, who.userId, officeToday()).then(
         (text) => { if (text) client.send(SERVER_MESSAGE.notice, { text }); },
         () => undefined,
       );
@@ -193,16 +250,17 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     player.x = at.x;
     player.z = at.z;
     this.state.players.set(client.sessionId, player);
-    if (sql && /^[0-9a-f-]{36}$/i.test(who.userId)) {
+    if (sql && UUID.test(who.userId)) {
       sql`select look from public.people where id = ${who.userId}`.then(
         ([row]) => { if (row?.look && this.state.players.get(client.sessionId) === player) player.look = JSON.stringify(row.look); },
         () => undefined,
       );
     }
-    this.sessions.set(client.sessionId, { guestRooms: who.guestRooms, route: [], inputs: new InputQueue<SimPlayer>(), moveHits: [] });
+    this.sessions.set(client.sessionId, { guestRooms: who.guestRooms, closedRooms: who.closedRooms ?? [], route: [], inputs: new InputQueue<SimPlayer>(), moveHits: [] });
   }
 
-  override async onDrop(client: Client): Promise<void> {
+  override async onDrop(client: Client, code?: number): Promise<void> {
+    if (code === CLOSE_REMOVED) return; // taken out of the office: no way back in
     const reconnection = this.allowReconnection(client, RECONNECT_SECONDS);
     const userId = this.state.players.get(client.sessionId)?.userId ?? "";
     this.dropped.set(client.sessionId, { userId, reconnection });
@@ -231,31 +289,77 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.calls.gone(client.sessionId);
     this.state.players.delete(client.sessionId);
     this.sessions.delete(client.sessionId);
-    this.lineHits.delete(client.sessionId);
   }
 
   override onDispose(): void {
+    OfficeRoom.open.delete(this);
     if (this.brainTimer) clearTimeout(this.brainTimer);
+    this.recorder.endAll();
+    OfficeRoom.services.meetings?.listeners.delete(this.onNotes);
     this.calls.dispose();
   }
 
-  /** A caption line (M5): kept for business calls, shown to the call. At most 3 a second. */
+  /** Whose rooms and channels: a person's role with the rooms the database opens or closes to them. */
+  private passOf(sessionId: string): RoomPass | null {
+    const player = this.state.players.get(sessionId);
+    const session = this.sessions.get(sessionId);
+    return player && session ? { role: player.role, guestRooms: session.guestRooms, closedRooms: session.closedRooms } : null;
+  }
+
+  private chatPerson(sessionId: string): ChatPerson | null {
+    const pass = this.passOf(sessionId);
+    const player = this.state.players.get(sessionId);
+    return pass && player ? { ...pass, sessionId, userId: player.userId, name: player.name } : null;
+  }
+
+  /** Tell everyone who works with records (not guests). */
+  private tellTeam(type: string, message: unknown, except?: string): void {
+    for (const p of this.state.players.values()) if (p.role !== "guest" && p.id !== except) this.clients.getById(p.id)?.send(type, message);
+  }
+
+  /**
+   * REVIEW.md S9, S10: look everyone up again. A changed role or team opens and closes rooms at
+   * once, for calls and chat as well as doors; somebody who was removed is shown out.
+   */
+  readonly refreshPeople = oneAtATime(async (): Promise<void> => {
+    const { person } = OfficeRoom.access;
+    if (!person) return;
+    for (const sessionId of [...this.sessions.keys()]) {
+      const userId = this.state.players.get(sessionId)?.userId;
+      if (!userId || !UUID.test(userId)) continue;
+      const now = await person(userId).catch(() => undefined);
+      const player = this.state.players.get(sessionId);
+      const session = this.sessions.get(sessionId);
+      const before = this.passOf(sessionId);
+      if (now === undefined || !player || !session || !before) continue; // no answer, or gone meanwhile
+      if (now === null) {
+        this.releaseDropped(userId);
+        this.clients.getById(sessionId)?.leave(CLOSE_REMOVED, "removed from this office");
+        continue;
+      }
+      if (player.name !== now.name) player.name = now.name;
+      const after: RoomPass = { role: now.role, guestRooms: now.guestRooms, closedRooms: now.closedRooms ?? [] };
+      if (JSON.stringify(before) === JSON.stringify(after)) continue;
+      player.role = after.role;
+      session.guestRooms = after.guestRooms;
+      session.closedRooms = after.closedRooms;
+      this.calls.lostRooms(sessionId, ROOM_ZONES.filter((z) => canEnterRoom(before, z.id) && !canEnterRoom(after, z.id)).map((z) => z.id));
+      this.clients.getById(sessionId)?.send(SERVER_MESSAGE.pass, after);
+    }
+  });
+
+  /** A caption line (M5): kept for business calls, shown to the call. */
   private onLine(client: Client, callId: string, text: string): void {
     const player = this.state.players.get(client.sessionId);
     const call = this.state.calls.get(callId);
     if (!player || !call) return;
-    const now = Date.now();
-    const hits = (this.lineHits.get(client.sessionId) ?? []).filter((t) => now - t < 1000);
-    if (hits.length >= 3) return;
-    hits.push(now);
-    this.lineHits.set(client.sessionId, hits);
-    const kept = this.recorder.line({ id: call.id, place: call.place, privacy: call.privacy, members: [...call.members] },
+    const members = [...call.members].map((sessionId) => ({ sessionId, userId: this.state.players.get(sessionId)?.userId ?? "" })).filter((m) => m.userId);
+    const kept = this.recorder.line({ id: call.id, place: call.place, privacy: call.privacy, members },
       { sessionId: player.id, userId: player.userId, name: player.name }, text);
     if (!kept) return;
     for (const member of call.members) this.clients.getById(member)?.send(SERVER_MESSAGE.caption, { callId, speaker: player.name, text });
   }
 
-  /** The meeting ended: notes, topics and proposals, then tell the attendees and every view. */
   private adaPath: Point[] = [];
   private adaGoalKey = "desk";
   /** M8: Ada walks to the room of a business meeting, and back to her desk after. */
@@ -281,42 +385,56 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   private brainTimer: ReturnType<typeof setTimeout> | null = null;
   /** M7: rewrite the brain shortly after records change (coalesced), then tell every view. */
   private brainSoon(): void {
-    const sql = OfficeRoom.meetings?.sql;
+    const { sql } = OfficeRoom.services;
     if (!sql || this.brainTimer) return;
     this.brainTimer = setTimeout(() => {
       this.brainTimer = null;
       syncBrain(sql).then(
-        () => this.broadcast(SERVER_MESSAGE.brainChanged, {}),
+        () => this.tellTeam(SERVER_MESSAGE.brainChanged, {}),
         () => console.warn("[brain] could not update the brain"),
       );
     }, 500);
   }
 
-  private async saveMeeting(rec: Recording): Promise<void> {
-    const tell = (type: string, message: unknown) => {
-      for (const p of this.state.players.values()) if (rec.attendees.has(p.userId)) this.clients.getById(p.id)?.send(type, message);
-    };
-    const deps = OfficeRoom.meetings;
-    if (!deps) {
-      tell(SERVER_MESSAGE.notice, { text: "The meeting ended. Notes need the database (sign-in), so nothing was kept." });
-      return;
-    }
-    try {
-      const result = await processMeeting(rec, deps);
-      tell(SERVER_MESSAGE.meetingSaved, { meetingId: result.id, topics: result.topics, unplaced: result.unplaced, proposals: result.proposals });
-      for (const clientId of result.clients) this.broadcast(SERVER_MESSAGE.recordsChanged, { clientId });
-      this.brainSoon();
-    } catch {
-      // Never log the transcript or the records; the attendees hear that it failed.
-      tell(SERVER_MESSAGE.notice, { text: "Could not save the meeting notes." });
-    }
+  private tellAttendees(rec: Recording, type: string, message: unknown): void {
+    for (const p of this.state.players.values()) if (rec.attendees.has(p.userId)) this.clients.getById(p.id)?.send(type, message);
   }
 
-  /** Register a handler that only sees messages its schema accepts; others are dropped. */
-  private handle<T>(type: string, schema: { safeParse(v: unknown): { success: true; data: T } | { success: false } }, fn: (client: Client, message: T) => void): void {
+  /** A business meeting ended: its notes are written in the queue, which outlives this room. */
+  private finishMeeting(rec: Recording): void {
+    const { meetings } = OfficeRoom.services;
+    if (meetings) meetings.add(rec);
+    else this.tellAttendees(rec, SERVER_MESSAGE.notice, { text: "The meeting ended. Notes need the database (sign-in), so nothing was kept." });
+  }
+
+  private notesReady(event: QueueEvent): void {
+    if (event.type === "saved") {
+      const { id, topics, unplaced, proposals, clients } = event.result;
+      this.tellAttendees(event.rec, SERVER_MESSAGE.meetingSaved, { meetingId: id, topics, unplaced, proposals });
+      for (const clientId of clients) this.tellTeam(SERVER_MESSAGE.recordsChanged, { clientId });
+      this.brainSoon();
+      return;
+    }
+    this.tellAttendees(event.rec, SERVER_MESSAGE.notice, {
+      text: event.type === "delayed"
+        ? "The meeting notes will take a few more minutes. Nothing you said is lost."
+        : "The meeting notes could not be written. What you said is kept, and will be tried again when the server restarts.",
+    });
+  }
+
+  /**
+   * Register a handler that only sees messages its schema accepts, from people who are here, and
+   * at most so many of them; others are dropped, with `tooMany` said to the sender when given.
+   */
+  private handle<T>(type: string, schema: { safeParse(v: unknown): { success: true; data: T } | { success: false } }, fn: (client: Client, message: T) => void, limit?: RateLimit, tooMany?: string): void {
     this.onMessage(type, (client, message) => {
       const parsed = schema.safeParse(message);
-      if (parsed.success && this.state.players.has(client.sessionId)) fn(client, parsed.data);
+      if (!parsed.success || !this.state.players.has(client.sessionId)) return;
+      if (limit && !limit.allow(`${type} ${client.sessionId}`)) {
+        if (tooMany) client.send(SERVER_MESSAGE.notice, { text: tooMany });
+        return;
+      }
+      fn(client, parsed.data);
     });
   }
 
@@ -325,40 +443,9 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     const client = this.clients.getById(sessionId);
     const player = this.state.players.get(sessionId);
     if (!client || !player) return;
-    const env = OfficeRoom.liveKit;
-    let token: string | null = null;
-    try {
-      token = env ? await mintCallToken(env, callId, sessionId, player.name) : null;
-    } catch {
-      token = null;
-    }
+    const access = await this.media.grant(callId, sessionId, player.name);
     if (player.callId !== callId) return; // left again while the token was minted
-    client.send(SERVER_MESSAGE.token, { callId, url: token ? env!.url : null, token });
-  }
-
-  private onChat(client: Client, channel: string, text: string): void {
-    const player = this.state.players.get(client.sessionId);
-    if (!player) return;
-    const message = this.chat.post(channel, player.userId, player.name, text);
-    if (!message) return;
-    const sql = OfficeRoom.meetings?.sql;
-    if (sql && channel.startsWith("room:") && player.role !== "guest") {
-      keepRoomNote(sql, channel.slice(5), player.userId, text).then((kept) => { if (kept) this.brainSoon(); }, () => undefined);
-    }
-    if (!channel.startsWith("dm:")) {
-      this.broadcast(SERVER_MESSAGE.chat, message);
-      return;
-    }
-    const peer = dmPeer(channel, player.userId);
-    for (const p of this.state.players.values()) {
-      if (p.userId === player.userId || p.userId === peer) this.clients.getById(p.id)?.send(SERVER_MESSAGE.chat, message);
-    }
-  }
-
-  private onHistory(client: Client, channel: string): void {
-    const player = this.state.players.get(client.sessionId);
-    const messages = player ? this.chat.history(channel, player.userId) : null;
-    if (messages) client.send(SERVER_MESSAGE.chatHistory, { channel, messages });
+    client.send(SERVER_MESSAGE.token, { callId, url: access?.url ?? null, token: access?.token ?? null });
   }
 
   private onMoveIntent(client: Client, message: unknown): void {
@@ -457,9 +544,9 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     if (!layout && !theme) return;
     const changed = this.applyOffice({ layout, theme });
     if (!changed) return;
-    const sql = OfficeRoom.meetings?.sql;
+    const { sql } = OfficeRoom.services;
     if (sql) {
-      const by = /^[0-9a-f-]{36}$/i.test(player.userId) ? player.userId : null;
+      const by = UUID.test(player.userId) ? player.userId : null;
       sql`update public.office_settings set layout = ${this.state.layout}, theme = ${this.state.theme}, updated_by = ${by}, updated_at = now()`.catch(() => undefined);
     }
     const what = layout ? LAYOUT_PRESETS.find((p) => p.id === layout)?.name : THEMES.find((t) => t.id === theme)?.name;
@@ -557,8 +644,8 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     const player = this.state.players.get(sessionId);
     if (!player || !BODIES.some((b) => b.id === look.body)) return;
     player.look = JSON.stringify(look);
-    const sql = OfficeRoom.meetings?.sql;
-    if (sql && /^[0-9a-f-]{36}$/i.test(player.userId)) {
+    const { sql } = OfficeRoom.services;
+    if (sql && UUID.test(player.userId)) {
       sql`update public.people set look = ${sql.json(look)} where id = ${player.userId}`.catch(() => undefined);
     }
   }

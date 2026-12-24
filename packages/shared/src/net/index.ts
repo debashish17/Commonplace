@@ -14,7 +14,7 @@ export * from "./chat.js";
  */
 
 /** Bumped whenever a message shape changes; the room refuses other versions. */
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 
 /** The fixed simulation rate the server (authority) and the client (prediction) both step at. */
 export const TICK_HZ = 20;
@@ -28,6 +28,8 @@ export const SNAP_DISTANCE = 0.3;
 export const MOVE_RATE_PER_SECOND = 30;
 /** Seconds a dropped connection may come back before its avatar leaves. */
 export const RECONNECT_SECONDS = 20;
+/** The socket closes with this when an admin removed the person: there is nothing to reconnect to. */
+export const CLOSE_REMOVED = 4403;
 
 export const DISPLAY_NAME_MIN = 1;
 export const DISPLAY_NAME_MAX = 40;
@@ -140,6 +142,8 @@ export const RoomAdmit = z.object({ zoneId: Id, sessionId: Id, admit: z.boolean(
 export const RoomAccessSet = z.object({ zoneId: Id, access: RoomAccess }).strict();
 export const ChatSend = z.object({ channel: Id, text: z.string().trim().min(1).max(CHAT_MAX) }).strict();
 export const ChatHistoryRequest = z.object({ channel: Id }).strict();
+/** You have read a channel up to now. */
+export const ChatSeen = ChatHistoryRequest;
 export const RequestDismiss = z.object({ fromUserId: Id }).strict();
 /** M4: a client's records changed (the records stay in the database; this only says "reload"). */
 export const RecordsChanged = z.object({ clientId: z.string().uuid() }).strict();
@@ -168,6 +172,7 @@ export const CLIENT_MESSAGE = {
   roomAccessSet: "room_access_set",
   chatSend: "chat_send",
   chatHistory: "chat_history",
+  chatSeen: "chat_seen",
   requestDismiss: "request_dismiss",
   requestsGet: "requests_get",
   /** M4: "I changed this client's records": the room tells everyone to reload it. */
@@ -193,6 +198,10 @@ export const SERVER_MESSAGE = {
   token: "call_token",
   chat: "chat",
   chatHistory: "chat_history",
+  /** Messages sent while you were away: { [channel]: count }. */
+  chatUnread: "chat_unread",
+  /** The rooms you may enter: { role, guestRooms, closedRooms }. Sent on joining and when it changes. */
+  pass: "pass",
   notice: "notice",
   recordsChanged: "records_changed",
   /** M5: a line said in your business call: { callId, speaker, text }. */

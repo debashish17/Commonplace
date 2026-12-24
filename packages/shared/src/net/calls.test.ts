@@ -51,20 +51,29 @@ describe("call rules", () => {
   });
 });
 
+const member = (userId: string, closedRooms: string[] = []) => ({ userId, role: "member" as const, guestRooms: [], closedRooms });
+
 describe("chat channels", () => {
   it("names a DM the same from both sides and keeps it to those two", () => {
     expect(dmChannel("b", "a")).toBe(dmChannel("a", "b"));
     const dm = dmChannel("u_maya", "u_arjun");
-    expect(canUseChannel(dm, "u_maya")).toBe(true);
-    expect(canUseChannel(dm, "u_sam")).toBe(false);
+    expect(canUseChannel(dm, member("u_maya"))).toBe(true);
+    expect(canUseChannel(dm, member("u_sam"))).toBe(false);
     expect(dmPeer(dm, "u_maya")).toBe("u_arjun");
-    expect(canUseChannel(dmChannel("u_a", "u_a"), "u_a")).toBe(false);
+    expect(canUseChannel(dmChannel("u_a", "u_a"), member("u_a"))).toBe(false);
   });
 
-  it("opens #office and real room channels to everyone, nothing else", () => {
-    expect(canUseChannel(OFFICE_CHANNEL, "anyone")).toBe(true);
-    expect(canUseChannel(roomChannel("acme_room"), "anyone")).toBe(true);
-    expect(canUseChannel(roomChannel("tea_point"), "anyone")).toBe(false);
-    expect(canUseChannel("general", "anyone")).toBe(false);
+  it("opens #office to the team and a room's channel to whoever may enter the room, nothing else", () => {
+    expect(canUseChannel(OFFICE_CHANNEL, member("anyone"))).toBe(true);
+    expect(canUseChannel(roomChannel("acme_room"), member("anyone"))).toBe(true);
+    expect(canUseChannel(roomChannel("tea_point"), member("anyone"))).toBe(false);
+    expect(canUseChannel("general", member("anyone"))).toBe(false);
+    // Q48: a private client's room is closed to a member who may not see that client.
+    expect(canUseChannel(roomChannel("acme_room"), member("anyone", ["acme_room"]))).toBe(false);
+    // Q44: a guest has the rooms they are invited to, not the team's own channel.
+    const guest = { userId: "u_g", role: "guest" as const, guestRooms: ["acme_room"], closedRooms: [] };
+    expect(canUseChannel(roomChannel("acme_room"), guest)).toBe(true);
+    expect(canUseChannel(roomChannel("boardroom"), guest)).toBe(false);
+    expect(canUseChannel(OFFICE_CHANNEL, guest)).toBe(false);
   });
 });

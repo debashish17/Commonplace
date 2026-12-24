@@ -1,7 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { FIXTURE } from "../llm/llm.js";
-import { processMeeting } from "../meetings/pipeline.js";
-import type { Recording } from "../meetings/recorder.js";
+import { scripted } from "../llm/scripted.js";
+import { Drafts } from "../meetings/drafts.js";
+import { ModelUnavailable, processMeeting } from "../meetings/pipeline.js";
+import { MeetingQueue, type QueueEvent } from "../meetings/queue.js";
+import { MeetingRecorder, type Recording } from "../meetings/recorder.js";
+import { loadContext } from "../meetings/store.js";
 import { as, demo, seeded, sql } from "./testDb.js";
 
 /**
@@ -21,6 +26,7 @@ afterAll(async () => {
 
 function recording(lines: [string, string][], attendees: string[]): Recording {
   return {
+    id: randomUUID(),
     callId: `test-${Date.now()}`,
     zoneId: "acme_room",
     startedAt: Date.now() - 60_000,
@@ -68,7 +74,8 @@ describe.runIf(seeded)("business meetings (seeded demo office)", () => {
   });
 
   it("lets a member place an unplaced topic on a client; its proposals then wait for approval", async () => {
-    const rec = recording([["admin", "Separately, new task: send the training slides."]], [demo.admin.id]);
+    // Priya was there: only attendees and admins see a topic nobody has placed (REVIEW.md S16).
+    const rec = recording([["admin", "Separately, new task: send the training slides."]], [demo.admin.id, demo.member.id]);
     const result = await processMeeting(rec, { sql: sql!, llm: FIXTURE }, "2026-12-24");
     made.push(result.id);
     const out = await as(demo.member, async (tx) => {
@@ -80,6 +87,53 @@ describe.runIf(seeded)("business meetings (seeded demo office)", () => {
     expect(out.map((c) => [c.summary, c.status])).toEqual([["New task: send the training slides", "pending"]]);
     const guest = await as(demo.guest, (tx) => tx`select public.assign_topic(gen_random_uuid(), gen_random_uuid())`.then(() => "allowed", (e: Error) => e.message));
     expect(guest).toMatch(/forbidden/);
+  });
+});
+
+describe.runIf(seeded)("meetings are not lost, and stay with who was there (REVIEW.md R3, S6)", () => {
+  it("R3: a meeting a crash cut off is found at the next start, and saved once", async () => {
+    const drafts = new Drafts(sql!);
+    const recorder = new MeetingRecorder(() => undefined, drafts);
+    const call = { id: "room-acme_room", place: "acme_room", privacy: "business", members: [{ sessionId: "s1", userId: demo.lead.id }] };
+    const theo = { sessionId: "s1", userId: demo.lead.id, name: "Theo Grant" };
+    recorder.line(call, theo, "Let's start with Acme.");
+    recorder.line({ ...call, members: [...call.members, { sessionId: "s2", userId: demo.member.id }] }, theo, "The checkout redirect is done now.");
+    // The process dies here: nobody ends the call. Give its writes a moment, as time would.
+    await new Promise((r) => setTimeout(r, 200));
+
+    const events: QueueEvent[] = [];
+    const queue = new MeetingQueue((rec) => processMeeting(rec, { sql: sql!, llm: FIXTURE }), new Drafts(sql!));
+    queue.listeners.add((e) => events.push(e));
+    expect(await queue.recover()).toBe(1);
+    await queue.close();
+    expect(events.map((e) => e.type)).toEqual(["saved"]);
+    const id = events[0].rec.id;
+    made.push(id);
+    const [m] = await sql!`select attendees, zone_id from public.meetings where id = ${id}`;
+    expect([...(m.attendees as string[])].sort()).toEqual([demo.lead.id, demo.member.id].sort());
+    expect((await sql!`select jsonb_array_length(lines) as n from public.meeting_transcripts where meeting_id = ${id}`)[0].n).toBe(2);
+    expect(await sql!`select 1 from public.meeting_drafts`).toHaveLength(0);
+    // Tried again (its answer was lost): the same meeting, not a second one.
+    const again = await processMeeting(events[0].rec, { sql: sql!, llm: FIXTURE });
+    expect(again.id).toBe(id);
+    expect(await sql!`select 1 from public.changes where meeting_id = ${id}`).toHaveLength(again.proposals);
+  });
+
+  it("waits for the model rather than keep poor notes, until the last try", async () => {
+    const rec = recording([["lead", "On Acme, the checkout redirect is done now."]], [demo.lead.id]);
+    const away = () => scripted(new Error("away"), new Error("away"));
+    await expect(processMeeting(rec, { sql: sql!, llm: away() }, "2026-12-24", false)).rejects.toBeInstanceOf(ModelUnavailable);
+    expect(await sql!`select 1 from public.meetings where id = ${rec.id}`).toHaveLength(0);
+    const last = await processMeeting(rec, { sql: sql!, llm: away() }, "2026-12-24", true);
+    made.push(last.id);
+    expect(last).toMatchObject({ by: "fixture", proposals: 1 });
+  });
+
+  it("S6: the note-taker is told only of clients somebody in the meeting may see", async () => {
+    const names = async (...who: string[]) => (await loadContext(sql!, "2026-12-24", who.map((w) => demo[w].id))).clients.map((c) => c.name);
+    expect(await names("lead", "member")).toEqual(["Acme Co", "Initech"]);
+    expect(await names("lead", "admin")).toEqual(["Acme Co", "Globex", "Initech"]);
+    expect(await names("guest")).toEqual([]);
   });
 });
 

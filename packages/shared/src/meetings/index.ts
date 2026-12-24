@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ALLOWED_FIELDS, ChangeAction, ChangeTarget, changeKind, type ChangeKind } from "../records/index.js";
+import { isDay } from "../time/index.js";
 
 /**
  * Business meetings (M5). Each person captions their own speech in a business call; the room
@@ -21,6 +22,8 @@ export type TranscriptLine = { speakerId: string; speaker: string; text: string;
 export type MeetingContext = {
   /** YYYY-MM-DD of the meeting, for dates like "5 Feb". */
   today: string;
+  /** Who can own a task or a promise: the team, without guests. */
+  people: { id: string; name: string }[];
   clients: {
     id: string;
     name: string;
@@ -37,6 +40,8 @@ export const ProposalOut = z.object({
   targetId: z.string().nullable(),
   fields: Fields,
   summary: z.string().trim().min(1).max(300),
+  /** The transcript line where the team agreed on it: its evidence. Without one it is dropped. */
+  line: z.number().int().nonnegative().nullable().default(null),
 }).strict();
 export type ProposalOut = z.infer<typeof ProposalOut>;
 
@@ -54,10 +59,13 @@ export const MeetingExtraction = z.object({
 }).strict();
 export type MeetingExtraction = z.infer<typeof MeetingExtraction>;
 
-export type CheckedProposal = ProposalOut & { kind: ChangeKind };
+export type CheckedProposal = ProposalOut & {
+  kind: ChangeKind;
+  /** The words it came from: "Theo Grant: Then let's move Go-live to 5 Feb." */
+  quote: string;
+};
 export type CheckedTopic = Omit<MeetingExtraction["topics"][number], "proposals"> & { projectId: string | null; proposals: CheckedProposal[] };
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const STATUS: Partial<Record<ChangeTarget, readonly string[]>> = {
   task: ["todo", "in_progress", "blocked", "done"],
   milestone: ["upcoming", "done", "missed"],
@@ -65,18 +73,20 @@ const STATUS: Partial<Record<ChangeTarget, readonly string[]>> = {
 };
 
 /**
- * Keep only what the records support: a topic's client must be one it was shown (else the topic
- * goes unplaced), line numbers must exist, and each proposal must name a record of that client,
- * set only allowed fields with valid values, and (for new tasks and promises) belong to it. An
- * unplaced topic keeps its proposals for whoever places it.
+ * Keep only what the records and the transcript support: a topic's client must be one it was
+ * shown (else the topic goes unplaced), line numbers must exist, and each proposal must point at
+ * the line that agreed on it, name a record of that client, set only allowed fields with values
+ * that exist (a real day, a known status, somebody on the team), and belong to that client when
+ * it is new. An unplaced topic keeps its proposals for whoever places it.
  */
-export function checkExtraction(raw: MeetingExtraction, context: MeetingContext, lineCount: number): { summary: string; topics: CheckedTopic[] } {
+export function checkExtraction(raw: MeetingExtraction, context: MeetingContext, transcript: readonly TranscriptLine[]): { summary: string; topics: CheckedTopic[] } {
+  const lineCount = transcript.length;
   const topics = raw.topics.map((topic): CheckedTopic => {
     const client = context.clients.find((c) => c.id === topic.clientId) ?? null;
     const lines = [...new Set(topic.lines.filter((n) => n < lineCount))].sort((a, b) => a - b);
     const proposals: CheckedProposal[] = [];
     for (const p of topic.proposals) {
-      const checked = checkProposal(p, client);
+      const checked = checkProposal(p, client, context, transcript);
       if (checked) proposals.push(checked);
     }
     const projectIds = new Set(proposals.map((p) => projectOf(p, client)).filter((x): x is string => Boolean(x)));
@@ -94,37 +104,40 @@ function projectOf(p: ProposalOut, client: MeetingContext["clients"][number] | n
   return null;
 }
 
-function checkProposal(p: ProposalOut, client: MeetingContext["clients"][number] | null): CheckedProposal | null {
+/** The records a proposal may point at, by kind. */
+function knows(client: MeetingContext["clients"][number], target: ChangeTarget, id: string): boolean {
+  if (target === "promise") return client.promises.some((x) => x.id === id);
+  if (target === "milestone") return client.projects.some((x) => x.milestones.some((m) => m.id === id));
+  return client.projects.some((x) => x.tasks.some((t) => t.id === id));
+}
+
+function checkProposal(p: ProposalOut, client: MeetingContext["clients"][number] | null, context: MeetingContext, transcript: readonly TranscriptLine[]): CheckedProposal | null {
   if (p.action === "delete" || p.target === "client" || p.target === "project") return null; // meetings never delete or rename
+  const said = p.line === null ? undefined : transcript[p.line];
+  if (!said) return null; // nobody said it
+  const quote = `${said.speaker}: ${said.text}`.slice(0, 400);
   const fields = { ...p.fields };
-  for (const key of Object.keys(fields)) if (!ALLOWED_FIELDS[p.target].includes(key) || key === "owner_id") delete fields[key];
-  if ("due_date" in fields && fields.due_date !== null && !DATE.test(fields.due_date)) return null;
+  for (const key of Object.keys(fields)) if (!ALLOWED_FIELDS[p.target].includes(key)) delete fields[key];
+  if (fields.owner_id && !context.people.some((x) => x.id === fields.owner_id)) delete fields.owner_id;
+  if ("due_date" in fields && fields.due_date !== null && !isDay(fields.due_date)) return null;
   if ("status" in fields && !(STATUS[p.target] ?? []).includes(String(fields.status))) return null;
   if (Object.keys(fields).length === 0) return null;
   if (p.action === "create") {
     if (p.target === "promise") {
       if (!fields.text) return null;
       if (client) fields.client_id = client.id; else delete fields.client_id;
-    } else if (p.target === "task") {
-      if (!fields.title) return null;
+    } else {
+      if (!(p.target === "task" ? fields.title : fields.name)) return null;
       const project = client?.projects.find((x) => x.id === fields.project_id) ?? client?.projects[0];
       if (client && !project) return null;
       if (project) fields.project_id = project.id; else delete fields.project_id;
-    } else {
-      return null;
     }
-    return { ...p, targetId: null, fields, kind: changeKind(p.target, "create", fields) };
+    return { ...p, targetId: null, fields, quote, kind: changeKind(p.target, "create", fields) };
   }
-  if (!p.targetId) return null;
-  if (client) {
-    const known =
-      p.target === "promise" ? client.promises.some((x) => x.id === p.targetId)
-      : p.target === "milestone" ? client.projects.some((x) => x.milestones.some((m) => m.id === p.targetId))
-      : client.projects.some((x) => x.tasks.some((t) => t.id === p.targetId));
-    if (!known) return null;
-  }
+  const targetId = p.targetId;
+  if (!targetId || !(client ? [client] : context.clients).some((c) => knows(c, p.target, targetId))) return null;
   delete fields.project_id;
   delete fields.client_id;
   if (Object.keys(fields).length === 0) return null;
-  return { ...p, fields, kind: changeKind(p.target, "update", fields) };
+  return { ...p, fields, quote, kind: changeKind(p.target, "update", fields) };
 }
