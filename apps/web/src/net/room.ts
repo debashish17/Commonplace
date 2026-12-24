@@ -219,6 +219,9 @@ function listen(joined: Room): void {
   );
   joined.onMessage(SERVER_MESSAGE.token, (m: CallToken) => useNet.setState({ token: m }));
   joined.onMessage(SERVER_MESSAGE.notice, (m: Notice) => notify(m.text));
+  joined.onMessage(SERVER_MESSAGE.recordsChanged, (m: { clientId: string }) => {
+    for (const listener of recordListeners) listener(m.clientId);
+  });
   joined.onMessage(SERVER_MESSAGE.chat, (m: ChatMessage) =>
     useNet.setState((s) => ({
       chat: { ...s.chat, [m.channel]: [...(s.chat[m.channel] ?? []), m].slice(-200) },
@@ -245,6 +248,9 @@ export function viewChannel(channel: string | null): void {
   if (!useNet.getState().chat[channel]) send.chatHistory(channel);
   useNet.setState((s) => (s.unread[channel] ? { unread: { ...s.unread, [channel]: 0 } } : s));
 }
+
+/** Called when someone else changed a client's records (M4); the records views reload. */
+export const recordListeners = new Set<(clientId: string) => void>();
 
 export function isOnline(): boolean {
   return room !== null;
@@ -274,6 +280,7 @@ export const send = {
   dismissRequest: (fromUserId: string) => out(CLIENT_MESSAGE.requestDismiss, { fromUserId }),
   /** Ask for your call requests (pulled after joining, so the handler is registered first). */
   requests: () => out(CLIENT_MESSAGE.requestsGet),
+  recordsChanged: (clientId: string) => out(CLIENT_MESSAGE.recordsChanged, { clientId }),
 };
 
 /** The local player's view, or undefined before joining. */

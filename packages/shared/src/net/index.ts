@@ -12,7 +12,7 @@ export * from "./chat.js";
  */
 
 /** Bumped whenever a message shape changes; the room refuses other versions. */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 /** The fixed simulation rate the server (authority) and the client (prediction) both step at. */
 export const TICK_HZ = 20;
@@ -129,6 +129,9 @@ export const RoomAccessSet = z.object({ zoneId: Id, access: RoomAccess }).strict
 export const ChatSend = z.object({ channel: Id, text: z.string().trim().min(1).max(CHAT_MAX) }).strict();
 export const ChatHistoryRequest = z.object({ channel: Id }).strict();
 export const RequestDismiss = z.object({ fromUserId: Id }).strict();
+/** M4: a client's records changed (the records stay in the database; this only says "reload"). */
+export const RecordsChanged = z.object({ clientId: z.string().uuid() }).strict();
+export type RecordsChanged = z.infer<typeof RecordsChanged>;
 
 /** Someone is ringing you. */
 export type CallRing = { callId: string; fromSession: string; fromName: string };
@@ -155,6 +158,8 @@ export const CLIENT_MESSAGE = {
   chatHistory: "chat_history",
   requestDismiss: "request_dismiss",
   requestsGet: "requests_get",
+  /** M4: "I changed this client's records": the room tells everyone to reload it. */
+  recordsChanged: "records_changed",
 } as const;
 
 export const SERVER_MESSAGE = {
@@ -167,6 +172,7 @@ export const SERVER_MESSAGE = {
   chat: "chat",
   chatHistory: "chat_history",
   notice: "notice",
+  recordsChanged: "records_changed",
 } as const;
 
 /**

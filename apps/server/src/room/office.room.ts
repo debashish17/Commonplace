@@ -17,6 +17,7 @@ import {
   OFFICE_WALK,
   PROTOCOL_VERSION,
   RECONNECT_SECONDS,
+  RecordsChanged,
   RequestDismiss,
   RoomAccessSet,
   RoomAdmit,
@@ -90,6 +91,11 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.handle(CLIENT_MESSAGE.roomAdmit, RoomAdmit, (c, m) => this.calls.admit(c.sessionId, m.zoneId, m.sessionId, m.admit));
     this.handle(CLIENT_MESSAGE.roomAccessSet, RoomAccessSet, (c, m) => this.calls.setAccess(c.sessionId, m.zoneId, m.access));
     this.handle(CLIENT_MESSAGE.requestDismiss, RequestDismiss, (c, m) => this.calls.dismissRequest(c.sessionId, m.fromUserId));
+    // M4: tell everyone else to reload a client's records. Guests change no records.
+    this.handle(CLIENT_MESSAGE.recordsChanged, RecordsChanged, (c, m) => {
+      if (this.state.players.get(c.sessionId)?.role === "guest") return;
+      this.broadcast(SERVER_MESSAGE.recordsChanged, m, { except: c });
+    });
     this.handle(CLIENT_MESSAGE.chatSend, ChatSend, (c, m) => this.onChat(c, m.channel, m.text));
     this.handle(CLIENT_MESSAGE.chatHistory, ChatHistoryRequest, (c, m) => this.onHistory(c, m.channel));
   }

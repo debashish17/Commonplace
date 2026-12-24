@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { ROLE_LABEL, ROOM_ZONES, type Role } from '@office/shared'
 import { useAuth } from '../auth/store'
-import { act, loadClients, loadGuestRooms, loadInvites, loadPeople, useRecords } from './data'
+import { act, loadClients, loadGuestRooms, loadInvites, loadPeople, loadRooms, useRecords } from './data'
 
 /** Admin (M3, Q44): people and roles, invites, Leads and teams, private clients, guest rooms. */
-export type AdminPage = 'people' | 'clients' | 'rooms'
+export type AdminPage = 'people' | 'clients' | 'records' | 'rooms'
 export const ADMIN_PAGES: { id: AdminPage; label: string }[] = [
   { id: 'people', label: 'People & roles' },
   { id: 'clients', label: 'Leads & private clients' },
+  { id: 'records', label: 'Rooms for clients' },
   { id: 'rooms', label: 'Guest room access' },
 ]
 const ROLES: Role[] = ['admin', 'member', 'guest']
@@ -92,7 +93,7 @@ function Clients() {
               <tr key={c.id}>
                 <td>{c.name}</td>
                 <td>
-                  <select aria-label={`Lead of ${c.name}`} value={lead} onChange={(e) => run(act('set_client_lead', { client: c.id, person: e.target.value }))}>
+                  <select aria-label={`Lead of ${c.name}`} value={lead} onChange={(e) => run(act('set_client_lead', { client: c.id, person: e.target.value }, c.id))}>
                     {!lead && <option value="">No Lead</option>}
                     {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
@@ -102,18 +103,61 @@ function Clients() {
                     const on = c.team.some((t) => t.personId === p.id)
                     return (
                       <label key={p.id} className={on ? 'chip on' : 'chip'}>
-                        <input type="checkbox" checked={on} disabled={p.id === lead} onChange={() => run(act('set_client_team', { client: c.id, person: p.id, on_team: !on }))} />
+                        <input type="checkbox" checked={on} disabled={p.id === lead} onChange={() => run(act('set_client_team', { client: c.id, person: p.id, on_team: !on }, c.id))} />
                         {p.name.split(' ')[0]}
                       </label>
                     )
                   })}
                 </td>
                 <td>
-                  <input type="checkbox" aria-label={`${c.name} is private`} checked={c.isPrivate} onChange={() => run(act('set_client_private', { client: c.id, private: !c.isPrivate }))} />
+                  <input type="checkbox" aria-label={`${c.name} is private`} checked={c.isPrivate} onChange={() => run(act('set_client_private', { client: c.id, private: !c.isPrivate }, c.id))} />
                 </td>
               </tr>
             )
           })}
+        </tbody>
+      </table>
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
+  )
+}
+
+/** M4 (Q14): an admin gives a room to a client or a project; its wall then shows that record. */
+function RoomRecords() {
+  const clients = useRecords(loadClients).data ?? []
+  const rooms = useRecords(loadRooms).data ?? []
+  const { error, run } = useError()
+  const valueOf = (zoneId: string) => {
+    const r = rooms.find((x) => x.zoneId === zoneId)
+    return r?.clientId ? `c:${r.clientId}` : r?.projectId ? `p:${r.projectId}` : ''
+  }
+  return (
+    <section>
+      <h3>Rooms for clients and projects</h3>
+      <p className="mut">A room given to a client or project is its channel and its record: the wall screen shows status, the next milestone, open tasks and promises, and the timeline.</p>
+      <table className="admin-table">
+        <thead><tr><th>Room</th><th>Belongs to</th></tr></thead>
+        <tbody>
+          {ROOMS.map((z) => (
+            <tr key={z.id}>
+              <td>{z.name}</td>
+              <td>
+                <select aria-label={`${z.name} belongs to`} value={valueOf(z.id)} onChange={(e) => {
+                  const [kind, id] = e.target.value.split(':')
+                  const client = kind === 'c' ? id : kind === 'p' ? clients.find((c) => c.projects.some((p) => p.id === id))?.id : undefined
+                  run(act('assign_room', { zone: z.id, client: kind === 'c' ? id : null, project: kind === 'p' ? id : null }, client))
+                }}>
+                  <option value="">Nobody (a shared room)</option>
+                  {clients.map((c) => (
+                    <optgroup key={c.id} label={c.name}>
+                      <option value={`c:${c.id}`}>{c.name} (client)</option>
+                      {c.projects.map((p) => <option key={p.id} value={`p:${p.id}`}>{p.name}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
       {error && <p className="error" role="alert">{error}</p>}
@@ -159,7 +203,7 @@ export function AdminMain({ page }: { page: AdminPage }) {
   return (
     <div className="placeholder admin">
       <h2>{ADMIN_PAGES.find((p) => p.id === page)?.label}</h2>
-      {page === 'people' ? <People /> : page === 'clients' ? <Clients /> : <Rooms />}
+      {page === 'people' ? <People /> : page === 'clients' ? <Clients /> : page === 'records' ? <RoomRecords /> : <Rooms />}
     </div>
   )
 }

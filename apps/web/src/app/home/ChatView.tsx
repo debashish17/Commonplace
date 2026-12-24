@@ -3,6 +3,7 @@ import { CHAT_MAX } from '@office/shared'
 import { send, useNet, viewChannel } from '../../net/room'
 import { useApp } from '../store'
 import { channelLabel } from './channels'
+import RoomRecordLink from './RoomRecordLink'
 
 const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
@@ -26,7 +27,7 @@ export default function ChatView() {
   }
   return (
     <section className="chat" aria-label={`Chat ${channelLabel(channel, players)}`}>
-      <header className="chat-head"><h2>{channelLabel(channel, players)}</h2></header>
+      <header className="chat-head"><h2>{channelLabel(channel, players)}</h2><RoomRecordLink channel={channel} /></header>
       <div className="chat-list" role="log">
         {!messages?.length && <p className="mut">No messages yet. Say hello.</p>}
         {messages?.map((m) => (

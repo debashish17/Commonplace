@@ -1,48 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
+import { as, clientId, demo, seeded, sql, type Tx } from "./testDb.js";
 
-/**
- * Row-level security against the local Supabase database (`pnpm db:start`, `pnpm db:reset`).
- * Each case signs in as a seeded demo person inside a transaction that is always rolled back.
- * Skipped when no database answers.
- */
-const envFile = fileURLToPath(new URL("../../../../.env.local", import.meta.url));
-if (existsSync(envFile)) process.loadEnvFile(envFile);
-const url = process.env.DATABASE_URL;
-const sql = url ? postgres(url, { onnotice: () => {}, connect_timeout: 3, max: 2 }) : null;
-const reachable = sql ? await sql`select 1`.then(() => true, () => false) : false;
-const seeded = reachable && sql ? (await sql`select count(*)::int as n from public.people where is_demo`)[0].n === 4 : false;
-
-type Tx = postgres.TransactionSql;
-const ROLLBACK = new Error("rollback");
-
-async function as<T>(who: { id: string; email?: string } | null, run: (tx: Tx) => Promise<T>): Promise<T> {
-  let out: T | undefined;
-  await sql!
-    .begin(async (tx) => {
-      if (who) {
-        await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: who.id, role: "authenticated", email: who.email ?? "" })}, true)`;
-        await tx`set local role authenticated`;
-      }
-      out = await run(tx);
-      throw ROLLBACK;
-    })
-    .catch((e: unknown) => {
-      if (e !== ROLLBACK) throw e;
-    });
-  return out as T;
-}
-
-const demo: Record<string, { id: string; email: string }> = {};
-if (seeded) {
-  for (const row of await sql!`select id, email from public.people where is_demo`) {
-    demo[String(row.email).split("@")[0]] = { id: row.id as string, email: row.email as string };
-  }
-}
-const clientId = async (name: string): Promise<string> => (await sql!`select id from public.clients where name = ${name}`)[0].id as string;
+/** Row-level security for people, clients and teams (M3). Skipped without the local database. */
 const names = (rows: readonly Record<string, unknown>[]) => rows.map((r) => String(r.name)).sort();
 
 afterAll(async () => {

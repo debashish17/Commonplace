@@ -1,5 +1,21 @@
 # Changelog
 
+## M4 · Rooms are records (2026-12-24)
+- Records: clients (status, a contact, promises) → projects → milestones and tasks, in the database with
+  row-level security (what you read follows the clients you may see).
+- Every change is a proposed change. Everyday ones (task status, owner, notes, new tasks, promises) are
+  approved by anyone on the team; dates, milestones, client status and deletions by the Lead or an admin.
+  If you may approve your own change it saves at once; otherwise it waits. A change whose record moved on
+  since it was proposed is not applied ("out of date"). Approved changes write the client's timeline.
+- Workspace: the client page (status, contact, room, records you change in place, changes waiting, timeline,
+  what you can do) and Approvals (Needs me, Waiting on others, History) with a badge on the rail.
+- Rooms: an admin gives a room to a client or project (Admin · Rooms for clients). Its wall TV shows the
+  record: status, next milestone, open tasks, promises and the latest timeline; click it to open the record.
+  People who may not see the record see "Private to the team". The room's chat links to its client.
+- Everyone's views and wall screens follow a change at once (the office room relays "records changed").
+- Demo office: Acme (Website relaunch), Globex (private, Data migration), Initech (Onboarding) with tasks,
+  milestones, promises, history, the Acme and project rooms assigned, and two changes waiting.
+
 ## M3 · Roles, sign-in and access (2026-12-24)
 - Sign in with Supabase: "Try the demo" as Maya (Admin), Theo (Lead on Acme), Priya (Member) or Sam (Guest),
   or an emailed sign-in link. Locally the mail lands in the inbox at http://127.0.0.1:54324. The first real
