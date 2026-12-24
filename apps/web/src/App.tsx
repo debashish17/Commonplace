@@ -8,6 +8,7 @@ import { startAuth, useAuth } from './auth/store'
 import Alerts from './calls/Alerts'
 import { MediaBridge } from './calls/media'
 import Transcriber from './calls/Transcriber'
+import AskPanel from './ask/AskPanel'
 import { useApp } from './app/store'
 import { connect } from './net/room'
 import OfficeScene from './office/OfficeScene'
@@ -46,6 +47,7 @@ export default function App() {
       <Alerts />
       <MediaBridge />
       <Transcriber />
+      <AskPanel />
     </>
   )
 }

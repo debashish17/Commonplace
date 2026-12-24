@@ -8,7 +8,7 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "env": ["WEB_PORT", "PORT", "VITE_SERVER_URL", "ALLOWED_ORIGINS"]
+      "env": ["WEB_PORT", "PORT", "VITE_SERVER_URL", "ALLOWED_ORIGINS", "LLM_PROVIDER"]
     },
     "typecheck": {},
     "lint": {},

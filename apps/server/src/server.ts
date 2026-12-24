@@ -1,7 +1,8 @@
 import { Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import express from "express";
-import { DemoSessionRequest, type DemoKey, type DemoSession } from "@office/shared";
+import { AskRequest, DemoSessionRequest, type DemoKey, type DemoSession } from "@office/shared";
+import { AskError, type AskHandler } from "./ask/http.js";
 import { OfficeRoom } from "./room/office.room.js";
 
 export type ServerOptions = {
@@ -11,6 +12,10 @@ export type ServerOptions = {
   demo?: ((key: DemoKey) => Promise<DemoSession>) | null;
   /** Whether this server checks Supabase sign-ins (the web shows its sign-in screen). */
   signIn?: boolean;
+  /** Which AI answers: the offline fixture or a model (never which one, or any key). Tests check it. */
+  ai?: "fixture" | "model";
+  /** Ask the office (M6). Absent: the route answers 503. */
+  ask?: AskHandler | null;
 };
 
 /** The one Node process: the Colyseus office room plus a small HTTP API. Builds, never listens. */
@@ -27,10 +32,25 @@ export function createServer(options: ServerOptions): Server {
         next();
       });
       app.get("/health", (_req, res) => {
-        res.json({ ok: true });
+        res.json({ ok: true, ai: options.ai ?? "fixture" });
       });
       app.get("/auth/config", (_req, res) => {
         res.json({ signIn: Boolean(options.signIn), demo: Boolean(options.demo) });
+      });
+      app.post("/ask", (req, res) => {
+        if (!options.ask) return void res.status(503).json({ error: "asking needs the database" });
+        const token = req.header("Authorization")?.match(/^Bearer (.+)$/)?.[1];
+        if (!token) return void res.status(401).json({ error: "sign in to ask" });
+        const parsed = AskRequest.safeParse(req.body);
+        if (!parsed.success) return void res.status(400).json({ error: "ask a question of 2 to 300 characters" });
+        options.ask(token, parsed.data.question).then(
+          (answer) => res.json(answer),
+          (e: unknown) => {
+            if (e instanceof AskError) return void res.status(e.status).json({ error: e.message });
+            console.warn("[ask] failed", e instanceof Error ? e.message : "unknown error");
+            res.status(500).json({ error: "could not answer right now" });
+          },
+        );
       });
       app.post("/auth/demo", (req, res) => {
         const parsed = DemoSessionRequest.safeParse(req.body);

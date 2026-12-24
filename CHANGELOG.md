@@ -1,5 +1,19 @@
 # Changelog
 
+## M6 · The AI answers (2026-12-24)
+- Ask the office from the top bar, the Ada bar in the office, or Ctrl K. "What did we promise Acme?" gets an
+  answer with numbered sources; each source opens its client. "Who is Acme's CEO?" gets "I don't have a record
+  of that." (Globex has a CEO on record; Acme's contact is its operations manager.)
+- One fixed pipeline: keep a search index of the records in step (one plain line per client, project, milestone,
+  task, promise, timeline entry and placed meeting topic), find lines by keyword and by meaning (pgvector),
+  answer only from them, and drop any claim citing something that was not retrieved.
+- Retrieval runs as the person asking, so row-level security applies: members get nothing from private
+  clients they are not on, guests nothing at all.
+- Embeddings are switchable: an offline embedder by default (no key, deterministic), or any OpenAI-compatible
+  `/embeddings` endpoint, NVIDIA Nemotron included, through `EMBED_*` in `.env.local`.
+- The model answers when `LLM_*` is set; tests always use the offline answerer (`/health` says which), and
+  questions are never logged.
+
 ## M5 · Business meetings (2026-12-24)
 - Business calls show a "Transcribing" badge and live captions. Each person captions their own speech
   (Chrome's speech recognition listening to their own published microphone); other browsers still call,
