@@ -23,7 +23,7 @@ function Answer({ answer, busy, onPick }: { answer: AskResponse; busy: boolean; 
   return (
     <div className="ask-answer" aria-label="Answer" aria-busy={busy}>
       {answer.none ? (
-        <p className="none">{NO_RECORD} <span className="mut">Nothing you may see answers “{answer.question}”.</span></p>
+        <p className="none">{NO_RECORD} <span className="mut">{answer.looked ? `Looked for ${answer.looked}.` : `Nothing you may see answers “${answer.question}”.`}</span></p>
       ) : answer.options.length > 0 ? (
         <div role="group" aria-label="Which one do you mean?">
           <p className="none">Which one do you mean?</p>
@@ -32,6 +32,7 @@ function Answer({ answer, busy, onPick }: { answer: AskResponse; busy: boolean; 
       ) : (
         <>
           {answer.asOf && <p className="mut">As the records stood on {longDay(answer.asOf)}:</p>}
+          {answer.looked && <p className="mut">Looked up: {answer.looked}</p>}
           <ul className="claims">
             {answer.claims.map((c, i) => (
               <li key={i}>{c.text} {c.sources.map((n) => <sup key={n} className="cite">[{n}]</sup>)}</li>

@@ -8,9 +8,17 @@ import { answer } from "./answer.js";
 import { syncIndex } from "./docs.js";
 import type { Embedder } from "./embed.js";
 import { asItWas } from "./history.js";
+import { listed, withListed } from "./lists.js";
 import { retrieve, withPending, withPicked, type Hit } from "./retrieve.js";
 
-export type AskDeps = { sql: postgres.Sql; llm: LlmClient; embedder: Embedder; today?: () => string };
+export type AskDeps = {
+  sql: postgres.Sql;
+  llm: LlmClient;
+  embedder: Embedder;
+  today?: () => string;
+  /** The evaluation looks at what was found before it is answered. */
+  onHits?: (hits: readonly Hit[]) => void;
+};
 
 /**
  * Bring the brain and the search index up to date. A fault in either never stops an answer
@@ -50,15 +58,19 @@ export async function askOffice(deps: AskDeps, personId: string, question: strin
   const past = asOf(question, today);
   const text = past?.rest ?? searchWords(question, today);
   const query = await queryVector(deps.embedder, text);
-  const { hits, picked } = await asPerson(deps.sql, personId, async (tx) => {
+  const { hits, picked, list } = await asPerson(deps.sql, personId, async (tx) => {
     let found = await retrieve(tx, text, query);
     if (about) found = await withPicked(tx, found, about);
+    const list = past || about ? null : await listed(tx, question, today, personId);
+    if (list) found = withListed(list, found);
     return {
+      list,
       // What is only proposed now says nothing about the past.
       hits: past ? await asItWas(tx, found, past.day) : await withPending(tx, found),
       picked: Boolean(about && found[0]?.refId === about.refId),
     };
   });
-  const out = await answer(deps.llm, { question, today, past: Boolean(past), picked }, hits);
-  return past?.day && out.claims.length ? { ...out, asOf: past.day } : out;
+  deps.onHits?.(hits);
+  const out = await answer(deps.llm, { question, today, past: Boolean(past), picked, list: list?.words }, hits);
+  return { ...out, ...(past?.day && out.claims.length ? { asOf: past.day } : {}), ...(list ? { looked: list.words } : {}) };
 }

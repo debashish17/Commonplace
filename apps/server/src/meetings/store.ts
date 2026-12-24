@@ -96,11 +96,12 @@ export async function saveMeeting(sql: postgres.Sql, m: MeetingToSave): Promise<
       await tx`insert into public.timeline (client_id, project_id, kind, text, meeting_id)
         values (${topic.clientId}, ${topic.projectId}, 'meeting', ${`Meeting: ${topic.summary}`.slice(0, 300)}, ${m.id})`;
       for (const p of topic.proposals) {
-        await tx`
+        // The database leaves out what the record already says (file_change).
+        const filed = await tx`
           insert into public.changes (client_id, target, action, target_id, fields, before, kind, summary, source, meeting_id, quote)
           values (${topic.clientId}, ${p.target}, ${p.action}, ${p.targetId}, ${tx.json(p.fields as never)},
-                  ${p.action === "create" ? null : tx`public.row_of(${p.target}, ${p.targetId})`}, ${p.kind}, ${p.summary}, 'meeting', ${m.id}, ${p.quote})`;
-        proposals += 1;
+                  ${p.action === "create" ? null : tx`public.row_of(${p.target}, ${p.targetId})`}, ${p.kind}, ${p.summary}, 'meeting', ${m.id}, ${p.quote}) returning id`;
+        proposals += filed.length;
       }
     }
     return { id: m.id, clients: [...clients], proposals };

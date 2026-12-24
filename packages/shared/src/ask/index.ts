@@ -25,8 +25,8 @@ export const AskModelAnswer = z.object({
   which: z.array(z.number().int().min(1)).max(8).default([]),
   claims: z.array(z.object({
     text: z.string().trim().min(1).max(400),
-    sources: z.array(z.number().int().min(1)).min(1).max(6),
-  })).max(6),
+    sources: z.array(z.number().int().min(1)).min(1).max(12),
+  })).max(12),
 });
 export type AskModelAnswer = z.infer<typeof AskModelAnswer>;
 
@@ -44,6 +44,8 @@ export type AskResponse = {
   by: "fixture" | "model";
   /** The day the answer is about, when the question asked about the past (YYYY-MM-DD). */
   asOf?: string;
+  /** The question asked for a list: what was looked up, and how many there are. */
+  looked?: string;
   /** Today's AI limit is reached: this came from plain search. */
   limited?: boolean;
 };

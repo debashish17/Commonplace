@@ -106,7 +106,12 @@ export const IngestRequest = z.object({
 export type IngestRequest = z.infer<typeof IngestRequest>;
 
 /** The agent's tools (M8). Record changes only ever go to approval. */
-export const AGENT_TOOLS = ["search_records", "client_context", "open_meetings", "my_day", "propose_change"] as const;
+export const AGENT_TOOLS = ["search_records", "list_records", "client_context", "open_meetings", "my_day", "propose_change"] as const;
+/** Buttons to pick from; a longer list belongs in the reply. */
+export const CHOICES_MAX = 8;
+/** A choice becomes the person's next message, so it carries no citation numbers. */
+const choices = z.array(z.string()).default([]).transform((all) =>
+  [...new Set(all.map((o) => o.replace(/\s*\[\d+(?:\s*,\s*\d+)*\]/g, "").trim().slice(0, 120)).filter(Boolean))].slice(0, CHOICES_MAX));
 /** One step of the agent, as the model must return it: call a tool, or reply (with drafts). */
 export const AgentStep = z.discriminatedUnion("type", [
   z.object({ type: z.literal("tool"), tool: z.enum(AGENT_TOOLS), args: z.record(z.string(), z.unknown()).default({}) }),
@@ -114,7 +119,7 @@ export const AgentStep = z.discriminatedUnion("type", [
     type: z.literal("reply"),
     reply: z.string().trim().min(1).max(3000),
     drafts: z.array(z.object({ title: z.string().trim().min(1).max(160), body: z.string().trim().min(1).max(4000) })).max(3).default([]),
-    options: z.array(z.string().trim().min(1).max(120)).max(5).default([]),
+    options: choices,
   }),
 ]);
 export type AgentStep = z.infer<typeof AgentStep>;

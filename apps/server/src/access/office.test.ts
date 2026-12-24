@@ -121,7 +121,8 @@ describe.runIf(seeded)("the HTTP API (REVIEW.md S14, AI gap 7)", () => {
   it("takes one question at a time from a person, and at most twenty a minute", async () => {
     const office = api(FIXTURE);
     const two = await Promise.allSettled([office.ask(as("lead"), "When is Go-live?"), office.ask(as("lead"), "When is Go-live?")]);
-    expect(two.map((r) => r.status)).toEqual(["fulfilled", "rejected"]);
+    // Sent at the same moment, either may be the one that gets through.
+    expect(two.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
     for (let i = 0; i < 18; i += 1) await office.ask(as("lead"), "When is Go-live?");
     await expect(office.ask(as("lead"), "When is Go-live?")).rejects.toMatchObject({ status: 429 });
     expect((await office.ask(as("member"), "When is Go-live?")).none).toBe(false); // others are not held up

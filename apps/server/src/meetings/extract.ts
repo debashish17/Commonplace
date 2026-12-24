@@ -6,11 +6,13 @@ import { structured, type LlmClient } from "../llm/llm.js";
  * numbered transcript and the records of the clients it may place topics on; whatever it says is
  * validated and then checked against those records (checkExtraction) before anything is stored.
  */
-const SYSTEM = `You take notes for a client-services team. From a meeting transcript, write:
+export const MEETING_PROMPT = `You take notes for a client-services team. From a meeting transcript, write:
 - "summary": two or three plain sentences about the whole meeting.
-- "topics": one per client the meeting discussed. "clientId" is that client's id from the records,
-  or null when no client is clearly meant. "lines" lists the transcript line numbers the topic
-  comes from. "summary" says what was said about it, using only the transcript.
+- "topics": one per client the meeting discussed:
+  {"title":"a few words","clientId":id or null,"summary":"...","lines":[numbers],"proposals":[...]}.
+  "clientId" is that client's id from the records, or null when no client is clearly meant. "lines"
+  lists the transcript line numbers the topic comes from. "summary" says what was said about it,
+  using only the transcript. Small talk is no topic: with nothing to note, "topics" is [].
 - "proposals" per topic: record changes the team clearly agreed on, using only ids from the records:
   {"target":"milestone"|"task"|"promise","action":"update"|"create","targetId":id or null,
    "fields":{...},"summary":"short imperative line","line":transcript line number that agreed on it}.
@@ -37,7 +39,7 @@ export async function extractMeeting(llm: LlmClient, lines: TranscriptLine[], co
     records: shown.clients,
     transcript: lines.map((l, i) => `${i}. ${l.speaker}: ${l.text}`),
   });
-  const out = await structured(llm, { system: SYSTEM, user, schema: MeetingExtraction, fixture: () => fixtureExtract(lines, context), timeoutMs: MEETING_TIMEOUT_MS });
+  const out = await structured(llm, { system: MEETING_PROMPT, user, schema: MeetingExtraction, fixture: () => fixtureExtract(lines, context), timeoutMs: MEETING_TIMEOUT_MS });
   return out.by === "model" ? { ...out, value: withRealIds(out.value, real) } : out;
 }
 

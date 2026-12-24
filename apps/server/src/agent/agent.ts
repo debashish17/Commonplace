@@ -1,4 +1,4 @@
-import { AgentStep, type AgentReply } from "@office/shared";
+import { AgentStep, CHOICES_MAX, type AgentReply } from "@office/shared";
 import { refreshSearch, type AskDeps } from "../ask/pipeline.js";
 import { officeToday } from "../clock.js";
 import { isFixture, structured } from "../llm/llm.js";
@@ -16,24 +16,26 @@ export type AgentDeps = AskDeps;
 /** Model calls per message. The last one must be a reply. */
 const MAX_STEPS = 7;
 
-const SYSTEM = `You are Ada, the AI coworker of a small client-services team, inside their virtual office.
+export const ADA_PROMPT = `You are Ada, the AI coworker of a small client-services team, inside their virtual office.
 You help with their clients' records: answer, brief, draft follow-ups, and propose record changes.
 Rules:
 - Use only what your tools return. Never invent facts, names, dates or promises.
 - Cite the records you used as [n], with the numbers your tools gave them.
 - You never send anything: write emails as drafts for the person to check and send. A draft goes to a client: leave out internal notes and anything about another client.
+- You cannot delete or approve anything either. Say so, and where they can: a record is removed on its client's page, a change is approved in Approvals. Never file another change instead, such as marking a task done that nobody did.
 - Record changes: call propose_change once per change; it only proposes. A person approves it in Approvals. Say so. A change that is waiting or was rejected did not happen.
-- If it is not clear which client, record or person they mean, do not guess: reply with a short question, and put the choices in "options".
+- If it is not clear which client, record or person they mean, do not guess: reply with a short question, and put the choices in "options", the likeliest first, ${CHOICES_MAX} at most.
 - If the records do not answer, say you have no record of it.
 Tools (call one per step):
 - search_records {"query": string, "as_of": "YYYY-MM-DD" or null}: find records by keyword and meaning; as_of adds how they stood on a past day.
+- list_records {"question": string}: EVERY record that fits a plain question for a list, such as "which tasks are blocked at Acme?", "what is due next week?", "what is Priya working on?", "which clients does Theo lead?", "what is overdue?", "what changed for Acme last week?". Use it, not search_records, when they ask for all of something.
 - client_context {"client": string}: a client's contact, status, projects, milestones, open tasks and promises, waiting changes, and what happened lately.
 - open_meetings {}: the latest business meetings with their summaries.
 - my_day {}: the person's morning brief.
 - propose_change {"target": "task"|"milestone"|"promise", "action": "create"|"update", "record": n, "client": string, "project": string, "fields": object, "summary": string}
-  To update, give "record", the number of that record. To create, give "client", and "project" when the client has several.
+  To update, give "record", the number of that record. To create, give "client", and "project" when the client has several. "fields" holds only the values that change.
   Fields: task {title, status (todo|in_progress|blocked|done), owner (a person's name), due_date (YYYY-MM-DD), note}; milestone {name, due_date, status (upcoming|done|missed)}; promise {text, owner, due_date, status (open|kept|broken)}.
-Answer with ONE JSON object per step:
+Every answer is ONE JSON object and nothing else: no words before or after it, not even to say what you will do next. What the person should read goes in "reply".
 {"type": "tool", "tool": "<name>", "args": {...}}  or  {"type": "reply", "reply": "<text>", "drafts": [{"title": "...", "body": "..."}], "options": ["..."]}
 "stepsLeft" says how many steps remain: when it is 1, reply.`;
 
@@ -47,7 +49,7 @@ export async function runAgent(deps: AgentDeps, personId: string, name: string, 
   const results: { tool: string; args: unknown; result: unknown }[] = [];
   for (let left = MAX_STEPS; left > 0; left -= 1) {
     const user = JSON.stringify({ today, me: name, conversation: messages, toolResults: results, stepsLeft: left });
-    const out = await structured(deps.llm, { system: SYSTEM, user, schema: AgentStep, fixture: (): AgentStep => ({ type: "reply", reply: "", drafts: [], options: [] }) });
+    const out = await structured(deps.llm, { system: ADA_PROMPT, user, schema: AgentStep, fixture: (): AgentStep => ({ type: "reply", reply: "", drafts: [], options: [] }) });
     if (out.by === "fixture") break; // the model failed twice
     if (out.value.type === "reply") {
       const { reply, sources } = cited(ctx, out.value.reply);
@@ -59,5 +61,6 @@ export async function runAgent(deps: AgentDeps, personId: string, name: string, 
   if (ctx.proposed.length) {
     return { reply: `${proposedText(ctx)} I could not finish the rest, so check what is missing.`, drafts: [], options: [], proposed: ctx.proposed, sources: [], by: "model", steps: ctx.steps };
   }
-  return offlineAgent({ ...ctx, retrieved: [], steps: [] }, messages);
+  const plain = await offlineAgent({ ...ctx, retrieved: [], steps: [] }, messages);
+  return { ...plain, reply: `${plain.reply}\n\n(The AI is not answering right now, so this comes from my simple rules. Check that nothing is missing.)` };
 }
