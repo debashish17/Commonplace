@@ -1,5 +1,6 @@
 import { DEMO_PEOPLE, ROLE_LABEL, type DemoKey } from '@office/shared'
 import { signOut, switchDemo, useAuth } from './store'
+import { openCreator } from '../character/store'
 
 /** In the top bar when signed in: your role, a "view as" switcher for demo sessions, sign out. */
 export default function AccountMenu() {
@@ -16,6 +17,7 @@ export default function AccountMenu() {
           {DEMO_PEOPLE.map((p) => <option key={p.key} value={p.key}>View as {p.name.split(' ')[0]} ({p.key === 'lead' ? 'Lead' : ROLE_LABEL[p.role]})</option>)}
         </select>
       ) : null}
+      <button className="mini ghost" onClick={openCreator}>Character</button>
       <button className="mini ghost" onClick={() => void signOut()}>Sign out</button>
     </span>
   )

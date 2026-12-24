@@ -9,6 +9,10 @@ export const avatar = {
   facing: Math.PI * 0.75,   // radians about +y; starts looking into the office (north-east)
   pose: 'stand' as string,
   speed: 0,   // m/s over the last step
+  /** M9: as the server has it: sit | type | drink | "", and an emote playing. */
+  action: '',
+  emote: '',
+  talking: false,
 }
 
 /** The camera's look-at point, which eases after the avatar. */

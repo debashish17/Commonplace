@@ -10,6 +10,7 @@ import { MediaBridge } from './calls/media'
 import Transcriber from './calls/Transcriber'
 import AskPanel from './ask/AskPanel'
 import AdaChat from './ada/AdaChat'
+import CharacterCreator from './character/CharacterCreator'
 import { useApp } from './app/store'
 import { connect } from './net/room'
 import OfficeScene from './office/OfficeScene'
@@ -50,6 +51,7 @@ export default function App() {
       <Transcriber />
       <AskPanel />
       <AdaChat />
+      <CharacterCreator />
     </>
   )
 }

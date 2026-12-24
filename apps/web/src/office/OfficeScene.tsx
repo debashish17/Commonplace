@@ -20,6 +20,7 @@ import Sprites from './Sprites'
 import WallScreens from './WallScreens'
 import BrainWall from './BrainWall'
 import Ada from './Ada'
+import Seats from './Seats'
 import { OVERVIEW } from './state'
 import TrialStage from '../trial/TrialStage'
 import { TRIAL } from '../trial/store'
@@ -67,6 +68,7 @@ export default function OfficeScene() {
           {!OVERVIEW && !TRIAL && <Ada />}
           <Cityscape />
           {!OVERVIEW && !TRIAL && <Me />}
+          {!OVERVIEW && !TRIAL && <Seats />}
           {TRIAL ? <TrialStage /> : <Others />}
           {CROWD > 0 && <Crowd />}
           <ReadySignal />

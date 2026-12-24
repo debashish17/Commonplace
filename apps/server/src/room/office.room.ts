@@ -27,6 +27,18 @@ import {
   RoomAccessSet,
   RoomAdmit,
   RoomJoin,
+  SitDown,
+  EmotePlay,
+  LookSet,
+  BODIES,
+  SEATED,
+  canDrinkAt,
+  emoteClip,
+  emoteSeconds,
+  seatById,
+  SIT_REACH,
+  type Emote,
+  type Look,
   SERVER_MESSAGE,
   StatusSet,
   TranscriptLineSend,
@@ -55,6 +67,8 @@ type Session = {
   route: Point[];
   inputs: InputQueue<SimPlayer>;
   moveHits: number[];
+  /** M9: when the emote playing ends (ms since epoch). */
+  emoteUntil?: number;
 };
 
 /**
@@ -121,6 +135,12 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     });
     this.handle(CLIENT_MESSAGE.chatSend, ChatSend, (c, m) => this.onChat(c, m.channel, m.text));
     this.handle(CLIENT_MESSAGE.chatHistory, ChatHistoryRequest, (c, m) => this.onHistory(c, m.channel));
+    // M9: sitting, drinks, emotes and looks.
+    this.handle(CLIENT_MESSAGE.sit, SitDown, (c, m) => this.sit(c, m.seatId));
+    this.onMessage(CLIENT_MESSAGE.stand, (c) => this.standUp(c.sessionId));
+    this.onMessage(CLIENT_MESSAGE.drink, (c) => this.drink(c.sessionId));
+    this.handle(CLIENT_MESSAGE.emote, EmotePlay, (c, m) => this.emote(c.sessionId, m.emote));
+    this.handle(CLIENT_MESSAGE.lookSet, LookSet, (c, m) => this.setLook(c.sessionId, m.look));
   }
 
   /** Who is joining (M3): a verified sign-in, or a development name join. Refuses everyone else. */
@@ -157,6 +177,12 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     player.x = at.x;
     player.z = at.z;
     this.state.players.set(client.sessionId, player);
+    if (sql && /^[0-9a-f-]{36}$/i.test(who.userId)) {
+      sql`select look from public.people where id = ${who.userId}`.then(
+        ([row]) => { if (row?.look && this.state.players.get(client.sessionId) === player) player.look = JSON.stringify(row.look); },
+        () => undefined,
+      );
+    }
     this.sessions.set(client.sessionId, { guestRooms: who.guestRooms, route: [], inputs: new InputQueue<SimPlayer>(), moveHits: [] });
   }
 
@@ -324,6 +350,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     const parsed = MoveIntent.safeParse(message);
     if (!session || !parsed.success || !this.withinRate(session)) return;
     const { seq, dx, dz, run } = parsed.data;
+    if (dx || dz) this.standUp(client.sessionId);
     session.inputs.push({ input: { kind: "intent", dx, dz, run }, seq });
   }
 
@@ -333,6 +360,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     if (!session || !parsed.success || !this.withinRate(session)) return;
     if (!OFFICE_WALK.isWalkable(parsed.data.x, parsed.data.z)) return;
     const { seq, x, z } = parsed.data;
+    this.standUp(client.sessionId);
     session.inputs.push({ input: { kind: "target", x, z }, seq });
   }
 
@@ -364,6 +392,13 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   private stepOne(player: PlayerState, session: Session, others: readonly Point[]): void {
+    if (player.emote && Date.now() >= (session.emoteUntil ?? 0)) player.emote = "";
+    if (player.seat) {
+      // Seated: inputs only acknowledge (a real move stands them up first, in onMove*).
+      const move = session.inputs.next();
+      if (move.kind === "apply" || move.kind === "ack") player.lastSeq = move.seq;
+      return;
+    }
     const sim: SimPlayer = {
       x: player.x,
       z: player.z,
@@ -390,6 +425,76 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     player.pose = sim.pose;
     player.speed = sim.speed;
     session.route = sim.route;
+    if (sim.speed > 0) {
+      // Walking off ends a drink and any emote.
+      if (player.action === "drink") player.action = "";
+      if (player.emote) player.emote = "";
+    }
+  }
+
+  /** M9: sit in a seat near you, if it is free. A desk chair means typing. */
+  private sit(client: Client, seatId: string): void {
+    const player = this.state.players.get(client.sessionId);
+    const session = this.sessions.get(client.sessionId);
+    const seat = seatById(seatId);
+    if (!player || !session || !seat || player.seat === seat.id) return;
+    const taken = [...this.state.players.values()].some((p) => p.id !== player.id && p.seat === seat.id);
+    if (taken) return void client.send(SERVER_MESSAGE.notice, { text: "Someone is sitting there." });
+    const from = player.seat ? seatById(player.seat)?.out ?? player : player;
+    if (Math.hypot(from.x - seat.x, from.z - seat.z) > SIT_REACH) return;
+    player.x = seat.x;
+    player.z = seat.z;
+    player.facing = seat.facing;
+    player.pose = "stand";
+    player.speed = 0;
+    player.seat = seat.id;
+    player.action = seat.kind === "desk" ? "type" : "sit";
+    player.emote = "";
+    session.route = [];
+    session.inputs = new InputQueue<SimPlayer>();
+  }
+
+  /** M9: get up from a seat to its stand-up spot. */
+  private standUp(sessionId: string): void {
+    const player = this.state.players.get(sessionId);
+    if (!player?.seat) return;
+    const seat = seatById(player.seat);
+    if (seat) {
+      player.x = seat.out.x;
+      player.z = seat.out.z;
+    }
+    player.seat = "";
+    player.action = "";
+    player.emote = "";
+  }
+
+  /** M9: have a drink (or put it down), in a kitchen. */
+  private drink(sessionId: string): void {
+    const player = this.state.players.get(sessionId);
+    if (!player || player.seat || !canDrinkAt(player)) return;
+    player.action = player.action === "drink" ? "" : "drink";
+  }
+
+  /** M9: play an emote; seated, only those with a seated version. */
+  private emote(sessionId: string, emote: Emote): void {
+    const player = this.state.players.get(sessionId);
+    const session = this.sessions.get(sessionId);
+    if (!player || !session) return;
+    const seated = SEATED.has(player.action);
+    if (!emoteClip(emote, seated)) return;
+    player.emote = emote;
+    session.emoteUntil = Date.now() + emoteSeconds(emote, seated) * 1000;
+  }
+
+  /** M9: a new look, shown to everyone and kept for signed-in people. */
+  private setLook(sessionId: string, look: Look): void {
+    const player = this.state.players.get(sessionId);
+    if (!player || !BODIES.some((b) => b.id === look.body)) return;
+    player.look = JSON.stringify(look);
+    const sql = OfficeRoom.meetings?.sql;
+    if (sql && /^[0-9a-f-]{36}$/i.test(player.userId)) {
+      sql`update public.people set look = ${sql.json(look)} where id = ${player.userId}`.catch(() => undefined);
+    }
   }
 
   private othersThan(id: string): Point[] {

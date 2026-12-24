@@ -2,6 +2,8 @@ import { z } from "zod";
 import { CallKind, Privacy, RoomAccess, Status } from "./calls.js";
 import { CHAT_MAX } from "./chat.js";
 import { Role } from "../access/index.js";
+import { Emote } from "../people/actions.js";
+import { Look } from "../people/look.js";
 
 export * from "./calls.js";
 export * from "./chat.js";
@@ -12,7 +14,7 @@ export * from "./chat.js";
  */
 
 /** Bumped whenever a message shape changes; the room refuses other versions. */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 /** The fixed simulation rate the server (authority) and the client (prediction) both step at. */
 export const TICK_HZ = 20;
@@ -96,6 +98,12 @@ export const PlayerView = z
     role: Role,
     /** The call they are in, or "" (the schema cannot hold null). */
     callId: z.string(),
+    /** M9: "" | sit | type | drink, the seat they are in ("" if none), an emote playing ("" if none). */
+    action: z.string(),
+    seat: z.string(),
+    emote: z.string(),
+    /** M9: their look as JSON text (`readLook` reads it; "" is the default for their id). */
+    look: z.string(),
   })
   .strict();
 export type PlayerView = z.infer<typeof PlayerView>;
@@ -124,6 +132,10 @@ export const CallStart = SessionRef;
 export const CallAnswer = z.object({ callId: Id, accept: z.boolean() }).strict();
 export const CallPrivacySet = z.object({ callId: Id, privacy: Privacy }).strict();
 export const RoomJoin = z.object({ zoneId: Id }).strict();
+/** M9: sit in a seat (by `Seat.id`), wave and the like, and a new look. */
+export const SitDown = z.object({ seatId: z.string().min(1).max(120) }).strict();
+export const EmotePlay = z.object({ emote: Emote }).strict();
+export const LookSet = z.object({ look: Look }).strict();
 export const RoomAdmit = z.object({ zoneId: Id, sessionId: Id, admit: z.boolean() }).strict();
 export const RoomAccessSet = z.object({ zoneId: Id, access: RoomAccess }).strict();
 export const ChatSend = z.object({ channel: Id, text: z.string().trim().min(1).max(CHAT_MAX) }).strict();
@@ -162,6 +174,12 @@ export const CLIENT_MESSAGE = {
   recordsChanged: "records_changed",
   /** M5: a final caption line of your own speech, in a business call. */
   transcriptLine: "transcript_line",
+  /** M9: sit in a seat; stand up; have a drink (in a kitchen); play an emote; change your look. */
+  sit: "sit",
+  stand: "stand",
+  drink: "drink",
+  emote: "emote",
+  lookSet: "look_set",
 } as const;
 
 export const SERVER_MESSAGE = {

@@ -6,6 +6,8 @@ import {
   PROTOCOL_VERSION,
   SERVER_MESSAGE,
   type Axis,
+  type Emote,
+  type Look,
   type CallRequest,
   type CallRing,
   type CallToken,
@@ -125,6 +127,10 @@ function playerView(raw: RawPlayer): PlayerView {
     status: raw.status as Status,
     role: raw.role as Role,
     callId: raw.callId,
+    action: raw.action ?? "",
+    seat: raw.seat ?? "",
+    emote: raw.emote ?? "",
+    look: raw.look ?? "",
   };
 }
 
@@ -304,6 +310,12 @@ export const send = {
   requests: () => out(CLIENT_MESSAGE.requestsGet),
   recordsChanged: (clientId: string) => out(CLIENT_MESSAGE.recordsChanged, { clientId }),
   transcriptLine: (callId: string, text: string) => out(CLIENT_MESSAGE.transcriptLine, { callId, text }),
+  /** M9 */
+  sit: (seatId: string) => out(CLIENT_MESSAGE.sit, { seatId }),
+  stand: () => out(CLIENT_MESSAGE.stand),
+  drink: () => out(CLIENT_MESSAGE.drink),
+  emote: (emote: Emote) => out(CLIENT_MESSAGE.emote, { emote }),
+  look: (look: Look) => out(CLIENT_MESSAGE.lookSet, { look }),
 };
 
 /** The local player's view, or undefined before joining. */

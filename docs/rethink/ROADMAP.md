@@ -84,11 +84,13 @@ Status key: [ ] not started, [>] in progress, [x] done
 - Morning brief and reminders about due promises.
 - Uploaded documents (upload, storage, text extraction) feed the brain.
 
-## M9. Characters for real [ ]
+## M9. Characters for real [x]
 **You can try:** making your own character, then sitting, typing, holding a cup and using emotes.
 - The chosen source from M2, with a character creator: body, skin, face, hair, outfit, colours, accessories.
 - Interaction with objects: sitting properly, typing at desks, holding a cup, no sliding feet.
 - Emotes (wave, thumbs up, laugh, clap) and varied idles.
+- **Done 2026-12-24:** owner chose pick + recolour (2026-12-24): a Character dialog (account menu) with a turning live preview: one of the 12 Mixamo bodies (it sets face, skin and hairstyle), top, trousers, shoes and hair recoloured by a shader that keeps the fabric shading (swatches or any colour), and glasses, a headset or a cap made procedurally and hung on the head bone. Looks sync to everyone and are kept in `people.look`. Click any desk or meeting chair (or E beside one) to walk up and sit: desk chairs type, meeting chairs sit, talking in a call while seated plays the seated talk; any move stands you up beside the chair. E at the tea point or café has a drink with a cup in the lifting hand. Emotes (wave, clap, laugh, nod, shrug, agree) from a menu or keys 1 to 6; seated, the ones with a seated move. People standing still now and then shift, look around or think. Walking speed still drives the walk rate, so feet do not slide. Screens: `screens/m9-*.png`.
+- **Not done, still open:** there is no thumbs-up move in the baked set, so the sixth emote is "agree". Sitting cross-fades into the seated pose; the baked sit-down and stand-up moves are not played as transitions. Sofas and bar stools are not seats. One body (Lewis) is a single mesh and keeps its colours; ties and shirts under jackets keep theirs. Frame cost with the extra moves was not re-measured in a normal browser (headless Chrome renders in software).
 
 ## M10. Layouts and themes [ ]
 **You can try:** switching the office between 2–3 layouts and applying a theme.

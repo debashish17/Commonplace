@@ -337,3 +337,40 @@ button.ai-bar .mut { margin-left: auto; font-size: 12px; }
 .upload { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
 button.tab { font: inherit; font-size: 13px; border: 0; background: none; cursor: pointer; }
 button.tab:hover { color: var(--ink); background: var(--line-soft); }
+
+/* M9: what E does, and emotes */
+.action-bar { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); display: flex; gap: 8px; align-items: flex-end; z-index: 12; pointer-events: none; }
+.action-bar > * { pointer-events: auto; }
+.action-bar .act-btn { white-space: nowrap; font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--white); border-radius: 18px; padding: 6px 12px; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .1); }
+.action-bar kbd { font: inherit; font-size: 11px; font-weight: 700; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; margin-right: 4px; background: var(--bg); }
+.emotes { position: relative; }
+.emote-menu { position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 2px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .14); min-width: 150px; }
+.emote-menu button { font: inherit; font-size: 14px; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.emote-menu button:hover:not(:disabled) { background: var(--bg); }
+.emote-menu button:disabled { opacity: .4; cursor: default; }
+
+/* M9: the character creator */
+.modal-back { position: fixed; inset: 0; background: rgba(20, 18, 15, .35); display: grid; place-items: center; z-index: 70; }
+.creator { width: min(940px, calc(100vw - 32px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column; background: var(--white); border-radius: 18px; box-shadow: 0 24px 64px rgba(0, 0, 0, .25); overflow: hidden; }
+.creator > header, .creator > footer { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid var(--line-soft); }
+.creator > footer { border-top: 1px solid var(--line-soft); border-bottom: 0; justify-content: flex-end; gap: 8px; }
+.creator h2 { margin: 0; font-size: 18px; }
+.creator h3 { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); }
+.creator .ghost { font: inherit; border: 0; background: none; cursor: pointer; font-size: 15px; padding: 6px 10px; border-radius: 8px; }
+.creator > header .ghost { font-size: 22px; }
+.creator .btn-dark { font: inherit; border: 0; border-radius: 10px; padding: 8px 18px; background: #1f1d1a; color: #fff; cursor: pointer; }
+.creator-body { display: grid; grid-template-columns: 340px 1fr; min-height: 0; overflow: auto; }
+.creator-left { padding: 14px; border-right: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 10px; }
+.creator-preview { height: 420px !important; border-radius: 14px; overflow: hidden; }
+.creator-emotes { display: flex; flex-wrap: wrap; gap: 6px; }
+.creator .chip { font: inherit; font-size: 12px; border: 1px solid var(--line); background: var(--bg); border-radius: 14px; padding: 4px 10px; cursor: pointer; }
+.creator-right { padding: 4px 18px 16px; overflow: auto; }
+.creator-bodies { display: flex; flex-wrap: wrap; gap: 6px; }
+.creator-bodies button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--white); border-radius: 10px; padding: 6px 12px; cursor: pointer; }
+.creator-bodies button.on { background: #1f1d1a; color: #fff; border-color: #1f1d1a; }
+.creator .small { font-size: 12px; margin: 6px 0 0; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--white); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
+.swatch.on { box-shadow: 0 0 0 2px #1f1d1a; }
+.swatch.original { width: auto; border-radius: 13px; padding: 0 10px; font: inherit; font-size: 12px; background: var(--bg); }
+.swatches input[type=color] { width: 30px; height: 28px; border: 0; padding: 0; background: none; cursor: pointer; }
