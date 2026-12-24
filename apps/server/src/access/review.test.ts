@@ -110,6 +110,54 @@ describe.runIf(seeded)("review: mixed meetings", () => {
   });
 });
 
+describe.runIf(seeded)("review: search sees what the records allow (R2)", () => {
+  it("collects what you may see once, and it is the same as asking for every text", async () => {
+    await as(null, async (tx) => {
+      const [acme, globex] = [await clientId("Acme Co"), await clientId("Globex")];
+      // A private project of Acme: Theo leads Acme, Priya is on its team, Maya is an admin.
+      const [secret] = await tx`insert into public.projects (client_id, name, is_private) values (${acme}, 'Secret', true) returning id`;
+      const meeting = async (people: string[], clients: (string | null)[]) => {
+        const [m] = await tx`insert into public.meetings (call_id, started_at, attendees) values (gen_random_uuid()::text, now(), ${people}::uuid[]) returning id`;
+        for (const c of clients) await tx`insert into public.meeting_topics (meeting_id, title, summary, client_id) values (${m.id}, 't', 's', ${c})`;
+        return m.id as string;
+      };
+      const meetings = [await meeting([demo.member.id], [acme]), await meeting([demo.admin.id], [acme, globex]), await meeting([demo.lead.id], [null])];
+      // One text of every shape: with a project, a client, only a meeting, and none of them.
+      const doc = (kind: string, client: string | null, project: string | null, m: string | null) => tx`
+        insert into public.search_docs (kind, ref_id, part, client_id, project_id, meeting_id, title, body, hash) values (${kind}, gen_random_uuid(), 0, ${client}, ${project}, ${m}, 'sees once', 'x', 'x')`;
+      for (const c of [acme, globex]) await doc("client", c, null, null);
+      for (const p of await tx`select id, client_id from public.projects`) await doc("task", p.client_id, p.id, null);
+      for (const m of meetings) await doc("topic", null, null, m);
+      await doc("brain", null, null, null);
+      await doc("document", null, null, null);
+      await doc("topic", null, null, null); // belongs to nothing: nobody's
+
+      const all = [...(await tx`select id, kind, client_id, project_id, meeting_id from public.search_docs`)];
+      const counts: Record<string, number> = {};
+      for (const who of ["admin", "lead", "member", "guest"]) {
+        await become(tx, who);
+        const seen = (await tx`select id from public.search_docs`).map((r) => r.id as string).sort();
+        const allowed: string[] = [];
+        for (const d of all) {
+          const [{ yes }] = await tx`select case
+            when ${d.project_id}::uuid is not null then public.can_see_project(${d.project_id}::uuid)
+            when ${d.client_id}::uuid is not null then public.can_see_client(${d.client_id}::uuid)
+            when ${d.meeting_id}::uuid is not null then public.can_see_meeting(${d.meeting_id}::uuid)
+            when ${d.kind} in ('brain', 'document') then public.my_role() in ('admin', 'member')
+            else false end as yes`;
+          if (yes) allowed.push(d.id as string);
+        }
+        expect(seen, who).toEqual(allowed.sort());
+        counts[who] = (await tx`select 1 from public.search_docs where title = 'sees once'`).length;
+        expect((await tx`select 1 from public.search_docs where project_id = ${secret.id}`).length, `${who}: the private project`).toBe(who === "admin" || who === "lead" ? 1 : 0);
+      }
+      expect(counts.guest).toBe(0);
+      expect(counts.admin).toBeGreaterThan(counts.lead);
+      expect(counts.lead).toBeGreaterThan(counts.member);
+    });
+  });
+});
+
 describe.runIf(seeded)("review: people and sign-in", () => {
   it("S11: the last admin cannot step down", async () => {
     await expect(as(demo.admin, (tx) => tx`select public.set_role(${demo.admin.id}, 'member')`)).rejects.toThrow(/last admin/);

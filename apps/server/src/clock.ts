@@ -5,16 +5,20 @@ import { dayIn, longDay } from "@office/shared";
  * zone is used, which is right on a laptop and usually UTC on a host.
  */
 export function officeZone(env: NodeJS.ProcessEnv = process.env): string {
-  const zone = env.OFFICE_TZ?.trim();
-  if (zone) {
-    try {
-      new Intl.DateTimeFormat("en-GB", { timeZone: zone });
-      return zone;
-    } catch {
-      throw new Error("OFFICE_TZ is not a time zone name, such as Asia/Kolkata");
-    }
+  const asked = env.OFFICE_TZ?.trim() ?? "";
+  // Asked for every date that is written out, and slow to look up: kept until the setting changes.
+  if (known?.asked !== asked) known = { asked, zone: asked ? checked(asked) : Intl.DateTimeFormat().resolvedOptions().timeZone };
+  return known.zone;
+}
+let known: { asked: string; zone: string } | null = null;
+
+function checked(zone: string): string {
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone: zone });
+    return zone;
+  } catch {
+    throw new Error("OFFICE_TZ is not a time zone name, such as Asia/Kolkata");
   }
-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
 export const officeToday = (at: Date = new Date()): string => dayIn(officeZone(), at);

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { addDays, dayIn, isDay, longDay } from "./index.js";
 
 describe("days", () => {
@@ -16,5 +16,12 @@ describe("days", () => {
     expect(addDays("2027-02-27", 2)).toBe("2027-03-01");
     expect(addDays("2027-01-01", -1)).toBe("2026-12-31");
     expect(longDay("2027-01-29")).toBe("29 Jan 2027");
+  });
+  it("makes one formatter for a zone, not one for every date", () => {
+    dayIn("Asia/Kolkata");
+    const made = vi.spyOn(Intl, "DateTimeFormat");
+    for (let i = 0; i < 20; i += 1) dayIn("Asia/Kolkata", new Date(i * 1e10));
+    expect(made).not.toHaveBeenCalled();
+    made.mockRestore();
   });
 });

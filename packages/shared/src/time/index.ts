@@ -3,9 +3,18 @@
  * and the day something happened depend on where the office is, so both name the zone they mean.
  */
 
+/**
+ * Formatters, kept: making one takes a third of a millisecond. Writing out a year of records made
+ * three for each line, which stopped the server, and everybody walking in it, for a second.
+ */
+const daysIn = new Map<string, Intl.DateTimeFormat>();
+const inWords = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
 /** The day it is in `zone` at `at`, as YYYY-MM-DD. */
 export function dayIn(zone: string, at: Date = new Date()): string {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(at).map((x) => [x.type, x.value]));
+  let format = daysIn.get(zone);
+  if (!format) daysIn.set(zone, (format = new Intl.DateTimeFormat("en-GB", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" })));
+  const p = Object.fromEntries(format.formatToParts(at).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}`;
 }
 
@@ -25,5 +34,5 @@ export function addDays(day: string, days: number): string {
 
 /** "29 Jan 2027", the way records are written out for people and for the model. */
 export function longDay(day: string): string {
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return inWords.format(new Date(`${day}T00:00:00Z`));
 }
