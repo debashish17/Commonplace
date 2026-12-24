@@ -52,6 +52,7 @@ function AdaTurn({ reply, onPick }: { reply: AgentReply; onPick?: (option: strin
           ))}
         </section>
       )}
+      {reply.uncited && <p className="mut small">Ada names no record for this. Check it before you rely on it.</p>}
       {reply.limited && <p className="mut small">Today's AI limit is reached, so Ada answers with her simpler offline rules until tomorrow.</p>}
     </div>
   )

@@ -3,7 +3,7 @@ import { refreshSearch, type AskDeps } from "../ask/pipeline.js";
 import { officeToday } from "../clock.js";
 import { isFixture, structured } from "../llm/llm.js";
 import { offlineAgent, proposedText, type Message } from "./offline.js";
-import { cited, runTool, type Ctx } from "./tools.js";
+import { cited, runTool, visibleClients, type Ctx } from "./tools.js";
 
 /**
  * Ada, the AI coworker's agent (M8). It answers in a short loop: call a tool, read the result,
@@ -15,6 +15,7 @@ export type AgentDeps = AskDeps;
 
 /** Model calls per message. The last one must be a reply. */
 const MAX_STEPS = 7;
+const A_DATE = /\b\d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\b20\d\d-\d\d\b/i;
 
 export const ADA_PROMPT = `You are Ada, the AI coworker of a small client-services team, inside their virtual office.
 You help with their clients' records: answer, brief, draft follow-ups, and propose record changes.
@@ -53,7 +54,10 @@ export async function runAgent(deps: AgentDeps, personId: string, name: string, 
     if (out.by === "fixture") break; // the model failed twice
     if (out.value.type === "reply") {
       const { reply, sources } = cited(ctx, out.value.reply);
-      return { reply, drafts: out.value.drafts, options: out.value.options, proposed: ctx.proposed, sources, by: "model", steps: ctx.steps };
+      const { drafts, options } = out.value;
+      // A question back, or a change to approve, stands for itself; anything else that states facts needs a source.
+      const unsourced = !sources.length && !options.length && !ctx.proposed.length && (A_DATE.test(reply) || (await visibleClients(ctx)).some((c) => reply.includes(c.name)));
+      return { reply, drafts, options, proposed: ctx.proposed, sources, by: "model", steps: ctx.steps, ...(unsourced ? { uncited: true } : {}) };
     }
     results.push({ tool: out.value.tool, args: out.value.args, result: await runTool(ctx, out.value) });
   }

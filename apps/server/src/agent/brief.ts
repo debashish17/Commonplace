@@ -21,11 +21,11 @@ export function recentMeetings(tx: postgres.TransactionSql, limit: number) {
 export async function buildBrief(sql: postgres.Sql, personId: string, today: string, horizonDays = 21): Promise<Brief> {
   return asPerson(sql, personId, async (tx) => {
     const tasks = await tx`
-      select t.title, t.status, t.due_date, p.name as project, c.name as client, c.id as client_id
+      select t.id, t.title, t.status, t.due_date, p.name as project, c.name as client, c.id as client_id
       from public.tasks t join public.projects p on p.id = t.project_id join public.clients c on c.id = p.client_id
       where t.owner_id = ${personId} and t.status <> 'done' order by t.due_date nulls last, t.created_at`;
     const promises = await tx`
-      select pr.text, pr.due_date, c.name as client, c.id as client_id
+      select pr.id, pr.text, pr.due_date, c.name as client, c.id as client_id
       from public.promises pr join public.clients c on c.id = pr.client_id
       where pr.status = 'open' and pr.due_date is not null and pr.due_date <= ${today}::date + ${horizonDays}::int
         and (public.is_admin() or exists (select 1 from public.client_team t where t.client_id = c.id and t.person_id = ${personId}))
@@ -35,29 +35,33 @@ export async function buildBrief(sql: postgres.Sql, personId: string, today: str
     const meetings = (await recentMeetings(tx, 3)).filter((m) => happenedOn(m.ended_at) >= addDays(today, -2));
     const brief: Brief = {
       date: today,
-      tasks: tasks.map((t) => ({ title: t.title, project: t.project, client: t.client, status: t.status, dueDate: dateColumn(t.due_date), clientId: t.client_id })),
+      tasks: tasks.map((t) => ({ id: t.id, title: t.title, project: t.project, client: t.client, status: t.status, dueDate: dateColumn(t.due_date), clientId: t.client_id })),
       promisesDue: promises.map((p) => {
         const dueDate = dateColumn(p.due_date)!;
-        return { text: p.text, client: p.client, dueDate, overdue: dueDate < today, clientId: p.client_id };
+        return { id: p.id, text: p.text, client: p.client, dueDate, overdue: dueDate < today, clientId: p.client_id };
       }),
       needsMe: needsMe as number,
       meetings: meetings.map((m) => ({ id: m.id, summary: m.summary, endedAt: m.ended_at.toISOString() })),
       lines: [],
     };
-    const count = (status: (t: Brief["tasks"][number]) => boolean, word: string) => {
-      const some = brief.tasks.filter(status);
-      return some.length ? `, ${some.length} ${word} (${some.map((t) => t.title).join(", ")})` : "";
-    };
-    brief.lines = [
-      brief.tasks.length
-        ? `You have ${brief.tasks.length} open task${brief.tasks.length === 1 ? "" : "s"}${count((t) => t.status === "blocked", "blocked")}${count((t) => t.dueDate !== null && t.dueDate < today, "late")}.`
-        : "You have no open tasks.",
-      ...brief.promisesDue.map((p) => `${p.overdue ? "Overdue" : "Due"} ${weekday(p.dueDate)}: ${p.text} (${p.client}).`),
-      brief.needsMe ? `${brief.needsMe} change${brief.needsMe === 1 ? " waits" : "s wait"} for your approval.` : "Nothing waits for your approval.",
-      ...brief.meetings.map((m) => `Recent meeting: ${m.summary}`),
-    ];
-    return brief;
+    return { ...brief, lines: briefLines(brief) };
   });
+}
+
+/** The brief in sentences; `cite` puts the number of a record after its name (Ada's sources). */
+export function briefLines(brief: Brief, cite: (recordId: string) => string = () => ""): string[] {
+  const count = (status: (t: Brief["tasks"][number]) => boolean, word: string) => {
+    const some = brief.tasks.filter(status);
+    return some.length ? `, ${some.length} ${word} (${some.map((t) => `${t.title}${cite(t.id)}`).join(", ")})` : "";
+  };
+  return [
+    brief.tasks.length
+      ? `You have ${brief.tasks.length} open task${brief.tasks.length === 1 ? "" : "s"}${count((t) => t.status === "blocked", "blocked")}${count((t) => t.dueDate !== null && t.dueDate < brief.date, "late")}.`
+      : "You have no open tasks.",
+    ...brief.promisesDue.map((p) => `${p.overdue ? "Overdue" : "Due"} ${weekday(p.dueDate)}: ${p.text} (${p.client})${cite(p.id)}.`),
+    brief.needsMe ? `${brief.needsMe} change${brief.needsMe === 1 ? " waits" : "s wait"} for your approval.` : "Nothing waits for your approval.",
+    ...brief.meetings.map((m) => `Recent meeting: ${m.summary}`),
+  ];
 }
 
 /** Promises due within `days` (or overdue): the reminder said when someone arrives. */

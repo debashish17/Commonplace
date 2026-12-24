@@ -6,7 +6,7 @@ import { recordText, valuesText, type Names } from "../ask/docs.js";
 import { asItWas } from "../ask/history.js";
 import { listed } from "../ask/lists.js";
 import { happenedDay } from "../clock.js";
-import { buildBrief, recentMeetings } from "./brief.js";
+import { briefLines, buildBrief, recentMeetings } from "./brief.js";
 
 /**
  * Ada's tools (M8). Each reads as the person asking (row-level security), and numbers the records
@@ -157,8 +157,16 @@ export async function runTool(ctx: Ctx, step: AgentStep & { type: "tool" }): Pro
           topics: addSources(ctx, topics.filter((t) => t.meeting_id === m.id).map((t) => ({ kind: "topic", refId: t.id, clientId: t.client_id, title: t.title, text: `Meeting on ${happenedDay(m.ended_at)}: ${t.summary}` }))),
         }));
       });
-    case "my_day":
-      return (await buildBrief(ctx.deps.sql, ctx.personId, ctx.today)).lines;
+    case "my_day": {
+      const brief = await buildBrief(ctx.deps.sql, ctx.personId, ctx.today);
+      const ids = [...brief.tasks, ...brief.promisesDue].map((r) => r.id);
+      const docs = await asPerson(ctx.deps.sql, ctx.personId, (tx) => tx`select kind, ref_id, client_id, title, body from public.search_docs where ref_id = any(${ids}::uuid[]) and kind in ('task', 'promise') and part = 0`);
+      // Only what a line names gets a number.
+      return briefLines(brief, (id) => {
+        const d = docs.find((x) => x.ref_id === id);
+        return d ? ` [${addSources(ctx, [{ kind: d.kind, refId: d.ref_id, clientId: d.client_id, title: d.title, text: d.body }])[0].n}]` : "";
+      });
+    }
     case "propose_change":
       return propose(ctx, args);
   }

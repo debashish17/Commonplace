@@ -83,6 +83,8 @@ export type AgentReply = {
   options: string[];
   by: "fixture" | "model";
   steps: string[];
+  /** She names a client or a date, but no record it comes from. */
+  uncited?: boolean;
   /** Today's AI limit is reached: Ada answered with her offline rules. */
   limited?: boolean;
 };
@@ -90,8 +92,8 @@ export type AgentReply = {
 /** The morning brief (M8): built from the records the person may see. */
 export type Brief = {
   date: string;
-  tasks: { title: string; project: string; client: string; status: string; dueDate: string | null; clientId: string }[];
-  promisesDue: { text: string; client: string; dueDate: string; overdue: boolean; clientId: string }[];
+  tasks: { id: string; title: string; project: string; client: string; status: string; dueDate: string | null; clientId: string }[];
+  promisesDue: { id: string; text: string; client: string; dueDate: string; overdue: boolean; clientId: string }[];
   needsMe: number;
   meetings: { id: string; summary: string; endedAt: string }[];
   lines: string[];
