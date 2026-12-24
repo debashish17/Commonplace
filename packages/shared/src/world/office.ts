@@ -221,15 +221,46 @@ type Team = Rect & {
   edges: number[];                     // z of planter lines along the streets
 };
 
+/**
+ * Layout presets (M10): the team floors arranged three ways. Rooms, kitchens, the library and the
+ * reception stay where they are, so rooms keep their records and people keep their way round.
+ */
+export const LAYOUT_PRESETS = [
+  { id: "clusters", name: "Team clusters", about: "Four-person benches in two rows per team: the everyday office." },
+  { id: "focus", name: "Focus", about: "Single desks with pedestals, more room between people: heads-down weeks." },
+  { id: "social", name: "Hybrid social", about: "One row of benches per team, the other row lounges and high tables." },
+] as const;
+export type LayoutId = (typeof LAYOUT_PRESETS)[number]["id"];
+export const isLayoutId = (id: string): id is LayoutId => LAYOUT_PRESETS.some((p) => p.id === id);
+
+/** Single desks in pairs, both facing +z (the Focus preset). */
+const singles = (x: number, z: number) => ({
+  parts: [-0.85, 0.85].flatMap((dx) => placeLayout("workstation.single-workstation", x + dx, z)),
+  props: [sprite("decor.mug", x - 0.55, z - 0.5, 0.09, DESK_TOP), sprite("decor.notebook", x + 1.2, z - 0.55, 0.2, DESK_TOP)],
+  desktops: [-0.85, 0.85].map((dx) => ({ x: mm(x + dx), z: mm(z - 0.12), rotY: 0 as const })),
+});
+
+/** A lounge where a bench would stand (the Hybrid social preset), one of three kinds by place. */
+const LOUNGES = ["lounge.casual-meeting-set", "lounge.high-table-set", "lounge.sofa-plus-chair-set"] as const;
+const lounge = (x: number, z: number, i: number) => ({
+  parts: [
+    ...(LOUNGES[i % 3] === "lounge.sofa-plus-chair-set" ? [part("lounge.rug-neutral", x, z)] : []),
+    ...placeLayout(LOUNGES[i % 3], x, z),
+  ],
+  props: [] as SpriteProp[],
+  desktops: [] as Desktop[],
+});
+
 const CLUSTER_W = 2.8;
 const CLUSTER_GAP = 1.5;
 const LOCKER_AISLE = 1.8;              // from the team's end to its first cluster
 
-function team(t: Team) {
+function team(t: Team, layout: LayoutId) {
   const dir = t.lockers === "west" ? 1 : -1;
   const end = t.lockers === "west" ? t.x : t.x + t.w;
   const xs = [0, 1, 2].map((i) => end + dir * (LOCKER_AISLE + CLUSTER_W / 2 + i * (CLUSTER_W + CLUSTER_GAP)));
-  const clusters = t.rows.flatMap((z) => xs.map((x) => cluster(x, z)));
+  const clusters = t.rows.flatMap((z, row) => xs.map((x, i) =>
+    layout === "focus" ? singles(x, z) : layout === "social" && row === 1 ? lounge(x, z, i + (t.lockers === "west" ? 0 : 1)) : cluster(x, z)));
   const tx = t.lockers === "west" ? t.x + t.w - 2.15 : t.x + 2.15;     // the team table
   const plantX = t.lockers === "west" ? t.x + t.w - 0.5 : t.x + 0.5;
   return {
@@ -274,7 +305,6 @@ const TEAMS: Team[] = [
   { id: "team_product", name: "Product & design", ...WEST_TEAMS, ...SOUTH, carpet: "carpet_sand", rows: southRows, lockers: "west", edges: southEdges },
   { id: "team_platform", name: "Platform", ...EAST_TEAMS, ...SOUTH, carpet: "carpet_stone", rows: southRows, lockers: "east", edges: southEdges },
 ];
-const teams = TEAMS.map(team);
 
 // ---------------------------------------------------------------- west side: café, library, reception
 
@@ -387,7 +417,10 @@ const zone = (id: string, name: string, type: ZoneType, x: number, z: number, w:
 const patch = (finish: Finish, x: number, z: number, w: number, d: number): FloorPatch => ({ finish, x, z, w, d });
 const westW = CROSS[0].x;
 
-export const OFFICE: World = {
+/** The office in a layout preset. */
+export function buildOffice(layout: LayoutId): World {
+  const teams = TEAMS.map((t) => team(t, layout));
+  return {
   width: W,
   depth: D,
   wallHeight: WALL_H,
@@ -481,4 +514,8 @@ export const OFFICE: World = {
     sprite("utility.paper-ream", 63.6, 33.15, 0.3, DESK_TOP, "west"),
   ],
   desktops: teams.flatMap((t) => t.desktops),
-};
+  };
+}
+
+/** The default layout (Team clusters). */
+export const OFFICE: World = buildOffice("clusters");

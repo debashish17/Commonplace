@@ -1,5 +1,12 @@
 # Changelog
 
+## M10 · Layouts and themes (2026-12-24)
+- Three layout presets for the team floors: Team clusters, Focus (single desks), Hybrid social (half benches, half lounges and high tables). Rooms and walls do not move.
+- Three themes: Daylight, Evening, Nordic (sun, fill, sky light, window shafts, floor finishes, walls, background).
+- Admin → Office layout & theme: applies to everyone at once; seated people stand up, anyone inside new furniture steps to open floor. Kept in office_settings.
+- Protocol 8: office layout and theme in the room state; office_set message (admins only). Migration: office_settings.
+- Seats: every stand-up spot must be reachable from the entrance (walk map flood fill).
+
 ## M9 · Characters for real (2026-12-24)
 - Character dialog: pick one of 12 bodies, recolour top, trousers, shoes and hair, wear glasses, a headset or a cap; live turning preview with emote tries. Looks sync and are saved (people.look).
 - Sit at any desk (typing) or meeting chair by clicking it or pressing E; moving stands you up. A drink with a cup at the tea point and café (E).

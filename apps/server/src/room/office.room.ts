@@ -28,6 +28,13 @@ import {
   RoomAdmit,
   RoomJoin,
   SitDown,
+  OfficeSet,
+  LAYOUT_PRESETS,
+  THEMES,
+  isLayoutId,
+  isThemeId,
+  officeLayout,
+  setOfficeLayout,
   EmotePlay,
   LookSet,
   BODIES,
@@ -98,6 +105,14 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.setState(new OfficeState());
     this.state.ada.x = ADA_DESK.x;
     this.state.ada.z = ADA_DESK.z;
+    this.state.layout = officeLayout();
+    const settings = OfficeRoom.meetings?.sql;
+    if (settings) {
+      settings`select layout, theme from public.office_settings limit 1`.then(
+        ([row]) => { if (row) this.applyOffice({ layout: row.layout, theme: row.theme }); },
+        () => undefined,
+      );
+    }
     this.patchRate = null;
     this.lastPoll = performance.now();
     this.setSimulationInterval(() => this.poll(), TICK_POLL_MS);
@@ -141,6 +156,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.onMessage(CLIENT_MESSAGE.drink, (c) => this.drink(c.sessionId));
     this.handle(CLIENT_MESSAGE.emote, EmotePlay, (c, m) => this.emote(c.sessionId, m.emote));
     this.handle(CLIENT_MESSAGE.lookSet, LookSet, (c, m) => this.setLook(c.sessionId, m.look));
+    this.handle(CLIENT_MESSAGE.officeSet, OfficeSet, (c, m) => this.onOfficeSet(c, m));
   }
 
   /** Who is joining (M3): a verified sign-in, or a development name join. Refuses everyone else. */
@@ -430,6 +446,56 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       if (player.action === "drink") player.action = "";
       if (player.emote) player.emote = "";
     }
+  }
+
+  /** M10: an admin changes the layout or theme; it is kept for the next start. */
+  private onOfficeSet(client: Client, m: OfficeSet): void {
+    const player = this.state.players.get(client.sessionId);
+    if (!player || player.role !== "admin") return void client.send(SERVER_MESSAGE.notice, { text: "Only an admin can change the office." });
+    const layout = m.layout && isLayoutId(m.layout) ? m.layout : undefined;
+    const theme = m.theme && isThemeId(m.theme) ? m.theme : undefined;
+    if (!layout && !theme) return;
+    const changed = this.applyOffice({ layout, theme });
+    if (!changed) return;
+    const sql = OfficeRoom.meetings?.sql;
+    if (sql) {
+      const by = /^[0-9a-f-]{36}$/i.test(player.userId) ? player.userId : null;
+      sql`update public.office_settings set layout = ${this.state.layout}, theme = ${this.state.theme}, updated_by = ${by}, updated_at = now()`.catch(() => undefined);
+    }
+    const what = layout ? LAYOUT_PRESETS.find((p) => p.id === layout)?.name : THEMES.find((t) => t.id === theme)?.name;
+    this.broadcast(SERVER_MESSAGE.notice, { text: `${player.name} changed the office to ${what}.` });
+  }
+
+  /**
+   * Put a layout and theme in place. A new layout moves furniture, so everyone stands up, anyone
+   * now inside furniture steps to the nearest open floor, and walks in progress start again.
+   */
+  private applyOffice(next: { layout?: string; theme?: string }): boolean {
+    let changed = false;
+    if (next.theme && isThemeId(next.theme) && next.theme !== this.state.theme) {
+      this.state.theme = next.theme;
+      changed = true;
+    }
+    if (next.layout && setOfficeLayout(next.layout)) {
+      this.state.layout = next.layout;
+      for (const [id, p] of this.state.players.entries()) {
+        p.seat = "";
+        if (p.action !== "drink") p.action = "";
+        if (!OFFICE_WALK.isWalkable(p.x, p.z)) {
+          const free = OFFICE_WALK.nearestWalkable({ x: p.x, z: p.z }, 3) ?? WORLD.spawn;
+          p.x = free.x;
+          p.z = free.z;
+        }
+        const session = this.sessions.get(id);
+        if (session) {
+          session.route = [];
+          session.inputs = new InputQueue<SimPlayer>();
+        }
+      }
+      this.adaGoalKey = "";   // Ada plans her walk again on the next tick
+      changed = true;
+    }
+    return changed;
   }
 
   /** M9: sit in a seat near you, if it is free. A desk chair means typing. */

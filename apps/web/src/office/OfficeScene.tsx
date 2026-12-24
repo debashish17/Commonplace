@@ -1,7 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { BrightnessContrast, EffectComposer, HueSaturation, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
-import { Suspense, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { useApp } from '../app/store'
 import Architecture from './Architecture'
 import CameraRig from './CameraRig'
@@ -15,13 +15,13 @@ import Me, { walkTo } from './Me'
 import './office.css'
 import Others from './Others'
 import Crowd, { CROWD } from './Crowd'
-import { PALETTE } from './palette'
 import Sprites from './Sprites'
 import WallScreens from './WallScreens'
 import BrainWall from './BrainWall'
 import Ada from './Ada'
 import Seats from './Seats'
 import { OVERVIEW } from './state'
+import { useLayout, useTheme } from './theme'
 import TrialStage from '../trial/TrialStage'
 import { TRIAL } from '../trial/store'
 
@@ -47,28 +47,34 @@ function ReadySignal() {
   return null
 }
 
+/** The furniture, desk tops and props of the current layout; remounted when an admin changes it. */
+function LayoutParts() {
+  useEffect(() => { refreshShadows() }, [])
+  return <><Furniture /><Desktops /><Sprites /></>
+}
+
 export default function OfficeScene() {
   const active = useApp((s) => s.mode === 'office')
   const deselect = useApp((s) => s.selectPerson)
+  const theme = useTheme()
+  const layout = useLayout()
   return (
-    <div style={{ position: 'fixed', inset: 0, background: PALETTE.background, visibility: active ? 'visible' : 'hidden' }} aria-hidden={!active}>
+    <div style={{ position: 'fixed', inset: 0, background: theme.background, visibility: active ? 'visible' : 'hidden' }} aria-hidden={!active}>
       <Canvas orthographic shadows="soft" dpr={[1, 2]} frameloop={active ? 'always' : 'never'}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
         camera={{ position: [0, 50, 0], zoom: 60 }} style={{ isolation: 'isolate' }}>
-        <color attach="background" args={[PALETTE.background]} />
+        <color key={theme.id} attach="background" args={[theme.background]} />
         <CameraRig />
         <Lighting />
         <Suspense fallback={null}>
-          <Architecture onPick={OVERVIEW || TRIAL ? undefined : (p) => { deselect(null); walkTo({ x: p.x, z: p.z }) }} />
-          <Furniture />
-          <Desktops />
-          <Sprites />
+          <Architecture key={theme.id} onPick={OVERVIEW || TRIAL ? undefined : (p) => { deselect(null); walkTo({ x: p.x, z: p.z }) }} />
+          <LayoutParts key={layout} />
           {!OVERVIEW && !TRIAL && <WallScreens />}
           {!TRIAL && <BrainWall />}
           {!OVERVIEW && !TRIAL && <Ada />}
           <Cityscape />
           {!OVERVIEW && !TRIAL && <Me />}
-          {!OVERVIEW && !TRIAL && <Seats />}
+          {!OVERVIEW && !TRIAL && <Seats key={layout} />}
           {TRIAL ? <TrialStage /> : <Others />}
           {CROWD > 0 && <Crowd />}
           <ReadySignal />
