@@ -55,9 +55,11 @@ export async function desiredPages(sql: postgres.Sql): Promise<Page[]> {
   // Titles first: they are what [[links]] point at, so each page has one of its own.
   const titles = titler();
   for (const c of clients) titles.give(`client:${c.id}`, c.name, "client");
-  for (const p of projects) titles.give(`project:${p.id}`, p.name, "project");
-  for (const p of people) titles.give(`person:${p.id}`, p.name, "person");
   const clientName = new Map(clients.map((c) => [c.id as string, c.name as string]));
+  // Many clients have a "Website relaunch": then each says whose it is, whichever came first.
+  const sameName = groupBy(projects, (p) => String(p.name).toLowerCase());
+  for (const p of projects) titles.give(`project:${p.id}`, sameName.get(String(p.name).toLowerCase())!.length > 1 ? `${p.name} (${clientName.get(p.client_id)})` : p.name, "project");
+  for (const p of people) titles.give(`person:${p.id}`, p.name, "person");
   for (const t of topics) titles.give(`topic:${t.id}`, `Meeting ${happenedDay(t.ended_at)} ${happenedTime(t.ended_at)} · ${clientName.get(t.client_id)}`, "topic");
   for (const d of decisions) titles.give(`decision:${d.id}`, `Decision: ${d.summary}`, "decision");
   for (const d of documents) titles.give(`document:${d.id}`, d.name, "document");

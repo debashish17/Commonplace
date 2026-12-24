@@ -29,7 +29,11 @@ async function signInAs(browser: Browser, who: RegExp): Promise<Page> {
   return page;
 }
 
-const say = (page: Page, text: string) => page.evaluate((t) => (window as unknown as { __officeSay: (t: string) => void }).__officeSay(t), text);
+/** Say a line, and wait until `listener` reads it: two connections have no order of their own. */
+async function say(page: Page, text: string, listener: Page): Promise<void> {
+  await page.evaluate((t) => (window as unknown as { __officeSay: (t: string) => void }).__officeSay(t), text);
+  await expect(listener.getByRole("region", { name: "Call" }).first().getByLabel("Captions")).toContainText(text);
+}
 const rail = (page: Page) => page.getByRole("navigation", { name: "Sections" });
 
 test.beforeAll(async () => {
@@ -56,13 +60,12 @@ test("a business meeting about Acme and Globex lands in each client's timeline w
   await call.getByRole("button", { name: "Make business" }).click();
   await expect(call.getByText("Transcribing")).toBeVisible();
 
-  await say(theo, "Let's start with Acme.");
-  await say(maya, "The checkout redirect is done now.");
-  await say(theo, "Then let's move Go-live to 12 Feb.");
-  await say(maya, "On Globex, mapping the legacy fields is finished.");
-  await say(maya, "Separately, new task: renew the office internet contract.");
-  // Both see the captions of the call.
-  await expect(theo.getByRole("region", { name: "Call" }).first().getByLabel("Captions")).toContainText("renew the office internet contract");
+  // Each sees what the other says.
+  await say(theo, "Let's start with Acme.", maya);
+  await say(maya, "The checkout redirect is done now.", theo);
+  await say(theo, "Then let's move Go-live to 12 Feb.", maya);
+  await say(maya, "On Globex, mapping the legacy fields is finished.", theo);
+  await say(maya, "Separately, new task: renew the office internet contract.", theo);
 
   await call.getByRole("button", { name: "Leave" }).click();
   await expect(maya.getByRole("status").filter({ hasText: "Meeting notes saved: 3 topics, 3 proposed changes, 1 to place" })).toBeVisible({ timeout: 20_000 });

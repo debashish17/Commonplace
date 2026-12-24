@@ -1,5 +1,5 @@
 import { act, type ClientRow, type PersonRow } from '../data'
-import { useAct } from './fields'
+import { Remove, useAct } from './fields'
 
 type Run = (p: Promise<string | null>) => void
 type Props = { client: ClientRow; staff: readonly PersonRow[]; run: Run }
@@ -40,12 +40,16 @@ export const PrivateBox = ({ client, run }: Omit<Props, 'staff'>) => (
 /** On the client's own page, for its Lead and admins (Q45): who is on it, and who may see it. */
 export default function TeamEditor({ client, staff, me }: { client: ClientRow; staff: PersonRow[]; me: string }) {
   const { error, run } = useAct()
-  const handover = leadOf(client) === me && staff.find((p) => p.id === me)?.role !== 'admin'
+  const admin = staff.find((p) => p.id === me)?.role === 'admin'
+  const handover = leadOf(client) === me && !admin
   return (
     <section className="team-editor" aria-label="Team and privacy">
       <label>Lead <LeadSelect client={client} staff={staff} run={run} />{handover && <span className="mut">Picking someone else hands {client.name} over to them.</span>}</label>
       <div>Team <TeamChips client={client} staff={staff} run={run} /></div>
       <label><PrivateBox client={client} run={run} /> Private: only the team and admins see it, and only they enter its room.</label>
+      {admin && <div>Added by mistake, or asked to be forgotten? <Remove name={client.name} button={`Remove ${client.name}`}
+        warning={`Everything filed under ${client.name} goes for good: projects, promises, history and brain pages. For finished work, set its status to Closed instead.`}
+        onRemove={() => run(act('delete_client', { client: client.id }))} /></div>}
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   )

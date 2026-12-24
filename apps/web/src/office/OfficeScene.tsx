@@ -75,13 +75,13 @@ export default function OfficeScene() {
         <Lighting />
         <Suspense fallback={null}>
           <Architecture key={theme.id} onPick={OVERVIEW || TRIAL ? undefined : (p) => { deselect(null); walkTo({ x: p.x, z: p.z }) }} />
-          <LayoutParts key={layout} />
+          <LayoutParts key={`parts-${layout}`} />
           {!OVERVIEW && !TRIAL && <WallScreens />}
           {!TRIAL && <BrainWall />}
           {!OVERVIEW && !TRIAL && <Ada />}
           <Cityscape />
           {!OVERVIEW && !TRIAL && <Me />}
-          {!OVERVIEW && !TRIAL && <Seats key={layout} />}
+          {!OVERVIEW && !TRIAL && <Seats key={`seats-${layout}`} />}
           {TRIAL ? <TrialStage /> : <Others />}
           {CROWD > 0 && <Crowd />}
           <ReadySignal />

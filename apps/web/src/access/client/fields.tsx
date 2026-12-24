@@ -51,16 +51,29 @@ export function OwnerSelect({ value, people, label, onSave }: { value: string | 
   )
 }
 
-/** Text that becomes a field when you click it; Enter or leaving it saves, Escape does not. */
-export function EditableText({ value, label, empty, maxLength, onSave }: { value: string | null; label: string; empty: string; maxLength: number; onSave: (v: string | null) => void }) {
+/** Taking something away asks once, where it stands: nothing here has an undo. */
+export function Remove({ name, warning, button = '✕', onRemove }: { name: string; warning?: string; button?: string; onRemove: () => void }) {
+  const [asking, setAsking] = useState(false)
+  if (!asking) return <button className="mini ghost" aria-label={`Remove ${name}`} title={button === '✕' ? 'Remove' : undefined} onClick={() => setAsking(true)}>{button}</button>
+  return (
+    <span className="confirm" role="group" aria-label={`Remove ${name}?`}>
+      {warning && <span className="mut">{warning}</span>}
+      <button className="mini danger" onClick={() => { setAsking(false); onRemove() }}>Remove</button>
+      <button className="mini ghost" autoFocus onClick={() => setAsking(false)}>Keep</button>
+    </span>
+  )
+}
+
+/** Text that becomes a field when you click it; Enter or leaving it saves, Escape does not. A name (no `empty`) cannot be emptied. */
+export function EditableText({ value, label, empty, maxLength, onSave }: { value: string | null; label: string; empty?: string; maxLength: number; onSave: (v: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   if (draft === null) {
-    return <button className={value ? 'as-text' : 'as-text reveal'} aria-label={label} title="Click to edit" onClick={() => setDraft(value ?? '')}>{value || empty}</button>
+    return <button className={value ? 'as-text' : 'as-text reveal'} aria-label={empty && label} title="Click to edit" onClick={() => setDraft(value ?? '')}>{value || empty}</button>
   }
   const done = (keep: boolean) => {
-    const next = draft.trim() || null
+    const next = draft.trim()
     setDraft(null)
-    if (keep && next !== value) onSave(next)
+    if (keep && next !== (value ?? '') && (next || empty)) onSave(next)
   }
   return (
     <input className="as-text-edit" autoFocus aria-label={label} value={draft} maxLength={maxLength} onChange={(e) => setDraft(e.target.value)}

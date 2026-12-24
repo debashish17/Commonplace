@@ -69,11 +69,11 @@ describe.runIf(seeded)("who owns a new office (REVIEW.md S12)", () => {
 });
 
 describe.runIf(seeded)("the HTTP API (REVIEW.md S14, AI gap 7)", () => {
-  const api = (llm: LlmClient, limits = { officeTokensPerDay: 1_000_000, personRequestsPerDay: 100 }) =>
+  const api = (llm: LlmClient, limits = { officeTokensPerDay: 1_000_000, personRequestsPerDay: 100 }, changed?: () => void) =>
     officeApi({ sql: sql!, embedder: hashEmbedder() }, new AiMeter(sql!, llm, limits), async (token) => {
       if (!token.startsWith("t:")) throw new Error("bad token");
       return { userId: token.slice(2) };
-    }, { url: "http://storage.test", anonKey: "anon" });
+    }, { url: "http://storage.test", anonKey: "anon" }, changed);
   const as = (who: string) => `t:${demo[who].id}`;
 
   it("lets each role do its part, and refuses the rest plainly", async () => {
@@ -88,6 +88,19 @@ describe.runIf(seeded)("the HTTP API (REVIEW.md S14, AI gap 7)", () => {
     await expect(office.summary(as("guest"), acme)).rejects.toMatchObject({ status: 403 });
     const globex = (await sql!`select id from public.brain_pages where title = 'Globex'`)[0].id as string;
     await expect(office.summary(as("member"), globex)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("says when Ada proposed something, so that everyone's Approvals follow", async () => {
+    let told = 0;
+    const office = api(FIXTURE, undefined, () => { told += 1; });
+    try {
+      await office.agent(as("lead"), { messages: [{ role: "user", text: "Give me my morning brief" }] });
+      expect(told).toBe(0);
+      const out = await office.agent(as("lead"), { messages: [{ role: "user", text: "Mark the checkout redirect done for Acme" }] });
+      expect([out.proposed.map((p) => p.summary), told]).toEqual([["Fix the checkout redirect: done"], 1]);
+    } finally {
+      await sql!`delete from public.changes where source = 'ai'`;
+    }
   });
 
   it("writes a page's summary once for two people who open it together", async () => {

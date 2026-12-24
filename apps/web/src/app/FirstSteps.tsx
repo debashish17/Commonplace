@@ -24,7 +24,7 @@ function Steps({ me }: { me: string }) {
   const admin = (page: 'people' | 'records') => { useAdminPage.getState().open(page); setSection('admin') }
   const steps = [
     { label: 'Add your first client', done: clients.length > 0, go: () => { useClientPick.setState({ adding: true }); setSection('clients') } },
-    { label: 'Invite the people you work with', done: people.length > 1 || invites.length > 0, go: () => admin('people') },
+    { label: 'Invite the people you work with', done: people.some((p) => p.id !== me && !p.isDemo) || invites.length > 0, go: () => admin('people') },
     { label: 'Give a client its own room', done: rooms.length > 0, go: () => admin('records') },
   ]
   if (steps.every((s) => s.done)) return null

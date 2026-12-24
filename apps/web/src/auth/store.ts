@@ -18,6 +18,8 @@ type Phase = 'loading' | 'name' | 'signedOut' | 'checking' | 'refused' | 'naming
 
 type AuthState = {
   phase: Phase
+  /** Refused only because the question failed: asking again may do. */
+  again: boolean
   /** "Try the demo" is on (the server has the seeded demo people). */
   demo: boolean
   session: Session | null
@@ -25,7 +27,7 @@ type AuthState = {
   error: string | null
 }
 
-export const useAuth = create<AuthState>(() => ({ phase: 'loading', demo: false, session: null, me: null, error: null }))
+export const useAuth = create<AuthState>(() => ({ phase: 'loading', again: false, demo: false, session: null, me: null, error: null }))
 
 const devName = import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('name')
 
@@ -85,17 +87,31 @@ export async function saveName(name: string): Promise<string | null> {
   return null
 }
 
+/** Whose membership is being looked up: an opened link is reported twice, and asked about once. */
+let claiming: string | null = null
+
 async function claim(session: Session): Promise<void> {
+  if (claiming === session.user.id) return
+  claiming = session.user.id
+  try {
+    await lookUp(session)
+  } finally {
+    claiming = null
+  }
+}
+
+/** Ask again after a lookup that failed. */
+export const claimAgain = () => { const { session } = useAuth.getState(); if (session) void claim(session) }
+
+async function lookUp(session: Session): Promise<void> {
   useAuth.setState({ phase: 'checking', error: null })
   const name = (session.user.user_metadata?.name as string | undefined) ?? null
   const { data, error } = await supabase!.rpc('claim_membership', { display_name: name })
   if (error || !data) {
-    useAuth.setState({
-      phase: 'refused',
-      error: /not invited/.test(error?.message ?? '') ? 'This email has not been invited to the office yet. Ask an admin for an invite.'
-        : /email link/.test(error?.message ?? '') ? 'To join, open the sign-in link we email you: it shows that the address is yours.'
-        : 'Could not check your membership. Try again.',
-    })
+    const refused = /not invited/.test(error?.message ?? '') ? 'This email has not been invited to the office yet. Ask an admin for an invite.'
+      : /email link/.test(error?.message ?? '') ? 'To join, open the sign-in link we email you: it shows that the address is yours.'
+      : null
+    useAuth.setState({ phase: 'refused', again: !refused, error: refused ?? 'The office did not answer. Try again in a moment.' })
     return
   }
   const row = data as { id: string; name: string; email: string | null; role: string; is_owner: boolean; is_demo: boolean }

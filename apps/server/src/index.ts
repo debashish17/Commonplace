@@ -57,7 +57,7 @@ OfficeRoom.services = { sql, chat: sql ? databaseChat(sql) : null, meetings, jou
 const gameServer = createServer({
   origins,
   ai: isFixture(llm) ? "fixture" : "model",
-  api: sql && supabase ? officeApi({ sql, embedder }, meter, tokenVerifier(supabase.url), supabase) : null,
+  api: sql && supabase ? officeApi({ sql, embedder }, meter, tokenVerifier(supabase.url), supabase, () => OfficeRoom.recordsChanged()) : null,
   signIn: Boolean(supabase),
   demo: supabase ? demoSignIn(supabase) : null,
   proxies: Number(process.env.TRUST_PROXY ?? 0) || 0,

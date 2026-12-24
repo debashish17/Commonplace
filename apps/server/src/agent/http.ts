@@ -26,7 +26,8 @@ export type OfficeApi = {
 
 const MINUTE = 60_000;
 
-export function officeApi(deps: Omit<AskDeps, "llm">, meter: AiMeter, verify: (token: string) => Promise<{ userId: string }>, storage: StorageEnv): OfficeApi {
+/** `changed` is called when a request changed records, so that everyone who has them open reloads. */
+export function officeApi(deps: Omit<AskDeps, "llm">, meter: AiMeter, verify: (token: string) => Promise<{ userId: string }>, storage: StorageEnv, changed: () => void = () => {}): OfficeApi {
   const sql: postgres.Sql = deps.sql;
   const busy = new Set<string>();
   const asks = new RateLimit(20, MINUTE);
@@ -72,6 +73,7 @@ export function officeApi(deps: Omit<AskDeps, "llm">, meter: AiMeter, verify: (t
       within(agents, me.id);
       return one(`agent ${me.id}`, async () => {
         const { out, limited } = await meter.use(me.id, "agent", (llm) => runAgent({ ...deps, llm }, me.id, me.name, req.messages), (r) => r.by);
+        if (out.proposed.length) changed();
         return limited ? { ...out, limited } : out;
       });
     },
@@ -91,7 +93,9 @@ export function officeApi(deps: Omit<AskDeps, "llm">, meter: AiMeter, verify: (t
     async ingest(token, req) {
       const me = await who(token, "member");
       within(uploads, me.id);
-      return one(`upload ${me.id}`, () => ingestDocument(sql, storage, token, me.id, req));
+      const out = await one(`upload ${me.id}`, () => ingestDocument(sql, storage, token, me.id, req));
+      changed();
+      return out;
     },
     async usage(token) {
       await who(token, "admin");

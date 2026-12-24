@@ -16,6 +16,7 @@ import {
 } from '@office/shared'
 import { supabase, useAuth } from '../auth/store'
 import { recordListeners, send, useNet } from '../net/room'
+import { lastAnswer, sharedAnswer, watchAnswers } from './kept'
 
 /**
  * Records the signed-in person may read (M3, M4). Every query runs as them: row-level security
@@ -251,19 +252,6 @@ useNet.subscribe((now, before) => {
 
 type Loaded<T> = { data: T | null; error: string | null }
 
-/** Views that share a loader (clients, people, rooms) share its one answer until something changes. */
-type Kept = { v: number; who: string | undefined; work: Promise<unknown>; data?: unknown }
-const kept = new WeakMap<object, Kept>()
-
-function shared<T>(load: () => Promise<T>, v: number, who: string | undefined): Promise<T> {
-  const had = kept.get(load)
-  if (had && had.v === v && had.who === who) return had.work as Promise<T>
-  const entry: Kept = { v, who, work: load() }
-  kept.set(load, entry)
-  entry.work.then((data) => { entry.data = data }, () => { if (kept.get(load) === entry) kept.delete(load) })
-  return entry.work as Promise<T>
-}
-
 /** Loads that failed, by view: shown once for the whole page (`LoadProblem`). */
 const useFailing = create<{ views: ReadonlySet<symbol> }>(() => ({ views: new Set() }))
 const setFailing = (view: symbol, on: boolean) => useFailing.setState((st) => {
@@ -275,14 +263,12 @@ const setFailing = (view: symbol, on: boolean) => useFailing.setState((st) => {
 })
 export const useLoadFailed = () => useFailing((st) => st.views.size > 0)
 
-/** Load as the signed-in person; reloads after any change and when `key` changes. */
+/** Load as the signed-in person; reloads after any change and when `key` changes. A loader without
+ *  a key is the same for every view, which then share its answers; one with a key is this view's. */
 export function useRecords<T>(load: () => Promise<T>, key = ''): Loaded<T> {
   const v = useVersion((st) => st.v)
   const who = useAuth((st) => st.me?.id)
-  const [state, setState] = useState<Loaded<T>>(() => {
-    const had = key ? undefined : kept.get(load)
-    return { data: had && had.v === v && had.who === who && 'data' in had ? had.data as T : null, error: null }
-  })
+  const [state, setState] = useState<Loaded<T>>(() => ({ data: key ? null : lastAnswer(load, who), error: null }))
   const latest = useRef(load)
   latest.current = load
   const view = useRef(Symbol('view')).current
@@ -290,13 +276,19 @@ export function useRecords<T>(load: () => Promise<T>, key = ''): Loaded<T> {
     // Nobody signed in (development name joins): there is nothing they may read.
     if (!who) return setState({ data: null, error: null })
     let live = true
-    // A loader without a key is the same for every view; one with a key is this view's own.
-    const work = key ? latest.current() : shared(latest.current, v, who)
-    work.then(
-      (data) => { if (live) { setState({ data, error: null }); setFailing(view, false) } },
-      (e: unknown) => { if (live) { setState((old) => ({ data: old.data, error: e instanceof Error ? e.message : 'could not load' })); setFailing(view, true) } },
-    )
-    return () => { live = false }
+    const show = (data: T) => {
+      if (!live) return
+      setState((old) => (old.data === data && !old.error ? old : { data, error: null }))
+      setFailing(view, false)
+    }
+    const stop = key ? undefined : watchAnswers(latest.current, show)
+    const work = key ? latest.current() : sharedAnswer(latest.current, v, who)
+    work.then(show, (e: unknown) => {
+      if (!live) return
+      setState((old) => ({ data: old.data, error: e instanceof Error ? e.message : 'could not load' }))
+      setFailing(view, true)
+    })
+    return () => { live = false; stop?.() }
   }, [v, who, key, view])
   useEffect(() => () => setFailing(view, false), [view])
   return state

@@ -97,6 +97,27 @@ describe.runIf(seeded)("row-level security (seeded demo office)", () => {
     expect(outcome.first).toEqual({ role: "admin", is_owner: true });
     expect(outcome.second).toMatch(/not invited/);
   });
+
+  it("S17: takes joins in turn: a link the browser reports twice is one person, not a refusal", async () => {
+    // Two connections at once, so this one is really saved, and taken away again.
+    const id = randomUUID();
+    const email = `twice-${id.slice(0, 8)}@x.test`;
+    await sql!`insert into auth.users (id, email, aud, role) values (${id}, ${email}, 'authenticated', 'authenticated')`;
+    await sql!`insert into public.invites (email, role) values (${email}, 'guest')`;
+    const claim = () => sql!.begin(async (tx) => {
+      await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: id, role: "authenticated", email, amr: BY_LINK })}, true)`;
+      await tx`set local role authenticated`;
+      const [me] = await tx`select id, role from public.claim_membership('Kim')`;
+      await tx`select pg_sleep(0.2)`; // the other one asks meanwhile
+      return { ...me };
+    });
+    try {
+      expect(await Promise.all([claim(), claim()])).toEqual([{ id, role: "guest" }, { id, role: "guest" }]);
+    } finally {
+      await sql!`delete from auth.users where id = ${id}`;
+      await sql!`delete from public.invites where email = ${email}`;
+    }
+  });
 });
 
 describe.skipIf(seeded)("row-level security", () => {

@@ -220,8 +220,8 @@ function listen(joined: Room): void {
   );
   joined.onMessage(SERVER_MESSAGE.token, (m: CallToken) => useNet.setState({ token: m }));
   joined.onMessage(SERVER_MESSAGE.notice, (m: Notice) => notify(m.text));
-  joined.onMessage(SERVER_MESSAGE.recordsChanged, (m: { clientId: string }) => {
-    for (const listener of recordListeners) listener(m.clientId);
+  joined.onMessage(SERVER_MESSAGE.recordsChanged, () => {
+    for (const listener of recordListeners) listener();
   });
   for (const type of [SERVER_MESSAGE.caption, SERVER_MESSAGE.meetingSaved, SERVER_MESSAGE.brainChanged]) {
     joined.onMessage(type, (m: unknown) => {
@@ -288,8 +288,8 @@ export function viewChannel(channel: string | null): void {
 // Back at this window: what arrived in the open channel meanwhile is read now.
 if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (viewing && onScreen()) viewChannel(viewing); });
 
-/** Called when someone else changed a client's records (M4); the records views reload. */
-export const recordListeners = new Set<(clientId: string) => void>();
+/** Called when someone else, or Ada, changed records (M4); the records views reload. */
+export const recordListeners = new Set<() => void>();
 /** Other modules' server messages (M5: captions, meeting notes saved). */
 export const messageListeners = new Set<(type: string, message: unknown) => void>();
 

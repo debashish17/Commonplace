@@ -20,6 +20,8 @@ Return one JSON object: {"none": boolean, "claims": [{"text": string, "sources":
 
 type Line = { id: string; text: string };
 const LINES_MAX = 80;
+/** What every page starts with; a page with nothing else has nothing to sum up. */
+const HEADER = /^(Status: |Projects: |Lead: |A project for |\d+ \w+ \d+: New project: )/;
 
 export type SummaryPage = { id: string; kind: "client" | "project"; title: string; client_id: string; project_id: string | null };
 
@@ -33,6 +35,7 @@ export async function summaryPage(sql: postgres.Sql, personId: string, pageId: s
 export async function writeSummary(deps: { sql: postgres.Sql; llm: LlmClient }, page: SummaryPage, today: string): Promise<BrainSummary> {
   const pageId = page.id;
   const lines = await sharedLines(deps.sql, page);
+  if (lines.every((l) => HEADER.test(l.text))) return { claims: [], by: "fixture", at: new Date().toISOString() };
   // Written again when a line changes, when the model does, and each day ("late" depends on it).
   const inputs = createHash("sha1").update(JSON.stringify([deps.llm.name, today, lines.map((l) => l.text)])).digest("hex");
   const [kept] = await deps.sql`select claims, model, inputs, at from public.brain_summaries where page_id = ${pageId}`;

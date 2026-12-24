@@ -39,6 +39,19 @@ describe.runIf(seeded)("company brain (seeded demo office)", () => {
     expect(links.map((r) => r.title)).toEqual(expect.arrayContaining(["Website relaunch", "Theo Grant"]));
   });
 
+  it("says whose a project is when two clients have one of the same name", async () => {
+    const [mine] = await sql!`insert into public.projects (client_id, name) values (${await clientId("Initech")}, 'Website Relaunch') returning id`;
+    try {
+      await syncBrain(sql!);
+      expect(await lineTexts("Website relaunch (Acme Co)")).toContain("A project for [[Acme Co]].");
+      expect(await lineTexts("Website Relaunch (Initech)")).toContain("A project for [[Initech]].");
+      expect(await lineTexts("Acme Co")).toContain("Projects: [[Website relaunch (Acme Co)]].");
+    } finally {
+      await sql!`delete from public.projects where id = ${mine.id}`;
+      await syncBrain(sql!);
+    }
+  });
+
   it("never overwrites a person's edit; people can add lines with links", async () => {
     await syncBrain(sql!);
     const acme = (await page("Acme Co"))!;
@@ -133,6 +146,20 @@ describe.runIf(seeded)("where things stand (REVIEW.md, AI gap 5)", () => {
       expect(await summary(client, "guest", "Acme Co")).toBeNull();
     } finally {
       await sql!`delete from public.projects where id = ${secret.id}`;
+      await syncBrain(sql!);
+    }
+  });
+
+  it("asks nothing about a client with nothing on record yet", async () => {
+    const [fresh] = await sql!`insert into public.clients (name) values ('Northwind Test') returning id`;
+    await sql!`insert into public.projects (client_id, name) values (${fresh.id}, 'First project')`;
+    try {
+      await syncBrain(sql!);
+      const llm = scripted();
+      expect((await summary(llm, "lead", "Northwind Test"))!.claims).toEqual([]);
+      expect(llm.asked).toHaveLength(0);
+    } finally {
+      await sql!`delete from public.clients where id = ${fresh.id}`;
       await syncBrain(sql!);
     }
   });

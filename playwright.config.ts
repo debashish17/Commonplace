@@ -4,6 +4,7 @@ const webPort = Number(process.env.WEB_PORT ?? 5173);
 
 export default defineConfig({
   testDir: "e2e",
+  globalTeardown: "./e2e/putBack.ts",
   timeout: 180_000,
   workers: 1,
   // The installed Chrome renders the scene far faster than the bundled headless shell.

@@ -25,17 +25,18 @@ beforeEach(() => {
 });
 afterEach(shutdown);
 
-type Seen = { room: TestRoom; notices: string[]; chat: string[]; passes: RoomPass[]; unread: Record<string, number>[]; saved: unknown[]; closed: number[] };
+type Seen = { room: TestRoom; notices: string[]; chat: string[]; passes: RoomPass[]; unread: Record<string, number>[]; saved: unknown[]; reloads: number; closed: number[] };
 
 async function enter(server: Awaited<ReturnType<typeof boot>>, id: string): Promise<Seen> {
   const room = await server.sdk.joinOrCreate("office", { protocol: PROTOCOL_VERSION, accessToken: id });
   await room.waitForInitialState();
-  const seen: Seen = { room, notices: [], chat: [], passes: [], unread: [], saved: [], closed: [] };
+  const seen: Seen = { room, notices: [], chat: [], passes: [], unread: [], saved: [], reloads: 0, closed: [] };
   room.onMessage(SERVER_MESSAGE.notice, (m: { text: string }) => seen.notices.push(m.text));
   room.onMessage(SERVER_MESSAGE.chat, (m: ChatMessage) => seen.chat.push(m.text));
   room.onMessage(SERVER_MESSAGE.pass, (m: RoomPass) => seen.passes.push(m));
   room.onMessage(SERVER_MESSAGE.chatUnread, (m: Record<string, number>) => seen.unread.push(m));
   room.onMessage(SERVER_MESSAGE.meetingSaved, (m: unknown) => seen.saved.push(m));
+  room.onMessage(SERVER_MESSAGE.recordsChanged, () => { seen.reloads += 1; });
   room.onLeave((code: number) => seen.closed.push(code));
   room.send(CLIENT_MESSAGE.requestsGet, {});
   return seen;
@@ -100,6 +101,17 @@ describe("who may be where (REVIEW.md)", () => {
     expect(priya.closed[0]).toBe(CLOSE_REMOVED);
     await waitFor(() => room.state.players.size === 1, "her avatar gone", 2000);
     await expect(server.sdk.joinOrCreate("office", { protocol: PROTOCOL_VERSION, accessToken: PRIYA })).rejects.toThrow(/not a member/);
+  });
+
+  it("tells everyone who works with records when Ada changed them, and no guest", async () => {
+    people.get(PRIYA)!.role = "guest";
+    const server = await boot({}, access);
+    const theo = await enter(server, THEO);
+    const priya = await enter(server, PRIYA);
+    OfficeRoom.recordsChanged();
+    await waitFor(() => theo.reloads === 1, "Theo's records to reload");
+    await settle();
+    expect(priya.reloads).toBe(0);
   });
 
   it("S14: a flood of messages is cut off, and the sender is told", async () => {
