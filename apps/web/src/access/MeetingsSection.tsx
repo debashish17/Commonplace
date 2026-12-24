@@ -94,7 +94,7 @@ function MeetingPage({ meeting, me }: { meeting: Meeting; me: Me }) {
       </section>
       <section aria-label="Transcript">
         <h3>Transcript</h3>
-        {transcript === null ? <p className="mut">Loading…</p> : transcript.lines === null ? <p className="mut">Read by whoever was there, admins, and a client's Lead when every client in it is open to them.</p> : (
+        {transcript === null ? <p className="mut">Loading…</p> : transcript.lines === null ? <p className="mut">Read by the team members who were there, admins, and a client's Lead when every client in it is open to them.</p> : (
           <div className="transcript">
             {transcript.lines.map((l, i) => (
               <div key={i} className={focus.includes(i) ? 'hl' : undefined}><span className="n">{i + 1}</span><b>{l.speaker}:</b> {l.text}</div>

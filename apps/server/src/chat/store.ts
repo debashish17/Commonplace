@@ -8,8 +8,8 @@ import { CHAT_KEEP, type ChatMessage } from "@office/shared";
  */
 export interface ChatStore {
   add(message: ChatMessage): Promise<void>;
-  /** The newest messages of a channel, oldest first. */
-  history(channel: string): Promise<ChatMessage[]>;
+  /** The newest messages of a channel this person may read, oldest first. */
+  history(channel: string, personId: string): Promise<ChatMessage[]>;
   /** Messages by others since this person last read each channel. */
   unread(personId: string): Promise<Record<string, number>>;
   read(personId: string, channel: string): Promise<void>;
@@ -41,14 +41,20 @@ export function memoryChat(): ChatStore {
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+/** A guest reads a room's chat from when they were given the room (REVIEW.md S20); others have no such date. */
 export function databaseChat(sql: postgres.Sql): ChatStore {
   return {
     async add(m) {
       await sql`insert into public.chat_messages (id, channel, from_id, from_name, text, at)
         values (${m.id}, ${m.channel}, ${m.fromUserId}, ${m.fromName}, ${m.text}, to_timestamp(${m.at / 1000}))`;
     },
-    async history(channel) {
-      const rows = await sql`select id, channel, from_id, from_name, text, at from public.chat_messages where channel = ${channel} order by at desc limit ${CHAT_KEEP}`;
+    async history(channel, personId) {
+      const rows = await sql`
+        select id, channel, from_id, from_name, text, at from public.chat_messages
+        where channel = ${channel} and at >= coalesce((
+          select g.since from public.guest_rooms g join public.people p on p.id = g.person_id and p.role = 'guest'
+          where g.person_id::text = ${personId} and 'room:' || g.zone_id = ${channel}), '-infinity')
+        order by at desc limit ${CHAT_KEEP}`;
       return rows.reverse().map((r) => ({ id: r.id, channel: r.channel, fromUserId: r.from_id, fromName: r.from_name, text: r.text, at: (r.at as Date).getTime() }));
     },
     async unread(personId) {
@@ -58,7 +64,8 @@ export function databaseChat(sql: postgres.Sql): ChatStore {
         from public.people p
         join public.chat_messages m on m.from_id <> p.id::text and (not starts_with(m.channel, 'dm:') or strpos(m.channel, p.id::text) > 0)
         left join public.chat_reads r on r.person_id = p.id and r.channel = m.channel
-        where p.id = ${personId} and m.at > coalesce(r.read_at, p.created_at)
+        left join public.guest_rooms g on p.role = 'guest' and g.person_id = p.id and m.channel = 'room:' || g.zone_id
+        where p.id = ${personId} and m.at > greatest(r.read_at, g.since, p.created_at)
         group by m.channel`;
       return Object.fromEntries(rows.map((r) => [r.channel as string, r.n as number]));
     },

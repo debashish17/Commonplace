@@ -165,7 +165,7 @@ function Rooms() {
   return (
     <section>
       <h3>Guest room access</h3>
-      <p className="mut">Guests join only the rooms ticked here, and call only people inside them. They see no records.</p>
+      <p className="mut">Guests join only the rooms ticked here, and call only people inside them. They see no records, and read a room's chat from when you tick it.</p>
       {guests.length === 0 && <p className="mut">No guests yet. Invite someone as a guest under People & roles.</p>}
       {guests.map((g) => (
         <div key={g.id} className="guest-rooms">
