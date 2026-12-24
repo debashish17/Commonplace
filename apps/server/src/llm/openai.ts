@@ -50,9 +50,11 @@ export function openAiCompatible(cfg: OpenAiEnv, fetchImpl: typeof fetch = fetch
           input: [{ role: "system", content: system }, { role: "user", content: user }],
           text: { format: { type: "json_object" } },
           ...(cfg.effort ? { reasoning: { effort: cfg.effort } } : {}),
-        }, options?.timeoutMs)) as Tokens & { output_text?: string; output?: { content?: { type: string; text?: string }[] }[] };
+        }, options?.timeoutMs)) as Tokens & { output_text?: string; output?: { phase?: string; content?: { type: string; text?: string }[] }[] };
         count(out, options);
-        const text = out.output_text ?? out.output?.flatMap((o) => o.content ?? []).find((c) => c.type === "output_text")?.text;
+        // One answer can hold several messages: "commentary" says what comes next, the last one is the answer.
+        const said = (out.output ?? []).filter((o) => o.phase !== "commentary").map((o) => (o.content ?? []).filter((c) => c.type === "output_text").map((c) => c.text ?? "").join("")).filter(Boolean);
+        const text = said.at(-1) ?? out.output_text;
         if (!text) throw new Error("no text in the model answer");
         return text;
       }

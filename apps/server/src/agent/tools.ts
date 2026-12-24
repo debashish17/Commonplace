@@ -4,6 +4,7 @@ import { asPerson } from "../access/asPerson.js";
 import { faultOf, search, type AskDeps } from "../ask/pipeline.js";
 import { recordText, valuesText, type Names } from "../ask/docs.js";
 import { asItWas } from "../ask/history.js";
+import { listed } from "../ask/lists.js";
 import { happenedDay } from "../clock.js";
 import { buildBrief, recentMeetings } from "./brief.js";
 
@@ -133,6 +134,10 @@ export async function runTool(ctx: Ctx, step: AgentStep & { type: "tool" }): Pro
       const hits = await search(ctx.deps, ctx.personId, query, 8);
       const day = isDay(args.as_of) && args.as_of < ctx.today ? args.as_of : null;
       return addSources(ctx, day ? await asPerson(ctx.deps.sql, ctx.personId, (tx) => asItWas(tx, hits, day)) : hits);
+    }
+    case "list_records": {
+      const list = await asPerson(ctx.deps.sql, ctx.personId, (tx) => listed(tx, String(args.question ?? "").slice(0, 300), ctx.today, ctx.personId));
+      return list ? { list: list.words, records: addSources(ctx, list.hits) } : { error: "that is no question for a list, or it names nobody on record: use search_records" };
     }
     case "client_context": {
       const clients = await visibleClients(ctx);

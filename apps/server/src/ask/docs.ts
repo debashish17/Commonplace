@@ -57,7 +57,8 @@ export async function buildDocs(sql: postgres.Sql): Promise<Doc[]> {
   const add = (kind: SourceKind, refId: string, at: { clientId?: string | null; projectId?: string | null; meetingId?: string | null }, title: string, body: string) =>
     docs.push({ kind, refId, part: 0, clientId: at.clientId ?? null, projectId: at.projectId ?? null, meetingId: at.meetingId ?? null, title, body });
 
-  const [clients, projects, people, milestones, tasks, promises, timeline, topics, changes, brain] = await Promise.all([
+  const [team, clients, projects, people, milestones, tasks, promises, timeline, topics, changes, brain] = await Promise.all([
+    sql`select t.client_id, t.is_lead, p.name from public.client_team t join public.people p on p.id = t.person_id order by p.name`,
     sql`select id, name, status, contact_name, contact_role, contact_email from public.clients`,
     sql`select id, client_id, name from public.projects`,
     sql`select id, name from public.people`,
@@ -83,7 +84,9 @@ export async function buildDocs(sql: postgres.Sql): Promise<Doc[]> {
 
   for (const c of clients) {
     const t = recordText("client", c, c.id, names);
-    add("client", c.id, { clientId: c.id }, t.title, t.body);
+    const ours = team.filter((m) => m.client_id === c.id);
+    const [lead, rest] = [ours.find((m) => m.is_lead)?.name as string | undefined, ours.filter((m) => !m.is_lead).map((m) => m.name as string)];
+    add("client", c.id, { clientId: c.id }, t.title, `${t.body} Our team: ${lead ? `${lead} leads` : "nobody leads yet"}${rest.length ? `, with ${rest.join(", ")}` : ""}.`);
   }
   for (const p of projects) add("project", p.id, { clientId: p.client_id, projectId: p.id }, `${p.name} (project)`, `${p.name} is a project for ${names.client(p.client_id)}.`);
   for (const [kind, rows] of [["milestone", milestones], ["task", tasks]] as const) {
@@ -138,7 +141,7 @@ const hashOf = (d: Doc) => sha(`${d.title}\n${d.body}\n${d.clientId}|${d.project
 const keyOf = (d: Doc) => `${d.kind}:${d.refId}:${d.part}`;
 
 /** Raise it when the texts above are worded differently. */
-const FORMAT = 2;
+const FORMAT = 3;
 /** After the embedding provider fails, keyword search goes on alone for this long before trying again. */
 const EMBED_RETRY_MS = 60_000;
 let embedRetryAt = 0;

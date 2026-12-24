@@ -150,3 +150,53 @@ describe.runIf(seeded)("keeping the index in step (REVIEW.md R1, R2)", () => {
 describe.skipIf(seeded)("ask the office", () => {
   it.skip("needs the local database: pnpm db:start && pnpm db:reset", () => {});
 });
+
+describe.runIf(seeded)("questions that ask for a list (REVIEW.md R21)", () => {
+  const on = (day: string, llm: LlmClient = FIXTURE) => ({ sql: sql!, llm, embedder: hashEmbedder(), today: () => day });
+
+  it("names everything overdue, of every kind, and nothing else", async () => {
+    // On 11 January three things are late: a milestone, a blocked task and a promise.
+    const out = await askOffice(on("2027-01-11"), demo.lead.id, "What is overdue?");
+    expect(out.claims).toHaveLength(3);
+    expect(text(out)).toMatch(/Design sign-off/);
+    expect(text(out)).toMatch(/Fix the checkout redirect/);
+    expect(text(out)).toMatch(/Send the launch plan/);
+    expect(out.looked).toBe("tasks, milestones and promises overdue (3)");
+  });
+
+  it("looks only at what the asker may see, and says so when nothing fits", async () => {
+    const ask = (who: string, q: string) => askOffice(on("2027-01-11"), demo[who].id, q);
+    expect(text(await ask("admin", "What is due in February?"))).toContain("Cut-over weekend"); // Globex, private
+    const theirs = await ask("lead", "What is due in February?");
+    expect([theirs.none, theirs.looked]).toEqual([true, "tasks, milestones and promises still open, due 1 Feb 2027 to 28 Feb 2027 (0)"]);
+    expect((await ask("guest", "What is overdue?")).none).toBe(true);
+    // Naming a client they may not see gives no list at all: neither its records, nor everybody else's.
+    expect(await ask("lead", "What is blocked at Globex?")).toMatchObject({ none: true });
+  });
+
+  it("knows who leads a client, and whose clients they are", async () => {
+    const ask = async (q: string) => text(await askOffice(on("2027-01-11"), demo.member.id, q));
+    expect(await ask("Who leads Acme?")).toContain("Theo Grant leads, with Priya Shah");
+    const led = await ask("Which clients does Theo lead?");
+    expect(led).toContain("Acme Co is a client");
+    expect(led).not.toContain("Initech");
+  });
+
+  it("tells the model which records are the whole list", async () => {
+    const llm = scripted((user) => {
+      const said = JSON.parse(user) as { list: string; records: { n: number; text: string; fits?: boolean }[] };
+      expect(said.list).toBe("tasks blocked (1)");
+      const fits = said.records.filter((r) => r.fits);
+      expect(fits.map((r) => r.text)).toEqual([expect.stringContaining("Fix the checkout redirect")]);
+      return { none: false, claims: [{ text: "One task is blocked.", sources: [fits[0].n] }] };
+    });
+    expect(text(await askOffice(on("2027-01-11", llm), demo.member.id, "What is blocked?"))).toBe("One task is blocked.");
+  });
+
+  it("finds what waits for approval, and what happened lately", async () => {
+    const now = { sql: sql!, llm: FIXTURE, embedder: hashEmbedder() }; // the seed's history is dated from today
+    const waiting = await askOffice(now, demo.lead.id, "Which changes are waiting for approval?");
+    expect(waiting.claims).toHaveLength(2);
+    expect(text(await askOffice(now, demo.lead.id, "What changed for Acme in the last ten days?"))).toMatch(/Design sign-off moved to 8 Jan.*approved by Theo Grant/);
+  });
+});

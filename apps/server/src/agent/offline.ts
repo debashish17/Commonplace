@@ -75,7 +75,9 @@ export async function offlineAgent(ctx: Ctx, messages: Message[]): Promise<Agent
 
   if (/\b(mark|move|set|new task|add (?:a )?task|promised?|commit)\b/i.test(q) && !/\?\s*$/.test(q)) {
     const context = await loadContext(ctx.deps.sql, ctx.today, [ctx.personId]);
-    const lines = [{ speakerId: ctx.personId, speaker: ctx.name, text: q, at: 0 }];
+    // "Mark the redirect done, and move Go-live to 12 Feb" are two changes.
+    const lines = q.split(/[.;]\s+|,?\s+(?:and|then)\s+(?=(?:also\s+|then\s+)?(?:mark|move|set|add|new task)\b)/i).filter((s) => s.trim())
+      .map((text, at) => ({ speakerId: ctx.personId, speaker: ctx.name, text, at }));
     ctx.steps.push("propose_change");
     for (const p of checkExtraction(fixtureExtract(lines, context), context, lines).topics.filter((t) => t.clientId).flatMap((t) => t.proposals)) await file(ctx, p);
     if (!ctx.proposed.length) return done("I could not tell which record to change. Name the client and the task, promise or milestone, for example: \"Mark Acme's checkout redirect done\".");

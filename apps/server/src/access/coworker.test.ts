@@ -171,6 +171,21 @@ describe.runIf(seeded)("Ada with a model (scripted), REVIEW.md R5 to R8", () => 
     expect(results.every((r) => !/Globex/.test(`${r.title} ${r.text}`))).toBe(true);
   });
 
+  it("R23: without the model, files both halves of a request and says the AI did not answer", async () => {
+    await sql!`delete from public.changes where source = 'ai'`;
+    const messages = [{ role: "user" as const, text: "Mark the checkout redirect done for Acme, and move Go-live to 12 February" }];
+    const both = ["Fix the checkout redirect: done", "Move Go-live to 2027-02-12"];
+    // Twice an answer that is no step: the rules take over, and say so.
+    const failed = await ada(scripted("Let me see.", "I'll look that up."), "lead", "Theo Grant", messages);
+    expect(failed).toMatchObject({ by: "fixture", proposed: both.map((summary) => ({ summary })) });
+    expect(failed.reply).toMatch(/They wait for approval[^]*The AI is not answering right now/);
+    expect((await pending()).map((p) => p.summary)).toEqual(both);
+    await sql!`delete from public.changes where source = 'ai'`;
+    // An office that runs without a model has nothing to apologise for.
+    expect((await runAgent(deps(), demo.lead.id, "Theo Grant", messages)).reply).not.toMatch(/The AI is not/);
+    await sql!`delete from public.changes where source = 'ai'`;
+  });
+
   it("offline, asks which record is meant and understands the answer", async () => {
     const [project] = await sql!`select id from public.projects where client_id = ${await clientId("Initech")}`;
     await sql!`insert into public.milestones (project_id, name, due_date) values (${project.id}, 'Go-live', '2027-03-01')`;

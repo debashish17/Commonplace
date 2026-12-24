@@ -151,6 +151,48 @@ describe.runIf(seeded)("review: people and sign-in", () => {
   });
 });
 
+describe.runIf(seeded)("review: a change holds only what it changes (R23)", () => {
+  const openTask = async () => (await sql!`
+    select t.id, t.title, t.status, t.due_date::text as due from public.tasks t join public.projects p on p.id = t.project_id
+    where p.name = 'Website relaunch' and t.status <> 'done' and t.due_date is not null order by t.title limit 1`)[0] as { id: string; title: string; status: string; due: string };
+
+  it("leaves out what the record already says, so an everyday change does not wait for the Lead", async () => {
+    const t = await openTask();
+    const echoed = json({ title: t.title, due_date: t.due, status: "done" });
+    await as(demo.member, async (tx) => {
+      const [ada] = await tx`select fields, kind, status from public.propose_ai_change('task', 'update', ${t.id}, ${echoed}::jsonb, 'Done')`;
+      expect(ada).toMatchObject({ fields: { status: "done" }, kind: "everyday", status: "pending" });
+      const [priya] = await tx`select fields, kind, status from public.propose_change('task', 'update', ${t.id}, ${echoed}::jsonb, 'Done')`;
+      expect(priya).toMatchObject({ fields: { status: "done" }, kind: "everyday", status: "approved" });
+    });
+  });
+
+  it("a change waiting for approval cannot put back a value that moved in the meantime", async () => {
+    const t = await openTask();
+    await as(demo.lead, async (tx) => {
+      const [c] = await tx`select id from public.propose_ai_change('task', 'update', ${t.id}, ${json({ due_date: t.due, status: "done" })}::jsonb, 'Done')`;
+      await tx`select public.propose_change('task', 'update', ${t.id}, '{"due_date":"2027-02-26"}'::jsonb, 'Later')`;
+      const [decided] = await tx`select status from public.decide_change(${c.id}, true)`;
+      expect(decided.status).toBe("approved"); // the date is not part of it any more, so it is not out of date either
+      const [now] = await tx`select status, due_date::text as due from public.tasks where id = ${t.id}`;
+      expect(now).toEqual({ status: "done", due: "2027-02-26" });
+    });
+  });
+
+  it("says so when nothing would change, and lets a meeting repeat what is known", async () => {
+    const t = await openTask();
+    const same = json({ title: t.title, status: t.status });
+    for (const propose of ["propose_change", "propose_ai_change"]) {
+      await expect(as(demo.member, (tx) => tx`select public.${tx(propose)}('task', 'update', ${t.id}, ${same}::jsonb, 'x')`)).rejects.toThrow(/nothing would change/);
+    }
+    await as(null, async (tx) => {
+      const filed = await tx`insert into public.changes (client_id, target, action, target_id, fields, before, kind, summary, source)
+        values (${await clientId("Acme Co")}, 'task', 'update', ${t.id}, ${same}, public.row_of('task', ${t.id}), 'everyday', 'Said again', 'meeting') returning id`;
+      expect(filed).toHaveLength(0);
+    });
+  });
+});
+
 describe.runIf(seeded)("review: correcting mistakes (PRODUCT_REVIEW.md, P7)", () => {
   it("the Lead renames a client, with a line in its history; others may not", async () => {
     const acme = await clientId("Acme Co");

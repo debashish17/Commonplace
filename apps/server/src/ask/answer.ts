@@ -8,7 +8,7 @@ import type { Hit } from "./retrieve.js";
  * answer is validated (retry once, then the fixture), and citations are checked against what was
  * retrieved before anything is shown.
  */
-const SYSTEM = `You answer questions about a small client-services team's records.
+export const ASK_PROMPT = `You answer questions about a small client-services team's records.
 Use ONLY the numbered records you are given. Never use outside knowledge and never guess.
 Every claim must cite the numbers of the records that state it.
 If the records do not answer the question, answer {"none": true, "claims": [], "which": []}.
@@ -22,8 +22,10 @@ The past: a record titled "..., as of <day>" or "..., originally" says how that 
 Which one: sometimes a question is about ONE thing, but two or more records fit it equally well and nothing in it says which (it asks for "the review" and two clients each have a review; it gives a first name two people share). Then do not pick one and do not answer for each: answer {"none": false, "claims": [], "which": [the numbers of those records]}.
 Leave "which" empty when the question names the client or project, asks for a list or a count, or when one record clearly fits better. When "meant" is given, the person has already said which record they mean: answer about that one.
 
+Lists: when "list" is given, it says which records were looked up for this question and how many there are, and the records marked "fits" are all of them. Name every one that answers the question, one short claim each (several in one claim when there are more than ten). Use other records only to explain those.
+
 Return one JSON object: {"none": boolean, "claims": [{"text": string, "sources": number[]}], "which": number[]}.
-At most 5 short claims, in plain English, with dates as written in the records.`;
+At most 5 short claims (12 for a list), in plain English, with dates as written in the records.`;
 
 export type Asked = {
   question: string;
@@ -32,6 +34,8 @@ export type Asked = {
   past?: boolean;
   /** The asker said which record they mean: the first hit. */
   picked?: boolean;
+  /** The question asks for a list: what was looked up; the hits marked `listed` are all of it. */
+  list?: string;
 };
 
 const RECORDS = new Set(["client", "project", "milestone", "task", "promise"]);
@@ -41,6 +45,10 @@ const FROM_THE_PAST = /, (?:as of .+|originally)$/;
 
 /** The offline answer: records containing every keyword of the question, quoted as they are. */
 export function fixtureAnswer(hits: Hit[], asked: Asked): AskModelAnswer {
+  if (asked.list) {
+    const claims = hits.flatMap((h, i) => (h.listed ? [{ text: h.text.slice(0, 400), sources: [i + 1] }] : [])).slice(0, 12);
+    return { none: claims.length === 0, claims, which: [] };
+  }
   let exact = hits.map((h, i) => ({ h, n: i + 1 })).filter(({ h }) => h.exact);
   const then = exact.filter(({ h }) => FROM_THE_PAST.test(h.title));
   if (asked.past && then.length) exact = then;
@@ -59,8 +67,9 @@ export async function answer(llm: LlmClient, asked: Asked, hits: Hit[]): Promise
     today: asked.today,
     question: asked.question,
     ...(asked.picked ? { meant: 1 } : {}),
-    records: hits.map((h, i) => ({ n: i + 1, kind: h.kind, title: h.title, text: h.text })),
+    ...(asked.list ? { list: asked.list } : {}),
+    records: hits.map((h, i) => ({ n: i + 1, kind: h.kind, title: h.title, text: h.text, ...(h.listed ? { fits: true } : {}) })),
   });
-  const out = await structured(llm, { system: SYSTEM, user, schema: AskModelAnswer, fixture: () => fixtureAnswer(hits, asked) });
+  const out = await structured(llm, { system: ASK_PROMPT, user, schema: AskModelAnswer, fixture: () => fixtureAnswer(hits, asked) });
   return citeChecked(out.value, hits, asked.question, out.by);
 }

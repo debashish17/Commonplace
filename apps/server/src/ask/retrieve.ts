@@ -7,7 +7,12 @@ import { vectorLiteral } from "./embed.js";
  * merged by reciprocal rank. Runs inside the asker's transaction, so row-level security limits
  * it to what they may see. `exact` marks texts that contain every keyword of the question.
  */
-export type Hit = Retrieved & { exact: boolean; score: number };
+export type Hit = Retrieved & {
+  exact: boolean;
+  score: number;
+  /** One of the records a question asking for a list means (ask/lists.ts). */
+  listed?: boolean;
+};
 
 type Row = { id: string; kind: SourceKind; ref_id: string; client_id: string | null; title: string; body: string; owner: string | null };
 
@@ -76,5 +81,8 @@ export async function withPending(tx: postgres.TransactionSql, hits: Hit[]): Pro
   const moved = new Set(rows.map((r) => r.ref_id));
   return hits
     .filter((h) => !moved.has(h.refId))
-    .flatMap((h) => [h, ...rows.filter((r) => r.target_id === h.refId).map((r) => toHit(r, h.exact || (found.get(r.ref_id)?.exact ?? false), h.score))]);
+    .flatMap((h) => [h, ...rows.filter((r) => r.target_id === h.refId).map((r) => {
+      const own = found.get(r.ref_id);
+      return { ...toHit(r, h.exact || (own?.exact ?? false), h.score), ...(own?.listed ? { listed: true } : {}) };
+    })]);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADA_DESK, adaGoal, planWalk, stepAda } from "./index.js";
+import { ADA_DESK, AgentStep, CHOICES_MAX, adaGoal, planWalk, stepAda } from "./index.js";
 import { isWalkable } from "../world/index.js";
 
 describe("Ada, the AI coworker", () => {
@@ -20,5 +20,13 @@ describe("Ada, the AI coworker", () => {
     expect(a.path).toEqual([]);
     expect(a.speed).toBe(0);
     expect(Math.hypot(a.x - goal.x, a.z - goal.z)).toBeLessThan(1e-6);
+  });
+});
+
+describe("a step of the agent", () => {
+  it("trims a long list of choices instead of refusing the answer, without citation numbers", () => {
+    const step = AgentStep.parse({ type: "reply", reply: "Which one?", options: ["Go-live at Acme Co [1]", "Go-live at Acme Co", " ", ...Array.from({ length: 12 }, (_, i) => `Record ${i} [2, 3]`)] });
+    expect(step.type === "reply" && step.options).toEqual(["Go-live at Acme Co", ...Array.from({ length: CHOICES_MAX - 1 }, (_, i) => `Record ${i}`)]);
+    expect(AgentStep.parse({ type: "reply", reply: "Done." })).toMatchObject({ options: [], drafts: [] });
   });
 });

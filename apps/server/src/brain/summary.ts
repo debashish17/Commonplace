@@ -11,7 +11,7 @@ import { isFixture, structured, type LlmClient } from "../llm/llm.js";
  * summary is kept per page and everyone who may open the page reads the same one, so it is
  * written only from lines all of them may see: nothing about a private project reaches it.
  */
-const SYSTEM = `You write "Where things stand" for one page of a client-services team's records.
+export const SUMMARY_PROMPT = `You write "Where things stand" for one page of a client-services team's records.
 From the numbered lines, write two to four short sentences that a teammate who was away would want first:
 how the client or project is doing, what is next and when, what is blocked or late (compare dates with "today"), and what was promised.
 Use only the lines. Every sentence cites the numbers of the lines that state it. Do not repeat a line word for word, and leave out what nobody needs.
@@ -42,7 +42,7 @@ export async function writeSummary(deps: { sql: postgres.Sql; llm: LlmClient }, 
   if (kept?.inputs === inputs) return { claims: kept.claims, by: kept.model === "fixture" ? "fixture" : "model", at: (kept.at as Date).toISOString() };
 
   const user = JSON.stringify({ today, page: page.title, lines: lines.map((l, i) => `${i + 1}. ${l.text}`) });
-  const out = await structured(deps.llm, { system: SYSTEM, user, schema: AskModelAnswer, fixture: () => offlineSummary(lines) });
+  const out = await structured(deps.llm, { system: SUMMARY_PROMPT, user, schema: AskModelAnswer, fixture: () => offlineSummary(lines) });
   const claims = out.value.none ? [] : out.value.claims
     .filter((c) => c.sources.every((n) => n <= lines.length))
     .slice(0, 4)

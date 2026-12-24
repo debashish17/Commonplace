@@ -37,6 +37,10 @@ describe("llmFromEnv (switchable providers)", () => {
     const ok = stub({ output: [{ content: [{ type: "output_text", text: "{}" }] }] });
     expect(await llmFromEnv({ ...env, LLM_TRANSPORT: "responses" }, ok.fetchImpl).completeJson("s", "u")).toBe("{}");
     expect(ok.seen[0].url).toBe("https://llm.example/v1/responses");
+    // What a model says before it answers is not the answer (REVIEW.md R22).
+    const text = (t: string) => ({ content: [{ type: "output_text", text: t }] });
+    const chatty = stub({ output: [{ type: "reasoning" }, { type: "message", phase: "commentary", ...text("I'll look that up.") }, { type: "message", ...text('{"a":1}') }] });
+    expect(await llmFromEnv({ ...env, LLM_TRANSPORT: "responses" }, chatty.fetchImpl).completeJson("s", "u")).toBe('{"a":1}');
     const down = stub({ error: "x" }, 503);
     await expect(llmFromEnv(env, down.fetchImpl).completeJson("s", "u")).rejects.toThrow(/HTTP 503/);
   });
