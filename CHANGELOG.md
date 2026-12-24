@@ -1,5 +1,11 @@
 # Changelog
 
+## M9 · Characters for real (2026-12-24)
+- Character dialog: pick one of 12 bodies, recolour top, trousers, shoes and hair, wear glasses, a headset or a cap; live turning preview with emote tries. Looks sync and are saved (people.look).
+- Sit at any desk (typing) or meeting chair by clicking it or pressing E; moving stands you up. A drink with a cup at the tea point and café (E).
+- Emotes: wave, clap, laugh, nod, shrug, agree (menu or keys 1 to 6), with seated versions where the moves exist. Idle variations for people standing still.
+- Protocol 7: player action, seat, emote and look; sit, stand, drink, emote and look messages. Migration: people.look.
+
 ## M8 · The AI coworker (2026-12-24)
 - Ada (AI), the coworker: a desk by the reception, walks into business meetings in rooms and back, click to chat.
 - Agent with tools (search records, client context, meetings, my day, propose change) run as the person asking; Zod-checked steps; cited replies; drafts you copy and send yourself; record changes always wait for approval (source ai).

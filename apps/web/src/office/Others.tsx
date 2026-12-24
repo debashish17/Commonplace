@@ -1,10 +1,10 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import type * as THREE from 'three'
 import { useMedia } from '../calls/media'
 import { buffers, myCall, useNet } from '../net/room'
 import { useApp } from '../app/store'
-import { bodyFor } from '@office/shared'
+import { bodyFor, readLook } from '@office/shared'
 import type { Motion } from './Body'
 import Person from './Person'
 
@@ -16,16 +16,22 @@ function Other({ id, name }: { id: string; name: string }) {
   const talking = useMedia((s) => s.speaking.includes(id))
   const bubble = useNet((s) => myCall(s)?.kind === 'call')
   const guest = useNet((s) => s.players[id]?.role === 'guest')
+  const lookText = useNet((s) => s.players[id]?.look ?? '')
+  const look = useMemo(() => readLook(lookText, id), [lookText, id])
   const motion = useRef<Motion>({ pose: 'stand', speed: 0 })
   useFrame(() => {
     const s = buffers.get(id)?.buf.sample(performance.now())
     if (!s || !root.current) return
     motion.current.pose = s.pose
     motion.current.speed = s.speed
+    const p = useNet.getState().players[id]
+    motion.current.action = p?.action ?? ''
+    motion.current.emote = p?.emote ?? ''
+    motion.current.talking = useMedia.getState().speaking.includes(id)
     root.current.position.set(s.x, 0, s.z)
     root.current.rotation.y = s.facing
   })
-  return <Person ref={root} name={name} bodyId={bodyFor(id).id} motion={() => motion.current}
+  return <Person ref={root} name={name} bodyId={bodyFor(id).id} look={look} motion={() => motion.current}
     onSelect={() => select({ id, name })} video={bubble ? video : undefined} talking={talking} guest={guest} />
 }
 

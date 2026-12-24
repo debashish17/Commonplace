@@ -5,6 +5,8 @@ export * from "./world/index.js";
 export * from "./net/index.js";
 export * from "./sim/index.js";
 export * from "./people/index.js";
+export * from "./people/look.js";
+export * from "./people/actions.js";
 export * from "./access/index.js";
 export * from "./records/index.js";
 export * from "./meetings/index.js";

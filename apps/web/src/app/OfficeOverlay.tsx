@@ -1,6 +1,7 @@
 import { openAsk } from '../ask/store'
 import { PRESENCE_LABEL, dmChannel, isRoomZone, ringDecision, zoneDisplayName } from '@office/shared'
 import CallControls from '../calls/CallControls'
+import ActionBar from '../office/ActionBar'
 import MeetingGrid from '../calls/MeetingGrid'
 import { presence } from '../calls/people'
 import { useOfficeUi } from '../office/state'
@@ -91,6 +92,7 @@ export default function OfficeOverlay() {
       <PersonMenu />
       {meeting && <aside className="meeting-panel" aria-label="Meeting"><MeetingGrid /></aside>}
       <RoomDoor />
+      <ActionBar />
       <button className="ai-bar" onClick={openAsk}><span className="ada">Ada</span>Ask the office… <span className="mut">Ctrl K</span></button>
       <div className="hint mut">WASD or click to walk · Shift jogs · scroll to zoom · click a person for options</div>
     </div>

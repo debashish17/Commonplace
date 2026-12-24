@@ -20,6 +20,10 @@ export interface PlayerState {
   status: Status;
   role: Role;
   callId: string;
+  action: string;
+  seat: string;
+  emote: string;
+  look: string;
 }
 export class PlayerState extends Schema {
   constructor() {
@@ -36,6 +40,10 @@ export class PlayerState extends Schema {
     this.status = "available";
     this.role = "member";
     this.callId = "";
+    this.action = "";
+    this.seat = "";
+    this.emote = "";
+    this.look = "";
   }
 }
 type("string")(PlayerState.prototype, "id");
@@ -48,6 +56,10 @@ type("string")(PlayerState.prototype, "pose");
 type("float32")(PlayerState.prototype, "speed");
 type("number")(PlayerState.prototype, "lastSeq");
 type("string")(PlayerState.prototype, "status");
+type("string")(PlayerState.prototype, "action");
+type("string")(PlayerState.prototype, "seat");
+type("string")(PlayerState.prototype, "emote");
+type("string")(PlayerState.prototype, "look");
 type("string")(PlayerState.prototype, "role");
 type("string")(PlayerState.prototype, "callId");
 

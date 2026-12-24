@@ -1,12 +1,13 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import type * as THREE from 'three'
-import { OFFICE_WALK, TICK_DT, inTheWay, screenToIntent, zoneAt, type Axis, type Point } from '@office/shared'
+import { EMOTES, OFFICE_WALK, SIT_REACH, TICK_DT, canDrinkAt, inTheWay, readLook, screenToIntent, seatById, seatNear, seats, zoneAt, type Axis, type Point, type Seat } from '@office/shared'
 import { Predictor } from '../net/predict'
 import { liveKitRoom, useMedia } from '../calls/media'
 import { isOnline, myCall, send, useNet } from '../net/room'
 import { useApp } from '../app/store'
 import { bodyFor } from '@office/shared'
+import { useMemo } from 'react'
 import Person from './Person'
 import { avatar, useOfficeUi } from './state'
 
@@ -28,6 +29,35 @@ const me = {
   selfId: null as string | null,
   /** A click waiting for the next tick. */
   click: null as Point | null,
+  /** M9: the seat we are in (as the server has it), one we are walking to, a stand-up asked for. */
+  seat: '',
+  sitOn: null as string | null,
+  standing: false,
+  afterStand: null as Point | null,
+}
+
+/** Seats other people are in. */
+function takenSeats(): Set<string> {
+  const { players, selfId } = useNet.getState()
+  return new Set(Object.values(players).filter((p) => p.id !== selfId && p.seat).map((p) => p.seat))
+}
+
+/** Click on a chair (M9): sit if near, else walk up to it and sit on arrival. */
+export function goSit(seat: Seat) {
+  if (takenSeats().has(seat.id)) return
+  if (me.seat) { send.sit(seat.id); return }
+  if (Math.hypot(avatar.x - seat.x, avatar.z - seat.z) <= SIT_REACH - 0.2) { send.sit(seat.id); return }
+  walkTo(seat.out)
+  me.sitOn = seat.id
+}
+
+/** E (M9): stand up, sit in the chair beside you, or have a drink in a kitchen. What it does now: */
+export function eAction(): { label: string; run: () => void } | null {
+  if (me.seat) return { label: 'Stand up', run: () => { send.stand(); me.standing = true } }
+  const seat = seatNear(avatar, SIT_REACH - 0.2, takenSeats())
+  if (seat) return { label: seat.kind === 'desk' ? 'Sit at the desk' : 'Sit down', run: () => send.sit(seat.id) }
+  if (canDrinkAt(avatar) && avatar.speed === 0) return { label: avatar.action === 'drink' ? 'Put the cup down' : 'Have a drink', run: () => send.drink() }
+  return null
 }
 
 /** Walk to a floor point (the nearest walkable one). */
@@ -53,6 +83,16 @@ function step(held: Set<string>) {
     if (k) { sx += k[0]; sy += k[1] }
   }
   const run = held.has('ShiftLeft') || held.has('ShiftRight')
+  if (me.seat) {
+    // Seated: a move stands you up first (the server puts you beside the chair), then goes on.
+    if (sx || sy || me.click) {
+      if (me.click) me.afterStand = me.click
+      me.click = null
+      if (!me.standing) { send.stand(); me.standing = true }
+    }
+    return
+  }
+  if (sx || sy) me.sitOn = null
   if (me.click) {
     const { x, z } = me.click
     me.click = null
@@ -88,6 +128,10 @@ function useKeys() {
       if (typing(e) || useApp.getState().mode !== 'office') return
       if (KEYS[e.code] || e.code.startsWith('Shift')) held.current.add(e.code)
       if (KEYS[e.code]) e.preventDefault()
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.code === 'KeyE') eAction()?.run()
+      const n = /^Digit([1-6])$/.exec(e.code)
+      if (n) send.emote(EMOTES[Number(n[1]) - 1])
     }
     const up = (e: KeyboardEvent) => held.current.delete(e.code)
     const clear = () => held.current.clear()
@@ -114,6 +158,8 @@ export default function Me() {
   const video = useMedia((s) => (selfId ? s.videos[selfId] : undefined))
   const talking = useMedia((s) => (selfId ? s.speaking.includes(selfId) : false))
   const bubble = useNet((s) => myCall(s)?.kind === 'call')
+  const lookText = useNet((s) => (s.selfId ? s.players[s.selfId]?.look ?? '' : ''))
+  const look = useMemo(() => readLook(lookText, selfId ?? name ?? 'me'), [lookText, selfId, name])
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.25)
@@ -127,6 +173,22 @@ export default function Me() {
       if (self) p.reset(self.x, self.z, self.facing)
     }
     const self = net.selfId ? net.players[net.selfId] : undefined
+    if (self && isOnline() && self.seat !== me.seat) {
+      // Sat down or stood up: the server moved us (to the chair, or beside it).
+      me.seat = self.seat
+      me.standing = false
+      p.reset(self.x, self.z, self.facing)
+      me.lastAcked = self.lastSeq
+      if (!self.seat && me.afterStand) { me.click = me.afterStand; me.afterStand = null }
+    }
+    if (self && isOnline() && me.sitOn && !self.seat) {
+      const seat = seatById(me.sitOn)
+      if (!seat) me.sitOn = null
+      else if (p.sim.speed === 0 && p.sim.route.length === 0 && Math.hypot(avatar.x - seat.x, avatar.z - seat.z) <= SIT_REACH) { send.sit(seat.id); me.sitOn = null }
+    }
+    avatar.action = self?.action ?? ''
+    avatar.emote = self?.emote ?? ''
+    avatar.talking = Boolean(self && useMedia.getState().speaking.includes(self.id))
     if (self && isOnline() && self.lastSeq !== me.lastAcked) {
       me.lastAcked = self.lastSeq
       p.reconcile({ x: self.x, z: self.z, facing: self.facing, lastSeq: self.lastSeq })
@@ -150,10 +212,10 @@ export default function Me() {
     if (zone?.id !== useOfficeUi.getState().zone?.id) setZone(zone)
   })
 
-  return <Person ref={root} name={name || 'You'} bodyId={bodyFor(selfId ?? name ?? 'me').id} motion={myMotion} me video={bubble ? video : undefined} talking={talking} />
+  return <Person ref={root} name={name || 'You'} bodyId={bodyFor(selfId ?? name ?? 'me').id} look={look} motion={myMotion} me video={bubble ? video : undefined} talking={talking} />
 }
 
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   // test hook for screenshots and e2e: __officeDebug.walkTo({x, z}), .avatar
-  (window as unknown as Record<string, unknown>).__officeDebug = { avatar, walkTo, players: () => useNet.getState().players, net: useNet, media: useMedia, send, lk: liveKitRoom }
+  (window as unknown as Record<string, unknown>).__officeDebug = { avatar, walkTo, goSit, seatNear, seats, eAction, players: () => useNet.getState().players, net: useNet, media: useMedia, send, lk: liveKitRoom }
 }

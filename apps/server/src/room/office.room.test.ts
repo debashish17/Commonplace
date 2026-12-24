@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Server } from "@colyseus/core";
 import { ColyseusTestServer } from "@colyseus/testing";
 import { WebSocketTransport } from "@colyseus/ws-transport";
-import { CLIENT_MESSAGE, PROTOCOL_VERSION, SERVER_MESSAGE, WORLD, dmChannel, type CallToken, type ChatMessage } from "@office/shared";
+import { CLIENT_MESSAGE, PROTOCOL_VERSION, SERVER_MESSAGE, WORLD, ZONES, dmChannel, readLook, seats, type CallToken, type ChatMessage } from "@office/shared";
 import { OfficeRoom } from "./office.room.js";
 
 // `Server.listen()` imports `@pm2/io`, which sends `axm:` IPC messages that break vitest's forks
@@ -154,5 +154,74 @@ describe("OfficeRoom", () => {
     c.send(CLIENT_MESSAGE.chatHistory, { channel: "office" });
     await waitFor(() => history.length === 1, "history");
     expect(history[0].messages.map((m) => m.text)).toEqual(["morning all"]);
+  });
+});
+
+describe("OfficeRoom: sitting, drinks, emotes and looks (M9)", () => {
+  it("sits in a near free seat, types at a desk, and stands up when moving", async () => {
+    const server = await boot();
+    const a = await join(server, "Maya");
+    const b = await join(server, "Arjun");
+    const room = serverRoom(server, a);
+    const pa = room.state.players.get(a.sessionId)!;
+    const pb = room.state.players.get(b.sessionId)!;
+    const seat = seats().find((s) => s.kind === "desk")!;
+    a.send(CLIENT_MESSAGE.sit, { seatId: seat.id });
+    await new Promise((r) => setTimeout(r, 150));
+    expect(pa.seat).toBe(""); // too far from the spawn
+    Object.assign(pa, { x: seat.out.x, z: seat.out.z });
+    Object.assign(pb, { x: seat.out.x, z: seat.out.z });
+    a.send(CLIENT_MESSAGE.sit, { seatId: seat.id });
+    await waitFor(() => pa.seat === seat.id, "seated");
+    expect({ action: pa.action, x: pa.x, z: pa.z, facing: pa.facing }).toEqual({ action: "type", x: seat.x, z: seat.z, facing: seat.facing });
+    b.send(CLIENT_MESSAGE.sit, { seatId: seat.id });
+    await new Promise((r) => setTimeout(r, 150));
+    expect(pb.seat).toBe(""); // taken
+    a.send(CLIENT_MESSAGE.moveIntent, { seq: 1, dx: 0, dz: 0, run: false });
+    await waitFor(() => pa.lastSeq === 1, "ack while seated");
+    expect(pa.seat).toBe(seat.id); // a key release does not stand you up
+    a.send(CLIENT_MESSAGE.moveIntent, { seq: 2, dx: 1, dz: 0, run: false });
+    await waitFor(() => pa.seat === "" && pa.action === "", "stood up");
+    expect(Math.hypot(pa.x - seat.out.x, pa.z - seat.out.z)).toBeLessThan(0.5);
+  });
+
+  it("plays emotes for their length, seated only those with a seated move, and serves drinks in kitchens", async () => {
+    const server = await boot();
+    const a = await join(server, "Maya");
+    const pa = serverRoom(server, a).state.players.get(a.sessionId)!;
+    a.send(CLIENT_MESSAGE.emote, { emote: "wave" });
+    await waitFor(() => pa.emote === "wave", "wave");
+    await waitFor(() => pa.emote === "", "wave ends", 4000);
+    a.send(CLIENT_MESSAGE.drink, {});
+    await new Promise((r) => setTimeout(r, 150));
+    expect(pa.action).toBe(""); // the spawn is not a kitchen
+    const tea = ZONES.find((z) => z.id === "tea_point")!;
+    Object.assign(pa, { x: tea.x + tea.w / 2, z: tea.z + tea.d / 2 });
+    a.send(CLIENT_MESSAGE.drink, {});
+    await waitFor(() => pa.action === "drink", "drink");
+    const chair = seats().find((s) => s.kind === "chair")!;
+    Object.assign(pa, { x: chair.out.x, z: chair.out.z, action: "" });
+    a.send(CLIENT_MESSAGE.sit, { seatId: chair.id });
+    await waitFor(() => pa.action === "sit", "sit");
+    a.send(CLIENT_MESSAGE.emote, { emote: "shrug" });
+    a.send(CLIENT_MESSAGE.emote, { emote: "nonsense" });
+    await new Promise((r) => setTimeout(r, 150));
+    expect(pa.emote).toBe("");
+    a.send(CLIENT_MESSAGE.emote, { emote: "clap" });
+    await waitFor(() => pa.emote === "clap", "seated clap");
+  });
+
+  it("shows a new look to everyone and refuses unknown bodies", async () => {
+    const server = await boot();
+    const a = await join(server, "Maya");
+    const pa = serverRoom(server, a).state.players.get(a.sessionId)!;
+    const look = { body: "megan", top: "#33475b", bottom: null, shoes: null, hair: "#b8473a", accessory: "glasses" };
+    a.send(CLIENT_MESSAGE.lookSet, { look: { ...look, body: "nobody" } });
+    a.send(CLIENT_MESSAGE.lookSet, { look: { ...look, top: "red" } });
+    await new Promise((r) => setTimeout(r, 150));
+    expect(pa.look).toBe("");
+    a.send(CLIENT_MESSAGE.lookSet, { look });
+    await waitFor(() => pa.look !== "", "look");
+    expect(readLook(pa.look, "x")).toEqual(look);
   });
 });

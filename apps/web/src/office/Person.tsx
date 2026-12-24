@@ -2,6 +2,7 @@ import { Html } from '@react-three/drei'
 import { Suspense, forwardRef } from 'react'
 import type * as THREE from 'three'
 import Video from '../calls/Video'
+import type { Look } from '@office/shared'
 import Body, { type Motion } from './Body'
 
 /**
@@ -20,6 +21,8 @@ export function toneFor(name: string): string {
 type Props = {
   name: string
   bodyId: string
+  /** M9: their chosen body, colours and accessory (bodyId is used when absent). */
+  look?: Look
   /** Read every frame: the person's pose and ground speed. */
   motion: () => Motion
   me?: boolean
@@ -42,11 +45,11 @@ export function StandIn({ name }: { name: string }) {
   )
 }
 
-const Person = forwardRef<THREE.Group, Props>(function Person({ name, bodyId, motion, me, onSelect, video, talking, guest, badge }, ref) {
+const Person = forwardRef<THREE.Group, Props>(function Person({ name, bodyId, look, motion, me, onSelect, video, talking, guest, badge }, ref) {
   return (
     <group ref={ref}>
       <Suspense fallback={<StandIn name={name} />}>
-        <Body bodyId={bodyId} motion={motion} />
+        <Body bodyId={bodyId} look={look} motion={motion} />
       </Suspense>
       {onSelect && (
         // an unseen column to click (raycasts ignore `visible`; skinned meshes are not picked where they are drawn)
