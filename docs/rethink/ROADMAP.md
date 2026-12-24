@@ -77,7 +77,7 @@ Status key: [ ] not started, [>] in progress, [x] done
 - **Done 2026-12-24:** brain pages, lines with sources and `[[links]]` (row-level security per line), the brain writer (server) that never changes a person's line, room-chat decisions, Brain section (graph, pages, backlinks, edit/add), graph wall in the Library, brain lines in search. Proof: `e2e/brain.spec.ts`, `apps/server/src/access/brain.test.ts`, `docs/rethink/screens/m7-*.png`.
 - **Not done, still open:** the writer is deterministic (it writes from records, not model-written prose; a model pass can come with M8's agent). No new GLB furniture: the graph wall is procedural (frame + screen) and replaces three tall bookcases; Library furniture through the Blender pipeline is left for M10. Uploads feed the brain in M8.
 
-## M8. The AI coworker [ ]
+## M8. The AI coworker [x]
 **You can try:** the AI avatar walking into a business meeting, then asking it for a follow-up email draft and a morning brief.
 - AI avatar with a desk; you walk up to it to ask; it joins business meetings.
 - An agent with tools (search_records, open_meeting, draft_email, propose_change, …); its record changes go to approval.

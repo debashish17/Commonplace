@@ -8,7 +8,7 @@ import type { BrainKind, BrainLink, BrainPage } from '../access/data'
 export type Placed = { id: string; title: string; kind: BrainKind; x: number; y: number; degree: number }
 
 export const KIND_COLOR: Record<BrainKind, string> = {
-  client: '#c7772b', project: '#4f7fa8', person: '#5b8f5e', decision: '#a2547f', topic: '#8a7a58',
+  client: '#c7772b', project: '#4f7fa8', person: '#5b8f5e', decision: '#a2547f', topic: '#8a7a58', document: '#6f6a64',
 }
 
 export function layoutGraph(pages: BrainPage[], links: BrainLink[], steps = 220): Placed[] {

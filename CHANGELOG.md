@@ -1,5 +1,14 @@
 # Changelog
 
+## M8 · The AI coworker (2026-12-24)
+- Ada (AI), the coworker: a desk by the reception, walks into business meetings in rooms and back, click to chat.
+- Agent with tools (search records, client context, meetings, my day, propose change) run as the person asking; Zod-checked steps; cited replies; drafts you copy and send yourself; record changes always wait for approval (source ai).
+- Offline Ada (fixture) for the demo and tests: brief, follow-up drafts, proposals, questions.
+- My day: morning brief, my tasks, promises coming due, documents. A reminder about promises due within a week when you arrive.
+- Documents: PDF (unpdf), Word .docx (mammoth), text and Markdown, uploaded to a private Storage bucket; the text becomes brain pages and search sources.
+- Routes: POST /agent, GET /brief, POST /documents. New migrations: coworker (AI proposals, documents, storage bucket), grants (no anonymous execute on M5 to M8 functions).
+- New dependencies: unpdf, mammoth (server). Supabase Storage enabled locally.
+
 ## M7 · Company brain (2026-12-24)
 - A Brain section: a page for every client, project, person, approved important decision and meeting topic,
   with [[links]] between them, backlinks ("Linked from") and a graph. Every line shows its source (record,

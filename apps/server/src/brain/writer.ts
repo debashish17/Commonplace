@@ -1,4 +1,5 @@
 import type postgres from "postgres";
+import { chunks } from "../documents/extract.js";
 
 /**
  * The brain writer (M7): the AI's side of the company brain. From the records it writes linked
@@ -6,8 +7,8 @@ import type postgres from "postgres";
  * It updates only its own lines: a line a person edited (author 'person') is never changed again,
  * and lines people added are never touched. Links are [[Page title]]; the database keeps them.
  */
-export type PageKind = "client" | "project" | "person" | "decision" | "topic";
-type Line = { aiKey: string; text: string; sourceKind: "record" | "timeline" | "meeting" | "change" | "chat"; sourceId: string | null; clientId: string | null };
+export type PageKind = "client" | "project" | "person" | "decision" | "topic" | "document";
+type Line = { aiKey: string; text: string; sourceKind: "record" | "timeline" | "meeting" | "change" | "chat" | "document"; sourceId: string | null; clientId: string | null };
 type Page = { key: string; kind: PageKind; title: string; clientId: string | null; projectId: string | null; lines: Line[] };
 
 const day = (d: unknown) => {
@@ -19,7 +20,7 @@ const human = (s: string) => s.replace(/_/g, " ");
 const link = (title: string | undefined | null) => (title ? `[[${title}]]` : "someone");
 
 export async function desiredPages(sql: postgres.Sql): Promise<Page[]> {
-  const [clients, projects, people, teams, projectTeams, milestones, tasks, promises, timeline, topics, decisions, notes] = await Promise.all([
+  const [clients, projects, people, teams, projectTeams, milestones, tasks, promises, timeline, topics, decisions, notes, documents] = await Promise.all([
     sql`select id, name, status, contact_name, contact_role from public.clients order by name`,
     sql`select id, client_id, name from public.projects order by name`,
     sql`select id, name, role, is_owner from public.people where role <> 'guest' order by name`,
@@ -32,7 +33,18 @@ export async function desiredPages(sql: postgres.Sql): Promise<Page[]> {
     sql`select t.id, t.client_id, t.meeting_id, t.summary, m.ended_at, m.attendees from public.meeting_topics t join public.meetings m on m.id = t.meeting_id where t.client_id is not null order by m.ended_at`,
     sql`select id, client_id, summary, decided_at, decided_by, proposed_by, meeting_id from public.changes where status = 'approved' and kind = 'important' order by decided_at`,
     sql`select id, zone_id, client_id, author_id, text, at from public.room_notes order by at`,
+    sql`select id, client_id, name, uploaded_by, created_at, text from public.documents order by created_at`,
   ]);
+  // Two uploads may share a name: number the later ones, so each has its own page to link to.
+  const docTitle = new Map<string, string>();
+  const docTaken = new Set<string>();
+  for (const d of documents) {
+    const base = String(d.name).slice(0, 110);
+    let title = base;
+    for (let n = 2; docTaken.has(title.toLowerCase()); n += 1) title = `${base} (${n})`;
+    docTaken.add(title.toLowerCase());
+    docTitle.set(d.id, title);
+  }
   const clientName = new Map(clients.map((c) => [c.id as string, c.name as string]));
   const personName = new Map(people.map((p) => [p.id as string, p.name as string]));
   const projectOf = new Map(projects.map((p) => [p.id as string, p]));
@@ -55,6 +67,7 @@ export async function desiredPages(sql: postgres.Sql): Promise<Page[]> {
     }
     for (const t of topics.filter((t) => t.client_id === c.id)) add(`topic:${t.id}`, `Discussed in ${link(topicTitle.get(t.meeting_id + t.client_id))}.`, "meeting", t.meeting_id);
     for (const n of notes.filter((n) => n.client_id === c.id)) add(`note:${n.id}`, `${day(n.at)}, room chat, ${link(personName.get(n.author_id))}: ${n.text}`, "chat", n.id);
+    for (const d of documents.filter((d) => d.client_id === c.id)) add(`doc:${d.id}`, `Document: ${link(docTitle.get(d.id))} (${day(d.created_at)}).`, "document", d.id);
     pages.push({ key: `client:${c.id}`, kind: "client", title: c.name, clientId: c.id, projectId: null, lines });
   }
 
@@ -102,11 +115,19 @@ export async function desiredPages(sql: postgres.Sql): Promise<Page[]> {
     ] });
   }
 
+  // Uploaded documents (M8): a page each, its text in paragraph lines, sourced to the document.
+  for (const d of documents) {
+    const lines: Line[] = [{ aiKey: "about", text: `Uploaded by ${link(personName.get(d.uploaded_by))} on ${day(d.created_at)}${d.client_id ? `, for ${link(clientName.get(d.client_id))}` : ""}.`, sourceKind: "document", sourceId: d.id, clientId: d.client_id }];
+    chunks(String(d.text)).forEach((text, i) => lines.push({ aiKey: `chunk:${i}`, text, sourceKind: "document", sourceId: d.id, clientId: d.client_id }));
+    pages.push({ key: `document:${d.id}`, kind: "document", title: docTitle.get(d.id)!, clientId: d.client_id, projectId: null, lines });
+  }
+
   // Titles are link targets: keep them unique (a later page with a taken title gets its kind added).
   const seen = new Set<string>();
   for (const p of pages) {
     let title = p.title;
     if (seen.has(title.toLowerCase())) title = `${p.title} (${p.kind})`;
+    for (let n = 2; seen.has(title.toLowerCase()); n += 1) title = `${p.title} (${p.kind} ${n})`;
     seen.add(title.toLowerCase());
     p.title = title;
   }

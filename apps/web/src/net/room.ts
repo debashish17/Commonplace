@@ -38,6 +38,8 @@ type NetState = {
   /** Everyone as last synced, by session id (the local player included). */
   players: Record<string, PlayerView>;
   calls: Record<string, CallView>;
+  /** M8: what Ada is doing: desk | walking | meeting. */
+  adaActivity: string;
   access: Record<string, RoomAccess>;
   rings: CallRing[];
   knocks: Knock[];
@@ -55,6 +57,7 @@ export const useNet = create<NetState>(() => ({
   selfId: null,
   players: {},
   calls: {},
+  adaActivity: "desk",
   access: {},
   rings: [],
   knocks: [],
@@ -97,7 +100,12 @@ export function browserUserId(): string {
 type RawPlayer = PlayerView;
 type RawCall = Omit<CallView, "members"> & { members: Iterable<string> };
 /** Fields are undefined until the first full state arrives. */
+type RawAda = { x: number; z: number; facing: number; speed: number; zoneId: string; activity: string };
+/** Ada's latest synced spot (M8): read every frame by the scene, not through React. */
+export const adaSnap: RawAda = { x: 0, z: 0, facing: 0, speed: 0, zoneId: "", activity: "desk" };
+
 type RawState = {
+  ada?: RawAda;
   players: Map<string, RawPlayer>;
   calls?: Map<string, RawCall>;
   access?: Map<string, string>;
@@ -203,7 +211,14 @@ function listen(joined: Room): void {
       };
     });
   });
-  joined.onStateChange(() => syncCallsAndDoors(state));
+  joined.onStateChange(() => {
+    syncCallsAndDoors(state);
+    const a = state.ada;
+    if (a) {
+      Object.assign(adaSnap, { x: a.x, z: a.z, facing: a.facing, speed: a.speed, zoneId: a.zoneId, activity: a.activity });
+      if (useNet.getState().adaActivity !== a.activity) useNet.setState({ adaActivity: a.activity });
+    }
+  });
   syncCallsAndDoors(state);
 
   joined.onMessage(SERVER_MESSAGE.ring, (m: CallRing) => useNet.setState((s) => ({ rings: [...s.rings, m] })));

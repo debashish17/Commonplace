@@ -11,8 +11,8 @@ import { KIND_COLOR, layoutGraph } from './graph'
  * lines, and an edited line is theirs for good. Each line shows its source. The graph shows
  * how pages link; click a page to open it.
  */
-const KIND_LABEL: Record<BrainKind, string> = { client: 'Clients', project: 'Projects', person: 'People', decision: 'Decisions', topic: 'Meetings' }
-const ORDER: BrainKind[] = ['client', 'project', 'person', 'decision', 'topic']
+const KIND_LABEL: Record<BrainKind, string> = { client: 'Clients', project: 'Projects', person: 'People', decision: 'Decisions', topic: 'Meetings', document: 'Documents' }
+const ORDER: BrainKind[] = ['client', 'project', 'person', 'decision', 'topic', 'document']
 const SOURCE_LABEL: Record<string, string> = { record: 'record', timeline: 'timeline', meeting: 'meeting', change: 'approved change', chat: 'room chat', person: 'written by a person' }
 
 export const useBrainPick = create<{ id: string | null; filter: string; pick: (id: string | null) => void; setFilter: (f: string) => void }>((set) => ({

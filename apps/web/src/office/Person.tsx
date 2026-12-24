@@ -29,6 +29,8 @@ type Props = {
   talking?: boolean
   /** Guests (M3) wear a badge on their name pill. */
   guest?: boolean
+  /** Another badge on the pill (M8: "AI" for Ada). */
+  badge?: string
 }
 
 export function StandIn({ name }: { name: string }) {
@@ -40,7 +42,7 @@ export function StandIn({ name }: { name: string }) {
   )
 }
 
-const Person = forwardRef<THREE.Group, Props>(function Person({ name, bodyId, motion, me, onSelect, video, talking, guest }, ref) {
+const Person = forwardRef<THREE.Group, Props>(function Person({ name, bodyId, motion, me, onSelect, video, talking, guest, badge }, ref) {
   return (
     <group ref={ref}>
       <Suspense fallback={<StandIn name={name} />}>
@@ -59,7 +61,7 @@ const Person = forwardRef<THREE.Group, Props>(function Person({ name, bodyId, mo
       <Html position={[0, 2.0, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
         <div className="head-stack">
           {video && <Video track={video} mirror={me} className="video-bubble" />}
-          <div className={`name-pill${me ? ' me' : ''}${talking ? ' talking' : ''}`}>{name}{guest && <span className="pill-guest">Guest</span>}</div>
+          <div className={`name-pill${me ? ' me' : ''}${talking ? ' talking' : ''}`}>{name}{guest && <span className="pill-guest">Guest</span>}{badge && <span className="pill-ai">{badge}</span>}</div>
         </div>
       </Html>
     </group>

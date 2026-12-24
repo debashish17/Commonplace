@@ -4,6 +4,8 @@ import { ApprovalsMain, ApprovalsSidebar, useNeedsMe } from '../access/Approvals
 import { ClientsMain, ClientsSidebar } from '../access/ClientsSection'
 import { MeetingsMain, MeetingsSidebar } from '../access/MeetingsSection'
 import { BrainMain, BrainSidebar } from '../brain/BrainSection'
+import { MyDayMain } from '../ada/MyDay'
+import { openAda } from '../ada/store'
 import { useAuth } from '../auth/store'
 import CallControls from '../calls/CallControls'
 import MeetingGrid from '../calls/MeetingGrid'
@@ -23,7 +25,7 @@ const SECTIONS: { id: Section; label: string; milestone: string; sidebar: string
   { id: 'clients', label: 'Clients', milestone: 'M4 · rooms are records', sidebar: [] },
   { id: 'meetings', label: 'Meetings', milestone: 'M5 · business meetings', sidebar: [] },
   { id: 'approvals', label: 'Approvals', milestone: 'M4 · rooms are records', sidebar: [] },
-  { id: 'myday', label: 'My day', milestone: 'M6 · AI answers', sidebar: ['Brief', 'My tasks', 'Promises due', 'Meetings today', 'Drafts from Ada'] },
+  { id: 'myday', label: 'My day', milestone: 'M8 · AI coworker', sidebar: ['Brief', 'My tasks', 'Promises coming due', 'Documents'] },
   { id: 'brain', label: 'Brain', milestone: 'M7 · company brain', sidebar: [] },
   { id: 'admin', label: 'Admin', milestone: 'M3 · roles & sign-in', sidebar: [] },
 ]
@@ -78,7 +80,7 @@ export default function Workspace() {
         <CallControls variant="panel" />
       </aside>
       <main className="ws-main">
-        {section === 'home' ? (stage ? <Stage /> : <ChatView />) : section === 'clients' ? <ClientsMain /> : section === 'approvals' ? <ApprovalsMain /> : section === 'meetings' ? <MeetingsMain /> : section === 'brain' ? <BrainMain /> : section === 'admin' ? <AdminMain page={adminPage} /> : (
+        {section === 'home' ? (stage ? <Stage /> : <ChatView />) : section === 'clients' ? <ClientsMain /> : section === 'approvals' ? <ApprovalsMain /> : section === 'meetings' ? <MeetingsMain /> : section === 'brain' ? <BrainMain /> : section === 'myday' ? <MyDayMain /> : section === 'admin' ? <AdminMain page={adminPage} /> : (
           <div className="placeholder">
             <h2>{current.label}</h2>
             <p className="mut">This section is built in {current.milestone}. The layout follows the approved mockups.</p>
@@ -86,7 +88,7 @@ export default function Workspace() {
         )}
       </main>
       <aside className="right" aria-label="Members">
-        <div className="tabs"><span className="tab">Details</span><span className="tab on">Members</span><span className="tab">Ada</span></div>
+        <div className="tabs"><span className="tab">Details</span><span className="tab on">Members</span><button className="tab" onClick={() => openAda()}>Ada</button></div>
         <MembersPanel />
       </aside>
     </div>
