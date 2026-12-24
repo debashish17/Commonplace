@@ -1,0 +1,46 @@
+import { PRESENCE_LABEL, type Status } from '@office/shared'
+import { presence } from '../calls/people'
+import { selfView, send, useNet } from '../net/room'
+import { useApp } from './store'
+
+/** Top bar of both modes: the Office | Workspace toggle, search, notifications and your status. */
+export default function TopBar() {
+  const mode = useApp((s) => s.mode)
+  const setMode = useApp((s) => s.setMode)
+  const setSection = useApp((s) => s.setSection)
+  const name = useApp((s) => s.name)
+  const status = useNet((s) => s.status)
+  const me = useNet((s) => selfView(s))
+  const calls = useNet((s) => s.calls)
+  const pending = useNet((s) => s.requests.length + s.knocks.length)
+  const shown = me ? presence(me, calls) : null
+  return (
+    <header className={`topbar ${mode}`}>
+      <div className="toggle" role="tablist" aria-label="Mode">
+        <button role="tab" aria-selected={mode === 'office'} className={mode === 'office' ? 'on' : ''} onClick={() => setMode('office')}>Office</button>
+        <button role="tab" aria-selected={mode === 'workspace'} className={mode === 'workspace' ? 'on' : ''} onClick={() => setMode('workspace')}>Workspace</button>
+      </div>
+      {mode === 'workspace' && <div className="search" aria-disabled="true">Search or ask · Ctrl K</div>}
+      <div className="topbar-end">
+        <button className="bell" aria-label={`Notifications${pending ? `: ${pending}` : ''}`} onClick={() => setSection('home')}>
+          🔔{pending > 0 && <span className="bell-badge">{pending}</span>}
+        </button>
+        <span className="me-chip">
+          <span className={`dot ${shown ?? 'off'}`} />
+          {name}
+          {status !== 'online' || !me ? (
+            <span className="mut">{status === 'connecting' ? 'Connecting…' : 'Offline'}</span>
+          ) : shown === 'in_call' || shown === 'in_meeting' ? (
+            <span className="mut">{PRESENCE_LABEL[shown]}</span>
+          ) : (
+            <select aria-label="Status" value={me.status} onChange={(e) => send.status(e.target.value as Status)}>
+              <option value="available">Available</option>
+              <option value="busy">Busy</option>
+              <option value="dnd">Do not disturb</option>
+            </select>
+          )}
+        </span>
+      </div>
+    </header>
+  )
+}

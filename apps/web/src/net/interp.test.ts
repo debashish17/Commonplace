@@ -1,64 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SNAP_DISTANCE, type Pose } from "@office/shared";
-import {
-  ArrivalPacer,
-  SnapshotBuffer,
-  toNpcView,
-  toPlayerView,
-  type RawNpcState,
-  type RawPlayerState,
-} from "./interp";
-
-function rawPlayer(over: Partial<RawPlayerState> = {}): RawPlayerState {
-  return {
-    id: "s1",
-    userId: "u1",
-    name: "Maya",
-    look: { body: "ch13", top: "#fff", accent: "#fff", bottom: "#fff", shoes: "#000", height: 1.7 },
-    x: 1,
-    z: 2,
-    facing: 0,
-    pose: "walk",
-    speed: 2.3,
-    activity: { kind: "", targetId: "" },
-    status: "available",
-    zoneId: "",
-    lastSeq: 9,
-    ...over,
-  };
-}
-
-describe("toPlayerView / toNpcView", () => {
-  it("maps the wire sentinels back to null", () => {
-    const view = toPlayerView(rawPlayer());
-    expect(view.activity).toBeNull();
-    expect(view.zoneId).toBeNull();
-    expect(view.pose).toBe("walk");
-    expect(view.status).toBe("available");
-  });
-
-  it("keeps a real activity and zone", () => {
-    const view = toPlayerView(
-      rawPlayer({ activity: { kind: "seat", targetId: "seat:1,2" }, zoneId: "team_a" }),
-    );
-    expect(view.activity).toEqual({ kind: "seat", targetId: "seat:1,2" });
-    expect(view.zoneId).toBe("team_a");
-  });
-
-  it("maps npcs", () => {
-    const raw: RawNpcState = {
-      id: "n1",
-      name: "Kenji",
-      look: rawPlayer().look,
-      x: 3,
-      z: 4,
-      facing: 1,
-      pose: "type",
-      speed: 0,
-    };
-    expect(toNpcView(raw)).toEqual({ ...raw, pose: "type" });
-  });
-});
+import { ArrivalPacer, SnapshotBuffer } from "./interp";
 
 describe("SnapshotBuffer", () => {
   const snap = (t: number, x: number, pose: Pose = "walk") => ({
@@ -95,10 +37,10 @@ describe("SnapshotBuffer", () => {
     expect(SNAP_DISTANCE).toBe(0.3);
     const buf = new SnapshotBuffer();
     buf.push(snap(0, 0, "walk"));
-    buf.push(snap(200, 1.5, "sit_down"));
+    buf.push(snap(200, 1.5, "jog"));
     const s = buf.sample(200)!;
     expect(s.x).toBe(1.5);
-    expect(s.pose).toBe("sit_down");
+    expect(s.pose).toBe("jog");
     expect(s.snapped).toBe(true);
   });
 

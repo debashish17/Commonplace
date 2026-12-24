@@ -1,99 +1,78 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { BrightnessContrast, EffectComposer, HueSaturation, N8AO, TiltShift2, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { BrightnessContrast, EffectComposer, HueSaturation, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import { Suspense, useRef } from 'react'
+import { useApp } from '../app/store'
+import Architecture from './Architecture'
+import CameraRig from './CameraRig'
+import Cityscape from './Cityscape'
+import Desktops from './Desktops'
+import Furniture from './Furniture'
+import Lighting, { refreshShadows } from './Lighting'
 import LoadingScreen from './LoadingScreen'
 import { useLoading } from './loading'
-import Architecture from './Architecture'
-import Avatar, { hoverAt, walkTo } from './Avatar'
-import CameraRig from './CameraRig'
-import Furniture from './Furniture'
+import Me, { walkTo } from './Me'
 import './office.css'
-import Lighting, { refreshShadows } from './Lighting'
-import Cityscape from './Cityscape'
-import Colleagues from './Colleagues'
-import Desktops from './Desktops'
-import Pedestrians from './Pedestrians'
-import Sprites from './Sprites'
-import LiveShare from './displays/LiveShare'
-import WallDisplays from './displays/WallDisplays'
-import BoardTexture from '../board/BoardTexture'
-import Players from '../net/Players'
-import Panels from '../ui/Panels'
+import Others from './Others'
+import Crowd, { CROWD } from './Crowd'
 import { PALETTE } from './palette'
+import Sprites from './Sprites'
 import { OVERVIEW } from './state'
+import TrialStage from '../trial/TrialStage'
+import { TRIAL } from '../trial/store'
 
 /**
- * The office, the app's page (`?view=overview` frames the whole floor). The camera follows the
- * local avatar at a walking zoom. Ambient occlusion and daylight through the windows give the
- * interior depth; the composer applies tone mapping (it renders in linear HDR), a light grade and
- * a soft vignette; the overview adds a gentle tilt-shift so the eye settles on the office. (The
- * walking view stays sharp: people need to read it.)
+ * The 3D office, full screen under Office mode's bubbles. The camera follows the local person;
+ * `?view=overview` frames the whole floor. While Workspace mode covers it, it stops rendering.
  */
 
-const PARAMS = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '')
-// dev profiling switches: &noao, &noshadow
-const AO = !(import.meta.env.DEV && PARAMS.has('noao'))
-const SHADOWS = !(import.meta.env.DEV && PARAMS.has('noshadow'))
-
-/** Lifts the loading screen once the floor has rendered, then sets window.__officeReady (used by the
- * screenshot script and the e2e specs) once the screen is gone, so neither ever catches it fading. */
+/** Lifts the loading screen once the floor has rendered, then sets window.__officeReady. */
 function ReadySignal() {
   const frames = useRef(0)
   const ready = useRef(false)
-  const gl = useThree((s) => s.gl)
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__officeGl = gl   // renderer stats for profiling
+  useThree((s) => s.gl)
   useFrame(() => {
     frames.current += 1
-    if (frames.current === 2) refreshShadows()   // furniture has just mounted
-    if (frames.current === 3) useLoading.setState({ shown: true })   // the floor is drawn: fade the loading screen
-    // Ready after 20 frames and the loading screen's fade (a cap keeps it from ever waiting forever).
+    if (frames.current === 2) refreshShadows()
+    if (frames.current === 3) useLoading.setState({ shown: true })
     if (!ready.current && frames.current >= 20 && (useLoading.getState().gone || frames.current >= 300)) {
-      ready.current = true;
-      (window as unknown as { __officeReady?: boolean }).__officeReady = true
+      ready.current = true
+      ;(window as unknown as { __officeReady?: boolean }).__officeReady = true
     }
   })
   return null
 }
 
 export default function OfficeScene() {
+  const active = useApp((s) => s.mode === 'office')
+  const deselect = useApp((s) => s.selectPerson)
   return (
-    <div style={{ position: 'fixed', inset: 0, background: PALETTE.background }}>
-      {/* isolation: the name pills (drei Html, z-index up to 20) stay inside the scene's own
-          stacking layer, under the panels and the HUD, which come after it */}
-      <Canvas orthographic shadows={SHADOWS ? 'soft' : false} dpr={[1, 2]} gl={{ antialias: false, powerPreference: 'high-performance' }}
+    <div style={{ position: 'fixed', inset: 0, background: PALETTE.background, visibility: active ? 'visible' : 'hidden' }} aria-hidden={!active}>
+      <Canvas orthographic shadows="soft" dpr={[1, 2]} frameloop={active ? 'always' : 'never'}
+        gl={{ antialias: false, powerPreference: 'high-performance' }}
         camera={{ position: [0, 50, 0], zoom: 60 }} style={{ isolation: 'isolate' }}>
         <color attach="background" args={[PALETTE.background]} />
         <CameraRig />
         <Lighting />
         <Suspense fallback={null}>
-          <Architecture onPick={OVERVIEW ? undefined : (p) => walkTo({ x: p.x, z: p.z })}
-            onHover={OVERVIEW ? undefined : (p) => hoverAt(p && { x: p.x, z: p.z })} />
+          <Architecture onPick={OVERVIEW || TRIAL ? undefined : (p) => { deselect(null); walkTo({ x: p.x, z: p.z }) }} />
           <Furniture />
           <Desktops />
           <Sprites />
           <Cityscape />
-          {!OVERVIEW && <Avatar />}
-          <Colleagues />
-          <Players />
-          <WallDisplays />
-          <BoardTexture />
-          <LiveShare />
-          <Pedestrians />
+          {!OVERVIEW && !TRIAL && <Me />}
+          {TRIAL ? <TrialStage /> : <Others />}
+          {CROWD > 0 && <Crowd />}
           <ReadySignal />
         </Suspense>
         <EffectComposer multisampling={4}>
-          {[
-            AO && <N8AO key="ao" aoRadius={0.8} distanceFalloff={0.8} intensity={3.4} quality="medium" halfRes color="#1e2a3a" />,
-            <ToneMapping key="tone" mode={ToneMappingMode.NEUTRAL} />,
-            <HueSaturation key="sat" saturation={0.04} />,
-            <BrightnessContrast key="contrast" contrast={0.06} />,
-            OVERVIEW && <TiltShift2 key="tilt" blur={0.08} taper={0.6} start={[0.0, 0.5]} end={[1.0, 0.5]} samples={10} />,
-            <Vignette key="vignette" offset={0.3} darkness={0.3} />,
-          ].filter((e) => e !== false)}
+          <N8AO aoRadius={0.8} distanceFalloff={0.8} intensity={3.4} quality="medium" halfRes color="#1e2a3a" />
+          <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+          <HueSaturation saturation={0.04} />
+          <BrightnessContrast contrast={0.06} />
+          <Vignette offset={0.3} darkness={0.3} />
         </EffectComposer>
       </Canvas>
-      <Panels />
       <LoadingScreen />
     </div>
   )

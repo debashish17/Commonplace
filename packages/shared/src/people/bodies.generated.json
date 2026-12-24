@@ -1,78 +1,34 @@
 {
- "schemaVersion": 3,
+ "schemaVersion": 4,
  "bodies": [
   {
-   "id": "casual",
-   "height": 1.762,
-   "url": "/assets/people/casual.glb",
+   "id": "david",
+   "name": "David",
+   "build": "m",
+   "height": 1.763,
+   "hipsHeight": 0.961,
+   "url": "/assets/people/david.glb",
+   "tris": 47866,
    "meshes": [
-    {
-     "name": "Shoe",
-     "role": "shoes",
-     "tris": 2576
-    },
     {
      "name": "Body",
      "role": "fixed",
-     "tris": 20092
+     "tris": 17820
+    },
+    {
+     "name": "Sneakers",
+     "role": "shoes",
+     "tris": 4086
     },
     {
      "name": "Pants",
      "role": "bottom",
-     "tris": 2822
+     "tris": 7901
     },
     {
-     "name": "Shirt",
+     "name": "Hoody",
      "role": "top",
-     "tris": 12650
-    },
-    {
-     "name": "Eyeleashes",
-     "role": "fixed",
-     "tris": 896
-    },
-    {
-     "name": "Hair",
-     "role": "fixed",
-     "tris": 10756
-    }
-   ],
-   "tris": 49792
-  },
-  {
-   "id": "suit",
-   "height": 1.793,
-   "url": "/assets/people/suit.glb",
-   "meshes": [
-    {
-     "name": "Shoes",
-     "role": "shoes",
-     "tris": 4892
-    },
-    {
-     "name": "Body",
-     "role": "fixed",
-     "tris": 17867
-    },
-    {
-     "name": "Suit",
-     "role": "top",
-     "tris": 9970
-    },
-    {
-     "name": "Belt",
-     "role": "fixed",
-     "tris": 2476
-    },
-    {
-     "name": "Shirt",
-     "role": "accent",
-     "tris": 743
-    },
-    {
-     "name": "Pants",
-     "role": "bottom",
-     "tris": 5646
+     "tris": 7615
     },
     {
      "name": "Eyelashes",
@@ -82,15 +38,108 @@
     {
      "name": "Hair",
      "role": "fixed",
-     "tris": 9992
+     "tris": 9484
     }
    ],
-   "tris": 52546
+   "bytes": 1113660
   },
   {
-   "id": "suit_tie",
+   "id": "elizabeth",
+   "name": "Elizabeth",
+   "build": "f",
+   "height": 1.783,
+   "hipsHeight": 1,
+   "url": "/assets/people/elizabeth.glb",
+   "tris": 48221,
+   "meshes": [
+    {
+     "name": "_Pants",
+     "role": "bottom",
+     "tris": 5147
+    },
+    {
+     "name": "Shirt",
+     "role": "top",
+     "tris": 6666
+    },
+    {
+     "name": "Body",
+     "role": "fixed",
+     "tris": 19787
+    },
+    {
+     "name": "Heels",
+     "role": "shoes",
+     "tris": 5304
+    },
+    {
+     "name": "Eyelashes",
+     "role": "fixed",
+     "tris": 1024
+    },
+    {
+     "name": "Hair",
+     "role": "fixed",
+     "tris": 10293
+    }
+   ],
+   "bytes": 1323748
+  },
+  {
+   "id": "jody",
+   "name": "Jody",
+   "build": "f",
+   "height": 1.742,
+   "hipsHeight": 0.938,
+   "url": "/assets/people/jody.glb",
+   "tris": 52118,
+   "meshes": [
+    {
+     "name": "Pants",
+     "role": "bottom",
+     "tris": 6470
+    },
+    {
+     "name": "Sneakers",
+     "role": "shoes",
+     "tris": 4086
+    },
+    {
+     "name": "Shirt",
+     "role": "top",
+     "tris": 9914
+    },
+    {
+     "name": "Eyeleashes",
+     "role": "fixed",
+     "tris": 1024
+    },
+    {
+     "name": "Body",
+     "role": "fixed",
+     "tris": 17860
+    },
+    {
+     "name": "Zipper",
+     "role": "fixed",
+     "tris": 2932
+    },
+    {
+     "name": "Hair",
+     "role": "fixed",
+     "tris": 9832
+    }
+   ],
+   "bytes": 1174464
+  },
+  {
+   "id": "joe",
+   "name": "Joe",
+   "build": "m",
    "height": 1.784,
-   "url": "/assets/people/suit_tie.glb",
+   "hipsHeight": 0.996,
+   "url": "/assets/people/joe.glb",
+   "tris": 54935,
    "meshes": [
     {
      "name": "Shoes",
@@ -109,7 +158,7 @@
     },
     {
      "name": "Shirt",
-     "role": "accent",
+     "role": "top",
      "tris": 742
     },
     {
@@ -138,65 +187,503 @@
      "tris": 9774
     }
    ],
-   "tris": 54935
+   "bytes": 1308416
+  },
+  {
+   "id": "josh",
+   "name": "Josh",
+   "build": "m",
+   "height": 1.793,
+   "hipsHeight": 1.009,
+   "url": "/assets/people/josh.glb",
+   "tris": 52546,
+   "meshes": [
+    {
+     "name": "Shoes",
+     "role": "shoes",
+     "tris": 4892
+    },
+    {
+     "name": "Body",
+     "role": "fixed",
+     "tris": 17867
+    },
+    {
+     "name": "Suit",
+     "role": "top",
+     "tris": 9970
+    },
+    {
+     "name": "Belt",
+     "role": "fixed",
+     "tris": 2476
+    },
+    {
+     "name": "Shirt",
+     "role": "top",
+     "tris": 743
+    },
+    {
+     "name": "Pants",
+     "role": "bottom",
+     "tris": 5646
+    },
+    {
+     "name": "Eyelashes",
+     "role": "fixed",
+     "tris": 960
+    },
+    {
+     "name": "Hair",
+     "role": "fixed",
+     "tris": 9992
+    }
+   ],
+   "bytes": 1245928
+  },
+  {
+   "id": "kate",
+   "name": "Kate",
+   "build": "f",
+   "height": 1.759,
+   "hipsHeight": 0.952,
+   "url": "/assets/people/kate.glb",
+   "tris": 59192,
+   "meshes": [
+    {
+     "name": "Pants",
+     "role": "bottom",
+     "tris": 6984
+    },
+    {
+     "name": "Shirt",
+     "role": "top",
+     "tris": 15492
+    },
+    {
+     "name": "Body",
+     "role": "fixed",
+     "tris": 19864
+    },
+    {
+     "name": "Shoes",
+     "role": "shoes",
+     "tris": 3640
+    },
+    {
+     "name": "Eyelasshes",
+     "role": "fixed",
+     "tris": 768
+    },
+    {
+     "name": "Hair",
+     "role": "fixed",
+     "tris": 12444
+    }
+   ],
+   "bytes": 1502908
+  },
+  {
+   "id": "leonard",
+   "name": "Leonard",
+   "build": "m",
+   "height": 1.782,
+   "hipsHeight": 0.957,
+   "url": "/assets/people/leonard.glb",
+   "tris": 50262,
+   "meshes": [
+    {
+     "name": "Body",
+     "role": "fixed",
+     "tris": 18340
+    },
+    {
+     "name": "Pants",
+     "role": "bottom",
+     "tris": 5654
+    },
+    {
+     "name": "Sweater",
+     "role": "top",
+     "tris": 6756
+    },
+    {
+     "name": "Collar",
+     "role": "fixed",
+     "tris": 3697
+    },
+    {
+     "name": "Eyelashes",
+     "role": "fixed",
+     "tris": 704
+    },
+    {
+     "name": "Shoes",
+     "role": "shoes",
+     "tris": 4252
+    },
+    {
+     "name": "Hair",
+     "role": "fixed",
+     "tris": 10859
+    }
+   ],
+   "bytes": 1256132
+  },
+  {
+   "id": "lewis",
+   "name": "Lewis",
+   "build": "m",
+   "height": 1.768,
+   "hipsHeight": 0.977,
+   "url": "/assets/people/lewis.glb",
+   "tris": 49180,
+   "meshes": [
+    {
+     "name": "Ch12",
+     "role": "fixed",
+     "tris": 49180
+    }
+   ],
+   "bytes": 1023372
+  },
+  {
+   "id": "louise",
+   "name": "Louise",
+   "build": "f",
+   "height": 1.752,
+   "hipsHeight": 0.995,
+   "url": "/assets/people/louise.glb",
+   "tris": 52831,
+   "meshes": [
+    {
+     "name": "Heels",
+     "role": "shoes",
+     "tris": 5304
+    },
+    {
+     "name": "Body",
+     "role": "fixed",
+     "tris": 18894
+    },
+    {
+     "name": "Eyelashes",
+     "role": "fixed",
+     "tris": 1024
+    },
+    {
+     "name": "Pants",
+     "role": "bottom",
+     "tris": 7091
+    },
+    {
+     "name": "Suit",
+     "role": "top",
+     "tris": 9479
+    },
+    {
+     "name": "Shirt",
+     "role": "top",
+     "tris": 992
+    },
+    {
+     "name": "Hair",
+     "role": "fixed",
+     "tris": 10047
+    }
+   ],
+   "bytes": 1108704
+  },
+  {
+   "id": "martha",
+   "name": "Martha",
+   "build": "f",
+   "height": 1.77,
+   "hipsHeight": 0.978,
+   "url": "/assets/people/martha.glb",
+   "tris": 49675,
+   "meshes": [
+    {
+     "name": "Shirt",
+     "role": "top",
+     "tris": 360
+    },
+    {
+     "name": "Pants",
+     "role": "bottom",
+     "tris": 4114
+    },
+    {
+     "name": "Suit",
+     "role": "top",
+     "tris": 9374
+    },
+    {
+     "name": "Heels",
+     "role": "shoes",
+     "tris": 5304
+    },
+    {
+     "name": "Body",
+     "role": "fixed",
+     "tris": 19427
+    },
+    {
+     "name": "Eyelashes",
+     "role": "fixed",
+     "tris": 896
+    },
+    {
+     "name": "Hair",
+     "role": "fixed",
+     "tris": 10200
+    }
+   ],
+   "bytes": 1159904
+  },
+  {
+   "id": "megan",
+   "name": "Megan",
+   "build": "f",
+   "height": 1.752,
+   "hipsHeight": 1.001,
+   "url": "/assets/people/megan.glb",
+   "tris": 54883,
+   "meshes": [
+    {
+     "name": "Shirt",
+     "role": "top",
+     "tris": 8690
+    },
+    {
+     "name": "Pants",
+     "role": "bottom",
+     "tris": 7981
+    },
+    {
+     "name": "Body",
+     "role": "fixed",
+     "tris": 19170
+    },
+    {
+     "name": "Eyelashes",
+     "role": "fixed",
+     "tris": 704
+    },
+    {
+     "name": "Sneakers",
+     "role": "shoes",
+     "tris": 8004
+    },
+    {
+     "name": "Hair",
+     "role": "fixed",
+     "tris": 10334
+    }
+   ],
+   "bytes": 1556548
+  },
+  {
+   "id": "suzie",
+   "name": "Suzie",
+   "build": "f",
+   "height": 1.764,
+   "hipsHeight": 0.964,
+   "url": "/assets/people/suzie.glb",
+   "tris": 50759,
+   "meshes": [
+    {
+     "name": "Body",
+     "role": "fixed",
+     "tris": 19897
+    },
+    {
+     "name": "Pants",
+     "role": "bottom",
+     "tris": 5419
+    },
+    {
+     "name": "Shirt",
+     "role": "top",
+     "tris": 364
+    },
+    {
+     "name": "Coat",
+     "role": "top",
+     "tris": 9759
+    },
+    {
+     "name": "Shoe",
+     "role": "shoes",
+     "tris": 2576
+    },
+    {
+     "name": "Eyelashes",
+     "role": "fixed",
+     "tris": 768
+    },
+    {
+     "name": "Hair",
+     "role": "fixed",
+     "tris": 11976
+    }
+   ],
+   "bytes": 1051360
   }
  ],
- "moves": {
-  "url": "/assets/people/moves.glb",
-  "clips": [
-   {
-    "name": "idle",
-    "seconds": 7.833
-   },
-   {
-    "name": "walk",
-    "seconds": 1.033
-   },
-   {
-    "name": "jog",
-    "seconds": 0.733
-   },
-   {
-    "name": "talk",
-    "seconds": 1.933
-   },
-   {
-    "name": "talk_2",
-    "seconds": 2.233
-   },
-   {
-    "name": "phone",
-    "seconds": 38.833
-   },
-   {
-    "name": "interact",
-    "seconds": 3.233
-   },
-   {
-    "name": "sit_down",
-    "seconds": 2.233
-   },
-   {
-    "name": "seated",
-    "seconds": 1
-   },
-   {
-    "name": "stand_up",
-    "seconds": 2.267
-   },
-   {
-    "name": "sit_talk",
-    "seconds": 46.667
-   },
-   {
-    "name": "type",
-    "seconds": 16.467
-   }
-  ],
-  "metresPerSecond": {
-   "walk": 1.612,
-   "jog": 4.266
+ "moves": [
+  {
+   "set": "core",
+   "url": "/assets/people/moves.glb",
+   "clips": [
+    {
+     "name": "idle",
+     "seconds": 8.333
+    },
+    {
+     "name": "walk_m",
+     "seconds": 1.233
+    },
+    {
+     "name": "walk_f",
+     "seconds": 1.167
+    },
+    {
+     "name": "jog",
+     "seconds": 0.733
+    },
+    {
+     "name": "sit_down",
+     "seconds": 2.233
+    },
+    {
+     "name": "seated",
+     "seconds": 1
+    },
+    {
+     "name": "stand_up",
+     "seconds": 2.267
+    },
+    {
+     "name": "sit_idle",
+     "seconds": 4.3
+    },
+    {
+     "name": "type",
+     "seconds": 16.467
+    },
+    {
+     "name": "talk",
+     "seconds": 1.933
+    },
+    {
+     "name": "sit_talk",
+     "seconds": 46.667
+    },
+    {
+     "name": "phone",
+     "seconds": 38.833
+    }
+   ],
+   "bytes": 517460
   },
-  "standToSeat": 0.485
- }
+  {
+   "set": "extra",
+   "url": "/assets/people/moves-extra.glb",
+   "clips": [
+    {
+     "name": "idle_shift",
+     "seconds": 16.633
+    },
+    {
+     "name": "idle_happy",
+     "seconds": 2
+    },
+    {
+     "name": "idle_bored",
+     "seconds": 10.667
+    },
+    {
+     "name": "look_around",
+     "seconds": 6.333
+    },
+    {
+     "name": "think",
+     "seconds": 4.233
+    },
+    {
+     "name": "talk_2",
+     "seconds": 3.267
+    },
+    {
+     "name": "text",
+     "seconds": 23.567
+    },
+    {
+     "name": "interact",
+     "seconds": 3.233
+    },
+    {
+     "name": "sit_talk_2",
+     "seconds": 44.967
+    },
+    {
+     "name": "sit_clap",
+     "seconds": 1.167
+    },
+    {
+     "name": "sit_laugh",
+     "seconds": 8.333
+    },
+    {
+     "name": "drink",
+     "seconds": 8.867
+    },
+    {
+     "name": "wave",
+     "seconds": 0.533
+    },
+    {
+     "name": "laugh",
+     "seconds": 9.767
+    },
+    {
+     "name": "clap",
+     "seconds": 1.167
+    },
+    {
+     "name": "nod",
+     "seconds": 2.6
+    },
+    {
+     "name": "shrug",
+     "seconds": 2
+    },
+    {
+     "name": "sit_fist_pump",
+     "seconds": 3.267
+    },
+    {
+     "name": "sit_cheer",
+     "seconds": 2.067
+    },
+    {
+     "name": "sit_write",
+     "seconds": 5
+    },
+    {
+     "name": "agree",
+     "seconds": 1.833
+    }
+   ],
+   "bytes": 708632
+  }
+ ],
+ "metresPerSecond": {
+  "walk_m": 1.051,
+  "walk_f": 1.23,
+  "jog": 4.266
+ },
+ "standToSeat": 0.485,
+ "movesHipsHeight": 0.992
 }

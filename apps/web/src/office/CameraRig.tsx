@@ -2,7 +2,6 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect } from 'react'
 import * as THREE from 'three'
 import { WORLD } from '@office/shared'
-import { useMe } from './me'
 import { VIEW_DIR } from './palette'
 import { avatar, OVERVIEW, view } from './state'
 
@@ -17,8 +16,6 @@ const FOLLOW = 5                                   // 1/s, how quickly the view 
 // The view's target stays this far inside the floor's open south and west edges (and a little
 // inside the north and east walls), so walking along an edge does not fill the screen with void.
 const KEEP_IN = { west: 6, east: 2.5, north: 2, south: 6 }
-const EDITOR_PX = 548                              // the page sheet and the rail beside it (ui/appnav.css)
-const SCREEN_RIGHT = new THREE.Vector3(1, 0, 1).normalize()   // screen right on the floor, for the south-west camera
 
 function place(camera: THREE.OrthographicCamera, x: number, z: number) {
   camera.position.set(x, 0, z).addScaledVector(VIEW_DIR, 80)
@@ -72,14 +69,8 @@ export default function CameraRig() {
   useFrame((_, dt) => {
     if (OVERVIEW) return
     const k = 1 - Math.exp(-FOLLOW * Math.min(dt, 0.1))
-    let tx = THREE.MathUtils.clamp(avatar.x, KEEP_IN.west, WORLD.width - KEEP_IN.east)
-    let tz = THREE.MathUtils.clamp(avatar.z, KEEP_IN.north, WORLD.depth - KEEP_IN.south)
-    if (useMe.getState().editing) {
-      // frame the avatar itself, half a panel left of centre so the look editor does not cover it
-      const shift = EDITOR_PX / 2 / camera.zoom
-      tx = avatar.x + SCREEN_RIGHT.x * shift
-      tz = avatar.z + SCREEN_RIGHT.z * shift
-    }
+    const tx = THREE.MathUtils.clamp(avatar.x, KEEP_IN.west, WORLD.width - KEEP_IN.east)
+    const tz = THREE.MathUtils.clamp(avatar.z, KEEP_IN.north, WORLD.depth - KEEP_IN.south)
     view.x += (tx - view.x) * k
     view.z += (tz - view.z) * k
     place(camera, view.x, view.z)

@@ -1,7 +1,0 @@
-# V2-3B.1 recover from a stalled call
-
-Read AGENTS.md, START_HERE.md, PHASE_3B_LIVE_MEETINGS.md, CLOUD_WORKFLOW.md, architecture §12.5 and §12.9, the Phase 3 meeting report and PHASE_3B-SPOKEN-APPROVAL-review.md. Stay in 3B.1. Own apps/web/src/calls/**, docs/benchmarks/v2/phase3b-join-recovery/** and docs/reports/v2/PHASE_3B-JOIN-RECOVERY.md only.
-
-Deliver one visible product improvement. A user stuck joining must be able to cancel and recover in the same room without walking out. Bound stalled token and room connection waits with a clear timeout and Try again action. Return to explicit microphone or listen-only choice. Keep pending microphone permission cancellable. Never silently retry, publish a late microphone, start transcription or rejoin after exit. Clean up stale rooms and tracks, preserve status restoration and leave newer attempts untouched. Retain missing-credentials handling, microphone denial, existing fixture paths and zone isolation.
-
-Use the existing Docker Cloud sbx_001m8gx71gkcpwdnhzr24mn3ezg only for builds, tests, browsers and app processes. Exercise a stalled join, same-room retry into listen-only, and stale completion after cancel or zone change using controlled adapters. Capture the visible recovery and report what actually ran, including limits. Keep regression checks focused. No hosted LiveKit, provider evaluation, keys, new dependencies, services, machines, shared contracts or public deployment. Never weaken existing checks. Clean up own processes, commit scoped work and stop for lead review. No 3B.2 or Phase 5.

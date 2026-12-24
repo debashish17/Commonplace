@@ -1,0 +1,76 @@
+import CallControls from '../calls/CallControls'
+import MeetingGrid from '../calls/MeetingGrid'
+import { myCall, useNet } from '../net/room'
+import ChatView from './home/ChatView'
+import HomeSidebar from './home/HomeSidebar'
+import MembersPanel from './home/MembersPanel'
+import { useApp, type Section } from './store'
+
+/**
+ * Workspace mode (Q53): rail, a sidebar per section, the main area and a right panel. Home is
+ * real from M1; the other sections are placeholders naming the milestone that fills them. The
+ * call panel is pinned at the bottom of every sidebar.
+ */
+const SECTIONS: { id: Section; label: string; milestone: string; sidebar: string[] }[] = [
+  { id: 'home', label: 'Home', milestone: 'M1 · calls & chat', sidebar: [] },
+  { id: 'clients', label: 'Clients', milestone: 'M4 · rooms are records', sidebar: ['Search', 'All · Mine · At risk', 'Client list'] },
+  { id: 'meetings', label: 'Meetings', milestone: 'M5 · business meetings', sidebar: ['Live now', 'Today', 'Earlier'] },
+  { id: 'approvals', label: 'Approvals', milestone: 'M5 · business meetings', sidebar: ['Needs me', 'Important', 'Everyday', 'Unassigned topics', 'History'] },
+  { id: 'myday', label: 'My day', milestone: 'M6 · AI answers', sidebar: ['Brief', 'My tasks', 'Promises due', 'Meetings today', 'Drafts from Ada'] },
+  { id: 'brain', label: 'Brain', milestone: 'M7 · company brain', sidebar: ['Search', 'Graph view', 'Page tree'] },
+  { id: 'admin', label: 'Admin', milestone: 'M3 · roles & sign-in', sidebar: ['People & roles', 'Leads', 'Private clients', 'Office layout & theme', 'Room access', 'AI & providers'] },
+]
+
+function Stage() {
+  const setStage = useApp((s) => s.setStage)
+  const inCall = useNet((s) => Boolean(myCall(s)))
+  return (
+    <section className="stage" aria-label="Call stage">
+      <header className="chat-head"><h2>Call</h2><button className="mini" onClick={() => setStage(false)}>Back to chat</button></header>
+      {inCall ? <MeetingGrid /> : <p className="mut">You're not in a call.</p>}
+    </section>
+  )
+}
+
+export default function Workspace() {
+  const section = useApp((s) => s.section)
+  const setSection = useApp((s) => s.setSection)
+  const stage = useApp((s) => s.stage)
+  const requests = useNet((s) => s.requests.length)
+  const unread = useNet((s) => Object.values(s.unread).reduce((a, b) => a + b, 0))
+  const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0]
+  const top = SECTIONS.filter((s) => s.id !== 'admin')
+  return (
+    <div className="workspace">
+      <nav className="rail" aria-label="Sections">
+        {top.map((s) => (
+          <button key={s.id} className={s.id === section ? 'ri on' : 'ri'} aria-current={s.id === section ? 'page' : undefined} onClick={() => setSection(s.id)}>
+            {s.label}
+            {s.id === 'home' && requests + unread > 0 && <span className="rail-badge">{requests + unread}</span>}
+          </button>
+        ))}
+        <div className="rail-gap" />
+        <button className={section === 'admin' ? 'ri on' : 'ri'} onClick={() => setSection('admin')}>Admin</button>
+      </nav>
+      <aside className="sidebar">
+        <div className="sidebar-scroll">
+          <div className="sidebar-title">{current.label}</div>
+          {section === 'home' ? <HomeSidebar /> : current.sidebar.map((row) => <div className="it muted" key={row}>{row}</div>)}
+        </div>
+        <CallControls variant="panel" />
+      </aside>
+      <main className="ws-main">
+        {section === 'home' ? (stage ? <Stage /> : <ChatView />) : (
+          <div className="placeholder">
+            <h2>{current.label}</h2>
+            <p className="mut">This section is built in {current.milestone}. The layout follows the approved mockups.</p>
+          </div>
+        )}
+      </main>
+      <aside className="right" aria-label="Members">
+        <div className="tabs"><span className="tab">Details</span><span className="tab on">Members</span><span className="tab">Ada</span></div>
+        <MembersPanel />
+      </aside>
+    </div>
+  )
+}

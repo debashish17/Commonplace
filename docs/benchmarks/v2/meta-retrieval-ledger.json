@@ -1,9 +1,0 @@
-{
-  "model": "muse-spark-1.3-contributor",
-  "baseURL": "https://api.meta.ai/v1",
-  "attempts": 12,
-  "reservedUSD": 1.2,
-  "cumulativeUSD": 15.7,
-  "headroomUSD": 4.3,
-  "note": "Meta-only expansion demo, no vector search, bounded FTS — 2 live runs (6+6), paired replay 0 new calls"
-}
