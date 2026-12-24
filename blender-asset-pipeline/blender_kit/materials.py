@@ -34,10 +34,20 @@ PALETTE = {
     # upholstery
     "leather":      ((0.420, 0.150, 0.045), 0.45, 0.0, 1.0),
     "fabric_cream": ((0.700, 0.640, 0.550), 0.90, 0.0, 1.0),
-    "fabric_grey":  ((0.300, 0.300, 0.300), 0.90, 0.0, 1.0),
+    "fabric_grey":  ((0.330, 0.305, 0.280), 0.90, 0.0, 1.0),   # warm taupe grey (Lounge board sofas)
     "fabric_dark":  ((0.030, 0.030, 0.033), 0.90, 0.0, 1.0),
+    "fabric_graphite": ((0.068, 0.068, 0.072), 0.90, 0.0, 1.0),   # mid charcoal felt (high-back sofa)
     "fabric_sage":  ((0.120, 0.190, 0.065), 0.90, 0.0, 1.0),
     "fabric_rust":  ((0.450, 0.110, 0.040), 0.85, 0.0, 1.0),
+    "fabric_grey_light": ((0.380, 0.372, 0.385), 0.90, 0.0, 1.0),
+    # task-chair backs: open mesh stretched in a moulded frame (fine weave tile)
+    "mesh_dark":    ((0.052, 0.052, 0.055), 0.80, 0.0, 1.0),
+    "mesh_grey":    ((0.330, 0.325, 0.335), 0.80, 0.0, 1.0),
+    # their lumbar bands: a paler strip across the lower mesh, as on the Workstation board
+    "lumbar_dark":  ((0.088, 0.088, 0.092), 0.80, 0.0, 1.0),
+    "lumbar_grey":  ((0.470, 0.463, 0.475), 0.80, 0.0, 1.0),
+    "plastic_black": ((0.026, 0.026, 0.028), 0.55, 0.0, 1.0),
+    "plastic_grey":  ((0.300, 0.296, 0.305), 0.55, 0.0, 1.0),
     # greenery
     # greenery: sampled from the plant crops (mid, shadow and lit leaves are olive, not blue-green)
     "leaf":         ((0.095, 0.180, 0.014), 0.55, 0.0, 1.0),
@@ -73,7 +83,9 @@ EMISSION = {"led_panel": 1.2}
 
 # material: (detail texture from catalog/textures.py, metres one tile covers)
 TEXTURES = {
-    **{f: ("weave", 0.2) for f in ("fabric_dark", "fabric_cream", "fabric_grey", "fabric_sage", "fabric_rust")},
+    **{f: ("weave", 0.2) for f in ("fabric_dark", "fabric_graphite", "fabric_cream", "fabric_grey", "fabric_sage", "fabric_rust",
+                                    "fabric_grey_light")},
+    **{f: ("weave", 0.07) for f in ("mesh_dark", "mesh_grey", "lumbar_dark", "lumbar_grey")},
     **{f: ("felt", 0.35) for f in ("felt_grey", "felt_light", "felt_dark")},
     **{f: ("rug", 0.6) for f in ("rug_neutral", "rug_dark", "rug_pattern")},
     "oak": ("wood", 0.9), "oak_dark": ("wood", 0.9), "leather": ("leather", 0.3), "cork": ("cork", 0.3),

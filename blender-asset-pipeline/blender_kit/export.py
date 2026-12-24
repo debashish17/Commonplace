@@ -49,18 +49,43 @@ def join(root: bpy.types.Object, name: str) -> bpy.types.Object:
     return obj
 
 
+def _islands(bm: bmesh.types.BMesh) -> dict:
+    """Face -> (min, max) corners of the connected piece it belongs to (one leg, one top, ...)."""
+    seen, extent = set(), {}
+    for start in bm.faces:
+        if start in seen:
+            continue
+        piece, stack = [], [start]
+        seen.add(start)
+        while stack:
+            face = stack.pop()
+            piece.append(face)
+            for vert in face.verts:
+                for other in vert.link_faces:
+                    if other not in seen:
+                        seen.add(other)
+                        stack.append(other)
+        cos = [v.co for f in piece for v in f.verts]
+        box = (tuple(min(c[i] for c in cos) for i in range(3)), tuple(max(c[i] for c in cos) for i in range(3)))
+        for face in piece:
+            extent[face] = box
+    return extent
+
+
 def _box_uvs(bm: bmesh.types.BMesh, materials: list) -> None:
     """Box-projected UVs in units of each material's texture tile: every face maps from the two axes
-    it lies along, with u on its longer side so wood grain runs along a board or leg."""
+    it lies along, with u along the longer side of the piece it belongs to, so wood grain runs
+    the length of a board, leg or rail and one way across a round top (not per triangle)."""
     uv = bm.loops.layers.uv.new("UVMap")
+    pieces = _islands(bm)
     for face in bm.faces:
         name = materials[face.material_index].name.removeprefix("VO_") if materials else ""
         tile = TEXTURES.get(name, (None, 1.0))[1]
         normal = face.normal
         axis = max(range(3), key=lambda a: abs(normal[a]))
         a, b = [i for i in range(3) if i != axis]
-        cos = [loop.vert.co for loop in face.loops]
-        if max(c[b] for c in cos) - min(c[b] for c in cos) > max(c[a] for c in cos) - min(c[a] for c in cos):
+        lo, hi = pieces[face]
+        if hi[b] - lo[b] > (hi[a] - lo[a]) * 1.02:
             a, b = b, a
         for loop in face.loops:
             loop[uv].uv = (loop.vert.co[a] / tile, loop.vert.co[b] / tile)

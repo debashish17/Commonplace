@@ -9,7 +9,7 @@ import random
 from dataclasses import dataclass
 
 from ..materials import mat
-from ..parts import blob, rod, slab
+from ..parts import blob, rod, slab, tube_loop
 
 
 @dataclass(frozen=True)
@@ -43,21 +43,14 @@ def post(root, material, x, y, z, size):
 
 
 def loop_leg_y(root, material, x, y, z_top, bar=0.05):
-    """O-shaped desk leg in the YZ plane at x, spanning y=(y0, y1) from the floor to z_top."""
-    xs = (x - bar / 2, x + bar / 2)
-    slab(root, material, xs, y, (0.0, bar * 0.6), bevel=0.004)
-    slab(root, material, xs, y, (z_top - bar * 0.6, z_top), bevel=0.004)
-    for yy in (y[0] + bar / 2, y[1] - bar / 2):
-        post(root, material, x, yy, (0.0, z_top), bar)
+    """O-shaped desk leg in the YZ plane at x, spanning y=(y0, y1) from the floor to z_top: one bent
+    rectangular tube with softly radiused corners (Workstation board)."""
+    tube_loop(root, material, x, ("y", y), (0.0, z_top), bar, bar * 0.8)
 
 
 def loop_leg_x(root, material, y, x, z_top, bar=0.05):
     """O-shaped leg in the XZ plane at y, spanning x=(x0, x1)."""
-    ys = (y - bar / 2, y + bar / 2)
-    slab(root, material, x, ys, (0.0, bar * 0.6), bevel=0.004)
-    slab(root, material, x, ys, (z_top - bar * 0.6, z_top), bevel=0.004)
-    for xx in (x[0] + bar / 2, x[1] - bar / 2):
-        post(root, material, xx, y, (0.0, z_top), bar)
+    tube_loop(root, material, y, ("x", x), (0.0, z_top), bar, bar * 0.8)
 
 
 def casters(root, w, d, r=0.025, inset=0.04):
