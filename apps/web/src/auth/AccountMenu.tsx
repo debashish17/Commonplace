@@ -14,11 +14,16 @@ export default function AccountMenu() {
       </span>
       {me.isDemo && demoKey ? (
         <select aria-label="View as" value={demoKey} onChange={(e) => void switchDemo(e.target.value as DemoKey)}>
-          {DEMO_PEOPLE.map((p) => <option key={p.key} value={p.key}>View as {p.name.split(' ')[0]} ({p.key === 'lead' ? 'Lead' : ROLE_LABEL[p.role]})</option>)}
+          {DEMO_PEOPLE.map((p) => <option key={p.key} value={p.key}>{p.name.split(' ')[0]} · {p.key === 'lead' ? 'Lead' : ROLE_LABEL[p.role]}</option>)}
         </select>
       ) : null}
-      <button className="mini ghost" onClick={openCreator}>Character</button>
-      <button className="mini ghost" onClick={() => void signOut()}>Sign out</button>
+      {/* M11: icon buttons with their names as labels and tooltips, to declutter the bar */}
+      <button className="icon-btn" aria-label="Character" title="Character" onClick={openCreator}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" /></svg>
+      </button>
+      <button className="icon-btn" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 5h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h9" /></svg>
+      </button>
     </span>
   )
 }

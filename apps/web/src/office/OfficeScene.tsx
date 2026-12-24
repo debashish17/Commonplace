@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { BrightnessContrast, EffectComposer, HueSaturation, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { BrightnessContrast, EffectComposer, HueSaturation, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import { Suspense, useEffect, useRef } from 'react'
 import { useApp } from '../app/store'
@@ -10,7 +10,8 @@ import Desktops from './Desktops'
 import Furniture from './Furniture'
 import Lighting, { refreshShadows } from './Lighting'
 import LoadingScreen from './LoadingScreen'
-import { useLoading } from './loading'
+import { bodiesLoading, useLoading } from './loading'
+import { useNet } from '../net/room'
 import Me, { walkTo } from './Me'
 import './office.css'
 import Others from './Others'
@@ -34,11 +35,17 @@ import { TRIAL } from '../trial/store'
 function ReadySignal() {
   const frames = useRef(0)
   const ready = useRef(false)
+  const settled = useRef(0)   // frames in a row with everyone's body loaded
   useThree((s) => s.gl)
   useFrame(() => {
     frames.current += 1
     if (frames.current === 2) refreshShadows()
-    if (frames.current === 3) useLoading.setState({ shown: true })
+    // M11: wait for the people already here (their bodies), then lift the screen; at most ~20 s
+    if (frames.current >= 3 && !useLoading.getState().shown) {
+      const joining = useNet.getState().status === 'connecting'
+      settled.current = !joining && bodiesLoading.count() === 0 ? settled.current + 1 : 0
+      if (settled.current >= 15 || frames.current >= 1200) useLoading.setState({ shown: true })
+    }
     if (!ready.current && frames.current >= 20 && (useLoading.getState().gone || frames.current >= 300)) {
       ready.current = true
       ;(window as unknown as { __officeReady?: boolean }).__officeReady = true
@@ -79,12 +86,14 @@ export default function OfficeScene() {
           {CROWD > 0 && <Crowd />}
           <ReadySignal />
         </Suspense>
-        <EffectComposer multisampling={4}>
+        {/* M11: SMAA instead of 4x MSAA: same edges at this zoom, 24 -> 16.7 ms a frame at DPR 1.5 */}
+        <EffectComposer multisampling={0}>
           <N8AO aoRadius={0.8} distanceFalloff={0.8} intensity={3.4} quality="medium" halfRes color="#1e2a3a" />
           <ToneMapping mode={ToneMappingMode.NEUTRAL} />
           <HueSaturation saturation={0.04} />
           <BrightnessContrast contrast={0.06} />
           <Vignette offset={0.3} darkness={0.3} />
+          <SMAA />
         </EffectComposer>
       </Canvas>
       <LoadingScreen />

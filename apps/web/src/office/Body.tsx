@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { BODIES, CORE_MOVES, IDLE_VARIANTS, PEOPLE, clipFor, hipsScale, meshesFor, type BodyInfo, type Look, type LookPart } from '@office/shared'
+import { BODIES, CORE_MOVES, IDLE_VARIANTS, PEOPLE, SEATED, clipFor, hipsScale, meshesFor, type BodyInfo, type Look, type LookPart } from '@office/shared'
 import { accessoryFor, cupFor } from './accessories'
 import { peopleStats } from './peopleStats'
 
@@ -17,6 +17,11 @@ import { peopleStats } from './peopleStats'
 export type Motion = { pose: string; speed: number; action?: string; emote?: string; talking?: boolean }
 
 const FADE = 0.3
+/** M11: starting and stopping blend a little longer, so walking eases in and out. */
+const FADE_MOVE = 0.42
+const MOVING = new Set(['idle', 'talk', 'walk_m', 'walk_f', 'jog'])
+/** M11: played once between standing and seated. */
+const TRANSITIONS = new Set(['sit_down', 'stand_up'])
 const REACH = 1.2   // metres: a sphere this big round the feet holds the whole body
 const EXTRA_MOVES = PEOPLE.moves.find((m) => m.set === 'extra') ?? CORE_MOVES
 const SECONDS = new Map(PEOPLE.moves.flatMap((m) => m.clips.map((c) => [c.name, c.seconds] as const)))
@@ -102,6 +107,7 @@ export default function Body({ bodyId, look, motion }: { bodyId: string; look?: 
   const playing = useRef<{ name: string; action: THREE.AnimationAction } | null>(null)
   const pending = useRef(0)   // seconds not yet given to the mixer while off screen
   const idle = useRef({ since: 0, variant: '', until: 0, next: 10 + Math.random() * 10 })
+  const change = useRef<{ seated: boolean | null; clip: string; until: number }>({ seated: null, clip: '', until: 0 })
 
   // stop on unmount, and forget what was playing so a remount (React StrictMode in development) starts it again
   useEffect(() => () => { mixer.stopAllAction(); mixer.uncacheRoot(model); playing.current = null }, [mixer, model])
@@ -127,16 +133,30 @@ export default function Body({ bodyId, look, motion }: { bodyId: string; look?: 
       id.since = 0
       id.variant = ''
     }
+    // Sitting down or standing up: the move between, once, unless they walk off or emote.
+    const seated = SEATED.has(action)
+    const ch = change.current
+    if (ch.seated !== seated) {
+      const between = seated ? 'sit_down' : 'stand_up'
+      if (ch.seated !== null && clips.has(between)) { ch.clip = between; ch.until = now + (SECONDS.get(between) ?? 1.5) * 0.92 }
+      ch.seated = seated
+    }
+    if (ch.clip && (now >= ch.until || pose === 'walk' || pose === 'jog' || emote)) ch.clip = ''
+    if (ch.clip) clip = ch.clip
     if (playing.current?.name !== clip) {
       const next = clips.get(clip) ?? clips.get('idle')
       if (next) {
         const a = mixer.clipAction(next)
-        a.reset().setEffectiveWeight(1).fadeIn(playing.current ? FADE : 0).play()
-        playing.current?.action.fadeOut(FADE)
+        const once = TRANSITIONS.has(clip)
+        a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity)
+        a.clampWhenFinished = once
+        const fade = playing.current && MOVING.has(playing.current.name) && MOVING.has(clip) ? FADE_MOVE : FADE
+        a.reset().setEffectiveWeight(1).fadeIn(playing.current ? fade : 0).play()
+        playing.current?.action.fadeOut(fade)
         playing.current = { name: clip, action: a }
       }
     }
-    if (playing.current) playing.current.action.timeScale = chosen.rate
+    if (playing.current) playing.current.action.timeScale = ch.clip ? 1 : chosen.rate
     if (cup) cup.visible = action === 'drink'
     pending.current += dt
     model.getWorldPosition(sphere.center)

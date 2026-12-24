@@ -23,3 +23,6 @@ apps/web/public/assets/trial/
 
 # Mixamo people (baked by apps/web/scripts/people/bake.mjs; licence forbids redistributing them)
 apps/web/public/assets/people/
+
+# M11: demo recordings (large videos, kept locally)
+recordings/

@@ -1,14 +1,17 @@
 import { Html } from '@react-three/drei'
-import { Suspense, forwardRef } from 'react'
-import type * as THREE from 'three'
+import { useFrame } from '@react-three/fiber'
+import { Suspense, forwardRef, useEffect, useRef } from 'react'
+import * as THREE from 'three'
 import Video from '../calls/Video'
 import type { Look } from '@office/shared'
 import Body, { type Motion } from './Body'
+import { bodiesLoading } from './loading'
 
 /**
  * A person in the office: their body (a baked Mixamo character, roadmap M2) with a name pill,
  * and in a 1:1 call a video bubble above it while their camera is on (Q8). Until the body has
- * loaded, a plain capsule in the person's colour stands in. Clicking the person selects them.
+ * loaded, a soft ring pulses where they stand (M11: no capsules), and the loading screen waits for
+ * the people already in the office. Clicking the person selects them.
  */
 const TONES = ['#c8894a', '#6f8fa8', '#7c9a6e', '#b07a8c', '#8a7fb0', '#c9a14a', '#5f9e98']
 
@@ -45,10 +48,32 @@ export function StandIn({ name }: { name: string }) {
   )
 }
 
+/** While a body loads: a pulsing ring on the floor in the person's colour; counted as loading. */
+function Arriving({ name }: { name: string }) {
+  const ring = useRef<THREE.Mesh>(null)
+  useEffect(() => {
+    bodiesLoading.add()
+    return () => bodiesLoading.done()
+  }, [])
+  useFrame(({ clock }) => {
+    const m = ring.current
+    if (!m) return
+    const t = (clock.elapsedTime * 0.8) % 1
+    m.scale.setScalar(0.6 + t * 0.6)
+    ;(m.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - t)
+  })
+  return (
+    <mesh ref={ring} rotation-x={-Math.PI / 2} position={[0, 0.02, 0]}>
+      <ringGeometry args={[0.28, 0.36, 40]} />
+      <meshBasicMaterial color={toneFor(name)} transparent depthWrite={false} />
+    </mesh>
+  )
+}
+
 const Person = forwardRef<THREE.Group, Props>(function Person({ name, bodyId, look, motion, me, onSelect, video, talking, guest, badge }, ref) {
   return (
     <group ref={ref}>
-      <Suspense fallback={<StandIn name={name} />}>
+      <Suspense fallback={<Arriving name={name} />}>
         <Body bodyId={bodyId} look={look} motion={motion} />
       </Suspense>
       {onSelect && (

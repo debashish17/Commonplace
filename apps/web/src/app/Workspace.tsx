@@ -13,6 +13,7 @@ import { myCall, useNet } from '../net/room'
 import ChatView from './home/ChatView'
 import HomeSidebar from './home/HomeSidebar'
 import MembersPanel from './home/MembersPanel'
+import RailIcon from './RailIcon'
 import { useApp, type Section } from './store'
 
 /**
@@ -54,19 +55,29 @@ export default function Workspace() {
   const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0]
   // Q44: only admins run the office; with sign-in on, others do not see the Admin entry.
   const showAdmin = !signIn || role === 'admin'
-  const top = SECTIONS.filter((s) => s.id !== 'admin')
+  // M11: the rail in groups, order unchanged: home, the records, your day and what the office knows
+  const groups: Section[][] = [['home'], ['clients', 'meetings', 'approvals'], ['myday', 'brain']]
+  const badge: Partial<Record<Section, number>> = { home: requests + unread, approvals: needsMe }
+  const item = (id: Section) => {
+    const s = SECTIONS.find((x) => x.id === id)!
+    const n = badge[id] ?? 0
+    return (
+      <button key={id} className={id === section ? 'ri on' : 'ri'} aria-current={id === section ? 'page' : undefined} onClick={() => setSection(id)}>
+        <RailIcon id={id} />
+        <span className="ri-label">{s.label}</span>
+        {n > 0 && <span className="rail-badge">{n > 99 ? '99+' : n}</span>}
+      </button>
+    )
+  }
   return (
     <div className="workspace">
       <nav className="rail" aria-label="Sections">
-        {top.map((s) => (
-          <button key={s.id} className={s.id === section ? 'ri on' : 'ri'} aria-current={s.id === section ? 'page' : undefined} onClick={() => setSection(s.id)}>
-            {s.label}
-            {s.id === 'home' && requests + unread > 0 && <span className="rail-badge">{requests + unread}</span>}
-            {s.id === 'approvals' && needsMe > 0 && <span className="rail-badge">{needsMe}</span>}
-          </button>
+        <div className="rail-brand" aria-hidden="true">C</div>
+        {groups.map((g, i) => (
+          <div key={i} className="rail-group">{g.map(item)}</div>
         ))}
         <div className="rail-gap" />
-        {showAdmin && <button className={section === 'admin' ? 'ri on' : 'ri'} onClick={() => setSection('admin')}>Admin</button>}
+        {showAdmin && item('admin')}
       </nav>
       <aside className="sidebar">
         <div className="sidebar-scroll">

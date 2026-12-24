@@ -6,6 +6,7 @@ import { openAda } from '../ada/store'
 import { adaSnap } from '../net/room'
 import type { Motion } from './Body'
 import Person from './Person'
+import { turnToward } from './turn'
 
 /**
  * Ada in the office (M8): the AI coworker, drawn like a person from the server's synced spot.
@@ -27,7 +28,7 @@ export default function Ada() {
     const k = Math.min(1, dt * 10)
     g.position.x += (adaSnap.x - g.position.x) * k
     g.position.z += (adaSnap.z - g.position.z) * k
-    g.rotation.y = adaSnap.facing
+    g.rotation.y = turnToward(g.rotation.y, adaSnap.facing, dt)
     motion.current.pose = adaSnap.speed > 0 ? 'walk' : 'stand'
     motion.current.speed = adaSnap.speed
   })
