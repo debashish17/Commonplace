@@ -10,3 +10,4 @@ export * from "./records/index.js";
 export * from "./meetings/index.js";
 export * from "./ask/index.js";
 export * from "./brain/index.js";
+export * from "./coworker/index.js";

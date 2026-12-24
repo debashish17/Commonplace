@@ -6,6 +6,7 @@ import { ChatBook } from "../chat/chatBook.js";
 import { processMeeting, type MeetingDeps } from "../meetings/pipeline.js";
 import { keepRoomNote } from "../brain/notes.js";
 import { syncBrain } from "../brain/writer.js";
+import { dueReminder } from "../agent/brief.js";
 import { MeetingRecorder, type Recording } from "../meetings/recorder.js";
 import {
   CallAnswer,
@@ -31,6 +32,10 @@ import {
   TranscriptLineSend,
   dmPeer,
   TICK_DT,
+  ADA_DESK,
+  adaGoal,
+  planWalk,
+  stepAda,
   WORLD,
   inTheWay,
   stepPlayer,
@@ -77,6 +82,8 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
 
   override onCreate(): void {
     this.setState(new OfficeState());
+    this.state.ada.x = ADA_DESK.x;
+    this.state.ada.z = ADA_DESK.z;
     this.patchRate = null;
     this.lastPoll = performance.now();
     this.setSimulationInterval(() => this.poll(), TICK_POLL_MS);
@@ -133,6 +140,14 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   override onJoin(client: Client, _options: unknown, who: Identity): void {
     this.releaseDropped(who.userId);
     this.brainSoon(); // records may have changed outside the office (a seed, an import)
+    // M8: a reminder about promises coming due on your clients, once as you arrive.
+    const sql = OfficeRoom.meetings?.sql;
+    if (sql && who.role !== "guest" && /^[0-9a-f-]{36}$/i.test(who.userId)) {
+      dueReminder(sql, who.userId, new Date().toISOString().slice(0, 10)).then(
+        (text) => { if (text) client.send(SERVER_MESSAGE.notice, { text }); },
+        () => undefined,
+      );
+    }
     const at = this.freeSpawn();
     const player = new PlayerState();
     player.id = client.sessionId;
@@ -199,6 +214,28 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   /** The meeting ended: notes, topics and proposals, then tell the attendees and every view. */
+  private adaPath: Point[] = [];
+  private adaGoalKey = "desk";
+  /** M8: Ada walks to the room of a business meeting, and back to her desk after. */
+  private stepAda(): void {
+    const ada = this.state.ada;
+    const goal = adaGoal([...this.state.calls.values()]);
+    const key = goal.zoneId ?? "desk";
+    if (key !== this.adaGoalKey) {
+      this.adaGoalKey = key;
+      this.adaPath = planWalk({ x: ada.x, z: ada.z }, goal.point);
+    }
+    if (!this.adaPath.length && ada.speed === 0) return;
+    const next = stepAda({ x: ada.x, z: ada.z, facing: ada.facing, speed: ada.speed, path: this.adaPath }, TICK_DT);
+    this.adaPath = next.path;
+    ada.x = next.x;
+    ada.z = next.z;
+    ada.facing = next.facing;
+    ada.speed = next.speed;
+    ada.zoneId = next.path.length ? "" : goal.zoneId ?? "";
+    ada.activity = next.path.length ? "walking" : goal.zoneId ? "meeting" : "desk";
+  }
+
   private brainTimer: ReturnType<typeof setTimeout> | null = null;
   /** M7: rewrite the brain shortly after records change (coalesced), then tell every view. */
   private brainSoon(): void {
@@ -319,6 +356,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
 
   /** One fixed step for everyone. Exposed for tests. */
   tick(): void {
+    this.stepAda();
     for (const [id, player] of this.state.players.entries()) {
       const session = this.sessions.get(id);
       if (session) this.stepOne(player, session, this.othersThan(id));

@@ -25,10 +25,12 @@ OfficeRoom.meetings = access.sql ? { sql: access.sql, llm } : null;
 const { embedderFromEnv } = await import("./ask/embed.js");
 const { askHandler } = await import("./ask/http.js");
 const embedder = embedderFromEnv();
+const { coworker } = await import("./agent/http.js");
+const ada = access.sql && access.supabase ? coworker({ sql: access.sql, llm, embedder }, tokenVerifier(access.supabase.url), access.supabase) : null;
 const ask = access.sql && access.supabase ? askHandler({ sql: access.sql, llm, embedder }, tokenVerifier(access.supabase.url), access.sql) : null;
 if (!access.supabase && !access.config.allowNameJoin) throw new Error("No sign-in configured: set SUPABASE_URL, SUPABASE_ANON_KEY and DATABASE_URL");
 
-const gameServer = createServer({ origins, ai: llm.name === "fixture" ? "fixture" : "model", ask, signIn: Boolean(access.supabase), demo: access.supabase ? demoSignIn(access.supabase) : null });
+const gameServer = createServer({ origins, ai: llm.name === "fixture" ? "fixture" : "model", ask, coworker: ada, signIn: Boolean(access.supabase), demo: access.supabase ? demoSignIn(access.supabase) : null });
 await gameServer.listen(port);
 if (access.sql) {
   const { syncBrain } = await import("./brain/writer.js");

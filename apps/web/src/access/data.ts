@@ -178,7 +178,7 @@ export async function loadMeetings(): Promise<Meeting[]> {
   }))
 }
 
-export type BrainKind = 'client' | 'project' | 'person' | 'decision' | 'topic'
+export type BrainKind = 'client' | 'project' | 'person' | 'decision' | 'topic' | 'document'
 export type BrainPage = { id: string; kind: BrainKind; title: string; clientId: string | null; updatedAt: string }
 export type BrainLine = { id: string; text: string; sourceKind: string; sourceId: string | null; clientId: string | null; author: 'ai' | 'person'; editedBy: string | null; editedAt: string | null }
 export type BrainLink = { from: string; to: string }

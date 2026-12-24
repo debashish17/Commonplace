@@ -82,10 +82,39 @@ export interface OfficeState {
   calls: MapSchema<CallState>;
   /** Room zone id to its door: open | knock | locked. */
   access: MapSchema<string>;
+  ada: AdaState;
 }
+/** Ada, the AI coworker (M8): where she is and what she is doing. */
+export interface AdaState {
+  x: number;
+  z: number;
+  facing: number;
+  speed: number;
+  zoneId: string;
+  activity: string;
+}
+export class AdaState extends Schema {
+  constructor() {
+    super();
+    this.x = 0;
+    this.z = 0;
+    this.facing = 0;
+    this.speed = 0;
+    this.zoneId = "";
+    this.activity = "desk";
+  }
+}
+type("float32")(AdaState.prototype, "x");
+type("float32")(AdaState.prototype, "z");
+type("float32")(AdaState.prototype, "facing");
+type("float32")(AdaState.prototype, "speed");
+type("string")(AdaState.prototype, "zoneId");
+type("string")(AdaState.prototype, "activity");
+
 export class OfficeState extends Schema {
   constructor() {
     super();
+    this.ada = new AdaState();
     this.players = new MapSchema<PlayerState>();
     this.calls = new MapSchema<CallState>();
     this.access = new MapSchema<string>();
@@ -94,3 +123,4 @@ export class OfficeState extends Schema {
 type({ map: PlayerState })(OfficeState.prototype, "players");
 type({ map: CallState })(OfficeState.prototype, "calls");
 type({ map: "string" })(OfficeState.prototype, "access");
+type(AdaState)(OfficeState.prototype, "ada");

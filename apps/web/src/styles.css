@@ -304,3 +304,36 @@ button.ai-bar .mut { margin-left: auto; font-size: 12px; }
 .brain-graph .node.dim { opacity: .25; }
 .brain-graph .node circle { stroke: #fff; stroke-width: 2; }
 .brain-graph .node text { font-size: 12px; fill: #3b372f; paint-order: stroke; stroke: #fff; stroke-width: 3px; pointer-events: none; }
+
+/* Ada, the AI coworker (M8) */
+.pill-ai { margin-left: 6px; font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 6px; background: #e1ebf3; color: #3d607d; }
+.ada-chat { position: fixed; right: 16px; bottom: 16px; top: 72px; width: min(440px, calc(100vw - 32px)); z-index: 55; display: flex; flex-direction: column; background: var(--white); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 48px rgba(0, 0, 0, .16); }
+.ada-chat > header { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
+.ada-chat > header > div { flex: 1; }
+.ada-chat > header .ghost { font-size: 20px; border: 0; background: none; cursor: pointer; color: var(--mut); }
+.ada-chat .small { font-size: 12px; }
+.ada-log { flex: 1; overflow: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+.ada-log .you { align-self: flex-end; max-width: 85%; }
+.ada-log .you span { display: inline-block; background: #1f1d1a; color: #fff; border-radius: 12px 12px 2px 12px; padding: 7px 11px; }
+.ada-turn p { margin: 0; line-height: 1.5; white-space: pre-wrap; }
+.ada-starters { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.ada-chat .chip { font: inherit; font-size: 12px; border: 1px solid var(--line); background: var(--bg); border-radius: 14px; padding: 4px 10px; cursor: pointer; }
+.ada-sources, .ada-proposed { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 13px; }
+.ada-proposed { flex-direction: column; align-items: flex-start; background: #fbf6ea; border-radius: 10px; padding: 8px 10px; }
+.ada-draft { margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.ada-draft header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--bg); font-size: 13px; }
+.ada-draft header button { font: inherit; font-size: 12px; border: 1px solid var(--line); background: var(--white); border-radius: 8px; padding: 2px 10px; cursor: pointer; }
+.ada-draft pre { margin: 0; padding: 10px; font: inherit; font-size: 13px; white-space: pre-wrap; line-height: 1.45; }
+.ada-chat form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line-soft); }
+.ada-chat textarea { flex: 1; font: inherit; resize: none; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+.ada-chat form button { font: inherit; border: 0; border-radius: 10px; padding: 0 14px; background: #1f1d1a; color: #fff; cursor: pointer; }
+.ada-chat form button:disabled { opacity: .45; }
+.myday section { margin-top: 18px; }
+.myday h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); margin: 0 0 6px; }
+.myday .brief { font-size: 15px; line-height: 1.6; background: var(--white); border: 1px solid var(--line-soft); border-radius: 12px; padding: 12px 16px; }
+.myday .row { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
+.myday .row .grow { flex: 1; }
+.myday .overdue { color: #b4442c; font-weight: 600; }
+.upload { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+button.tab { font: inherit; font-size: 13px; border: 0; background: none; cursor: pointer; }
+button.tab:hover { color: var(--ink); background: var(--line-soft); }
