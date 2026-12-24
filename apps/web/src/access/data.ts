@@ -50,6 +50,7 @@ export type Change = {
   decidedBy: string | null
   createdAt: string
   decidedAt: string | null
+  meetingId: string | null
 }
 export type ClientRecords = { milestones: Milestone[]; tasks: Task[]; promises: Promise_[]; timeline: TimelineItem[]; changes: Change[] }
 
@@ -119,9 +120,10 @@ const toChange = (r: Raw): Change => ({
   decidedBy: s(r.decided_by),
   createdAt: String(r.created_at),
   decidedAt: s(r.decided_at),
+  meetingId: s(r.meeting_id),
 })
 
-const CHANGE_COLUMNS = 'id, client_id, target, action, summary, kind, status, source, proposed_by, decided_by, created_at, decided_at'
+const CHANGE_COLUMNS = 'id, client_id, target, action, summary, kind, status, source, proposed_by, decided_by, created_at, decided_at, meeting_id'
 
 /** Everything recorded for one client you may see; projects come with the client row. */
 export async function loadClientRecords(clientId: string, projectIds: string[]): Promise<ClientRecords> {
@@ -150,6 +152,38 @@ export async function loadChanges(): Promise<Change[]> {
     supabase.from('changes').select(CHANGE_COLUMNS).neq('status', 'pending').order('decided_at', { ascending: false }).limit(40),
   ])
   return [...(must(pending) as Raw[]), ...(must(decided) as Raw[])].map(toChange)
+}
+
+export type Topic = { id: string; meetingId: string; clientId: string | null; title: string; summary: string; lines: number[]; proposals: number }
+export type Meeting = { id: string; zoneId: string | null; startedAt: string; endedAt: string; attendees: string[]; summary: string; extractor: string; topics: Topic[] }
+
+/** Meetings you may see (M5): summaries and topics; transcripts load separately (stricter). */
+export async function loadMeetings(): Promise<Meeting[]> {
+  if (!supabase) return []
+  const rows = must(await supabase.from('meetings')
+    .select('id, zone_id, started_at, ended_at, attendees, summary, extractor, meeting_topics(id, meeting_id, client_id, title, summary, lines, proposals)')
+    .order('ended_at', { ascending: false }).limit(50)) as Raw[]
+  return rows.map((r) => ({
+    id: String(r.id),
+    zoneId: s(r.zone_id),
+    startedAt: String(r.started_at),
+    endedAt: String(r.ended_at),
+    attendees: (r.attendees as string[]) ?? [],
+    summary: String(r.summary),
+    extractor: String(r.extractor),
+    topics: ((r.meeting_topics as Raw[]) ?? []).map((t) => ({
+      id: String(t.id), meetingId: String(t.meeting_id), clientId: s(t.client_id), title: String(t.title), summary: String(t.summary),
+      lines: (t.lines as number[]) ?? [], proposals: ((t.proposals as unknown[]) ?? []).length,
+    })),
+  }))
+}
+
+export type Line = { speaker: string; text: string }
+/** The transcript, or null when you may not read it (attendees, the Lead, admins may). */
+export async function loadTranscript(meetingId: string): Promise<Line[] | null> {
+  if (!supabase) return null
+  const rows = must(await supabase.from('meeting_transcripts').select('lines').eq('meeting_id', meetingId)) as Raw[]
+  return rows.length ? (rows[0].lines as Line[]) : null
 }
 
 /** Records change when anyone saves; a shared counter lets every view reload after a change. */

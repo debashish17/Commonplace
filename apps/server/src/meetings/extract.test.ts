@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { checkExtraction, type MeetingContext, type TranscriptLine } from "@office/shared";
+import { FIXTURE, structured, type LlmClient } from "../llm/llm.js";
+import { extractMeeting, fixtureExtract, parseDate } from "./extract.js";
+
+const ACME = "11111111-1111-4111-8111-111111111111";
+const GLOBEX = "22222222-2222-4222-8222-222222222222";
+const context: MeetingContext = {
+  today: "2026-12-24",
+  clients: [
+    {
+      id: ACME,
+      name: "Acme Co",
+      projects: [{
+        id: "a1111111-1111-4111-8111-111111111111",
+        name: "Website relaunch",
+        milestones: [{ id: "a2222222-2222-4222-8222-222222222222", name: "Go-live", dueDate: "2027-01-29" }],
+        tasks: [{ id: "a3333333-3333-4333-8333-333333333333", title: "Fix the checkout redirect", status: "blocked" }],
+      }],
+      promises: [],
+    },
+    {
+      id: GLOBEX,
+      name: "Globex",
+      projects: [{ id: "b1111111-1111-4111-8111-111111111111", name: "Data migration", milestones: [], tasks: [{ id: "b2222222-2222-4222-8222-222222222222", title: "Map the legacy fields", status: "in_progress" }] }],
+      promises: [],
+    },
+  ],
+};
+const line = (speaker: string, text: string): TranscriptLine => ({ speakerId: speaker, speaker, text, at: 0 });
+
+const meeting = [
+  line("Theo", "Morning. Let's start with Acme."),
+  line("Priya", "Their payment provider fixed it, so the checkout redirect is done."),
+  line("Theo", "Then let's move Go-live to 5 Feb."),
+  line("Priya", "We promised them a launch plan by 10 Jan."),
+  line("Maya", "On Globex, mapping the legacy fields is finished."),
+  line("Maya", "Separately, new task: renew the office internet contract."),
+];
+
+describe("meeting extraction (M5)", () => {
+  it("reads dates on or after the meeting day", () => {
+    expect(parseDate("5 Feb", "2026-12-24")).toBe("2027-02-05");
+    expect(parseDate("February 5th", "2026-12-24")).toBe("2027-02-05");
+    expect(parseDate("28 Dec", "2026-12-24")).toBe("2026-12-28");
+    expect(parseDate("2027-03-01", "2026-12-24")).toBe("2027-03-01");
+    expect(parseDate("soon", "2026-12-24")).toBeNull();
+  });
+
+  it("splits a meeting into one topic per client, with sourced lines and proposals", () => {
+    const out = checkExtraction(fixtureExtract(meeting, context), context, meeting.length);
+    const acme = out.topics.find((t) => t.clientId === ACME)!;
+    const globex = out.topics.find((t) => t.clientId === GLOBEX)!;
+    expect(acme.lines).toEqual([0, 1, 2, 3]);
+    expect(acme.proposals.map((p) => [p.target, p.action, p.fields, p.kind])).toEqual([
+      ["task", "update", { status: "done" }, "everyday"],
+      ["milestone", "update", { due_date: "2027-02-05" }, "important"],
+      ["promise", "create", { text: "A launch plan by 10 Jan", due_date: "2027-01-10", client_id: ACME }, "important"],
+    ]);
+    expect(globex.proposals.map((p) => p.fields)).toEqual([{ status: "done" }]);
+    expect(out.summary).toMatch(/Acme Co and Globex/);
+  });
+
+  it("keeps the topic it cannot place on a client for the drawer", () => {
+    const lines = [line("Maya", "New task: renew the office internet contract.")];
+    const out = checkExtraction(fixtureExtract(lines, context), context, 1);
+    expect(out.topics).toHaveLength(1);
+    expect(out.topics[0].clientId).toBeNull();
+    expect(out.topics[0].proposals[0].fields).toEqual({ title: "Renew the office internet contract" });
+  });
+
+  it("drops what the records do not support: unknown ids, clients, fields and deletions", () => {
+    const out = checkExtraction({
+      summary: "x",
+      topics: [
+        { title: "Acme", clientId: ACME, summary: "x", lines: [0, 99], proposals: [
+          { target: "task", action: "update", targetId: "b2222222-2222-4222-8222-222222222222", fields: { status: "done" }, summary: "Globex task under Acme" },
+          { target: "task", action: "update", targetId: "a3333333-3333-4333-8333-333333333333", fields: { status: "flying" }, summary: "bad status" },
+          { target: "task", action: "delete", targetId: "a3333333-3333-4333-8333-333333333333", fields: {}, summary: "delete" },
+          { target: "milestone", action: "update", targetId: "a2222222-2222-4222-8222-222222222222", fields: { due_date: "next week" }, summary: "bad date" },
+        ] },
+        { title: "Made up", clientId: "99999999-9999-4999-8999-999999999999", summary: "x", lines: [1], proposals: [] },
+      ],
+    }, context, 2);
+    expect(out.topics[0].lines).toEqual([0]);
+    expect(out.topics[0].proposals).toEqual([]);
+    expect(out.topics[1].clientId).toBeNull();
+  });
+
+  it("validates a model's answer, retries once, then falls back to the fixture", async () => {
+    let calls = 0;
+    const bad: LlmClient = { name: "test:bad", completeJson: async () => { calls += 1; return "{\"summary\": 3}"; } };
+    const out = await extractMeeting(bad, meeting, context);
+    expect(calls).toBe(2);
+    expect(out.by).toBe("fixture");
+    const good: LlmClient = { name: "test:good", completeJson: async () => JSON.stringify({ summary: "Short.", topics: [] }) };
+    expect((await extractMeeting(good, meeting, context)).by).toBe("model");
+    expect((await structured(FIXTURE, { system: "", user: "", schema: { safeParse: () => ({ success: false }) } as never, fixture: () => 1 })).value).toBe(1);
+  });
+});

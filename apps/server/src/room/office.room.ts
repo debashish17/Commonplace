@@ -3,6 +3,8 @@ import { AccessDenied, identify, type AccessConfig, type Identity } from "../acc
 import { CallBook } from "../calls/callBook.js";
 import { liveKitFromEnv, mintCallToken, type LiveKitEnv } from "../calls/livekit.js";
 import { ChatBook } from "../chat/chatBook.js";
+import { processMeeting, type MeetingDeps } from "../meetings/pipeline.js";
+import { MeetingRecorder, type Recording } from "../meetings/recorder.js";
 import {
   CallAnswer,
   CallPrivacySet,
@@ -24,6 +26,7 @@ import {
   RoomJoin,
   SERVER_MESSAGE,
   StatusSet,
+  TranscriptLineSend,
   dmPeer,
   TICK_DT,
   WORLD,
@@ -65,6 +68,10 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   static liveKit: LiveKitEnv = liveKitFromEnv();
   /** Sign-in (M3): set at startup from env; tests set their own. */
   static access: AccessConfig = { allowNameJoin: true };
+  /** Meeting notes (M5): the database and the LLM; null keeps nothing after a meeting. */
+  static meetings: MeetingDeps | null = null;
+  private readonly recorder = new MeetingRecorder((rec) => void this.saveMeeting(rec));
+  private readonly lineHits = new Map<string, number[]>();
 
   override onCreate(): void {
     this.setState(new OfficeState());
@@ -77,7 +84,13 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       send: (sessionId, type, message) => this.clients.getById(sessionId)?.send(type, message),
       grant: (sessionId, callId) => void this.grant(sessionId, callId),
       guestRooms: (sessionId) => this.sessions.get(sessionId)?.guestRooms ?? [],
+      joined: (callId, place, sessionId) => {
+        const p = this.state.players.get(sessionId);
+        if (p) this.recorder.joined(callId, place || null, p.userId);
+      },
+      ended: (callId) => this.recorder.ended(callId),
     });
+    this.handle(CLIENT_MESSAGE.transcriptLine, TranscriptLineSend, (c, m) => this.onLine(c, m.callId, m.text));
     this.handle(CLIENT_MESSAGE.statusSet, StatusSet, (c, m) => this.calls.setStatus(c.sessionId, m.status));
     this.handle(CLIENT_MESSAGE.callStart, CallStart, (c, m) => this.calls.start(c.sessionId, m.to));
     this.handle(CLIENT_MESSAGE.callAnswer, CallAnswer, (c, m) => this.calls.answer(c.sessionId, m.callId, m.accept));
@@ -157,10 +170,47 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.calls.gone(client.sessionId);
     this.state.players.delete(client.sessionId);
     this.sessions.delete(client.sessionId);
+    this.lineHits.delete(client.sessionId);
   }
 
   override onDispose(): void {
     this.calls.dispose();
+  }
+
+  /** A caption line (M5): kept for business calls, shown to the call. At most 3 a second. */
+  private onLine(client: Client, callId: string, text: string): void {
+    const player = this.state.players.get(client.sessionId);
+    const call = this.state.calls.get(callId);
+    if (!player || !call) return;
+    const now = Date.now();
+    const hits = (this.lineHits.get(client.sessionId) ?? []).filter((t) => now - t < 1000);
+    if (hits.length >= 3) return;
+    hits.push(now);
+    this.lineHits.set(client.sessionId, hits);
+    const kept = this.recorder.line({ id: call.id, place: call.place, privacy: call.privacy, members: [...call.members] },
+      { sessionId: player.id, userId: player.userId, name: player.name }, text);
+    if (!kept) return;
+    for (const member of call.members) this.clients.getById(member)?.send(SERVER_MESSAGE.caption, { callId, speaker: player.name, text });
+  }
+
+  /** The meeting ended: notes, topics and proposals, then tell the attendees and every view. */
+  private async saveMeeting(rec: Recording): Promise<void> {
+    const tell = (type: string, message: unknown) => {
+      for (const p of this.state.players.values()) if (rec.attendees.has(p.userId)) this.clients.getById(p.id)?.send(type, message);
+    };
+    const deps = OfficeRoom.meetings;
+    if (!deps) {
+      tell(SERVER_MESSAGE.notice, { text: "The meeting ended. Notes need the database (sign-in), so nothing was kept." });
+      return;
+    }
+    try {
+      const result = await processMeeting(rec, deps);
+      tell(SERVER_MESSAGE.meetingSaved, { meetingId: result.id, topics: result.topics, unplaced: result.unplaced, proposals: result.proposals });
+      for (const clientId of result.clients) this.broadcast(SERVER_MESSAGE.recordsChanged, { clientId });
+    } catch {
+      // Never log the transcript or the records; the attendees hear that it failed.
+      tell(SERVER_MESSAGE.notice, { text: "Could not save the meeting notes." });
+    }
   }
 
   /** Register a handler that only sees messages its schema accepts; others are dropped. */

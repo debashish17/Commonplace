@@ -27,6 +27,9 @@ export interface CallIo {
   grant(sessionId: string, callId: string): void;
   /** The rooms a guest is invited to (M3); empty for everyone else. */
   guestRooms(sessionId: string): readonly string[];
+  /** M5: someone joined a call, and a call ended (the meeting recorder listens). */
+  joined?(callId: string, place: string, sessionId: string): void;
+  ended?(callId: string): void;
 }
 
 type Ring = { callee: string; caller: string; timer: ReturnType<typeof setTimeout> };
@@ -232,6 +235,7 @@ export class CallBook {
     player.callId = call.id;
     this.refreshKind(call);
     this.io.grant(player.id, call.id);
+    this.io.joined?.(call.id, call.place, player.id);
   }
 
   private refreshKind(call: CallState): void {
@@ -249,6 +253,7 @@ export class CallBook {
       }
       for (const ring of this.rings.get(call.id) ?? []) this.cancelRing(call.id, ring.callee);
       this.state.calls.delete(call.id);
+      this.io.ended?.(call.id);
     }
   }
 

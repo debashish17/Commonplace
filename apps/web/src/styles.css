@@ -226,3 +226,17 @@ ul.timeline li { font-size: 13px; }
 .rail-badge.inline { position: static; margin-left: auto; }
 .chat-head { display: flex; align-items: center; gap: 12px; }
 .approvals { overflow-y: auto; }
+
+/* business meetings (M5) */
+.rec-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d64545; margin-right: 5px; vertical-align: 1px; animation: rec 1.6s ease-in-out infinite; }
+@keyframes rec { 50% { opacity: .35; } }
+.captions { font-size: 12px; line-height: 1.4; padding: 6px 8px; margin: 4px 0; background: rgba(255, 255, 255, .08); color: inherit; border-radius: 8px; max-height: 84px; overflow: hidden; }
+.captions b { color: inherit; }
+.meeting-list .it { flex-direction: column; align-items: flex-start; gap: 0; }
+.meeting-page section { margin-top: 18px; }
+.meeting-page h3 { margin: 0 0 6px; font-size: 14px; }
+.topic { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; background: var(--white); }
+.topic header { display: flex; align-items: center; gap: 8px; }
+.transcript { font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+.transcript .n { color: var(--mut); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.transcript .hl { background: #fff6dc; }

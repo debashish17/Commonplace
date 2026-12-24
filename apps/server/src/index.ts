@@ -19,12 +19,15 @@ const { accessFromEnv, demoSignIn } = await import("./access/supabase.js");
 OfficeRoom.liveKit = liveKitFromEnv();
 const access = accessFromEnv();
 OfficeRoom.access = access.config;
+const { llmFromEnv } = await import("./llm/openai.js");
+const llm = llmFromEnv();
+OfficeRoom.meetings = access.sql ? { sql: access.sql, llm } : null;
 if (!access.supabase && !access.config.allowNameJoin) throw new Error("No sign-in configured: set SUPABASE_URL, SUPABASE_ANON_KEY and DATABASE_URL");
 
 const gameServer = createServer({ origins, signIn: Boolean(access.supabase), demo: access.supabase ? demoSignIn(access.supabase) : null });
 await gameServer.listen(port);
 const signIn = access.supabase ? "Supabase" : "off";
-console.log(`[server] office listening on :${port} (call media: ${OfficeRoom.liveKit ? "LiveKit" : "off"}; sign-in: ${signIn}; name joins: ${access.config.allowNameJoin ? "dev only" : "off"})`);
+console.log(`[server] office listening on :${port} (call media: ${OfficeRoom.liveKit ? "LiveKit" : "off"}; sign-in: ${signIn}; name joins: ${access.config.allowNameJoin ? "dev only" : "off"}; AI: ${llm.name})`);
 
 const shutdown = (): void => {
   void gameServer

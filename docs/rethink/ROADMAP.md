@@ -50,13 +50,14 @@ Status key: [ ] not started, [>] in progress, [x] done
 - Approval drawer with the Member / Lead / Admin rules.
 - **Copy:** the records and approvals code (server + panels) and the Acme demo data as the seed.
 
-## M5. Business meetings [ ]
+## M5. Business meetings [x]
 **You can try:** holding a meeting in the Acme room that touches Acme and Globex, and seeing each part land in its own room's timeline with proposals.
 - Personal/business switch with the "Transcribing" badge; defaults by place.
 - Chrome speech-to-text behind a switchable interface.
 - After the meeting: summary, topic split, a proposal per topic; unclear topics go to the drawer.
 - Transcript access rules (attendees, Lead, Admin).
 - **Copy:** `apps/web/src/calls/captions`, the transcript code in `apps/server/src/calls`, and the meeting-extraction code.
+- **Done 2026-12-24:** captions through a `SpeechSource` (Chrome's recognizer on your own published mic track); notes by the `LlmClient` (OpenAI-compatible, or the offline fixture without a key), checked against the records before saving; Meetings section; Unassigned topics in Approvals. Proof: `e2e/meetings.spec.ts`, `apps/server/src/access/meetings.test.ts`, `docs/rethink/screens/m5-*.png`.
 
 ## M6. The AI answers [ ]
 **You can try:** asking "What did we promise Acme?" and getting a cited answer, and "Who is Acme's CEO?" and getting "no record".
