@@ -93,6 +93,8 @@ try {
 
   // M4 records. Re-running replaces the demo clients' records, changes and timeline.
   const clients = [acme, globex, initech]
+  // Meetings too (M5): the demo starts with none.
+  await sql`delete from public.meetings`
   await sql`delete from public.changes where client_id in ${sql(clients)}`
   await sql`delete from public.timeline where client_id in ${sql(clients)}`
   await sql`delete from public.promises where client_id in ${sql(clients)}`

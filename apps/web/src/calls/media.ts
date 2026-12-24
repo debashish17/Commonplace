@@ -19,10 +19,12 @@ type Media = {
   videos: Record<string, MediaStreamTrack>
   /** Session ids speaking right now. */
   speaking: string[]
+  /** Your own published microphone track while it is live: what captions listen to (M5). */
+  mic: MediaStreamTrack | null
   error: string | null
 }
 
-export const useMedia = create<Media>(() => ({ state: 'off', micOn: true, camOn: false, videos: {}, speaking: [], error: null }))
+export const useMedia = create<Media>(() => ({ state: 'off', micOn: true, camOn: false, videos: {}, speaking: [], mic: null, error: null }))
 
 let lk: Room | null = null
 let liveCallId: string | null = null
@@ -40,7 +42,8 @@ function refreshVideos() {
       if (pub?.track && pub.isSubscribed && !pub.isMuted) videos[who.identity] = pub.track.mediaStreamTrack
     }
   }
-  useMedia.setState({ videos })
+  const mic = room?.localParticipant.getTrackPublication(Track.Source.Microphone)
+  useMedia.setState({ videos, mic: mic?.track && !mic.isMuted ? mic.track.mediaStreamTrack : null })
 }
 
 function onSubscribed(track: RemoteTrack, _pub: RemoteTrackPublication, who: RemoteParticipant) {
@@ -68,7 +71,7 @@ async function disconnect() {
   liveCallId = null
   for (const el of audio.values()) el.remove()
   audio.clear()
-  useMedia.setState({ state: 'off', videos: {}, speaking: [], camOn: false, error: null })
+  useMedia.setState({ state: 'off', videos: {}, speaking: [], mic: null, camOn: false, error: null })
   await room?.disconnect().catch(() => undefined)
 }
 

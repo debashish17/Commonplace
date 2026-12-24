@@ -60,14 +60,15 @@ export function demoSignIn(env: SupabaseEnv): ((key: DemoKey) => Promise<DemoSes
 }
 
 /** The room's access settings for this process. Name joins stay on outside production. */
-export function accessFromEnv(env: NodeJS.ProcessEnv = process.env): { config: AccessConfig; supabase: SupabaseEnv | null; close: () => Promise<void> } {
+export function accessFromEnv(env: NodeJS.ProcessEnv = process.env): { config: AccessConfig; supabase: SupabaseEnv | null; sql: postgres.Sql | null; close: () => Promise<void> } {
   const supabase = supabaseFromEnv(env);
   const allowNameJoin = env.NODE_ENV !== "production" && env.NAME_JOIN !== "off";
-  if (!supabase) return { config: { allowNameJoin }, supabase: null, close: async () => {} };
+  if (!supabase) return { config: { allowNameJoin }, supabase: null, sql: null, close: async () => {} };
   const sql = postgres(supabase.databaseUrl, { max: 4, onnotice: () => {} });
   return {
     config: { verify: tokenVerifier(supabase.url), person: personLookup(sql), allowNameJoin },
     supabase,
+    sql,
     close: async () => { await sql.end({ timeout: 2 }); },
   };
 }

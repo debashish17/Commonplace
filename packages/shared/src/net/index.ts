@@ -12,7 +12,7 @@ export * from "./chat.js";
  */
 
 /** Bumped whenever a message shape changes; the room refuses other versions. */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 /** The fixed simulation rate the server (authority) and the client (prediction) both step at. */
 export const TICK_HZ = 20;
@@ -160,6 +160,8 @@ export const CLIENT_MESSAGE = {
   requestsGet: "requests_get",
   /** M4: "I changed this client's records": the room tells everyone to reload it. */
   recordsChanged: "records_changed",
+  /** M5: a final caption line of your own speech, in a business call. */
+  transcriptLine: "transcript_line",
 } as const;
 
 export const SERVER_MESSAGE = {
@@ -173,6 +175,10 @@ export const SERVER_MESSAGE = {
   chatHistory: "chat_history",
   notice: "notice",
   recordsChanged: "records_changed",
+  /** M5: a line said in your business call: { callId, speaker, text }. */
+  caption: "caption",
+  /** M5: your meeting's notes are saved: { meetingId, topics, unplaced, proposals }. */
+  meetingSaved: "meeting_saved",
 } as const;
 
 /**

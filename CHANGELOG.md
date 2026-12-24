@@ -1,5 +1,22 @@
 # Changelog
 
+## M5 · Business meetings (2026-12-24)
+- Business calls show a "Transcribing" badge and live captions. Each person captions their own speech
+  (Chrome's speech recognition listening to their own published microphone); other browsers still call,
+  uncaptioned, and say so. Personal calls are never captioned. Calls in client and project rooms start business.
+- When a business call ends, the server writes the meeting: a summary, one topic per client it touched, and a
+  proposed change per thing agreed (task done or blocked, a new task, a promise, a moved date). Proposals are
+  checked against the records first: unknown clients, records of another client, deletions and bad dates are
+  dropped. Parts that belong to no client are kept as unplaced topics.
+- Each placed topic writes its client's timeline ("Meeting: …"); its changes wait in Approvals marked "from meeting".
+- Meetings section: summary, topics with their proposals (approve in place), and the transcript. Who reads
+  what: the summary, anyone who may see a client it touched; the full transcript, attendees, that client's
+  Lead and admins.
+- Approvals · Unassigned topics: any member places an unplaced topic on a client they may see; its changes then wait.
+- AI: one `LlmClient` (OpenAI-compatible Chat Completions or Responses, set by `LLM_*` in `.env.local`). Every
+  answer is validated, retried once, then falls back to the offline note-taker, which also runs when no key is
+  set. Transcripts and prompts are never logged.
+
 ## M4 · Rooms are records (2026-12-24)
 - Records: clients (status, a contact, promises) → projects → milestones and tasks, in the database with
   row-level security (what you read follows the clients you may see).

@@ -4,6 +4,7 @@ import { useApp } from '../app/store'
 import { myCall, send, useNet } from '../net/room'
 import { toggleCamera, toggleMic, useMedia } from './media'
 import { callTitle, presence } from './people'
+import { CaptionStrip } from './Transcriber'
 
 /** When this browser first saw each call, so every view of it shows the same running time. */
 const startedAt = new Map<string, number>()
@@ -52,12 +53,13 @@ export default function CallControls({ variant }: { variant: 'pill' | 'panel' })
       <div className="call-head">
         <span className="live-dot" />
         <b className="call-title">{callTitle(call, players, selfId)}</b>
-        <span className={`badge ${call.privacy}`} title={call.privacy === 'business' ? 'Business: will be transcribed once M5 lands' : 'Personal: never recorded'}>
-          {call.privacy === 'business' ? 'Business' : 'Personal'}
+        <span className={`badge ${call.privacy}`} title={call.privacy === 'business' ? 'Business: transcribed; notes and proposals after it ends' : 'Personal: never recorded'}>
+          {call.privacy === 'business' ? <><span className="rec-dot" />Transcribing</> : 'Personal'}
         </span>
         <span className="mut">{call.members.length} · {time}</span>
       </div>
       {note && <div className="mut call-note">{note}</div>}
+      {call.privacy === 'business' && <CaptionStrip />}
       <div className="call-btns">
         <button onClick={() => void toggleMic()} aria-pressed={!media.micOn}>{media.micOn ? 'Mute' : 'Unmute'}</button>
         <button onClick={() => void toggleCamera()} aria-pressed={media.camOn}>{media.camOn ? 'Camera off' : 'Camera'}</button>
