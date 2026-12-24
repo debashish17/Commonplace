@@ -87,15 +87,77 @@ try {
   await team(acme, [['lead', true], ['member', false]])
   await team(globex, [['admin', true]])
   await team(initech, [['admin', true], ['member', false]])
-  await project(acme, 'Website relaunch')
-  await project(globex, 'Data migration')
-  await project(initech, 'Onboarding')
+  const relaunch = await project(acme, 'Website relaunch')
+  const migration = await project(globex, 'Data migration')
+  const onboarding = await project(initech, 'Onboarding')
+
+  // M4 records. Re-running replaces the demo clients' records, changes and timeline.
+  const clients = [acme, globex, initech]
+  await sql`delete from public.changes where client_id in ${sql(clients)}`
+  await sql`delete from public.timeline where client_id in ${sql(clients)}`
+  await sql`delete from public.promises where client_id in ${sql(clients)}`
+  await sql`delete from public.tasks where project_id in ${sql([relaunch, migration, onboarding])}`
+  await sql`delete from public.milestones where project_id in ${sql([relaunch, migration, onboarding])}`
+  const contact = (id, name, role, email) =>
+    sql`update public.clients set contact_name = ${name}, contact_role = ${role}, contact_email = ${email} where id = ${id}`
+  await contact(acme, 'Alex Morgan', 'Operations manager', 'alex@acme.example')
+  await contact(globex, 'Lena Hoffmann', 'CEO', 'lena@globex.example')
+  await contact(initech, 'Ravi Menon', 'Head of support', 'ravi@initech.example')
+
+  const milestone = async (projectId, name, due, status = 'upcoming') =>
+    (await sql`insert into public.milestones (project_id, name, due_date, status) values (${projectId}, ${name}, ${due}, ${status}) returning id`)[0].id
+  const task = async (projectId, title, owner, due, status, note = null) =>
+    (await sql`insert into public.tasks (project_id, title, owner_id, due_date, status, note)
+      values (${projectId}, ${title}, ${owner ? ids[owner] : null}, ${due}, ${status}, ${note}) returning id`)[0].id
+  const promise = (clientId, text, owner, due, status = 'open') =>
+    sql`insert into public.promises (client_id, text, owner_id, due_date, status) values (${clientId}, ${text}, ${ids[owner]}, ${due}, ${status})`
+
+  await milestone(relaunch, 'Design sign-off', '2027-01-08')
+  const goLive = await milestone(relaunch, 'Go-live', '2027-01-29')
+  await task(relaunch, 'Migrate the product pages', 'member', '2027-01-12', 'in_progress')
+  await task(relaunch, 'Fix the checkout redirect', 'lead', '2027-01-09', 'blocked', "Waiting on Acme's payment provider")
+  await task(relaunch, 'Write the launch checklist', 'member', '2027-01-20', 'todo')
+  await promise(acme, 'Send the launch plan by 10 Jan', 'lead', '2027-01-10')
+  await promise(acme, 'A status email every Friday until go-live', 'member', null)
+
+  await milestone(migration, 'Cut-over weekend', '2027-02-06')
+  await task(migration, 'Map the legacy fields', 'admin', '2027-01-15', 'in_progress')
+  await promise(globex, 'Daily backups during the migration', 'admin', null)
+
+  await milestone(onboarding, 'Kick-off', '2027-01-05', 'done')
+  await task(onboarding, 'Set up their accounts', 'member', '2027-01-04', 'done')
+  const training = await task(onboarding, 'Train the support team', 'member', '2027-01-15', 'todo')
+  await promise(initech, 'Training material before kick-off', 'admin', '2027-01-04', 'kept')
+
+  // A little history for the timelines.
+  const past = (clientId, projectId, text, actor, daysAgo) =>
+    sql`insert into public.timeline (client_id, project_id, kind, text, actor_id, at)
+      values (${clientId}, ${projectId}, 'change', ${text}, ${ids[actor]}, now() - make_interval(days => ${daysAgo}))`
+  await past(acme, relaunch, 'Design sign-off moved to 8 Jan', 'lead', 6)
+  await past(acme, relaunch, 'Fix the checkout redirect: blocked (waiting on their payment provider)', 'lead', 3)
+  await past(acme, null, 'Promise: send the launch plan by 10 Jan', 'lead', 2)
+  await past(globex, migration, 'Cut-over weekend set for 6 Feb', 'admin', 5)
+  await past(initech, onboarding, 'Kick-off done', 'admin', 1)
+
+  // Two changes waiting: an everyday one any Initech team member may approve (Theo is not on that
+  // team), and an important one only Acme's Lead or an admin may approve (Priya proposed it).
+  const waiting = (clientId, target, targetId, fields, summary, by) =>
+    sql`insert into public.changes (client_id, target, action, target_id, fields, before, kind, summary, proposed_by)
+      values (${clientId}, ${target}, 'update', ${targetId}, ${sql.json(fields)}, public.row_of(${target}, ${targetId}),
+              public.change_kind(${target}, 'update', ${sql.json(fields)}), ${summary}, ${ids[by]})`
+  await waiting(initech, 'task', training, { status: 'in_progress' }, 'Train the support team: in progress', 'lead')
+  await waiting(acme, 'milestone', goLive, { due_date: '2027-02-05' }, 'Move Go-live to 5 Feb', 'member')
+
+  // Rooms: the Acme room is Acme's, the project room is Initech's onboarding.
+  await sql`delete from public.room_records where zone_id in ('acme_room', 'project_room')`
+  await sql`insert into public.room_records (zone_id, client_id) values ('acme_room', ${acme})`
+  await sql`insert into public.room_records (zone_id, project_id) values ('project_room', ${onboarding})`
 
   // Sam, a freelancer, is invited to the Acme room only.
   await sql`delete from public.guest_rooms where person_id = ${ids.guest}`
   await sql`insert into public.guest_rooms (person_id, zone_id) values (${ids.guest}, 'acme_room')`
 
-  console.log(`seed: ${PEOPLE.length} demo people, 3 clients, 3 projects`)
+  console.log(`seed: ${PEOPLE.length} demo people, 3 clients with projects, records, 2 waiting changes and 2 rooms`)
 } finally {
   await sql.end()
 }

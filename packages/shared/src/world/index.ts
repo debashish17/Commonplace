@@ -62,3 +62,18 @@ export const SPRITE_IMAGES = z.object({
     dimsMm: z.object({ w: z.number().nullable(), d: z.number().nullable(), h: z.number().nullable() }).nullable(),
   }).strict()),
 }).parse(spriteManifest).sprites;
+
+/**
+ * The face of a room's wall TV (M4: the wall screen shows the room's record on it), or null for
+ * rooms without one. TVs hang on north walls facing +z; x, y, z is the centre of the front face.
+ */
+export function roomScreen(zoneId: string): { x: number; y: number; z: number; w: number; h: number } | null {
+  const zone = ZONES.find((z) => z.id === zoneId);
+  if (!zone) return null;
+  const tv = FURNITURE.find((p) => p.part.startsWith("tech.tv-display") && p.rotY === 0
+    && p.x >= zone.x && p.x <= zone.x + zone.w && p.z >= zone.z && p.z <= zone.z + zone.d);
+  const size = tv ? SIZES[tv.part] : undefined;
+  if (!tv || !size) return null;
+  const [w, d, h] = size;
+  return { x: tv.x, y: tv.y + h / 2, z: tv.z + d / 2 + 0.006, w, h };
+}

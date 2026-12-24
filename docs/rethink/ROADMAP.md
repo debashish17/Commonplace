@@ -43,7 +43,7 @@ Status key: [ ] not started, [>] in progress, [x] done
 - Demo accounts with a role switcher; Supabase magic-link sign-in.
 - **Copy:** `apps/server/src/auth`; the auth and RLS parts of `supabase/migrations`, rewritten as fresh, clean migrations.
 
-## M4. Rooms are records [ ]
+## M4. Rooms are records [x] (2026-12-24)
 **You can try:** giving Acme a room, seeing its wall screen and timeline, and approving a change as a Member vs as a Lead.
 - Clients (status, contact, promises) → projects → tasks and milestones.
 - Assigning a room to a client/project; wall screen with status + timeline; the room's chat linked to the client.

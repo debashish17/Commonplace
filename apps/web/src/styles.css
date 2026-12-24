@@ -196,3 +196,33 @@ ul.checks li::before { content: "✓ "; color: #24683a; font-weight: 700; }
 .admin, .client-page { overflow-y: auto; }
 .pill-guest { margin-left: 6px; font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 6px; background: #fbeedd; color: #8a4b0f; }
 .admin-table select, .admin .row select { height: 28px; border: 1px solid var(--line); border-radius: 7px; background: var(--white); font: inherit; font-size: 13px; padding: 0 6px; }
+
+/* records and approvals (M4) */
+.client-head { display: flex; align-items: center; gap: 10px; }
+.client-head h2 { margin: 0; }
+.status-pill { height: 28px; border-radius: 14px; border: 1px solid var(--line); padding: 0 10px; font: inherit; font-size: 12px; font-weight: 700; background: var(--white); }
+.status-pill.active { background: #e3f1e6; color: #24683a; }
+.status-pill.at_risk { background: #fbeedd; color: #8a4b0f; }
+.status-pill.paused, .status-pill.closed { background: var(--line-soft); color: var(--mut); }
+.imp { color: #8a4b0f; font-size: 11px; }
+table.records { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.records td { padding: 5px 6px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+table.records td:first-child { width: 46%; }
+table.records select, table.records .date, .add-row input { height: 28px; border: 1px solid var(--line); border-radius: 7px; background: var(--white); font: inherit; font-size: 12px; padding: 0 6px; }
+tr.milestone td:first-child { font-weight: 600; }
+tr.task.done td:first-child, tr.promise.kept td:first-child { color: var(--mut); text-decoration: line-through; }
+tr.task.blocked td:first-child { color: #8a4b0f; }
+.add-row { display: flex; gap: 6px; margin-top: 6px; }
+.add-row input { flex: 1; max-width: 420px; }
+ul.timeline li { font-size: 13px; }
+.change { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; background: var(--white); }
+.change.important { border-left: 3px solid #e0a03a; }
+.change-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 240px; }
+.kind { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 8px; background: var(--line-soft); color: var(--mut); }
+.kind.important { background: #fbeedd; color: #8a4b0f; }
+.change-actions { display: flex; gap: 6px; }
+.mini.approve { background: var(--ink); color: #fff; border-color: var(--ink); }
+.change .error { width: 100%; }
+.rail-badge.inline { position: static; margin-left: auto; }
+.chat-head { display: flex; align-items: center; gap: 12px; }
+.approvals { overflow-y: auto; }
