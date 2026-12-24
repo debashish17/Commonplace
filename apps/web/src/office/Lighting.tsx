@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { WORLD } from '@office/shared'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { OVERVIEW, view } from './state'
+import { useTheme } from './theme'
 
 /**
  * Daylight through the east windows. A warm sun sits south-east, 38 degrees up, so the south faces
@@ -27,6 +28,7 @@ const shadow = { dirty: true }
 export const refreshShadows = () => { shadow.dirty = true }
 
 function Sun() {
+  const theme = useTheme()
   const light = useRef<THREE.DirectionalLight>(null)
   const gl = useThree((s) => s.gl)
   const at = useRef({ x: NaN, z: NaN })
@@ -55,7 +57,7 @@ function Sun() {
     }
   })
   return (
-    <directionalLight ref={light} color="#ffe2bc" intensity={3.2} castShadow
+    <directionalLight ref={light} color={theme.sun.color} intensity={theme.sun.intensity} castShadow
       shadow-mapSize={[SHADOW_MAP, SHADOW_MAP]} shadow-bias={-0.0002} shadow-normalBias={0.025} shadow-radius={3} />
   )
 }
@@ -63,6 +65,7 @@ function Sun() {
 /** Shafts: one translucent sheet per window bay, from the head of the glass to where its light
  * lands, fading towards the floor. */
 function Shafts() {
+  const theme = useTheme()
   const { geometry, material } = useMemo(() => {
     const { x, from, to, mullionEvery } = WORLD.window
     const top = WORLD.wallHeight - 0.12
@@ -80,16 +83,15 @@ function Shafts() {
     g.setAttribute('shaft', new THREE.Float32BufferAttribute(alphas, 1))
     const m = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      uniforms: { tint: { value: new THREE.Color('#ffe7c2') }, strength: { value: 0.2 } },
+      uniforms: { tint: { value: new THREE.Color(theme.shafts.color) }, strength: { value: theme.shafts.strength } },
       vertexShader: 'attribute float shaft; varying float vShaft; void main() { vShaft = shaft; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform vec3 tint; uniform float strength; varying float vShaft; void main() { gl_FragColor = vec4(tint * strength * vShaft * vShaft, 1.0); }',
     })
     return { geometry: g, material: m }
-  }, [])
+  }, [theme])
   return <mesh geometry={geometry} material={material} renderOrder={5} />
 }
 
-const HEMISPHERE = 1.45
 
 /** A soft studio environment for glass, cars and the shaded sides (no network: three's RoomEnvironment). */
 function Environment() {
@@ -105,10 +107,12 @@ function Environment() {
 }
 
 export default function Lighting() {
+  const theme = useTheme()
+  const [sky, ground, strength] = theme.hemisphere
   return (
     <>
-      <hemisphereLight args={['#dde3ea', '#d2c6b1', HEMISPHERE]} />
-      <directionalLight color="#dce6f5" intensity={0.35} position={[-30, 40, -30]} />   {/* cool fill from the north-west, no shadows */}
+      <hemisphereLight key={theme.id} args={[sky, ground, strength]} />
+      <directionalLight color={theme.fill.color} intensity={theme.fill.intensity} position={[-30, 40, -30]} />   {/* cool fill from the north-west, no shadows */}
       <Environment />
       <Sun />
       <Shafts />

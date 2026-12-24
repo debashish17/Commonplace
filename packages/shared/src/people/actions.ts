@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { FURNITURE, OFFICE_WALK, zoneAt, type Point } from "../world/index.js";
+import { FURNITURE, OFFICE_WALK, WORLD, layoutVersion, zoneAt, type Point } from "../world/index.js";
 import { PEOPLE, type BodyInfo } from "./index.js";
 
 /**
@@ -42,25 +42,31 @@ const SEAT_PARTS: Record<string, Seat["kind"]> = {
 
 function buildSeats(): Seat[] {
   const seats: Seat[] = [];
+  const reached = OFFICE_WALK.reachableFrom(WORLD.spawn);
   for (const f of FURNITURE) {
     const kind = SEAT_PARTS[f.part];
     if (!kind || f.y !== 0) continue;
     // A chair's rotY turns its front; at 0 it faces +z, which is where a person faces too.
     const facing = (f.rotY * Math.PI) / 180;
-    const back = { x: f.x - Math.sin(facing) * 0.75, z: f.z - Math.cos(facing) * 0.75 };
-    const front = { x: f.x + Math.sin(facing) * 0.75, z: f.z + Math.cos(facing) * 0.75 };
-    const out = OFFICE_WALK.nearestWalkable(back, 0.9) ?? OFFICE_WALK.nearestWalkable(front, 0.9) ?? OFFICE_WALK.nearestWalkable(f, 1.4);
+    // Stand up behind the chair if that is open floor joined to the office, else to a side.
+    const off = (a: number, d: number) => ({ x: f.x - Math.sin(facing + a) * d, z: f.z - Math.cos(facing + a) * d });
+    const tries = [off(0, 0.75), off(Math.PI / 2, 0.75), off(-Math.PI / 2, 0.75), off(0, 1.1), off(Math.PI, 0.75)];
+    let out: Point | null = null;
+    for (const t of tries) {
+      const p = OFFICE_WALK.nearestWalkable(t, 0.5);
+      if (p && reached(p)) { out = p; break; }
+    }
     if (!out) continue;
     seats.push({ id: `${f.part}@${f.x.toFixed(2)},${f.z.toFixed(2)}`, part: f.part, x: f.x, z: f.z, facing, kind, out });
   }
   return seats;
 }
 
-let seatList: Seat[] | null = null;
-/** Every seat in the office (built on first use). */
+let seatList: { version: number; seats: Seat[] } | null = null;
+/** Every seat in the office (built on first use, again after a layout change). */
 export function seats(): readonly Seat[] {
-  seatList ??= buildSeats();
-  return seatList;
+  if (!seatList || seatList.version !== layoutVersion()) seatList = { version: layoutVersion(), seats: buildSeats() };
+  return seatList.seats;
 }
 export function seatById(id: string): Seat | undefined {
   return seats().find((s) => s.id === id);

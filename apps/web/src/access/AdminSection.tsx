@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { ROLE_LABEL, ROOM_ZONES, type Role } from '@office/shared'
 import { useAuth } from '../auth/store'
+import OfficeSettings from './OfficeSettings'
 import { act, loadClients, loadGuestRooms, loadInvites, loadPeople, loadRooms, useRecords } from './data'
 
 /** Admin (M3, Q44): people and roles, invites, Leads and teams, private clients, guest rooms. */
-export type AdminPage = 'people' | 'clients' | 'records' | 'rooms'
+export type AdminPage = 'people' | 'clients' | 'records' | 'rooms' | 'office'
 export const ADMIN_PAGES: { id: AdminPage; label: string }[] = [
   { id: 'people', label: 'People & roles' },
   { id: 'clients', label: 'Leads & private clients' },
   { id: 'records', label: 'Rooms for clients' },
   { id: 'rooms', label: 'Guest room access' },
+  { id: 'office', label: 'Office layout & theme' },
 ]
 const ROLES: Role[] = ['admin', 'member', 'guest']
 const ROOMS = ROOM_ZONES.filter((z) => !z.id.startsWith('pod_'))
@@ -203,7 +205,7 @@ export function AdminMain({ page }: { page: AdminPage }) {
   return (
     <div className="placeholder admin">
       <h2>{ADMIN_PAGES.find((p) => p.id === page)?.label}</h2>
-      {page === 'people' ? <People /> : page === 'clients' ? <Clients /> : page === 'records' ? <RoomRecords /> : <Rooms />}
+      {page === 'people' ? <People /> : page === 'clients' ? <Clients /> : page === 'records' ? <RoomRecords /> : page === 'office' ? <OfficeSettings /> : <Rooms />}
     </div>
   )
 }

@@ -29,13 +29,23 @@ export class WalkMap {
 
   readonly cols: number;
   readonly rows: number;
-  private readonly inflated: Obstacle[];
-  private readonly buckets = new Map<number, number[]>();
-  private readonly grid: Uint8Array;   // 1 = walkable cell centre
-  private readonly edges: Uint8Array;  // per cell: which neighbours can be reached in a straight line
+  private inflated: Obstacle[] = [];
+  private buckets = new Map<number, number[]>();
+  private grid = new Uint8Array(0);   // 1 = walkable cell centre
+  private edges = new Uint8Array(0);  // per cell: which neighbours can be reached in a straight line
 
   constructor(obstacles: readonly Obstacle[], readonly bounds: { width: number; depth: number },
     readonly radius = AVATAR_RADIUS, readonly cell = CELL) {
+    this.cols = Math.round(bounds.width / cell);
+    this.rows = Math.round(bounds.depth / cell);
+    this.rebuild(obstacles);
+  }
+
+  /** Start again from new obstacles (M10: the office changed layout). */
+  rebuild(obstacles: readonly Obstacle[]): void {
+    const radius = this.radius;
+    const cell = this.cell;
+    this.buckets = new Map();
     this.inflated = obstacles.map((o) => ({ ...o, x: o.x - radius, z: o.z - radius, w: o.w + 2 * radius, d: o.d + 2 * radius }));
     this.inflated.forEach((o, i) => {
       for (let bx = Math.floor(o.x / BUCKET); bx <= Math.floor((o.x + o.w) / BUCKET); bx++) {
@@ -47,8 +57,6 @@ export class WalkMap {
         }
       }
     });
-    this.cols = Math.round(bounds.width / cell);
-    this.rows = Math.round(bounds.depth / cell);
     this.grid = new Uint8Array(this.cols * this.rows);
     for (let j = 0; j < this.rows; j++) {
       for (let i = 0; i < this.cols; i++) this.grid[j * this.cols + i] = this.isWalkable((i + 0.5) * cell, (j + 0.5) * cell) ? 1 : 0;
@@ -170,6 +178,34 @@ export class WalkMap {
     const centres = cells.map((c) => this.centre(c % this.cols, Math.floor(c / this.cols)));
     const path = this.smooth([{ ...exit }, ...centres, { ...to }]);
     return exit === from ? path : [{ ...from }, ...path];
+  }
+
+  /**
+   * Which points can be reached from `from` (M9 seats: a chair's stand-up spot must not be a pocket
+   * cut off from the rest of the office). One flood over the grid; ask the returned test per point.
+   */
+  reachableFrom(from: Point): (p: Point) => boolean {
+    const mark = new Uint8Array(this.cols * this.rows);
+    const start = this.nearestCell(from);
+    if (start === null) return () => false;
+    const queue = [start];
+    mark[start] = 1;
+    while (queue.length) {
+      const c = queue.pop()!;
+      const i = c % this.cols, j = Math.floor(c / this.cols);
+      const mask = this.edges[c];
+      DIRS.forEach(([di, dj], k) => {
+        if (!(mask & (1 << k))) return;
+        if (di && dj && !(this.open(i + di, j) && this.open(i, j + dj))) return;  // as astar: no corner cutting
+        const n = (j + dj) * this.cols + (i + di);
+        if (!mark[n]) { mark[n] = 1; queue.push(n); }
+      });
+    }
+    return (p) => {
+      if (!this.isWalkable(p.x, p.z)) return false;
+      const c = this.nearestCell(p);
+      return c !== null && mark[c] === 1;
+    };
   }
 
   /** Index of the nearest open grid cell whose centre p can walk to in a straight line. */

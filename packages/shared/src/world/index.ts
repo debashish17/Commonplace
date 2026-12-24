@@ -2,7 +2,7 @@ import { z } from "zod";
 import footprints from "./footprints.generated.json" with { type: "json" };
 import spriteManifest from "./sprites.generated.json" with { type: "json" };
 import { footprint, wallPieces } from "./compose.js";
-import { OFFICE } from "./office.js";
+import { buildOffice, isLayoutId, type LayoutId } from "./office.js";
 import { World, type Obstacle, type Zone } from "./schema.js";
 import { WalkMap, type Point } from "./walk.js";
 
@@ -10,9 +10,11 @@ export * from "./schema.js";
 export * from "./rooms.js";
 export { isoWidth, wallPieces } from "./compose.js";
 export { AVATAR_RADIUS, CELL, WalkMap, type Point } from "./walk.js";
+export { LAYOUT_PRESETS, isLayoutId, type LayoutId } from "./office.js";
+export * from "./themes.js";
 
-/** The office, validated. */
-export const WORLD = World.parse(OFFICE);
+/** The office, validated, in its current layout (M10: furniture changes in place; see setOfficeLayout). */
+export const WORLD = World.parse(buildOffice("clusters"));
 export const ZONES: readonly Zone[] = WORLD.zones;
 export const FURNITURE = WORLD.furniture;
 export const SPRITES = WORLD.sprites;
@@ -33,18 +35,47 @@ export const BRAIN_WALL = { zoneId: "library", x: 5.6, z: 22.8, y: 1.35, w: 2.3,
 
 /** Everything an avatar cannot walk through: wall runs minus door gaps, the window wall, and
  * the footprint of every floor-standing part (things on furniture or walls add nothing). */
-export const OBSTACLES: readonly Obstacle[] = [
+const obstacles = (): Obstacle[] => [
   ...WORLD.walls.flatMap(wallPieces),
   { id: "window", x: WORLD.window.x, z: WORLD.window.from, w: WINDOW_T, d: WORLD.window.to - WORLD.window.from },
   ...FURNITURE.filter((p) => p.y === 0 && !WALKABLE.test(p.part) && SIZES[p.part]).map((p) => footprint(p, SIZES[p.part])),
   { id: "brain-wall", x: BRAIN_WALL.x - BRAIN_WALL.w / 2, z: BRAIN_WALL.z - BRAIN_WALL.depth / 2, w: BRAIN_WALL.w, d: BRAIN_WALL.depth },
 ];
+export const OBSTACLES: readonly Obstacle[] = obstacles();
 
 /** Walkability of the office for an avatar's disc; client prediction and server authority share it. */
 export const OFFICE_WALK = new WalkMap(OBSTACLES, WORLD);
 export const isWalkable = (x: number, z: number) => OFFICE_WALK.isWalkable(x, z);
 /** Grid A* route from `from` to `to` (both included); [] when the target is blocked or unreachable. */
 export const findPath = (from: Point, to: Point, map: WalkMap = OFFICE_WALK) => map.findPath(from, to);
+
+let layout: LayoutId = "clusters";
+let version = 0;
+/** The current layout preset, and a counter bumped on every change (caches key on it). */
+export const officeLayout = (): LayoutId => layout;
+export const layoutVersion = (): number => version;
+
+function replace<T>(into: T[], from: readonly T[]): void {
+  into.splice(0, into.length, ...from);
+}
+
+/**
+ * Switch the office to another layout preset (M10). Furniture, props, desk tops, obstacles and the
+ * walk map change in place, so everything that holds them sees the new office. Walls, rooms and
+ * zones do not change. Returns false for an unknown id or the current one.
+ */
+export function setOfficeLayout(id: string): boolean {
+  if (!isLayoutId(id) || id === layout) return false;
+  const next = World.parse(buildOffice(id));
+  replace(WORLD.furniture, next.furniture);
+  replace(WORLD.sprites, next.sprites);
+  replace(WORLD.desktops, next.desktops);
+  replace(OBSTACLES as Obstacle[], obstacles());
+  OFFICE_WALK.rebuild(OBSTACLES);
+  layout = id;
+  version += 1;
+  return true;
+}
 
 /** The named zone containing (x, z), or null for open floor. */
 export function zoneAt(x: number, z: number): Zone | null {

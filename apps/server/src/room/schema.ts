@@ -95,6 +95,9 @@ export interface OfficeState {
   /** Room zone id to its door: open | knock | locked. */
   access: MapSchema<string>;
   ada: AdaState;
+  /** M10: the layout preset and theme everyone sees. */
+  layout: string;
+  theme: string;
 }
 /** Ada, the AI coworker (M8): where she is and what she is doing. */
 export interface AdaState {
@@ -130,8 +133,12 @@ export class OfficeState extends Schema {
     this.players = new MapSchema<PlayerState>();
     this.calls = new MapSchema<CallState>();
     this.access = new MapSchema<string>();
+    this.layout = "clusters";
+    this.theme = "daylight";
   }
 }
+type("string")(OfficeState.prototype, "layout");
+type("string")(OfficeState.prototype, "theme");
 type({ map: PlayerState })(OfficeState.prototype, "players");
 type({ map: CallState })(OfficeState.prototype, "calls");
 type({ map: "string" })(OfficeState.prototype, "access");

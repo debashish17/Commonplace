@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Server } from "@colyseus/core";
 import { ColyseusTestServer } from "@colyseus/testing";
 import { WebSocketTransport } from "@colyseus/ws-transport";
-import { CLIENT_MESSAGE, PROTOCOL_VERSION, SERVER_MESSAGE, WORLD, ZONES, dmChannel, readLook, seats, type CallToken, type ChatMessage } from "@office/shared";
+import { CLIENT_MESSAGE, OFFICE_WALK, PROTOCOL_VERSION, SERVER_MESSAGE, WORLD, ZONES, dmChannel, officeLayout, readLook, seats, setOfficeLayout, type CallToken, type ChatMessage } from "@office/shared";
 import { OfficeRoom } from "./office.room.js";
 
 // `Server.listen()` imports `@pm2/io`, which sends `axm:` IPC messages that break vitest's forks
@@ -223,5 +223,37 @@ describe("OfficeRoom: sitting, drinks, emotes and looks (M9)", () => {
     a.send(CLIENT_MESSAGE.lookSet, { look });
     await waitFor(() => pa.look !== "", "look");
     expect(readLook(pa.look, "x")).toEqual(look);
+  });
+});
+
+describe("OfficeRoom: layouts and themes (M10)", () => {
+  afterEach(() => { setOfficeLayout("clusters"); });
+
+  it("lets only an admin change the layout and theme; everyone stands up on open floor", async () => {
+    const server = await boot();
+    const a = await join(server, "Maya");
+    const room = serverRoom(server, a);
+    const pa = room.state.players.get(a.sessionId)!;
+    const notices: string[] = [];
+    a.onMessage(SERVER_MESSAGE.notice, (n: { text: string }) => notices.push(n.text));
+    a.send(CLIENT_MESSAGE.officeSet, { layout: "focus" });
+    await waitFor(() => notices.length > 0, "refusal");
+    expect(notices[0]).toMatch(/Only an admin/);
+    expect(room.state.layout).toBe("clusters");
+
+    const seat = seats().find((s) => s.kind === "desk")!;
+    Object.assign(pa, { x: seat.out.x, z: seat.out.z });
+    a.send(CLIENT_MESSAGE.sit, { seatId: seat.id });
+    await waitFor(() => pa.seat === seat.id, "seated");
+    pa.role = "admin";
+    a.send(CLIENT_MESSAGE.officeSet, { layout: "focus", theme: "evening" });
+    await waitFor(() => room.state.layout === "focus" && room.state.theme === "evening", "changed");
+    expect(officeLayout()).toBe("focus");
+    expect(pa.seat).toBe("");
+    expect(OFFICE_WALK.isWalkable(pa.x, pa.z)).toBe(true);
+    await waitFor(() => notices.some((n) => /changed the office to Focus/.test(n)), "notice");
+    a.send(CLIENT_MESSAGE.officeSet, { layout: "nope", theme: "nope" });
+    await new Promise((r) => setTimeout(r, 150));
+    expect(room.state.layout).toBe("focus");
   });
 });

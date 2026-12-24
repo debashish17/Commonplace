@@ -8,6 +8,9 @@ import {
   type Axis,
   type Emote,
   type Look,
+  type OfficeSet,
+  officeLayout,
+  setOfficeLayout,
   type CallRequest,
   type CallRing,
   type CallToken,
@@ -42,6 +45,9 @@ type NetState = {
   calls: Record<string, CallView>;
   /** M8: what Ada is doing: desk | walking | meeting. */
   adaActivity: string;
+  /** M10: the office's layout preset and theme. */
+  layout: string;
+  theme: string;
   access: Record<string, RoomAccess>;
   rings: CallRing[];
   knocks: Knock[];
@@ -60,6 +66,8 @@ export const useNet = create<NetState>(() => ({
   players: {},
   calls: {},
   adaActivity: "desk",
+  layout: "clusters",
+  theme: "daylight",
   access: {},
   rings: [],
   knocks: [],
@@ -111,6 +119,8 @@ type RawState = {
   players: Map<string, RawPlayer>;
   calls?: Map<string, RawCall>;
   access?: Map<string, string>;
+  layout?: string;
+  theme?: string;
 };
 
 function playerView(raw: RawPlayer): PlayerView {
@@ -224,8 +234,10 @@ function listen(joined: Room): void {
       Object.assign(adaSnap, { x: a.x, z: a.z, facing: a.facing, speed: a.speed, zoneId: a.zoneId, activity: a.activity });
       if (useNet.getState().adaActivity !== a.activity) useNet.setState({ adaActivity: a.activity });
     }
+    syncOffice(state.layout, state.theme);
   });
   syncCallsAndDoors(state);
+  syncOffice(state.layout, state.theme);
 
   joined.onMessage(SERVER_MESSAGE.ring, (m: CallRing) => useNet.setState((s) => ({ rings: [...s.rings, m] })));
   joined.onMessage(SERVER_MESSAGE.ringEnded, (m: { callId: string }) =>
@@ -286,6 +298,17 @@ export function isOnline(): boolean {
 
 const out = (type: string, message: unknown = {}) => room?.send(type, message);
 
+/** M10: follow the room's layout and theme. The shared world changes first, so the scene redraws
+ * the new furniture and prediction walks round it. */
+function syncOffice(layout: string | undefined, theme: string | undefined): void {
+  const s = useNet.getState();
+  if (layout && layout !== s.layout) {
+    if (layout !== officeLayout()) setOfficeLayout(layout);
+    useNet.setState({ layout: officeLayout() });
+  }
+  if (theme && theme !== s.theme) useNet.setState({ theme });
+}
+
 export const send = {
   moveIntent: (seq: number, dx: Axis, dz: Axis, run: boolean) => out(CLIENT_MESSAGE.moveIntent, { seq, dx, dz, run }),
   moveTarget: (seq: number, x: number, z: number) => out(CLIENT_MESSAGE.moveTarget, { seq, x, z }),
@@ -316,6 +339,7 @@ export const send = {
   drink: () => out(CLIENT_MESSAGE.drink),
   emote: (emote: Emote) => out(CLIENT_MESSAGE.emote, { emote }),
   look: (look: Look) => out(CLIENT_MESSAGE.lookSet, { look }),
+  office: (m: OfficeSet) => out(CLIENT_MESSAGE.officeSet, m),
 };
 
 /** The local player's view, or undefined before joining. */

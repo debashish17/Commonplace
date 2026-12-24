@@ -99,6 +99,7 @@ try {
   await sql`delete from public.brain_pages`
   await sql`delete from public.documents`
   await sql`update public.people set look = null`
+  await sql`update public.office_settings set layout = ${"clusters"}, theme = ${"daylight"}, updated_by = null`
   await sql`delete from public.room_notes`
   await sql`delete from public.changes where client_id in ${sql(clients)}`
   await sql`delete from public.timeline where client_id in ${sql(clients)}`

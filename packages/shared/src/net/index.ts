@@ -14,7 +14,7 @@ export * from "./chat.js";
  */
 
 /** Bumped whenever a message shape changes; the room refuses other versions. */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 
 /** The fixed simulation rate the server (authority) and the client (prediction) both step at. */
 export const TICK_HZ = 20;
@@ -180,6 +180,8 @@ export const CLIENT_MESSAGE = {
   drink: "drink",
   emote: "emote",
   lookSet: "look_set",
+  /** M10: an admin changes the layout preset or theme. */
+  officeSet: "office_set",
 } as const;
 
 export const SERVER_MESSAGE = {
@@ -210,3 +212,7 @@ export function screenToIntent(sx: Axis, sy: Axis): { dx: Axis; dz: Axis } {
   const clamp = (n: number): Axis => (n > 0 ? 1 : n < 0 ? -1 : 0);
   return { dx: clamp(sx + sy), dz: clamp(sx - sy) };
 }
+
+/** M10: an admin sets the office's layout preset and/or theme for everyone. */
+export const OfficeSet = z.object({ layout: z.string().min(1).max(40).optional(), theme: z.string().min(1).max(40).optional() }).strict();
+export type OfficeSet = z.infer<typeof OfficeSet>;
