@@ -63,6 +63,17 @@ describe("meeting extraction (M5)", () => {
     expect(out.summary).toMatch(/Acme Co and Globex/);
   });
 
+  it("takes the project a line names, and does not guess between two equal records", () => {
+    const acme = context.clients[0];
+    const app = { id: "a4444444-4444-4444-8444-444444444444", name: "Mobile app", milestones: [{ id: "a5555555-5555-4555-8555-555555555555", name: "Go-live", dueDate: "2027-03-01" }], tasks: [] };
+    const two: MeetingContext = { ...context, clients: [{ ...acme, projects: [...acme.projects, app] }] };
+    const filed = (text: string) => fixtureExtract([line("Theo", text)], two).topics.flatMap((t) => t.proposals).map((p) => [p.targetId, p.fields]);
+    expect(filed("For Acme, move Go-live to 5 March.")).toEqual([]);
+    expect(filed("For Acme's mobile app, move Go-live to 5 March.")).toEqual([[app.milestones[0].id, { due_date: "2027-03-05" }]]);
+    expect(filed("Acme, new task for the Mobile app: write the store text")).toEqual([[null, { title: "Write the store text", project_id: app.id }]]);
+    expect(filed("We promised Acme Co a training day by 19 March")).toEqual([[null, { text: "A training day by 19 March", due_date: "2027-03-19" }]]);
+  });
+
   it("keeps the topic it cannot place on a client for the drawer", () => {
     const lines = [line("Maya", "New task: renew the office internet contract.")];
     const out = checkExtraction(fixtureExtract(lines, context), context, lines);

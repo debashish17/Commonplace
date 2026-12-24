@@ -179,6 +179,9 @@ export function listAsked(question: string, today: string, me: string | null, kn
   const stuck = says(/\b(?:block(?:ed|ers?|ing|s)|stuck|stalled|h(?:e|o)ld(?:ing|s)? (?:\w+ |§ ){0,4}up|waiting (?:on|for))\b/) && !waiting;
   const late = says(/\b(?:overdue|past due|late|behind|missed)\b/);
   const left = says(/\b(?:open|outstanding|unfinished|remaining|left|to be done|still to|not (?:yet )?(?:done|finished)|still have to|have to do|to do)\b/);
+  // "Open and past commitments": both, so no state is left out.
+  const both = left && /\b(?:done|finished|completed?|closed|kept|broken|settled|fulfilled)\b|\b(?:past|previous|earlier)\b(?! (?:\d|due|a|one|two|three|few|couple|day|week|month|year))/
+    .test(t.replace(/\b(?:not (?:yet )?(?:been )?|to be )(?:done|finished|completed?)\b/g, ""));
   const doing = says(/\b(?:in progress|under ?way|ongoing)\b/);
   const done = !left && says(/\b(?:done|finish(?:ed)?|complete[d]?)\b/);
   const broken = says(/\bbr(?:oke|oken|eak|eaking)\b/);
@@ -212,7 +215,8 @@ export function listAsked(question: string, today: string, me: string | null, kn
       kinds = ["project"];
     } else {
       kinds = broken || kept ? ["promise"] : stuck || doing ? ["task"] : named.length ? named : owner ? ["task", "promise"] : done ? ["task", "milestone"] : ["task", "milestone", "promise"];
-      if (stuck) [states, which] = [{ task: ["blocked"] }, "blocked"];
+      if (both) which = "";
+      else if (stuck) [states, which] = [{ task: ["blocked"] }, "blocked"];
       else if (doing) [states, which] = [{ task: ["in_progress"] }, "in progress"];
       else if (broken) [states, which] = [{ promise: ["broken"] }, "broken"];
       else if (kept) [states, which] = [{ promise: ["kept"] }, "kept"];

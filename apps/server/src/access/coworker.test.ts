@@ -48,6 +48,17 @@ describe.runIf(seeded)("Ada, the AI coworker (seeded demo office)", () => {
     expect(out.sources.length).toBeGreaterThan(0);
     expect(out.sources.every((s) => s.clientId === out.sources[0].clientId)).toBe(true);
     expect(out.reply).toMatch(/send it yourself/);
+    // It goes to the client: dates and promises, but no task, status, note or meeting.
+    expect(out.drafts[0].body).toContain("Go-live: 29 Jan 2027");
+    expect(out.drafts[0].body).not.toMatch(/redirect|blocked|checklist|payment provider/i);
+    // Named by their contact.
+    expect((await say("lead", "Theo Grant", "Email Alex that we are on track")).drafts[0].title).toBe("Follow-up to Alex Morgan (Acme Co)");
+  });
+
+  it("says what its rules cannot do, instead of claiming there is no record", async () => {
+    for (const ask of ["Delete the launch checklist task", "Please hand the launch checklist to Theo", "Approve the go-live change"]) {
+      expect(await say("lead", "Theo Grant", ask), ask).toMatchObject({ proposed: [], reply: expect.stringMatching(/^I can only mark tasks/) });
+    }
   });
 
   it("proposes record changes that always wait, even when the asker could approve them", async () => {

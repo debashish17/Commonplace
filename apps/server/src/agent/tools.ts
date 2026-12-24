@@ -59,12 +59,21 @@ export type ClientRow = { id: string; name: string; status: string; contact_name
 export const visibleClients = (ctx: Ctx): Promise<ClientRow[]> =>
   asPerson(ctx.deps.sql, ctx.personId, async (tx) => [...(await tx<ClientRow[]>`select id, name, status, contact_name, contact_role, contact_email from public.clients order by name`)]);
 
-/** Clients a name may mean: the exact one, or every one it could be short for. */
+export const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Clients a text may mean: those whose whole name it holds, or every one it could be short for. */
 export function matchClients<T extends { name: string }>(clients: T[], said: string): T[] {
   const q = said.toLowerCase().trim();
   if (!q) return [];
-  const exact = clients.filter((c) => c.name.toLowerCase() === q);
-  if (exact.length) return exact;
+  // The longest first, so that "Acme Labs" does not also count as "Acme".
+  let rest = q;
+  const whole = new Set<string>();
+  for (const name of [...new Set(clients.map((c) => c.name.toLowerCase()))].sort((a, b) => b.length - a.length)) {
+    const without = rest.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped(name)}(?![\\p{L}\\p{N}])`, "gu"), " ");
+    if (without !== rest) whole.add(name);
+    rest = without;
+  }
+  if (whole.size) return clients.filter((c) => whole.has(c.name.toLowerCase()));
   const words = new Set(q.replace(/['’]s\b/g, "").match(/[\p{L}\p{N}]+/gu) ?? []);
   return clients.filter((c) => {
     const name = c.name.toLowerCase();

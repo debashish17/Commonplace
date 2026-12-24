@@ -10,6 +10,10 @@ describe("which client was meant (REVIEW.md R7)", () => {
     expect(names("Acme")).toEqual(["Acme Co", "Acme Labs"]);
     expect(names("Draft a follow-up to Globex's CEO")).toEqual(["Globex"]);
     expect(names("the acmeology team")).toEqual([]);
+    // A whole name in a sentence is enough, though another client starts the same way.
+    expect(names("Draft an update for Acme Labs about the deadline")).toEqual(["Acme Labs"]);
+    expect(names("Write to Acme Co and to Globex")).toEqual(["Acme Co", "Globex"]);
+    expect(matchClients([{ name: "Acme" }, { name: "Acme Labs" }], "a mail to Acme Labs").map((c) => c.name)).toEqual(["Acme Labs"]);
     expect(names("")).toEqual([]);
   });
 });

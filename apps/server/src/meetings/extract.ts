@@ -120,6 +120,7 @@ export function parseDate(text: string, today: string): string | null {
   return isDay(found) ? found : null;
 }
 
+/** The item a phrase names, by its words; null when none does, or when two fit equally well. */
 function best<T>(phrase: string, items: T[], name: (t: T) => string): T | null {
   const want = new Set(words(phrase));
   let top: T | null = null;
@@ -129,7 +130,9 @@ function best<T>(phrase: string, items: T[], name: (t: T) => string): T | null {
     if (!have.length) continue;
     const hit = have.filter((w) => want.has(w)).length;
     const s = hit / have.length;
-    if (hit > 0 && s >= 0.5 && s > score) [top, score] = [item, s];
+    if (hit === 0 || s < 0.5) continue;
+    if (s > score) [top, score] = [item, s];
+    else if (s === score) top = null;
   }
   return top;
 }
@@ -145,8 +148,11 @@ const STATUS_WORDS: [RegExp, string][] = [
 
 function proposalsFor(text: string, client: MeetingContext["clients"][number] | null, today: string, line: number): ProposalOut[] {
   const out: ProposalOut[] = [];
-  const milestones = client?.projects.flatMap((p) => p.milestones) ?? [];
-  const tasks = client?.projects.flatMap((p) => p.tasks) ?? [];
+  // A project named in the line is the one meant.
+  const named = client?.projects.filter((p) => text.toLowerCase().includes(p.name.toLowerCase())) ?? [];
+  const projects = named.length ? named : client?.projects ?? [];
+  const milestones = projects.flatMap((p) => p.milestones);
+  const tasks = projects.flatMap((p) => p.tasks);
   const sentence = text.replace(/[.!?]+$/, "");
 
   const move = sentence.match(/\b(?:move|moving|push|pushing|shift|set|slip)\s+(?:the\s+)?(.+?)\s+(?:to|back to|out to)\s+(.+)$/i);
@@ -161,16 +167,17 @@ function proposalsFor(text: string, client: MeetingContext["clients"][number] | 
 
   const promise = sentence.match(/\b(?:we(?:'ll| will)? promised?|we commit(?:ted)? to)\s+(?:(?:them|the client|to)\s+)*(.+)$/i);
   if (promise) {
-    const body = promise[1].trim();
+    const said = promise[1].trim();
+    const body = client && said.toLowerCase().startsWith(`${client.name.toLowerCase()} `) ? said.slice(client.name.length).trim() : said;
     const due = parseDate(body, today);
     out.push({ target: "promise", action: "create", targetId: null, fields: { text: body[0].toUpperCase() + body.slice(1), ...(due ? { due_date: due } : {}) }, summary: `Promise: ${body}`, line });
     return out;
   }
 
-  const task = sentence.match(/\b(?:new task|add a task|action item|to-?do)\s*[:-]?\s*(?:to\s+)?(.+)$/i);
+  const task = sentence.match(/\b(?:new task|add a task|action item|to-?do)\b(?:[^:]{0,80}:)?\s*-?\s*(?:to\s+)?(.+)$/i);
   if (task) {
     const title = task[1].trim();
-    out.push({ target: "task", action: "create", targetId: null, fields: { title: title[0].toUpperCase() + title.slice(1) }, summary: `New task: ${title}`, line });
+    out.push({ target: "task", action: "create", targetId: null, fields: { title: title[0].toUpperCase() + title.slice(1), ...(named.length === 1 ? { project_id: named[0].id } : {}) }, summary: `New task: ${title}`, line });
     return out;
   }
 
