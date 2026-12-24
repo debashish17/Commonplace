@@ -2,6 +2,7 @@ import { PRESENCE_LABEL, type Status } from '@office/shared'
 import { presence } from '../calls/people'
 import { selfView, send, useNet } from '../net/room'
 import AccountMenu from '../auth/AccountMenu'
+import { openAsk } from '../ask/store'
 import { useApp } from './store'
 
 /** Top bar of both modes: the Office | Workspace toggle, search, notifications and your status. */
@@ -21,7 +22,7 @@ export default function TopBar() {
         <button role="tab" aria-selected={mode === 'office'} className={mode === 'office' ? 'on' : ''} onClick={() => setMode('office')}>Office</button>
         <button role="tab" aria-selected={mode === 'workspace'} className={mode === 'workspace' ? 'on' : ''} onClick={() => setMode('workspace')}>Workspace</button>
       </div>
-      {mode === 'workspace' && <div className="search" aria-disabled="true">Search or ask · Ctrl K</div>}
+      {mode === 'workspace' && <button className="search" onClick={openAsk}>Ask the office · Ctrl K</button>}
       <div className="topbar-end">
         <button className="bell" aria-label={`Notifications${pending ? `: ${pending}` : ''}`} onClick={() => setSection('home')}>
           🔔{pending > 0 && <span className="bell-badge">{pending}</span>}

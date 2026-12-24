@@ -59,12 +59,13 @@ Status key: [ ] not started, [>] in progress, [x] done
 - **Copy:** `apps/web/src/calls/captions`, the transcript code in `apps/server/src/calls`, and the meeting-extraction code.
 - **Done 2026-12-24:** captions through a `SpeechSource` (Chrome's recognizer on your own published mic track); notes by the `LlmClient` (OpenAI-compatible, or the offline fixture without a key), checked against the records before saving; Meetings section; Unassigned topics in Approvals. Proof: `e2e/meetings.spec.ts`, `apps/server/src/access/meetings.test.ts`, `docs/rethink/screens/m5-*.png`.
 
-## M6. The AI answers [ ]
+## M6. The AI answers [x]
 **You can try:** asking "What did we promise Acme?" and getting a cited answer, and "Who is Acme's CEO?" and getting "no record".
 - One `LlmClient` with switchable providers; the offline fixture is kept.
 - Hybrid search: keyword + embeddings (NVIDIA Nemotron for development, a fake one for tests).
 - Ask panel using the fixed question pipeline, respecting access rules.
 - **Copy:** `apps/server/src/{ask,retrieval,llm,embeddings,indexing}`, reworked to be provider-agnostic.
+- **Done 2026-12-24:** `search_docs` (one line per record, row-level security) with Postgres full text + pgvector, merged by reciprocal rank; retrieval runs as the asker. Embeddings switchable: an offline hashed embedder by default, any OpenAI-compatible `/embeddings` (Nemotron included) via `EMBED_*` when a key exists. Ask dialog (top bar, Ada bar, Ctrl K). Proof: `e2e/ask.spec.ts`, `apps/server/src/access/ask.test.ts`, `docs/rethink/screens/m6-*.png`.
 
 ## M7. Company brain [ ]
 **You can try:** opening the Library room after a meeting and seeing new linked pages and the graph grow.

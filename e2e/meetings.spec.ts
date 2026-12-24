@@ -34,6 +34,8 @@ const rail = (page: Page) => page.getByRole("navigation", { name: "Sections" });
 
 test.beforeAll(async () => {
   test.skip(!(await demoOn()), "the server has no demo sign-in (start the local database and seed it)");
+  const health = (await (await fetch(`${serverUrl}/health`)).json()) as { ai?: string };
+  if (health.ai !== "fixture") throw new Error("the running server uses a model: stop it, or start it with LLM_PROVIDER=fixture, so meeting notes are deterministic");
   execFileSync(process.execPath, ["apps/server/scripts/seed.mjs"], { stdio: "ignore" });
 });
 

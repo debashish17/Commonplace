@@ -20,5 +20,7 @@ export default defineConfig({
     url: `http://localhost:${webPort}`,
     reuseExistingServer: true,
     timeout: 120_000,
+    // Deterministic AI in tests, even when .env.local holds a model key (AGENTS.md section 6).
+    env: { LLM_PROVIDER: "fixture" },
   },
 });
