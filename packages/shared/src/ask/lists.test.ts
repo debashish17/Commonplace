@@ -32,6 +32,10 @@ describe("questions that ask for a list", () => {
     ["Which tasks are done on the website relaunch?", "task | done | site"],
     ["What is still open for Acme?", `task+milestone+promise | ${OPEN} | acme`],
     ["What are all the milestones of the Website relaunch?", "milestone | any | site"],
+    // open and finished ones: no state is left out
+    ["List our open and past commitments to Acme.", "promise | any | acme"],
+    ["Show me open and closed tasks for Acme", "task | any | acme"],
+    ["Which tasks for Acme are not yet finished?", `task | ${TODO} | acme`],
     ["How many clients do we have?", "client | any"],
     ["What projects does Acme have?", "project | any | acme"],
     // by day
