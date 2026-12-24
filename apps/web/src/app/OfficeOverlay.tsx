@@ -6,7 +6,7 @@ import MeetingGrid from '../calls/MeetingGrid'
 import { presence, useMayCall } from '../calls/people'
 import { useOfficeUi } from '../office/state'
 import { browserUserId, myCall, send, useNet } from '../net/room'
-import FirstSteps, { WalkHint } from './FirstSteps'
+import FirstSteps from './FirstSteps'
 import { useMayEnter } from './home/channels'
 import { useApp } from './store'
 
@@ -92,7 +92,7 @@ export default function OfficeOverlay() {
       <PersonMenu />
       {meeting && <aside className="meeting-panel" aria-label="Meeting"><MeetingGrid /></aside>}
       {/* M11: the door and the action buttons share one row, so they never overlap */}
-      <div className="dock"><RoomDoor /><WalkHint /><ActionBar /></div>
+      <div className="dock"><RoomDoor /><ActionBar /></div>
       <button className="ai-bar" onClick={openAsk}><span className="ada">Ada</span>Ask the office… <span className="mut">Ctrl K</span></button>
     </div>
   )

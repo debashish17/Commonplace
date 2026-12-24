@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useAdminPage } from '../access/AdminSection'
 import { loadClients, loadInvites, loadPeople, loadRooms, useClientPick, useRecords } from '../access/data'
 import { useAuth } from '../auth/store'
-import { avatar } from '../office/state'
 import { useApp } from './store'
 
 const key = (id: string) => `commonplace.firststeps.${id}`
@@ -41,21 +40,4 @@ function Steps({ me }: { me: string }) {
       <p className="mut">Then hold a business call in the client's room: Ada takes the notes and proposes the changes.</p>
     </section>
   )
-}
-
-const WALKED = 'commonplace.walked'
-
-/** How to move, for somebody who never has; gone with their first steps. */
-export function WalkHint() {
-  const [show, setShow] = useState(() => localStorage.getItem(WALKED) === null)
-  useEffect(() => {
-    if (!show) return
-    const t = setInterval(() => {
-      if (avatar.speed === 0) return
-      localStorage.setItem(WALKED, '1')
-      setShow(false)
-    }, 500)
-    return () => clearInterval(t)
-  }, [show])
-  return show ? <div className="bubble walk-hint">Walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the floor. Click a person to call or message them.</div> : null
 }
