@@ -33,7 +33,11 @@ function People() {
   const invites = useRecords(loadInvites).data ?? []
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<Role>('member')
+  const [copied, setCopied] = useState('')
   const { error, run } = useAct()
+  const copyInvitation = (to: string) => void navigator.clipboard
+    ?.writeText(`You're invited to our office. Open ${location.origin} and sign in with ${to}: you get a link by email, and it lets you in.`)
+    .then(() => setCopied(to))
   return (
     <>
       <section>
@@ -70,11 +74,11 @@ function People() {
           </select>
           <button className="mini" type="submit">Invite</button>
         </form>
-        <p className="mut">They sign in with that email (a link is emailed to them) and join as the role you picked.</p>
+        <p className="mut">The office does not write to them, so send them the invitation yourself. They sign in with that address, get a link by email, and join as the role you picked.</p>
         {invites.length > 0 && (
           <ul className="plain">
             {invites.map((i) => (
-              <li key={i.email}>{i.email} · {ROLE_LABEL[i.role]} <button className="mini ghost" onClick={() => run(act('cancel_invite', { email: i.email }))}>Cancel</button></li>
+              <li key={i.email}>{i.email} · {ROLE_LABEL[i.role]} <button className="mini" onClick={() => copyInvitation(i.email)}>{copied === i.email ? 'Copied' : 'Copy invitation'}</button> <button className="mini ghost" onClick={() => run(act('cancel_invite', { email: i.email }))}>Cancel</button></li>
             ))}
           </ul>
         )}
