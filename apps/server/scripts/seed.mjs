@@ -95,6 +95,9 @@ try {
   const clients = [acme, globex, initech]
   // Meetings too (M5): the demo starts with none.
   await sql`delete from public.meetings`
+  // The brain too (M7): the writer rebuilds it from the records; people's edits and room notes go.
+  await sql`delete from public.brain_pages`
+  await sql`delete from public.room_notes`
   await sql`delete from public.changes where client_id in ${sql(clients)}`
   await sql`delete from public.timeline where client_id in ${sql(clients)}`
   await sql`delete from public.promises where client_id in ${sql(clients)}`

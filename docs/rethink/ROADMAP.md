@@ -67,13 +67,15 @@ Status key: [ ] not started, [>] in progress, [x] done
 - **Copy:** `apps/server/src/{ask,retrieval,llm,embeddings,indexing}`, reworked to be provider-agnostic.
 - **Done 2026-12-24:** `search_docs` (one line per record, row-level security) with Postgres full text + pgvector, merged by reciprocal rank; retrieval runs as the asker. Embeddings switchable: an offline hashed embedder by default, any OpenAI-compatible `/embeddings` (Nemotron included) via `EMBED_*` when a key exists. Ask dialog (top bar, Ada bar, Ctrl K). Proof: `e2e/ask.spec.ts`, `apps/server/src/access/ask.test.ts`, `docs/rethink/screens/m6-*.png`.
 
-## M7. Company brain [ ]
+## M7. Company brain [x]
 **You can try:** opening the Library room after a meeting and seeing new linked pages and the graph grow.
 - Pages for clients, projects, people, decisions and topics; backlinks; a source on every line.
 - The AI writes and updates pages; people edit; the AI never overwrites a person's edit.
 - Fed by meetings, approved changes and room chat. Library room graph wall + Brain page.
 - The brain becomes one more search source for the AI.
 - New assets: Library room furniture and graph wall, in the `/reference` style.
+- **Done 2026-12-24:** brain pages, lines with sources and `[[links]]` (row-level security per line), the brain writer (server) that never changes a person's line, room-chat decisions, Brain section (graph, pages, backlinks, edit/add), graph wall in the Library, brain lines in search. Proof: `e2e/brain.spec.ts`, `apps/server/src/access/brain.test.ts`, `docs/rethink/screens/m7-*.png`.
+- **Not done, still open:** the writer is deterministic (it writes from records, not model-written prose; a model pass can come with M8's agent). No new GLB furniture: the graph wall is procedural (frame + screen) and replaces three tall bookcases; Library furniture through the Blender pipeline is left for M10. Uploads feed the brain in M8.
 
 ## M8. The AI coworker [ ]
 **You can try:** the AI avatar walking into a business meeting, then asking it for a follow-up email draft and a morning brief.

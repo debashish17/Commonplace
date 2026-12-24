@@ -1,0 +1,96 @@
+import { afterAll, describe, expect, it } from "vitest";
+import { keepRoomNote } from "../brain/notes.js";
+import { syncBrain } from "../brain/writer.js";
+import { askOffice } from "../ask/pipeline.js";
+import { hashEmbedder } from "../ask/embed.js";
+import { FIXTURE } from "../llm/llm.js";
+import { as, clientId, demo, seeded, sql } from "./testDb.js";
+
+/**
+ * M7 against the local database: the writer builds linked pages from the records, never changes
+ * a line a person edited, room notes feed it, visibility is per line, and the brain is a search
+ * source. Changes are undone at the end. Skipped without the database.
+ */
+afterAll(async () => {
+  if (sql) {
+    await sql`delete from public.room_notes where text like 'Decision: test %'`;
+    await sql`delete from public.brain_lines where author = 'person' and text like '%test line%'`;
+    await sql`update public.brain_lines set author = 'ai', edited_by = null, edited_at = null where author = 'person'`;
+    await syncBrain(sql);
+  }
+  await sql?.end();
+});
+
+const page = (title: string) => sql!`select id from public.brain_pages where title = ${title}`.then((r) => r[0]?.id as string | undefined);
+const lineTexts = async (title: string) => (await sql!`select l.text from public.brain_lines l join public.brain_pages p on p.id = l.page_id where p.title = ${title} order by l.position`).map((r) => r.text as string);
+
+describe.runIf(seeded)("company brain (seeded demo office)", () => {
+  it("writes linked pages for clients, projects and people from the records", async () => {
+    await syncBrain(sql!);
+    expect(await lineTexts("Acme Co")).toEqual(expect.arrayContaining([
+      "Projects: [[Website relaunch]].",
+      expect.stringMatching(/^Lead: \[\[Theo Grant\]\]\./),
+      expect.stringMatching(/^Promised: Send the launch plan by 10 Jan/),
+    ]));
+    expect(await lineTexts("Website relaunch")).toContain("A project for [[Acme Co]].");
+    const links = await sql!`select t.title from public.brain_links l join public.brain_pages f on f.id = l.from_page join public.brain_pages t on t.id = l.to_page where f.title = 'Acme Co'`;
+    expect(links.map((r) => r.title)).toEqual(expect.arrayContaining(["Website relaunch", "Theo Grant"]));
+  });
+
+  it("never overwrites a person's edit; people can add lines with links", async () => {
+    await syncBrain(sql!);
+    const acme = (await page("Acme Co"))!;
+    const [status] = await sql!`select id from public.brain_lines where page_id = ${acme} and ai_key = 'status'`;
+    // Committed, like a real edit (as() rolls back).
+    await sql!.begin(async (tx) => {
+      await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: demo.member.id, role: "authenticated" })}, true)`;
+      await tx`set local role authenticated`;
+      await tx`select public.edit_brain_line(${status.id}, ${"Status: active, and happy with the test line pace."})`;
+      await tx`select public.add_brain_line(${acme}, ${"A test line: ask [[Priya Shah]] about the payment provider."})`;
+    });
+    await sql!`update public.clients set status = 'paused' where id = ${await clientId("Acme Co")}`;
+    try {
+      await syncBrain(sql!);
+      const texts = await lineTexts("Acme Co");
+      expect(texts).toContain("Status: active, and happy with the test line pace.");
+      expect(texts).toContain("A test line: ask [[Priya Shah]] about the payment provider.");
+      const links = await sql!`select 1 from public.brain_links l join public.brain_pages t on t.id = l.to_page where l.from_page = ${acme} and t.title = 'Priya Shah'`;
+      expect(links).toHaveLength(1);
+    } finally {
+      await sql!`update public.clients set status = 'active' where id = ${await clientId("Acme Co")}`;
+    }
+  });
+
+  it("shows each line only to people who may see its client; guests see no brain", async () => {
+    await syncBrain(sql!);
+    const theoPage = (await page("Theo Grant"))!;
+    const seen = (who: string) => as(demo[who], async (tx) => ({
+      pages: (await tx`select count(*)::int as n from public.brain_pages`)[0].n as number,
+      globex: (await tx`select count(*)::int as n from public.brain_pages where title = 'Globex'`)[0].n as number,
+      theo: (await tx`select text from public.brain_lines where page_id = ${theoPage}`).map((r) => r.text as string),
+    }));
+    const admin = await seen("admin");
+    const member = await seen("member");
+    expect(admin.globex).toBe(1);
+    expect(member.globex).toBe(0);
+    expect(admin.theo.length).toBeGreaterThanOrEqual(member.theo.length);
+    expect(member.theo.some((t) => t.includes("Globex"))).toBe(false);
+    expect((await seen("guest")).pages).toBe(0);
+    const refused = await as(demo.guest, (tx) => tx`select public.add_brain_line(${theoPage}, 'x')`.then(() => "allowed", (e: Error) => e.message));
+    expect(refused).toMatch(/forbidden/);
+  });
+
+  it("keeps decisions said in a client's room, and asking finds them", async () => {
+    expect(await keepRoomNote(sql!, "acme_room", demo.member.id, "lunch anyone?")).toBe(false);
+    expect(await keepRoomNote(sql!, "focus_1", demo.member.id, "Decision: test nothing")).toBe(false); // not a client's room
+    expect(await keepRoomNote(sql!, "acme_room", demo.member.id, "Decision: test the payment provider sandbox before the relaunch")).toBe(true);
+    await syncBrain(sql!);
+    expect((await lineTexts("Acme Co")).some((t) => t.includes("room chat, [[Priya Shah]]: Decision: test the payment provider sandbox"))).toBe(true);
+    const out = await askOffice({ sql: sql!, llm: FIXTURE, embedder: hashEmbedder() }, demo.lead.id, "payment provider sandbox");
+    expect(out.sources.some((s) => s.kind === "brain")).toBe(true);
+  });
+});
+
+describe.skipIf(seeded)("company brain", () => {
+  it.skip("needs the local database: pnpm db:start && pnpm db:reset", () => {});
+});

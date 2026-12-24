@@ -53,6 +53,10 @@ export async function buildDocs(sql: postgres.Sql): Promise<Doc[]> {
     docs.push({ kind: "topic", refId: t.id, clientId: t.client_id, projectId: null, meetingId: t.meeting_id, title: `Meeting about ${clientName.get(t.client_id)}`,
       body: `Meeting on ${day(t.ended_at)} about ${clientName.get(t.client_id)}: ${t.summary}` });
   }
+  // The brain (M7): what people wrote there and noted room chat. AI lines mirror the records above.
+  for (const l of await sql`select l.id, l.text, l.client_id, p.title from public.brain_lines l join public.brain_pages p on p.id = l.page_id where l.author = 'person' or l.source_kind = 'chat'`) {
+    docs.push({ kind: "brain", refId: l.id, clientId: l.client_id, projectId: null, meetingId: null, title: `Brain: ${l.title}`, body: l.text.replace(/\[\[([^[\]]+)\]\]/g, "$1") });
+  }
   return docs;
 }
 

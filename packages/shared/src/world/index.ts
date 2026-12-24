@@ -25,12 +25,19 @@ const SIZES = z.object({
 const WALKABLE = /^lounge\.rug-/;   // flat on the floor
 const WINDOW_T = 0.1;
 
+/**
+ * The brain's graph wall (M7): a free-standing screen on the Library's north edge where the first
+ * bookcases stood, facing into the room and the camera (+z). Centre x, centre height y, line z.
+ */
+export const BRAIN_WALL = { zoneId: "library", x: 5.6, z: 22.8, y: 1.35, w: 2.3, h: 1.45, depth: 0.12 } as const;
+
 /** Everything an avatar cannot walk through: wall runs minus door gaps, the window wall, and
  * the footprint of every floor-standing part (things on furniture or walls add nothing). */
 export const OBSTACLES: readonly Obstacle[] = [
   ...WORLD.walls.flatMap(wallPieces),
   { id: "window", x: WORLD.window.x, z: WORLD.window.from, w: WINDOW_T, d: WORLD.window.to - WORLD.window.from },
   ...FURNITURE.filter((p) => p.y === 0 && !WALKABLE.test(p.part) && SIZES[p.part]).map((p) => footprint(p, SIZES[p.part])),
+  { id: "brain-wall", x: BRAIN_WALL.x - BRAIN_WALL.w / 2, z: BRAIN_WALL.z - BRAIN_WALL.depth / 2, w: BRAIN_WALL.w, d: BRAIN_WALL.depth },
 ];
 
 /** Walkability of the office for an avatar's disc; client prediction and server authority share it. */

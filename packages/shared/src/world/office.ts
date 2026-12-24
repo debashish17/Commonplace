@@ -299,7 +299,7 @@ const cafe: LayoutPart[] = [
 
 const library: LayoutPart[] = [
   // shelves along the main street, backs to it
-  ...[4.8, 5.6, 6.4].map((x) => part("storage.bookcase-tall", x, 22.85)),
+  // x 4.4 .. 6.8: the brain's graph wall (BRAIN_WALL in index.ts, drawn by the web; M7)
   part("greenery.plant-medium", 7.3, 22.9),
   ...[8.2, 9.2, 10.2].map((x) => part("storage.bookshelf", x, 22.85)),
   ...[11.1, 11.9].map((x) => part("storage.bookcase-tall", x, 22.85)),

@@ -4,6 +4,8 @@ import { CallBook } from "../calls/callBook.js";
 import { liveKitFromEnv, mintCallToken, type LiveKitEnv } from "../calls/livekit.js";
 import { ChatBook } from "../chat/chatBook.js";
 import { processMeeting, type MeetingDeps } from "../meetings/pipeline.js";
+import { keepRoomNote } from "../brain/notes.js";
+import { syncBrain } from "../brain/writer.js";
 import { MeetingRecorder, type Recording } from "../meetings/recorder.js";
 import {
   CallAnswer,
@@ -108,6 +110,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.handle(CLIENT_MESSAGE.recordsChanged, RecordsChanged, (c, m) => {
       if (this.state.players.get(c.sessionId)?.role === "guest") return;
       this.broadcast(SERVER_MESSAGE.recordsChanged, m, { except: c });
+      this.brainSoon();
     });
     this.handle(CLIENT_MESSAGE.chatSend, ChatSend, (c, m) => this.onChat(c, m.channel, m.text));
     this.handle(CLIENT_MESSAGE.chatHistory, ChatHistoryRequest, (c, m) => this.onHistory(c, m.channel));
@@ -129,6 +132,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
 
   override onJoin(client: Client, _options: unknown, who: Identity): void {
     this.releaseDropped(who.userId);
+    this.brainSoon(); // records may have changed outside the office (a seed, an import)
     const at = this.freeSpawn();
     const player = new PlayerState();
     player.id = client.sessionId;
@@ -174,6 +178,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   override onDispose(): void {
+    if (this.brainTimer) clearTimeout(this.brainTimer);
     this.calls.dispose();
   }
 
@@ -194,6 +199,20 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   /** The meeting ended: notes, topics and proposals, then tell the attendees and every view. */
+  private brainTimer: ReturnType<typeof setTimeout> | null = null;
+  /** M7: rewrite the brain shortly after records change (coalesced), then tell every view. */
+  private brainSoon(): void {
+    const sql = OfficeRoom.meetings?.sql;
+    if (!sql || this.brainTimer) return;
+    this.brainTimer = setTimeout(() => {
+      this.brainTimer = null;
+      syncBrain(sql).then(
+        () => this.broadcast(SERVER_MESSAGE.brainChanged, {}),
+        () => console.warn("[brain] could not update the brain"),
+      );
+    }, 500);
+  }
+
   private async saveMeeting(rec: Recording): Promise<void> {
     const tell = (type: string, message: unknown) => {
       for (const p of this.state.players.values()) if (rec.attendees.has(p.userId)) this.clients.getById(p.id)?.send(type, message);
@@ -207,6 +226,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       const result = await processMeeting(rec, deps);
       tell(SERVER_MESSAGE.meetingSaved, { meetingId: result.id, topics: result.topics, unplaced: result.unplaced, proposals: result.proposals });
       for (const clientId of result.clients) this.broadcast(SERVER_MESSAGE.recordsChanged, { clientId });
+      this.brainSoon();
     } catch {
       // Never log the transcript or the records; the attendees hear that it failed.
       tell(SERVER_MESSAGE.notice, { text: "Could not save the meeting notes." });
@@ -242,6 +262,10 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     if (!player) return;
     const message = this.chat.post(channel, player.userId, player.name, text);
     if (!message) return;
+    const sql = OfficeRoom.meetings?.sql;
+    if (sql && channel.startsWith("room:") && player.role !== "guest") {
+      keepRoomNote(sql, channel.slice(5), player.userId, text).then((kept) => { if (kept) this.brainSoon(); }, () => undefined);
+    }
     if (!channel.startsWith("dm:")) {
       this.broadcast(SERVER_MESSAGE.chat, message);
       return;

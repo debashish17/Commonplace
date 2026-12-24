@@ -11,7 +11,7 @@ export const QUESTION_MAX = 300;
 export const AskRequest = z.object({ question: z.string().trim().min(2).max(QUESTION_MAX) });
 export type AskRequest = z.infer<typeof AskRequest>;
 
-export const SourceKind = z.enum(["client", "project", "milestone", "task", "promise", "timeline", "topic"]);
+export const SourceKind = z.enum(["client", "project", "milestone", "task", "promise", "timeline", "topic", "brain"]);
 export type SourceKind = z.infer<typeof SourceKind>;
 
 /** What the model must return: claims citing the numbered sources it was given. */

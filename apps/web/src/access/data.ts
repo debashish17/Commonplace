@@ -178,6 +178,26 @@ export async function loadMeetings(): Promise<Meeting[]> {
   }))
 }
 
+export type BrainKind = 'client' | 'project' | 'person' | 'decision' | 'topic'
+export type BrainPage = { id: string; kind: BrainKind; title: string; clientId: string | null; updatedAt: string }
+export type BrainLine = { id: string; text: string; sourceKind: string; sourceId: string | null; clientId: string | null; author: 'ai' | 'person'; editedBy: string | null; editedAt: string | null }
+export type BrainLink = { from: string; to: string }
+
+/** The company brain (M7): the pages and links you may see; lines of one page. */
+export async function loadBrain(): Promise<{ pages: BrainPage[]; links: BrainLink[] }> {
+  if (!supabase) return { pages: [], links: [] }
+  const pages = (must(await supabase.from('brain_pages').select('id, kind, title, client_id, updated_at').order('title')) as Raw[])
+    .map((r) => ({ id: String(r.id), kind: r.kind as BrainKind, title: String(r.title), clientId: s(r.client_id), updatedAt: String(r.updated_at) }))
+  const links = (must(await supabase.from('brain_links').select('from_page, to_page')) as Raw[]).map((r) => ({ from: String(r.from_page), to: String(r.to_page) }))
+  return { pages, links }
+}
+
+export async function loadBrainLines(pageId: string): Promise<BrainLine[]> {
+  if (!supabase) return []
+  return (must(await supabase.from('brain_lines').select('id, text, source_kind, source_id, client_id, author, edited_by, edited_at').eq('page_id', pageId).order('position')) as Raw[])
+    .map((r) => ({ id: String(r.id), text: String(r.text), sourceKind: String(r.source_kind), sourceId: s(r.source_id), clientId: s(r.client_id), author: r.author as 'ai' | 'person', editedBy: s(r.edited_by), editedAt: s(r.edited_at) }))
+}
+
 export type Line = { speaker: string; text: string }
 /** The transcript, or null when you may not read it (attendees, the Lead, admins may). */
 export async function loadTranscript(meetingId: string): Promise<Line[] | null> {

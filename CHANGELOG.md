@@ -1,5 +1,20 @@
 # Changelog
 
+## M7 · Company brain (2026-12-24)
+- A Brain section: a page for every client, project, person, approved important decision and meeting topic,
+  with [[links]] between them, backlinks ("Linked from") and a graph. Every line shows its source (record,
+  timeline, meeting, approved change, room chat), and a source opens its client.
+- The AI side is the brain writer on the server: it keeps its lines in step with the records after every change,
+  meeting and room note. People edit or add lines (members and admins); an edited line is marked "edited by"
+  and the writer never changes it again.
+- Room chat feeds the brain only with decisions and notes ("Decision: …", "we agreed …", "note: …") said in a room
+  that belongs to a client.
+- What you see follows the records: a line about a private client never shows on a page to someone who may not
+  see that client; guests see no brain.
+- The Library has the graph on a wall (where three bookcases stood); click it to open the Brain.
+- Asking the office also searches what people wrote in the brain and the noted room chat.
+- Not yet: model-written prose for pages (the writer is deterministic), new Library furniture models, uploads.
+
 ## M6 · The AI answers (2026-12-24)
 - Ask the office from the top bar, the Ada bar in the office, or Ctrl K. "What did we promise Acme?" gets an
   answer with numbered sources; each source opens its client. "Who is Acme's CEO?" gets "I don't have a record

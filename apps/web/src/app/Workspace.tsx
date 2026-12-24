@@ -3,6 +3,7 @@ import { ADMIN_PAGES, AdminMain, type AdminPage } from '../access/AdminSection'
 import { ApprovalsMain, ApprovalsSidebar, useNeedsMe } from '../access/ApprovalsSection'
 import { ClientsMain, ClientsSidebar } from '../access/ClientsSection'
 import { MeetingsMain, MeetingsSidebar } from '../access/MeetingsSection'
+import { BrainMain, BrainSidebar } from '../brain/BrainSection'
 import { useAuth } from '../auth/store'
 import CallControls from '../calls/CallControls'
 import MeetingGrid from '../calls/MeetingGrid'
@@ -23,7 +24,7 @@ const SECTIONS: { id: Section; label: string; milestone: string; sidebar: string
   { id: 'meetings', label: 'Meetings', milestone: 'M5 · business meetings', sidebar: [] },
   { id: 'approvals', label: 'Approvals', milestone: 'M4 · rooms are records', sidebar: [] },
   { id: 'myday', label: 'My day', milestone: 'M6 · AI answers', sidebar: ['Brief', 'My tasks', 'Promises due', 'Meetings today', 'Drafts from Ada'] },
-  { id: 'brain', label: 'Brain', milestone: 'M7 · company brain', sidebar: ['Search', 'Graph view', 'Page tree'] },
+  { id: 'brain', label: 'Brain', milestone: 'M7 · company brain', sidebar: [] },
   { id: 'admin', label: 'Admin', milestone: 'M3 · roles & sign-in', sidebar: [] },
 ]
 
@@ -68,7 +69,7 @@ export default function Workspace() {
       <aside className="sidebar">
         <div className="sidebar-scroll">
           <div className="sidebar-title">{current.label}</div>
-          {section === 'home' ? <HomeSidebar /> : section === 'clients' ? <ClientsSidebar /> : section === 'approvals' ? <ApprovalsSidebar /> : section === 'meetings' ? <MeetingsSidebar /> : section === 'admin' ? (
+          {section === 'home' ? <HomeSidebar /> : section === 'clients' ? <ClientsSidebar /> : section === 'approvals' ? <ApprovalsSidebar /> : section === 'meetings' ? <MeetingsSidebar /> : section === 'brain' ? <BrainSidebar /> : section === 'admin' ? (
             ADMIN_PAGES.map((p) => (
               <button key={p.id} className={p.id === adminPage ? 'it on' : 'it'} onClick={() => setAdminPage(p.id)}>{p.label}</button>
             ))
@@ -77,7 +78,7 @@ export default function Workspace() {
         <CallControls variant="panel" />
       </aside>
       <main className="ws-main">
-        {section === 'home' ? (stage ? <Stage /> : <ChatView />) : section === 'clients' ? <ClientsMain /> : section === 'approvals' ? <ApprovalsMain /> : section === 'meetings' ? <MeetingsMain /> : section === 'admin' ? <AdminMain page={adminPage} /> : (
+        {section === 'home' ? (stage ? <Stage /> : <ChatView />) : section === 'clients' ? <ClientsMain /> : section === 'approvals' ? <ApprovalsMain /> : section === 'meetings' ? <MeetingsMain /> : section === 'brain' ? <BrainMain /> : section === 'admin' ? <AdminMain page={adminPage} /> : (
           <div className="placeholder">
             <h2>{current.label}</h2>
             <p className="mut">This section is built in {current.milestone}. The layout follows the approved mockups.</p>

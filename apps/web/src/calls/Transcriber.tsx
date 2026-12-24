@@ -29,6 +29,8 @@ messageListeners.add((type, message) => {
   if (type === SERVER_MESSAGE.caption) {
     const m = message as Caption
     useCaptions.setState((s) => ({ lines: [...s.lines, m].slice(-8) }))
+  } else if (type === SERVER_MESSAGE.brainChanged) {
+    changed()
   } else if (type === SERVER_MESSAGE.meetingSaved) {
     const m = message as { topics: number; unplaced: number; proposals: number }
     notify(`Meeting notes saved: ${m.topics} topic${m.topics === 1 ? '' : 's'}, ${m.proposals} proposed change${m.proposals === 1 ? '' : 's'}${m.unplaced ? `, ${m.unplaced} to place` : ''}. See Meetings.`)

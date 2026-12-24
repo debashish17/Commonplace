@@ -12,7 +12,7 @@ export * from "./chat.js";
  */
 
 /** Bumped whenever a message shape changes; the room refuses other versions. */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 /** The fixed simulation rate the server (authority) and the client (prediction) both step at. */
 export const TICK_HZ = 20;
@@ -179,6 +179,8 @@ export const SERVER_MESSAGE = {
   caption: "caption",
   /** M5: your meeting's notes are saved: { meetingId, topics, unplaced, proposals }. */
   meetingSaved: "meeting_saved",
+  /** M7: the brain writer finished; views of the brain reload. */
+  brainChanged: "brain_changed",
 } as const;
 
 /**
