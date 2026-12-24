@@ -1,4 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
+import type postgres from "postgres";
+import { databaseChat } from "../chat/store.js";
 import { as, clientId, demo, seeded, sql, type Tx } from "./testDb.js";
 
 /**
@@ -154,6 +157,66 @@ describe.runIf(seeded)("review: search sees what the records allow (R2)", () => 
       expect(counts.guest).toBe(0);
       expect(counts.admin).toBeGreaterThan(counts.lead);
       expect(counts.lead).toBeGreaterThan(counts.member);
+    });
+  });
+});
+
+describe.runIf(seeded)("review: guests, and people who have left", () => {
+  const reads = async (tx: Tx, id: string) => ({
+    meeting: (await tx`select 1 from public.meetings where id = ${id}`).length,
+    notes: (await tx`select 1 from public.meeting_summaries where meeting_id = ${id}`).length,
+    topics: (await tx`select 1 from public.meeting_topics where meeting_id = ${id}`).length,
+    transcript: (await tx`select 1 from public.meeting_transcripts where meeting_id = ${id}`).length,
+  });
+  const held = async (tx: Tx, ...who: string[]) => {
+    const [m] = await tx`insert into public.meetings (call_id, started_at, attendees) values ('review', now(), ${who.map((w) => demo[w].id)}::uuid[]) returning id`;
+    await tx`insert into public.meeting_summaries (meeting_id, text) values (${m.id}, 'Go-live may slip.')`;
+    await tx`insert into public.meeting_transcripts (meeting_id, lines) values (${m.id}, '[]')`;
+    await tx`insert into public.meeting_topics (meeting_id, client_id, title, summary) values (${m.id}, ${await clientId("Acme Co")}, 'T', 's')`;
+    return m.id as string;
+  };
+
+  it("S18: a guest reads the notes of a meeting they were in, not its transcript (Q49)", async () => {
+    await as(null, async (tx) => {
+      const id = await held(tx, "guest", "member");
+      await become(tx, "guest");
+      expect(await reads(tx, id)).toEqual({ meeting: 1, notes: 1, topics: 1, transcript: 0 });
+      await become(tx, "member"); // on the team and there: every word
+      expect(await reads(tx, id)).toEqual({ meeting: 1, notes: 1, topics: 1, transcript: 1 });
+    });
+  });
+
+  it("S19: somebody removed reads nothing more, though their sign-in still works", async () => {
+    await as(null, async (tx) => {
+      const id = await held(tx, "member", "lead");
+      await tx`insert into storage.objects (bucket_id, name, owner) values ('documents', ${`${demo.member.id}/review.txt`}, ${demo.member.id})`;
+      const files = () => tx`select 1 from storage.objects where name = ${`${demo.member.id}/review.txt`}`;
+      await become(tx, "member");
+      expect(await reads(tx, id)).toEqual({ meeting: 1, notes: 1, topics: 1, transcript: 1 });
+      expect(await files()).toHaveLength(1);
+      await become(tx, "admin");
+      await tx`select public.remove_person(${demo.member.id})`;
+      await become(tx, "member");
+      expect(await reads(tx, id)).toEqual({ meeting: 0, notes: 0, topics: 0, transcript: 0 });
+      expect(await files()).toHaveLength(0);
+    });
+  });
+
+  it("S20: a guest reads a room's chat from when they were given the room", async () => {
+    await as(null, async (tx) => {
+      const chat = databaseChat(tx as unknown as postgres.Sql);
+      const say = (text: string, at: number) => chat.add({ id: randomUUID(), channel: "room:acme_room", fromUserId: demo.lead.id, fromName: "Theo Grant", text, at });
+      const texts = async (who: string) => (await chat.history("room:acme_room", demo[who].id)).map((m) => m.text);
+      const [given] = await tx`select extract(epoch from now())::float8 * 1000 as at`; // the moment of this transaction
+      await tx`update public.people set created_at = now() - interval '9 days' where is_demo`;
+      await tx`delete from public.guest_rooms where person_id = ${demo.guest.id}`;
+      await tx`insert into public.guest_rooms (person_id, zone_id) values (${demo.guest.id}, 'acme_room')`;
+      await say("They are slow to pay.", (given.at as number) - 60_000);
+      await say("Welcome, Sam!", (given.at as number) + 1_000);
+      expect(await texts("guest")).toEqual(["Welcome, Sam!"]);
+      expect(await chat.unread(demo.guest.id)).toEqual({ "room:acme_room": 1 });
+      expect(await texts("member")).toEqual(["They are slow to pay.", "Welcome, Sam!"]);
+      expect(await chat.unread(demo.member.id)).toEqual({ "room:acme_room": 2 });
     });
   });
 });

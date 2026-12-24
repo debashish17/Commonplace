@@ -42,7 +42,7 @@ describe("ChatDesk", () => {
     await desk.post("s_ann", dmChannel("u_ann", "u_dee"), "for when you are back");
     await desk.post("s_ann", dmChannel("u_ann", "u_nobody"), "to nobody");
     expect(await store.unread("u_dee")).toMatchObject({ [dmChannel("u_ann", "u_dee")]: 1 });
-    expect(await store.history(dmChannel("u_ann", "u_nobody"))).toHaveLength(0);
+    expect(await store.history(dmChannel("u_ann", "u_nobody"), "u_ann")).toHaveLength(0);
   });
 
   it("counts what was said while someone was away, until they read it", async () => {
@@ -50,7 +50,7 @@ describe("ChatDesk", () => {
     const people = [who("ann")];
     const { desk, sent } = office(people, store);
     for (let i = 0; i < CHAT_KEEP + 5; i += 1) await store.add({ id: `m${i}`, channel: "office", fromUserId: "u_ann", fromName: "ann", text: `m${i}`, at: i + 1 });
-    expect((await store.history("office"))[0].text).toBe("m5");
+    expect((await store.history("office", "u_ann"))[0].text).toBe("m5");
     people.push(who("bob"));
     await desk.unread("s_bob");
     expect(sent.at(-1)).toMatchObject({ to: "s_bob", type: SERVER_MESSAGE.chatUnread, message: { office: CHAT_KEEP } });

@@ -42,7 +42,7 @@ export class ChatDesk {
   async history(sessionId: string, channel: string): Promise<void> {
     const who = this.io.person(sessionId);
     if (!who || !canUseChannel(channel, who)) return;
-    const messages = await this.store.history(channel).catch(() => null);
+    const messages = await this.store.history(channel, who.userId).catch(() => null);
     if (!messages) return this.io.send(sessionId, SERVER_MESSAGE.notice, { text: "Could not load the messages." });
     this.io.send(sessionId, SERVER_MESSAGE.chatHistory, { channel, messages });
   }
