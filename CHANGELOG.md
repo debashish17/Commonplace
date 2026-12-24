@@ -1,5 +1,13 @@
 # Changelog
 
+## After M11 · Quieter pages, a seat on every chair (2026-12-24)
+
+- Workspace pages: the members list shows only beside Home, the fake "Details" tab and the "Not in a call" box are gone, room rows show a dot and reveal Join on hover, and only client, project, unread or open room channels are listed.
+- Client and admin tables: drop-downs and dates read as plain text until you point at or tab into the row.
+- Every chair, stool, armchair and sofa in every layout can be sat on (270 seats in Team clusters, up from about 200). Sofas seat two or three, stools raise the body, and you stand up from a sofa forwards.
+- Three chairs could not be reached, so they moved: the huddle rooms' fourth chair, the town hall rows (now 1.25 m apart) and the window-corner lounge (0.5 m off the wall). A test now checks that every seat in every layout can be reached.
+- At the tea point, E offers a drink before a nearby stool.
+
 ## M11 · Demo polish (2026-12-24)
 - Demo script (docs/rethink/DEMO.md), `pnpm demo:seed` (adds a past meeting) and `pnpm demo:record` (a recorded two-person run).
 - Performance: SMAA instead of 4x MSAA: 42 to 60 fps in the office, 35 to 45 fps with 15 people.

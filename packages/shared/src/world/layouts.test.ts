@@ -28,7 +28,15 @@ describe.each(LAYOUT_PRESETS.map((p) => p.id))("layout preset %s (M10)", (id) =>
       const target = isWalkable(inside.x, inside.z) ? inside : OFFICE_WALK.nearestWalkable(inside, Math.max(zone.w, zone.d) / 2);
       expect(target && findPath(spawn, target).length, `path to ${zone.id}`).toBeGreaterThan(0);
     }
+    // M11: every chair, stool and sofa can be sat on (each sofa seats two or three)
+    const sittable = /^(seating\.|lounge\.(lounge-chair|accent-chair)|lounge\..*sofa)/;
     const all = seats();
+    for (const f of FURNITURE.filter((p) => p.y === 0 && sittable.test(p.part))) {
+      const key = `${f.part}@${f.x.toFixed(2)},${f.z.toFixed(2)}`;
+      const n = all.filter((s) => s.id === key || s.id.startsWith(`${key}#`)).length;
+      expect(n, `no seat on ${key}`).toBeGreaterThan(0);
+      if (/sofa/.test(f.part)) expect(n, `sofa ${key}`).toBeGreaterThan(1);
+    }
     expect(all.length).toBeGreaterThan(60);
     for (const s of all) expect(findPath(spawn, s.out).length, `reach ${s.id}`).toBeGreaterThan(0);
   });

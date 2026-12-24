@@ -41,7 +41,8 @@ test("a call rings, connects both people, and ends when one leaves", async ({ br
   await maya.getByRole("region", { name: "Call" }).getByRole("button", { name: "Leave" }).click();
   await expect(arjun.getByRole("region", { name: "Call" })).toHaveCount(0);
   await arjun.getByRole("tab", { name: "Workspace" }).click();
-  await expect(arjun.locator(".call-slot")).toHaveText("Not in a call");
+  // M11: out of a call, the sidebar shows no call panel at all (the placeholder box was removed)
+  await expect(arjun.locator(".sidebar").getByRole("region", { name: "Call" })).toHaveCount(0);
 });
 
 test("busy people get a call request; DMs reach only the two people", async ({ browser }) => {
