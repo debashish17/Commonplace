@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AgentReply } from '@office/shared'
-import { useClientPick } from '../access/data'
+import { loadClients, ownClient, useRecords } from '../access/data'
 import { useApp } from '../app/store'
+import { canOpen, openSource } from '../ask/sources'
+import { useAuth } from '../auth/store'
 import { closeAda, tellAda, useAda } from './store'
 
 /**
  * Talking with Ada (M8). She answers from the records you may see, cites them, writes drafts
  * (you copy and send them; she never sends), and proposes record changes that wait for approval.
  */
-const STARTERS = ['Give me my morning brief', 'Draft a follow-up email to Acme', 'What is blocked on the website relaunch?']
+function Starters({ onPick }: { onPick: (text: string) => void }) {
+  const me = useAuth((s) => s.me)
+  const client = ownClient(useRecords(loadClients).data ?? [], me?.id)
+  const starters = ['Give me my morning brief', ...(client ? [`Draft a follow-up email to ${client.name}`, `What is blocked ${client.projects[0] ? `on ${client.projects[0].name}` : `for ${client.name}`}?`] : [])]
+  return <div className="ada-starters">{starters.map((s) => <button key={s} className="chip" onClick={() => onPick(s)}>{s}</button>)}</div>
+}
 
 function Draft({ title, body }: { title: string; body: string }) {
   const [copied, setCopied] = useState(false)
@@ -20,33 +27,32 @@ function Draft({ title, body }: { title: string; body: string }) {
   )
 }
 
-function AdaTurn({ reply }: { reply: AgentReply }) {
-  const setMode = useApp((s) => s.setMode)
+/** What Ada said; `onPick` answers a question of hers, on her latest turn only. */
+function AdaTurn({ reply, onPick }: { reply: AgentReply; onPick?: (option: string) => void }) {
   const setSection = useApp((s) => s.setSection)
-  const pick = useClientPick((s) => s.pick)
-  const go = (section: 'approvals' | 'clients', clientId?: string | null) => {
-    if (clientId) pick(clientId)
-    setMode('workspace')
-    setSection(section)
-    closeAda()
-  }
   return (
     <div className="ada-turn">
       <p>{reply.reply}</p>
+      {onPick && reply.options.length > 0 && (
+        <div className="ada-options" role="group" aria-label="Answers">
+          {reply.options.map((o) => <button key={o} className="chip" onClick={() => onPick(o)}>{o}</button>)}
+        </div>
+      )}
       {reply.drafts.map((d, i) => <Draft key={i} {...d} />)}
       {reply.proposed.length > 0 && (
         <section className="ada-proposed" aria-label="Proposed changes">
           {reply.proposed.map((p, i) => <div key={i}><span className={`kind ${p.kind}`}>{p.kind === 'important' ? 'Important' : 'Everyday'}</span> {p.summary} <span className="mut">· waits for approval</span></div>)}
-          <button className="chip" onClick={() => go('approvals')}>Open Approvals</button>
+          <button className="chip" onClick={() => { setSection('approvals'); closeAda() }}>Open Approvals</button>
         </section>
       )}
       {reply.sources.length > 0 && (
         <section className="ada-sources" aria-label="Sources">
           {reply.sources.map((s) => (
-            <button key={s.n} className="chip" title={s.text} onClick={() => s.clientId && go('clients', s.clientId)} disabled={!s.clientId}>[{s.n}] {s.title}</button>
+            <button key={s.n} className="chip" title={s.text} onClick={() => { void openSource(s); closeAda() }} disabled={!canOpen(s)}>[{s.n}] {s.title}</button>
           ))}
         </section>
       )}
+      {reply.limited && <p className="mut small">Today's AI limit is reached, so Ada answers with her simpler offline rules until tomorrow.</p>}
     </div>
   )
 }
@@ -71,14 +77,10 @@ export default function AdaChat() {
         <button className="ghost" aria-label="Close Ada" onClick={closeAda}>×</button>
       </header>
       <div className="ada-log" aria-live="polite">
-        {!turns.length && (
-          <div className="ada-starters">
-            {STARTERS.map((s) => <button key={s} className="chip" onClick={() => send(s)}>{s}</button>)}
-          </div>
-        )}
+        {!turns.length && <Starters onPick={send} />}
         {turns.map((t, i) => t.role === 'user'
           ? <div key={i} className="you"><span>{t.text}</span></div>
-          : <AdaTurn key={i} reply={t.reply} />)}
+          : <AdaTurn key={i} reply={t.reply} onPick={i === turns.length - 1 && !busy ? send : undefined} />)}
         {busy && <div className="mut small">Ada is working…</div>}
         {error && <p className="error" role="alert">{error}</p>}
         <div ref={end} />

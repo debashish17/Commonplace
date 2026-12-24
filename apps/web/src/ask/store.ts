@@ -1,7 +1,6 @@
-import { NO_RECORD, QUESTION_MAX, type AskResponse } from '@office/shared'
+import { NO_RECORD, QUESTION_MAX, type AskAbout, type AskResponse } from '@office/shared'
 import { create } from 'zustand'
-import { supabase } from '../auth/store'
-import { serverUrl } from '../net/room'
+import { call } from '../ada/store'
 
 /** Ask the office (M6): the dialog's state and the one call to the server's /ask. */
 type Ask = {
@@ -16,23 +15,15 @@ export const openAsk = () => useAsk.setState({ open: true })
 export const closeAsk = () => useAsk.setState({ open: false })
 export { NO_RECORD, QUESTION_MAX }
 
-export async function ask(question: string): Promise<void> {
+/** Ask; `about` is the record picked when the question fitted several. */
+export async function ask(question: string, about?: AskAbout): Promise<void> {
   const q = question.trim()
   if (q.length < 2 || useAsk.getState().busy) return
-  const token = (await supabase?.auth.getSession())?.data.session?.access_token
-  if (!token) return void useAsk.setState({ error: 'Sign in to ask the office.', answer: null })
   useAsk.setState({ busy: true, error: null })
   try {
-    const res = await fetch(`${serverUrl()}/ask`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-      body: JSON.stringify({ question: q }),
-    })
-    const body = (await res.json().catch(() => ({}))) as AskResponse & { error?: string }
-    if (!res.ok) useAsk.setState({ error: body.error ?? 'Could not answer right now.', answer: null })
-    else useAsk.setState({ answer: body, error: null })
-  } catch {
-    useAsk.setState({ error: 'Could not reach the office server.', answer: null })
+    useAsk.setState({ answer: await call<AskResponse>('/ask', { question: q, ...(about ? { about } : {}) }), error: null })
+  } catch (e) {
+    useAsk.setState({ error: e instanceof Error ? e.message : 'Could not answer right now.', answer: null })
   } finally {
     useAsk.setState({ busy: false })
   }

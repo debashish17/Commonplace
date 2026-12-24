@@ -1,6 +1,27 @@
 import { useState } from 'react'
-import { DEMO_PEOPLE, ROLE_LABEL } from '@office/shared'
-import { sendLink, signInDemo, signOut, useAuth } from './store'
+import { DEMO_PEOPLE, DISPLAY_NAME_MAX, ROLE_LABEL } from '@office/shared'
+import { guessName, saveName, sendLink, signInDemo, signOut, useAuth } from './store'
+
+/** The first time you sign in: your name, before anyone sees you. */
+function YourName() {
+  const me = useAuth((s) => s.me)
+  const [name, setName] = useState(guessName(me?.email ?? null))
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <main className="join">
+      <form className="join-card" onSubmit={(e) => { e.preventDefault(); void saveName(name).then(setError) }}>
+        <h1>Welcome{me?.isOwner ? ' to your office' : ''}</h1>
+        <label>
+          What should people call you?
+          <input autoFocus maxLength={DISPLAY_NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+        </label>
+        <p className="mut">It shows above your character and next to what you say. You can change it later.</p>
+        <button type="submit" className="btn-dark" disabled={!name.trim()}>Enter the office</button>
+        {error && <p className="error" role="alert">{error}</p>}
+      </form>
+    </main>
+  )
+}
 
 /** Sign in (M3): try the demo as one of four ready-made people, or get a link by email. */
 export default function SignInScreen() {
@@ -11,6 +32,7 @@ export default function SignInScreen() {
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
 
+  if (phase === 'naming') return <YourName />
   if (phase === 'checking' || phase === 'loading') {
     return <main className="join"><div className="join-card"><h1>Commonplace</h1><p className="mut">Signing you in…</p></div></main>
   }

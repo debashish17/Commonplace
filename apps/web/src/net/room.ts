@@ -1,8 +1,7 @@
 import { Client, getStateCallbacks, type Room } from "@colyseus/sdk";
-import { create } from "zustand";
 import {
   CLIENT_MESSAGE,
-  OFFICE_CHANNEL,
+  CLOSE_REMOVED,
   PROTOCOL_VERSION,
   SERVER_MESSAGE,
   type Axis,
@@ -23,60 +22,19 @@ import {
   type Privacy,
   type Role,
   type RoomAccess,
+  type RoomPass,
   type Status,
 } from "@office/shared";
 import { ArrivalPacer, SnapshotBuffer } from "./interp";
+import { mergeMessages, notify, useNet, withPerson, type Ended } from "./state";
+
+export * from "./state";
 
 /**
- * The office room connection: join with a display name and this browser's id, mirror people,
- * calls and room doors into a store, collect rings, knocks, requests, notices and chat, and keep
- * one snapshot buffer per remote person. Everything sent goes through `send`.
+ * The office room connection: join, mirror people, calls and room doors into the store
+ * (`net/state.ts`), collect rings, knocks, requests, notices and chat, and keep one snapshot
+ * buffer per remote person. Everything sent goes through `send`. `net/stay.ts` keeps you in.
  */
-
-export type NetStatus = "idle" | "connecting" | "online" | "offline";
-export type NoticeItem = Notice & { id: number };
-
-type NetState = {
-  status: NetStatus;
-  error: string | null;
-  selfId: string | null;
-  /** Everyone as last synced, by session id (the local player included). */
-  players: Record<string, PlayerView>;
-  calls: Record<string, CallView>;
-  /** M8: what Ada is doing: desk | walking | meeting. */
-  adaActivity: string;
-  /** M10: the office's layout preset and theme. */
-  layout: string;
-  theme: string;
-  access: Record<string, RoomAccess>;
-  rings: CallRing[];
-  knocks: Knock[];
-  requests: CallRequest[];
-  notices: NoticeItem[];
-  /** Media access for the call you are in (null url: media is off on this server). */
-  token: CallToken | null;
-  chat: Record<string, ChatMessage[]>;
-  unread: Record<string, number>;
-};
-
-export const useNet = create<NetState>(() => ({
-  status: "idle",
-  error: null,
-  selfId: null,
-  players: {},
-  calls: {},
-  adaActivity: "desk",
-  layout: "clusters",
-  theme: "daylight",
-  access: {},
-  rings: [],
-  knocks: [],
-  requests: [],
-  notices: [],
-  token: null,
-  chat: {},
-  unread: {},
-}));
 
 /** Remote people's interpolation buffers, outside React so frames never re-render it. */
 export const buffers = new Map<string, { buf: SnapshotBuffer; pacer: ArrivalPacer }>();
@@ -84,9 +42,10 @@ export const buffers = new Map<string, { buf: SnapshotBuffer; pacer: ArrivalPace
 let room: Room | null = null;
 /** The join in flight, so a second call (React dev double-mount) never joins twice. */
 let joining: Promise<void> | null = null;
-/** The channel on screen: its messages never count as unread. */
+/** The channel on screen: while the page is too, its messages count as read. */
 let viewing: string | null = null;
-let noticeSeq = 0;
+/** Channels whose past was asked for on this connection. */
+const loaded = new Set<string>();
 
 export const serverUrl = (): string =>
   (import.meta.env.VITE_SERVER_URL as string | undefined) ?? "http://localhost:2567";
@@ -159,12 +118,6 @@ function syncCallsAndDoors(state: RawState): void {
   if (JSON.stringify(prev.access) !== JSON.stringify(access)) useNet.setState({ access });
 }
 
-export function notify(text: string): void {
-  const id = (noticeSeq += 1);
-  useNet.setState((s) => ({ notices: [...s.notices, { id, text }].slice(-4) }));
-  setTimeout(() => useNet.setState((s) => ({ notices: s.notices.filter((n) => n.id !== id) })), 6000);
-}
-
 /** Join as a signed-in person (their access token and user id) or, in development, by name. */
 export type JoinAs = { accessToken: string; userId: string } | { displayName: string };
 
@@ -176,8 +129,14 @@ export function connect(as: JoinAs): Promise<void> {
   return joining;
 }
 
+/** What the server's refusal means for trying again. */
+function endedBy(message: string): Ended | null {
+  if (message.includes("protocol_mismatch")) return "updated";
+  return message.includes("not a member") ? "removed" : null;
+}
+
 async function join(as: JoinAs): Promise<void> {
-  useNet.setState({ status: "connecting", error: null });
+  useNet.setState({ status: "connecting", ended: null });
   let joined: Room;
   try {
     const options = "accessToken" in as
@@ -186,14 +145,20 @@ async function join(as: JoinAs): Promise<void> {
     joinedAs = "accessToken" in as ? as.userId : null;
     joined = await new Client(serverUrl()).joinOrCreate("office", options);
   } catch (err) {
-    useNet.setState({ status: "offline", error: err instanceof Error ? err.message : "could not join" });
+    useNet.setState({ status: "offline", lost: true, ended: endedBy(err instanceof Error ? err.message : "") });
     return;
   }
   room = joined;
-  useNet.setState({ status: "online", selfId: joined.sessionId });
+  useNet.setState({ status: "online", lost: false, selfId: joined.sessionId, unread: {} });
   listen(joined);
-  send.chatHistory(OFFICE_CHANNEL);
-  send.requests();
+  catchUp();
+}
+
+/** In, or back in: ask for what was said and changed while nothing could reach this page. */
+function catchUp(): void {
+  loaded.clear();
+  send.arrived();
+  if (viewing) viewChannel(viewing);
 }
 
 function listen(joined: Room): void {
@@ -201,7 +166,7 @@ function listen(joined: Room): void {
   const state = joined.state as RawState;
   const refresh = (id: string, raw: RawPlayer) => {
     const v = playerView(raw);
-    useNet.setState((s) => ({ players: { ...s.players, [id]: v } }));
+    useNet.setState((s) => ({ players: { ...s.players, [id]: v }, people: withPerson(s.people, v) }));
     if (id === joined.sessionId) return;
     let entry = buffers.get(id);
     if (!entry) {
@@ -219,9 +184,12 @@ function listen(joined: Room): void {
     buffers.delete(id);
     useNet.setState((s) => {
       const players = { ...s.players };
+      const people = { ...s.people };
       delete players[id];
+      delete people[id];
       return {
         players,
+        people,
         rings: s.rings.filter((r) => r.fromSession !== id),
         knocks: s.knocks.filter((k) => k.sessionId !== id),
       };
@@ -260,32 +228,65 @@ function listen(joined: Room): void {
       for (const listener of messageListeners) listener(type, m);
     });
   }
-  joined.onMessage(SERVER_MESSAGE.chat, (m: ChatMessage) =>
+  joined.onMessage(SERVER_MESSAGE.pass, (m: RoomPass) => useNet.setState({ pass: m }));
+  joined.onMessage(SERVER_MESSAGE.chat, (m: ChatMessage) => {
+    const read = reading(m.channel);
     useNet.setState((s) => ({
-      chat: { ...s.chat, [m.channel]: [...(s.chat[m.channel] ?? []), m].slice(-200) },
-      unread:
-        m.channel === viewing || m.fromUserId === browserUserId()
-          ? s.unread
-          : { ...s.unread, [m.channel]: (s.unread[m.channel] ?? 0) + 1 },
-    })),
-  );
+      chat: { ...s.chat, [m.channel]: mergeMessages(s.chat[m.channel] ?? [], [m]) },
+      unread: read || m.fromUserId === browserUserId() ? s.unread : { ...s.unread, [m.channel]: (s.unread[m.channel] ?? 0) + 1 },
+    }));
+    if (read) seenSoon(m.channel);
+  });
   joined.onMessage(SERVER_MESSAGE.chatHistory, (m: { channel: string; messages: ChatMessage[] }) =>
-    useNet.setState((s) => ({ chat: { ...s.chat, [m.channel]: m.messages } })),
+    useNet.setState((s) => ({ chat: { ...s.chat, [m.channel]: mergeMessages(m.messages, s.chat[m.channel] ?? []) } })),
   );
-  joined.onLeave(() => {
+  joined.onMessage(SERVER_MESSAGE.chatUnread, (m: Record<string, number>) => {
+    const unread = { ...m };
+    if (viewing && reading(viewing)) delete unread[viewing];
+    useNet.setState({ unread });
+  });
+  // A dropped connection comes back by itself for RECONNECT_SECONDS; after that the room is left.
+  joined.onDrop(() => useNet.setState({ status: "reconnecting", lost: true }));
+  joined.onReconnect(() => {
+    useNet.setState({ status: "online", lost: false });
+    catchUp();
+  });
+  joined.onLeave((code) => {
     room = null;
     buffers.clear();
-    useNet.setState({ status: "offline", selfId: null, players: {}, calls: {}, rings: [], knocks: [], token: null });
+    useNet.setState({
+      status: "offline", lost: true, ended: code === CLOSE_REMOVED ? "removed" : null,
+      selfId: null, players: {}, people: {}, calls: {}, rings: [], knocks: [], token: null,
+    });
   });
 }
 
-/** Mark a channel as the one on screen: fetch its history once and clear its unread count. */
+const onScreen = () => typeof document === "undefined" || !document.hidden;
+/** Whether somebody is looking at this channel now. */
+const reading = (channel: string) => channel === viewing && onScreen();
+
+let seenTimer: ReturnType<typeof setTimeout> | null = null;
+/** Tell the office you have read up to here, once a run of messages settles. */
+function seenSoon(channel: string): void {
+  if (seenTimer) clearTimeout(seenTimer);
+  seenTimer = setTimeout(() => send.chatSeen(channel), 600);
+}
+
+/** Mark a channel as the one on screen: load its past once and count it as read. */
 export function viewChannel(channel: string | null): void {
   viewing = channel;
-  if (!channel) return;
-  if (!useNet.getState().chat[channel]) send.chatHistory(channel);
+  if (!channel || !room) return;
+  if (!loaded.has(channel)) {
+    loaded.add(channel);
+    send.chatHistory(channel);
+  }
+  if (!onScreen()) return;
   useNet.setState((s) => (s.unread[channel] ? { unread: { ...s.unread, [channel]: 0 } } : s));
+  seenSoon(channel);
 }
+
+// Back at this window: what arrived in the open channel meanwhile is read now.
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (viewing && onScreen()) viewChannel(viewing); });
 
 /** Called when someone else changed a client's records (M4); the records views reload. */
 export const recordListeners = new Set<(clientId: string) => void>();
@@ -328,9 +329,10 @@ export const send = {
   access: (zoneId: string, access: RoomAccess) => out(CLIENT_MESSAGE.roomAccessSet, { zoneId, access }),
   chat: (channel: string, text: string) => out(CLIENT_MESSAGE.chatSend, { channel, text }),
   chatHistory: (channel: string) => out(CLIENT_MESSAGE.chatHistory, { channel }),
+  chatSeen: (channel: string) => out(CLIENT_MESSAGE.chatSeen, { channel }),
   dismissRequest: (fromUserId: string) => out(CLIENT_MESSAGE.requestDismiss, { fromUserId }),
-  /** Ask for your call requests (pulled after joining, so the handler is registered first). */
-  requests: () => out(CLIENT_MESSAGE.requestsGet),
+  /** Listening now: send call requests, the rooms open to you, and what was said while you were away. */
+  arrived: () => out(CLIENT_MESSAGE.requestsGet),
   recordsChanged: (clientId: string) => out(CLIENT_MESSAGE.recordsChanged, { clientId }),
   transcriptLine: (callId: string, text: string) => out(CLIENT_MESSAGE.transcriptLine, { callId, text }),
   /** M9 */
@@ -341,14 +343,3 @@ export const send = {
   look: (look: Look) => out(CLIENT_MESSAGE.lookSet, { look }),
   office: (m: OfficeSet) => out(CLIENT_MESSAGE.officeSet, m),
 };
-
-/** The local player's view, or undefined before joining. */
-export function selfView(s: NetState = useNet.getState()): PlayerView | undefined {
-  return s.selfId ? s.players[s.selfId] : undefined;
-}
-
-/** The call the local player is in, if any. */
-export function myCall(s: NetState = useNet.getState()): CallView | undefined {
-  const me = selfView(s);
-  return me?.callId ? s.calls[me.callId] : undefined;
-}

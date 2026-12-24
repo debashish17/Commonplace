@@ -32,7 +32,7 @@ export default function TopBar() {
           <span className={`dot ${shown ?? 'off'}`} />
           {name}
           {status !== 'online' || !me ? (
-            <span className="mut">{status === 'connecting' ? 'Connecting…' : 'Offline'}</span>
+            <span className="mut">{status === 'connecting' ? 'Connecting…' : status === 'reconnecting' ? 'Reconnecting…' : 'Offline'}</span>
           ) : shown === 'in_call' || shown === 'in_meeting' ? (
             <span className="mut">{PRESENCE_LABEL[shown]}</span>
           ) : (

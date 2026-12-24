@@ -1,13 +1,14 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import type * as THREE from 'three'
-import { ACCESSORIES, ACCESSORY_LABEL, BODIES, EMOTES, EMOTE_LABEL, LOOK_SWATCHES, canRecolour, readLook, type Look, type LookPart } from '@office/shared'
-import { selfView, send, useNet } from '../net/room'
+import { ACCESSORIES, ACCESSORY_LABEL, BODIES, DISPLAY_NAME_MAX, EMOTES, EMOTE_LABEL, LOOK_SWATCHES, canRecolour, readLook, type Look, type LookPart } from '@office/shared'
+import { saveName, useAuth } from '../auth/store'
+import { send, useNet } from '../net/room'
 import Body, { type Motion } from '../office/Body'
 import { closeCreator, useCreator } from './store'
 
 /**
- * Your character (M9, owner decision 2026-12-24): pick one of the office's bodies (it sets face,
+ * Your name and character (M9, owner decision 2026-12-24): pick one of the office's bodies (it sets face,
  * skin and hairstyle), recolour top, trousers, shoes and hair, and wear an accessory. A live
  * preview turns slowly and can try the emotes. Saved looks show to everyone and are kept.
  */
@@ -43,13 +44,20 @@ function Preview({ look, emote }: { look: Look; emote: string }) {
 
 export default function CharacterCreator() {
   const open = useCreator((s) => s.open)
-  const self = useNet((s) => selfView(s))
+  const selfId = useNet((s) => s.selfId)
+  const me = useAuth((s) => s.me)
   const [look, setLook] = useState<Look | null>(null)
+  const [name, setName] = useState('')
+  const [error, setError] = useState<string | null>(null)
   const [emote, setEmote] = useState('')
   useEffect(() => {
-    if (open) setLook(readLook(self?.look, self?.id ?? 'me'))
-    else setLook(null)
-  }, [open]) // the saved look is read once, when the creator opens
+    if (!open) return setLook(null)
+    // The saved name and look are read once, when the creator opens.
+    const id = useNet.getState().selfId ?? 'me'
+    setLook(readLook(useNet.getState().players[id]?.look, id))
+    setName(useAuth.getState().me?.name ?? '')
+    setError(null)
+  }, [open])
   useEffect(() => {
     if (!emote) return
     const t = setTimeout(() => setEmote(''), 2600)
@@ -58,7 +66,13 @@ export default function CharacterCreator() {
   if (!open || !look) return null
   const body = BODIES.find((b) => b.id === look.body) ?? BODIES[0]
   const set = (patch: Partial<Look>) => setLook({ ...look, ...patch })
-  const save = () => { send.look(look); closeCreator() }
+  const save = async () => {
+    const renamed = me && name.trim() !== me.name
+    const problem = renamed ? await saveName(name) : null
+    if (problem) return setError(problem)
+    send.look(look)
+    closeCreator()
+  }
   return (
     <div className="modal-back" onMouseDown={(e) => { if (e.target === e.currentTarget) closeCreator() }}>
       <section className="creator" role="dialog" aria-modal="true" aria-label="Your character">
@@ -71,6 +85,11 @@ export default function CharacterCreator() {
             </div>
           </div>
           <div className="creator-right">
+            {me && !me.isDemo && (
+              <label className="creator-name"><h3>Name</h3>
+                <input value={name} maxLength={DISPLAY_NAME_MAX} autoComplete="name" onChange={(e) => setName(e.target.value)} />
+              </label>
+            )}
             <h3>Body</h3>
             <div className="creator-bodies" role="radiogroup" aria-label="Body">
               {BODIES.map((b) => (
@@ -100,8 +119,9 @@ export default function CharacterCreator() {
           </div>
         </div>
         <footer>
+          {error && <p className="error" role="alert">{error}</p>}
           <button className="ghost" onClick={closeCreator}>Cancel</button>
-          <button className="btn-dark" onClick={save} disabled={!self}>Save</button>
+          <button className="btn-dark" onClick={() => void save()} disabled={!selfId || (me !== null && !name.trim())}>Save</button>
         </footer>
       </section>
     </div>

@@ -1,9 +1,10 @@
-import type { AgentReply, Brief } from '@office/shared'
+import type { AgentReply } from '@office/shared'
 import { create } from 'zustand'
+import { sentence } from '../access/data'
 import { supabase } from '../auth/store'
 import { serverUrl } from '../net/room'
 
-/** Ada (M8): the chat with the AI coworker, and the calls to her routes. */
+/** Ada (M8): the chat with the AI coworker, and the calls to the server's signed-in routes. */
 export type Turn = { role: 'user'; text: string } | { role: 'ada'; text: string; reply: AgentReply }
 type Ada = { open: boolean; busy: boolean; turns: Turn[]; error: string | null }
 export const useAda = create<Ada>(() => ({ open: false, busy: false, turns: [], error: null }))
@@ -20,7 +21,7 @@ async function token(): Promise<string | null> {
 
 export async function call<T>(path: string, body?: unknown): Promise<T> {
   const t = await token()
-  if (!t) throw new Error('Sign in to work with Ada.')
+  if (!t) throw new Error('Sign in first.')
   const res = await fetch(`${serverUrl()}${path}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: { authorization: `Bearer ${t}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
@@ -28,7 +29,7 @@ export async function call<T>(path: string, body?: unknown): Promise<T> {
   }).catch(() => null)
   if (!res) throw new Error('Could not reach the office server.')
   const out = (await res.json().catch(() => ({}))) as T & { error?: string }
-  if (!res.ok) throw new Error(out.error ?? 'Ada could not do that right now.')
+  if (!res.ok) throw new Error(out.error ? sentence(out.error) : 'That did not work right now. Try again.')
   return out
 }
 
@@ -46,5 +47,3 @@ export async function tellAda(text: string): Promise<void> {
     useAda.setState({ busy: false })
   }
 }
-
-export const loadBrief = () => call<Brief>('/brief')

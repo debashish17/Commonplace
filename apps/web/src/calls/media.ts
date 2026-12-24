@@ -1,7 +1,7 @@
 import { Room, RoomEvent, Track, type RemoteTrack, type RemoteTrackPublication, type RemoteParticipant } from 'livekit-client'
 import { useEffect, useRef } from 'react'
 import { create } from 'zustand'
-import { myCall, useNet } from '../net/room'
+import { myCall, selfView, useNet } from '../net/room'
 
 /**
  * Call media over LiveKit Cloud. The office room decides who is in which call and hands each
@@ -75,6 +75,12 @@ async function disconnect() {
   await room?.disconnect().catch(() => undefined)
 }
 
+/** The call server let go. Still in the call, that is a fault to say; otherwise the call is over. */
+async function dropped(callId: string) {
+  await disconnect()
+  if (selfView()?.callId === callId) useMedia.setState({ state: 'failed', error: 'The audio of this call dropped. Leave and join again to get it back.' })
+}
+
 async function connectTo(callId: string, url: string, token: string) {
   await disconnect()
   liveCallId = callId
@@ -93,7 +99,7 @@ async function connectTo(callId: string, url: string, token: string) {
     .on(RoomEvent.TrackUnpublished, refreshVideos)
     .on(RoomEvent.ParticipantDisconnected, refreshVideos)
     .on(RoomEvent.ActiveSpeakersChanged, (speakers) => useMedia.setState({ speaking: speakers.map((p) => p.identity) }))
-    .on(RoomEvent.Disconnected, () => { if (lk === room) void disconnect() })
+    .on(RoomEvent.Disconnected, () => { if (lk === room) void dropped(callId) })
   try {
     await room.connect(url, token)
     if (lk !== room) return

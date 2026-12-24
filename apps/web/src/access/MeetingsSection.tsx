@@ -1,18 +1,19 @@
 import { useState } from 'react'
-import { canChangeEveryday, canChangeImportant, shortDate, zoneDisplayName } from '@office/shared'
+import { zoneDisplayName } from '@office/shared'
 import { create } from 'zustand'
 import { useAuth, type Me } from '../auth/store'
 import ChangeCard from './ChangeCard'
-import { accessOf, act, loadChanges, loadClients, loadMeetings, loadPeople, loadTranscript, useRecords, type ClientRow, type Meeting, type Topic } from './data'
+import { act, dayOf, loadClients, loadMeetingChanges, loadMeetings, loadPeople, loadTranscript, useRecords, type ClientRow, type Meeting, type Topic } from './data'
 
 /**
- * Meetings (M5): business meetings you may see, newest first. Each shows its summary, a topic
- * per client it touched with the changes it proposed, topics nobody could place (any member may
- * place them), and the transcript for those allowed to read it (attendees, the Lead, admins).
+ * Meetings (M5): business meetings you may see, newest first. Each shows its summary (to those who
+ * may see everything it was about), a topic per client it touched with the changes it proposed,
+ * topics nobody could place (whoever was there may place them), and the transcript for those
+ * allowed to read it.
  */
-const usePick = create<{ id: string | null; pick: (id: string) => void }>((set) => ({ id: null, pick: (id) => set({ id }) }))
+export const useMeetingPick = create<{ id: string | null; pick: (id: string) => void }>((set) => ({ id: null, pick: (id) => set({ id }) }))
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-const when = (m: Meeting) => `${shortDate(m.endedAt)} · ${clock(m.startedAt)}–${clock(m.endedAt)}`
+const when = (m: Meeting) => `${dayOf(m.endedAt)} · ${clock(m.startedAt)}–${clock(m.endedAt)}`
 const lineRange = (lines: number[]) => !lines.length ? '' : lines.length === 1 ? `line ${lines[0] + 1}` : `lines ${lines[0] + 1}–${lines[lines.length - 1] + 1}`
 /** A room's name, or who was on the call. */
 function titleOf(m: Meeting, nameOf: (id: string) => string): string {
@@ -22,12 +23,13 @@ function titleOf(m: Meeting, nameOf: (id: string) => string): string {
 }
 
 export function MeetingsSidebar() {
+  const me = useAuth((s) => s.me)
   const meetings = useRecords(loadMeetings).data
   const people = useRecords(loadPeople).data ?? []
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? 'Someone'
-  const picked = usePick((s) => s.id)
-  const pick = usePick((s) => s.pick)
-  if (!meetings) return <div className="it muted">Loading…</div>
+  const picked = useMeetingPick((s) => s.id)
+  const pick = useMeetingPick((s) => s.pick)
+  if (!meetings) return <div className="it muted">{me ? 'Loading…' : 'Sign in to see meetings.'}</div>
   if (!meetings.length) return <div className="it muted">No business meetings yet. Make a call business; notes come after it ends.</div>
   return (
     <div className="meeting-list">
@@ -58,42 +60,33 @@ export function TopicPlacer({ topic, clients }: { topic: Topic; clients: ClientR
   )
 }
 
-function decider(me: Me, clients: ClientRow[]) {
-  return (clientId: string, kind: 'everyday' | 'important') => {
-    const client = clients.find((c) => c.id === clientId)
-    if (!client) return false
-    const access = accessOf(client, me.id)
-    return kind === 'important' ? canChangeImportant(me.role, access) : canChangeEveryday(me.role, access)
-  }
-}
-
 function MeetingPage({ meeting, me }: { meeting: Meeting; me: Me }) {
   const clients = useRecords(loadClients).data ?? []
   const people = useRecords(loadPeople).data ?? []
-  const changes = (useRecords(loadChanges).data ?? []).filter((c) => c.meetingId === meeting.id)
-  const transcript = useRecords(() => loadTranscript(meeting.id), meeting.id).data
+  const changes = useRecords(() => loadMeetingChanges(meeting.id), meeting.id).data ?? []
+  const transcript = useRecords(async () => ({ lines: await loadTranscript(meeting.id) }), meeting.id).data
   const [focus, setFocus] = useState<number[]>([])
   const nameOf = (id: string | null) => people.find((p) => p.id === id)?.name ?? (id ? 'Someone' : 'Nobody')
   const clientName = (id: string | null) => clients.find((c) => c.id === id)?.name ?? (id ? 'A private client' : 'Not placed')
-  const may = decider(me, clients)
+  const attended = meeting.attendees.includes(me.id)
+  // Two topics may be about the same client: its proposals show once, under the first.
+  const firstFor = (t: Topic) => meeting.topics.find((x) => x.clientId === t.clientId) === t
   return (
     <div className="placeholder meeting-page">
       <h2>{titleOf(meeting, nameOf)}</h2>
-      <p className="mut">{when(meeting)} · {meeting.attendees.map(nameOf).join(', ') || 'no signed-in attendees'} · notes by {meeting.extractor === 'fixture' ? 'the offline note-taker' : meeting.extractor}</p>
-      <p>{meeting.summary}</p>
+      <p className="mut">{when(meeting)} · {meeting.attendees.map(nameOf).join(', ') || 'no signed-in attendees'} · notes by {meeting.extractor === 'fixture' ? 'the offline note-taker' : meeting.extractor.replace(/^[^:]*:/, '')}</p>
+      {meeting.summary ? <p>{meeting.summary}</p> : <p className="mut">You see the parts about clients open to you. The summary of the whole meeting stays with those who were there.</p>}
       <section aria-label="Topics">
         <h3>Topics</h3>
         {meeting.topics.map((t) => (
           <article key={t.id} className="topic" aria-label={`Topic ${t.title}`} onMouseEnter={() => setFocus(t.lines)} onMouseLeave={() => setFocus([])}>
             <header>
               <strong>{t.clientId ? clientName(t.clientId) : t.title}</strong>
-              {!t.clientId && <><span className="tag">Not placed</span>{me.role !== 'guest' && <TopicPlacer topic={t} clients={clients} />}</>}
+              {!t.clientId && <><span className="tag">Not placed</span>{(attended || me.role === 'admin') && me.role !== 'guest' && <TopicPlacer topic={t} clients={clients} />}</>}
               <span className="mut">{lineRange(t.lines)}</span>
             </header>
             <p className="mut">{t.summary}</p>
-            {changes.filter((c) => c.clientId === t.clientId).map((c) => (
-              <ChangeCard key={c.id} change={c} clientName={clientName(c.clientId)} canDecide={may(c.clientId, c.kind)} nameOf={nameOf} />
-            ))}
+            {firstFor(t) && changes.filter((c) => c.clientId === t.clientId).map((c) => <ChangeCard key={c.id} change={c} />)}
             {!t.clientId && t.proposals > 0 && <p className="mut">{t.proposals} proposed change{t.proposals === 1 ? '' : 's'} wait{t.proposals === 1 ? 's' : ''} for a client.</p>}
           </article>
         ))}
@@ -101,9 +94,9 @@ function MeetingPage({ meeting, me }: { meeting: Meeting; me: Me }) {
       </section>
       <section aria-label="Transcript">
         <h3>Transcript</h3>
-        {transcript === null ? <p className="mut">Only attendees, the client's Lead and admins read the full transcript.</p> : (
+        {transcript === null ? <p className="mut">Loading…</p> : transcript.lines === null ? <p className="mut">Read by whoever was there, admins, and a client's Lead when every client in it is open to them.</p> : (
           <div className="transcript">
-            {transcript?.map((l, i) => (
+            {transcript.lines.map((l, i) => (
               <div key={i} className={focus.includes(i) ? 'hl' : undefined}><span className="n">{i + 1}</span><b>{l.speaker}:</b> {l.text}</div>
             ))}
           </div>
@@ -116,7 +109,7 @@ function MeetingPage({ meeting, me }: { meeting: Meeting; me: Me }) {
 export function MeetingsMain() {
   const me = useAuth((s) => s.me)
   const meetings = useRecords(loadMeetings).data
-  const picked = usePick((s) => s.id)
+  const picked = useMeetingPick((s) => s.id)
   if (!me) return <div className="placeholder"><h2>Meetings</h2><p className="mut">Sign in to see meetings.</p></div>
   const meeting = meetings?.find((m) => m.id === picked) ?? meetings?.[0]
   if (!meeting) {
