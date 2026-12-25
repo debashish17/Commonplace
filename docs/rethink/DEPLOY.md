@@ -9,7 +9,7 @@ with the live AI. The server ran as its finished image on Linux, limited to the 
 
 | Part | Where | Why there |
 |---|---|---|
-| Database, sign-in, uploads | Supabase, a new project in Singapore | The server asks it many times for one page, so both belong in one place. The region of a project cannot be changed later |
+| Database, sign-in, uploads | Supabase, a new and empty project in Singapore | The server asks it many times for one page, so both belong in one place. The region of a project cannot be changed later. From India, Singapore answers in 82 ms and Frankfurt in 176; Fly has no place in Mumbai |
 | The server: one Node process with the rooms, the API and the AI's work | Fly.io in Singapore | Always on, takes WebSockets, and builds from this folder: nothing has to be pushed to a repository first |
 | The page: 41 MB of files | Vercel | Takes a finished folder. The people are not in git, so a host that builds from git would ship an empty office |
 | Sound and video of calls | The LiveKit Cloud project in `.env.local` | Without it, calls connect in silence |
@@ -25,12 +25,12 @@ month), but takes its code from a repository or an image registry, not from a fo
 ## Before the first time
 
 1. **Supabase:** create a project in Singapore, and save the database password while you do: it is never shown
-   again, only reset.
-2. **Two tools**, each with a sign-in: ○
+   again, only reset. The project of the old app does not do: it is in Frankfurt, and tables of the same names are in it.
+2. **Two tools** (on the owner's computer since 25 December), each with a sign-in: ○
    ```
    powershell -Command "iwr https://fly.io/install.ps1 -useb | iex"     # then open a new terminal
    fly auth login
-   pnpm i -g vercel
+   npm i -g vercel
    vercel login
    ```
    Fly stops a server after five minutes until the account has a card.
@@ -52,20 +52,20 @@ month), but takes its code from a repository or an image registry, not from a fo
 ```
 pnpm hosted                      # what is missing or wrong, by name and never by value
 pnpm hosted database --push      # the tables, the rules and the place for uploads
+pnpm hosted secrets              # ○ makes the app at Fly, if there is none, and hands it the settings
 ```
 In the Supabase dashboard, under Authentication → URL Configuration: the page's address as **Site URL**, and the same
 with `/office` at the end as a **Redirect URL**. Without them, emailed links lead nowhere. "Confirm email" stays on. ○
 
 ```
-fly apps create commonplace-office      # ○ if the name is taken, pick another, also in fly.toml and SERVER_URL
-pnpm hosted secrets                     # ○ hands the settings to Fly
 fly deploy --ha=false                   # ○ then <SERVER_URL>/health says {"ok":true,"ai":"model"}
 pnpm hosted page                        # builds the page for these addresses
 cd apps/web
 vercel deploy --prebuilt --prod         # ○ asks once for the project; its name makes the page's address
 ```
-If Vercel gives the page another address than `PAGE_URL`, correct that line and Supabase's two, then repeat these steps
-from `pnpm hosted secrets`.
+If the name of the app is taken at Fly, pick another, in `fly.toml` and in `SERVER_URL`. If Vercel gives the page another
+address than `PAGE_URL`, correct that line and Supabase's two, then repeat these steps from `pnpm hosted secrets`.
+Without pnpm on the PATH, `node apps/server/scripts/hosted.mjs` does the same as `pnpm hosted`.
 
 Now open the page and sign in with the `OWNER_EMAIL` address. "Set up your office", under Workspace → Home, leads
 through the first client, the first invitation and the first room. The text of an invitation is copied and sent by hand.
