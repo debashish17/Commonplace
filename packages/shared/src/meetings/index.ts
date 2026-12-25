@@ -72,10 +72,13 @@ export type MeetingExtraction = z.infer<typeof MeetingExtraction>;
 
 export type CheckedProposal = ProposalOut & {
   kind: ChangeKind;
-  /** The words it came from: "Theo Grant: Then let's move Go-live to 5 Feb." */
+  /** The words it came from, a line for each speaker: "Theo Grant: Then let's move Go-live to 5 Feb." */
   quote: string;
 };
 export type CheckedTopic = Omit<MeetingExtraction["topics"][number], "proposals"> & { projectId: string | null; proposals: CheckedProposal[] };
+
+/** What a change keeps of the words it came from (public.changes.quote). */
+const QUOTE_MAX = 400;
 
 const STATUS: Partial<Record<ChangeTarget, readonly string[]>> = {
   task: ["todo", "in_progress", "blocked", "done"],
@@ -122,11 +125,35 @@ function knows(client: MeetingContext["clients"][number], target: ChangeTarget, 
   return client.projects.some((x) => x.tasks.some((t) => t.id === id));
 }
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/** Whether these words name the day: "11 February", "Feb 11th", "the 11th". */
+function saysDay(words: string, day: string): boolean {
+  const [month, date] = [MONTHS[Number(day.slice(5, 7)) - 1], Number(day.slice(8))];
+  const nth = `${date}(?:st|nd|rd|th)`;
+  return new RegExp(`\\b(?:${nth}|${date})\\s+(?:of\\s+)?${month}|\\b${month}[a-z]*\\s+(?:the\\s+)?(?:${nth}|${date})\\b|\\bthe\\s+${nth}\\b`, "i").test(words);
+}
+
+/**
+ * The words behind a change, for the person who decides on it. "Agreed" alone shows them nothing:
+ * the line that named the new day comes before it, and a question is followed by its answer.
+ */
+function wordsBehind(at: number, day: string | null | undefined, transcript: readonly TranscriptLine[]): string {
+  const words = (l: TranscriptLine) => `${l.speaker}: ${l.text}`;
+  const lines = [words(transcript[at])];
+  if (isDay(day) && !saysDay(transcript[at].text, day)) {
+    const named = transcript.slice(Math.max(0, at - 5), at).reverse().find((l) => saysDay(l.text, day));
+    if (named) lines.unshift(words(named));
+  }
+  if (transcript[at].text.trim().endsWith("?") && transcript[at + 1]) lines.push(words(transcript[at + 1]));
+  while (lines.length > 1 && lines.join("\n").length > QUOTE_MAX) lines.pop();
+  return lines.join("\n").slice(0, QUOTE_MAX);
+}
+
 function checkProposal(p: ProposalOut, client: MeetingContext["clients"][number] | null, context: MeetingContext, transcript: readonly TranscriptLine[]): CheckedProposal | null {
   if (p.action === "delete" || p.target === "client" || p.target === "project") return null; // meetings never delete or rename
-  const said = p.line === null ? undefined : transcript[p.line];
-  if (!said) return null; // nobody said it
-  const quote = `${said.speaker}: ${said.text}`.slice(0, 400);
+  if (p.line === null || !transcript[p.line]) return null; // nobody said it
+  const quote = wordsBehind(p.line, p.fields.due_date, transcript);
   const fields = { ...p.fields };
   for (const key of Object.keys(fields)) if (!ALLOWED_FIELDS[p.target].includes(key)) delete fields[key];
   if (fields.owner_id && !context.people.some((x) => x.id === fields.owner_id)) delete fields.owner_id;

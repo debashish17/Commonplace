@@ -25,7 +25,7 @@ describe.runIf(seeded)("ask the office (seeded demo office)", () => {
     expect(out.claims.map((c) => c.text).join(" ")).toContain("Send the launch plan by 10 Jan");
     expect(out.claims.every((c) => c.sources.length > 0)).toBe(true);
     // Both Acme promises, plus any Acme timeline line about one; nothing about another client.
-    const acme = (await sql!`select id from public.clients where name = 'Acme Co'`)[0].id;
+    const acme = (await sql!`select id from public.clients where name = 'Acme Co' and office_id = ${office}`)[0].id;
     const promises = await sql!`select id from public.promises where client_id = ${acme}`;
     expect(promises.every((p) => out.sources.some((s) => s.refId === p.id))).toBe(true);
     expect(out.sources.every((s) => s.clientId === acme && (s.kind === "promise" || s.kind === "timeline"))).toBe(true);

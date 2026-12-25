@@ -98,10 +98,10 @@ describe.runIf(seeded)("the HTTP API (REVIEW.md S14, AI gap 7)", () => {
     expect((await office.ask(as("guest"), "When is Go-live?")).none).toBe(true);
     await expect(office.agent(as("guest"), { messages: [{ role: "user", text: "hi" }] })).rejects.toMatchObject({ status: 403 });
     await expect(office.usage(as("lead"))).rejects.toMatchObject({ status: 403 });
-    const acme = (await sql!`select id from public.brain_pages where title = 'Acme Co'`)[0].id as string;
+    const acme = (await sql!`select id from public.brain_pages where title = 'Acme Co' and office_id = ${home}`)[0].id as string;
     expect((await office.summary(as("member"), acme)).claims.length).toBeGreaterThan(0);
     await expect(office.summary(as("guest"), acme)).rejects.toMatchObject({ status: 403 });
-    const globex = (await sql!`select id from public.brain_pages where title = 'Globex'`)[0].id as string;
+    const globex = (await sql!`select id from public.brain_pages where title = 'Globex' and office_id = ${home}`)[0].id as string;
     await expect(office.summary(as("member"), globex)).rejects.toMatchObject({ status: 404 });
   });
 
@@ -169,7 +169,7 @@ describe.runIf(seeded)("the HTTP API (REVIEW.md S14, AI gap 7)", () => {
     await sql!`delete from public.brain_summaries`;
     const llm = scripted({ none: false, claims: [{ text: "Go-live is next.", sources: [1] }] });
     const office = api(llm);
-    const acme = (await sql!`select id from public.brain_pages where title = 'Acme Co'`)[0].id as string;
+    const acme = (await sql!`select id from public.brain_pages where title = 'Acme Co' and office_id = ${home}`)[0].id as string;
     try {
       const both = await Promise.all([office.summary(as("lead"), acme), office.summary(as("member"), acme)]);
       expect(both.map((s) => s.claims[0].text)).toEqual(["Go-live is next.", "Go-live is next."]);
