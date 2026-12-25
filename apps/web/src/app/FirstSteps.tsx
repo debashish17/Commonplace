@@ -6,7 +6,7 @@ import { useApp } from './store'
 
 const key = (id: string) => `commonplace.firststeps.${id}`
 
-/** A new office is empty: its admin sees what to do first, until it is done or put away. */
+/** Workspace Home, above the chat: a new office is empty, and its admin sees what to do first, until it is done or put away. */
 export default function FirstSteps() {
   const me = useAuth((s) => s.me)
   return me?.role === 'admin' ? <Steps key={me.id} me={me.id} /> : null
@@ -23,17 +23,19 @@ function Steps({ me }: { me: string }) {
   const admin = (page: 'people' | 'records') => { useAdminPage.getState().open(page); setSection('admin') }
   const steps = [
     { label: 'Add your first client', done: clients.length > 0, go: () => { useClientPick.setState({ adding: true }); setSection('clients') } },
-    { label: 'Invite the people you work with', done: people.some((p) => p.id !== me && !p.isDemo) || invites.length > 0, go: () => admin('people') },
+    { label: 'Invite your team', done: people.some((p) => p.id !== me && !p.isDemo) || invites.length > 0, go: () => admin('people') },
     { label: 'Give a client its own room', done: rooms.length > 0, go: () => admin('records') },
   ]
   if (steps.every((s) => s.done)) return null
   return (
     <section className="first-steps" aria-label="First steps">
-      <header><b>Set up your office</b><button aria-label="Put away" onClick={() => { localStorage.setItem(key(me), '1'); setAway(true) }}>×</button></header>
+      <header><h2>Set up your office</h2><button aria-label="Put away" onClick={() => { localStorage.setItem(key(me), '1'); setAway(true) }}>×</button></header>
       <ol>
-        {steps.map((s) => (
-          <li key={s.label} className={s.done ? 'done' : ''}>
-            {s.done ? <span>{s.label} <span className="mut">· done</span></span> : <button onClick={s.go}>{s.label}</button>}
+        {steps.map((s, i) => (
+          <li key={s.label}>
+            <button className={s.done ? 'step done' : 'step'} disabled={s.done} onClick={s.go}>
+              <span className="step-n" aria-hidden="true">{s.done ? '✓' : i + 1}</span>{s.label}{s.done && <span className="sr-only">, done</span>}
+            </button>
           </li>
         ))}
       </ol>
