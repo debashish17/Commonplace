@@ -11,7 +11,7 @@ const tell = () => listeners.forEach((listener) => listener())
 if (typeof window !== 'undefined') window.addEventListener('popstate', tell)
 
 export function go(to: string, { replace = false } = {}): void {
-  if (window.location.pathname === to) return
+  if (window.location.pathname === to && !window.location.href.endsWith('#')) return // a used sign-in link leaves a "#"
   window.history[replace ? 'replaceState' : 'pushState'](null, '', to)
   if (!replace) window.scrollTo(0, 0)
   tell()
