@@ -55,11 +55,11 @@ export function tokenVerifier(url: string): (token: string) => Promise<{ userId:
 export function personLookup(sql: postgres.Sql): PersonLookup {
   return async (userId) => {
     const [row] = await sql`
-      select p.office_id, p.name, p.role, p.look, public.closed_rooms(p.id) as closed, array(select g.zone_id from public.guest_rooms g where g.person_id = p.id order by g.zone_id) as invited
+      select p.office_id, o.kind, p.name, p.role, p.look, public.closed_rooms(p.id) as closed, array(select g.zone_id from public.guest_rooms g where g.person_id = p.id order by g.zone_id) as invited
       from public.people p join public.offices o on o.id = p.office_id where p.id = ${userId} and (o.ends_at is null or o.ends_at > now())`;
     if (!row) return null;
     const role = Role.parse(row.role);
-    return { office: row.office_id as string, name: row.name as string, role, guestRooms: role === "guest" ? (row.invited as string[]) : [], closedRooms: row.closed as string[], look: row.look ? JSON.stringify(row.look) : "" };
+    return { office: row.office_id as string, demo: row.kind === "demo", name: row.name as string, role, guestRooms: role === "guest" ? (row.invited as string[]) : [], closedRooms: row.closed as string[], look: row.look ? JSON.stringify(row.look) : "" };
   };
 }
 

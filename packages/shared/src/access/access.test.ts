@@ -9,6 +9,7 @@ import {
   canSeeClient,
   demoEmail,
   demoKeyOf,
+  inDemoCopy,
   type ClientAccess,
 } from "./index";
 
@@ -71,5 +72,6 @@ describe("the demo's ready-made people", () => {
     expect([demoEmail("lead"), demoEmail("lead", "8e038cca-9b2d")]).toEqual(["lead@demo.commonplace.test", "lead.8e038cca-9b2d@demo.commonplace.test"]);
     expect([demoKeyOf(demoEmail("lead")), demoKeyOf(demoEmail("guest", "8e038cca-9b2d"))]).toEqual(["lead", "guest"]);
     expect(["lead@acme.example", "boss@demo.commonplace.test", "lead", "", null, undefined].map(demoKeyOf)).toEqual([null, null, null, null, null, null]);
+    expect([demoEmail("lead", "8e038cca-9b2d"), demoEmail("lead"), "lead.grant@acme.example", null].map(inDemoCopy)).toEqual([true, false, false, false]);
   });
 });

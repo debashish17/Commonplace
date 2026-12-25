@@ -9,12 +9,15 @@ import { keepRoomNote } from "../brain/notes.js";
 import { syncBrain } from "../brain/writer.js";
 import { dueReminder } from "../agent/brief.js";
 import { officeToday } from "../clock.js";
+import { Cast, arrival } from "../demo/cast.js";
+import type { DemoCopies } from "../demo/copies.js";
 import { RateLimit } from "../limits.js";
 import type { MeetingQueue, QueueEvent } from "../meetings/queue.js";
 import { LAST_WORDS_MS, MeetingRecorder, type Journal, type Recording } from "../meetings/recorder.js";
 import { oneAtATime } from "../sync.js";
 import {
   CallAnswer,
+  CallMediaAsk,
   CallPrivacySet,
   CallStart,
   ChatHistoryRequest,
@@ -37,6 +40,7 @@ import {
   LAYOUT_PRESETS,
   THEMES,
   isLayoutId,
+  isScripted,
   isThemeId,
   floorOf,
   EmotePlay,
@@ -56,6 +60,8 @@ import {
   ROOM_ZONES,
   CLOSE_REMOVED,
   type RoomPass,
+  type Said,
+  type TranscriptLineOut,
   TICK_DT,
   ADA_DESK,
   adaGoal,
@@ -64,6 +70,7 @@ import {
   inTheWay,
   stepPlayer,
   type Point,
+  type Seat,
   type SimPlayer,
 } from "@office/shared";
 import { FixedStep } from "./fixedStep.js";
@@ -75,6 +82,9 @@ const TICK_POLL_MS = 5;
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+/** How long before a demo ends its visitor is told. */
+const LAST_MINUTES = 5;
+
 /** What the office keeps, and where. Without a database nothing outlives the server. */
 export type OfficeServices = {
   sql: postgres.Sql | null;
@@ -84,6 +94,8 @@ export type OfficeServices = {
   meetings: MeetingQueue | null;
   /** Writes a meeting down as it is said. */
   journal: Journal | null;
+  /** The public demo's offices; null when it is off. */
+  copies?: Pick<DemoCopies, "get" | "met" | "entered" | "left"> | null;
 };
 
 type Session = {
@@ -120,6 +132,13 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   private media!: CallMedia;
   private chat!: ChatDesk;
   private recorder!: MeetingRecorder;
+  /** In a visitor's copy of the demo: the scripted colleagues. */
+  private cast: Cast | null = null;
+  /** Who is in a call with nobody but them, and has not asked for sound: session id to call id. */
+  private readonly quiet = new Map<string, string>();
+  private readonly timers: ReturnType<typeof setTimeout>[] = [];
+  /** How fast the scripted colleagues are, as a share of the real time (tests). */
+  static pace = 1;
   /** LiveKit settings; tests set it before the room is created. */
   static liveKit: LiveKitEnv = liveKitFromEnv();
   static lastWordsMs = LAST_WORDS_MS;
@@ -140,6 +159,16 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       office.tellTeam(SERVER_MESSAGE.recordsChanged, {});
       office.brainSoon();
     }
+  }
+
+  /** The user ids of everybody who is in an office now, in front of a browser. */
+  static hereIn(of: string): ReadonlySet<string> {
+    const here = new Set<string>();
+    for (const office of OfficeRoom.open) {
+      if (office.office !== of) continue;
+      for (const { sessionId } of office.clients) here.add(office.state.players.get(sessionId)?.userId ?? "");
+    }
+    return here;
   }
 
   override onCreate(options: { office?: string } = {}): void {
@@ -170,7 +199,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       guestRooms: (sessionId) => this.sessions.get(sessionId)?.guestRooms ?? [],
       closedRooms: (sessionId) => this.sessions.get(sessionId)?.closedRooms ?? [],
       left: (callId, sessionId) => {
-        this.media.left(callId, sessionId);
+        if (!isScripted(sessionId)) this.media.left(callId, sessionId);
         const call = this.state.calls.get(callId);
         const userId = this.state.players.get(sessionId)?.userId;
         if (call && userId) this.recorder.left(this.recorded(call, sessionId), userId);
@@ -186,6 +215,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       known: async (userId) => Boolean(settings && UUID.test(userId) && (await settings`select 1 from public.people where id = ${userId} and office_id = ${this.office}`).length),
       send,
       posted: (message, by) => {
+        this.cast?.wrote(message);
         if (!settings || !message.channel.startsWith("room:") || by.role === "guest") return;
         keepRoomNote(settings, message.channel.slice(5), by.userId, message.text).then((kept) => { if (kept) this.brainSoon(); }, () => undefined);
       },
@@ -208,7 +238,11 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       client.send(SERVER_MESSAGE.pass, pass);
       void this.chat.unread(client.sessionId);
     });
+    this.onMessage(CLIENT_MESSAGE.onScreen, (client) => this.cast?.shown(client.sessionId));
     this.handle(CLIENT_MESSAGE.callPrivacySet, CallPrivacySet, (c, m) => this.calls.setPrivacy(c.sessionId, m.callId, m.privacy));
+    this.handle(CLIENT_MESSAGE.callMedia, CallMediaAsk, (c, m) => {
+      if (this.state.players.get(c.sessionId)?.callId === m.callId) void this.grant(c.sessionId, m.callId, true);
+    }, calling);
     this.handle(CLIENT_MESSAGE.roomJoin, RoomJoin, (c, m) => this.calls.joinRoom(c.sessionId, m.zoneId), calling);
     this.handle(CLIENT_MESSAGE.roomAdmit, RoomAdmit, (c, m) => this.calls.admit(c.sessionId, m.zoneId, m.sessionId, m.admit));
     this.handle(CLIENT_MESSAGE.roomAccessSet, RoomAccessSet, (c, m) => this.calls.setAccess(c.sessionId, m.zoneId, m.access));
@@ -265,17 +299,60 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
         () => undefined,
       );
     }
-    const at = this.freeSpawn();
+    if (who.demo) this.asCopy();
+    this.enter(client.sessionId, who, this.freeSpawn());
+    void this.cast?.refresh();
+  }
+
+  /** Somebody is in the office from now on: a person at a browser, or a scripted colleague. */
+  private enter(sessionId: string, who: Identity, at: Point): void {
     const player = new PlayerState();
-    player.id = client.sessionId;
+    player.id = sessionId;
     player.userId = who.userId;
     player.name = who.name;
     player.role = who.role;
     player.look = who.look ?? "";
     player.x = at.x;
     player.z = at.z;
-    this.state.players.set(client.sessionId, player);
-    this.sessions.set(client.sessionId, { guestRooms: who.guestRooms, closedRooms: who.closedRooms ?? [], route: [], inputs: new InputQueue<SimPlayer>(), moveHits: [] });
+    this.state.players.set(sessionId, player);
+    this.sessions.set(sessionId, { guestRooms: who.guestRooms, closedRooms: who.closedRooms ?? [], route: [], inputs: new InputQueue<SimPlayer>(), moveHits: [] });
+  }
+
+  private exit(sessionId: string): void {
+    this.calls.gone(sessionId);
+    this.quiet.delete(sessionId);
+    this.state.players.delete(sessionId);
+    this.sessions.delete(sessionId);
+  }
+
+  /** This office is a visitor's copy of the demo: it has scripted colleagues, and an end. */
+  private asCopy(): void {
+    const { copies } = OfficeRoom.services;
+    const { person } = OfficeRoom.access;
+    if (this.cast || !copies || !person) return;
+    this.cast = new Cast(this.office, this.state, this.calls, {
+      visitors: () => [...this.sessions.keys()].filter((id) => !isScripted(id)), // those whose connection dropped a moment ago, too
+      floor: () => this.floor,
+      enter: (sessionId, who, at) => this.enter(sessionId, who, at),
+      exit: (sessionId) => this.exit(sessionId),
+      sit: (sessionId, seatId) => {
+        const seat = this.floor.seat(seatId);
+        if (seat && !this.seatTaken(seat, sessionId)) this.sitDown(sessionId, seat);
+      },
+      walk: (sessionId, to) => {
+        this.standUp(sessionId);
+        this.sessions.get(sessionId)?.inputs.push({ input: { kind: "target", ...to }, seq: 0 });
+      },
+      say: (sessionId, callId, text) => void this.spoken(sessionId, callId, { text }),
+      chat: (sessionId, channel, text) => void this.chat.post(sessionId, channel, text),
+    }, copies, person, OfficeRoom.pace);
+    copies.entered(this.office).then((endsAt) => {
+      const left = (endsAt?.getTime() ?? 0) - Date.now();
+      if (!OfficeRoom.open.has(this) || left <= 0) return;
+      const warnIn = left - LAST_MINUTES * 60_000;
+      if (warnIn > 0) this.timers.push(setTimeout(() => this.broadcast(SERVER_MESSAGE.notice, { text: `This demo office closes in ${LAST_MINUTES} minutes.` }), warnIn));
+      this.timers.push(setTimeout(() => void this.refreshPeople(), left + 500)); // nobody belongs to it any more
+    }, () => undefined);
   }
 
   override async onDrop(client: Client, code?: number): Promise<void> {
@@ -305,14 +382,18 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   override onLeave(client: Client): void {
-    this.calls.gone(client.sessionId);
-    this.state.players.delete(client.sessionId);
-    this.sessions.delete(client.sessionId);
+    this.exit(client.sessionId);
+    void this.cast?.refresh();
   }
 
   override onDispose(): void {
     OfficeRoom.open.delete(this);
     if (this.brainTimer) clearTimeout(this.brainTimer);
+    for (const timer of this.timers) clearTimeout(timer);
+    if (this.cast) {
+      this.cast.close();
+      OfficeRoom.services.copies?.left(this.office).catch(() => undefined);
+    }
     this.recorder.endAll();
     OfficeRoom.services.meetings?.listeners.delete(this.onNotes);
     this.calls.dispose();
@@ -365,17 +446,23 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       this.calls.lostRooms(sessionId, ROOM_ZONES.filter((z) => canEnterRoom(before, z.id) && !canEnterRoom(after, z.id)).map((z) => z.id));
       this.clients.getById(sessionId)?.send(SERVER_MESSAGE.pass, after);
     }
+    await this.cast?.refresh();
   });
 
-  /** A caption line (M5): kept for business calls, shown to the call. */
   private onLine(client: Client, { callId, ...said }: TranscriptLineSend): void {
-    const player = this.state.players.get(client.sessionId);
-    if (!player) return;
+    if (this.spoken(client.sessionId, callId, said)) this.cast?.heard(callId);
+  }
+
+  /** A caption line (M5): kept for business calls, shown to the call. Returns whether it was kept. */
+  private spoken(sessionId: string, callId: string, said: Omit<TranscriptLineOut, "callId">): boolean {
+    const player = this.state.players.get(sessionId);
+    if (!player) return false;
     const call = this.state.calls.get(callId);
     const speaker = { sessionId: player.id, userId: player.userId, name: player.name };
     const kept = call ? this.recorder.line(this.recorded(call), speaker, said) : this.recorder.lastWords(callId, speaker, said);
-    if (!kept) return;
-    for (const member of call?.members ?? []) this.clients.getById(member)?.send(SERVER_MESSAGE.caption, { callId, speaker: player.name, text: said.text });
+    const line: Said = { callId, from: sessionId, speaker: player.name, text: said.text };
+    if (kept) for (const member of call?.members ?? []) this.clients.getById(member)?.send(SERVER_MESSAGE.caption, line);
+    return kept;
   }
 
   /** A call as the recorder sees it, with somebody who is just leaving still in it. */
@@ -440,6 +527,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       this.tellAttendees(event.rec, SERVER_MESSAGE.meetingSaved, { meetingId: id, topics, unplaced, proposals });
       for (const clientId of clients) this.tellTeam(SERVER_MESSAGE.recordsChanged, { clientId });
       this.brainSoon();
+      this.cast?.noted(proposals);
       return;
     }
     this.tellAttendees(event.rec, SERVER_MESSAGE.notice, {
@@ -465,11 +553,23 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     });
   }
 
-  /** Send a new call member their LiveKit access (or none when media is off). Never logs the token. */
-  private async grant(sessionId: string, callId: string): Promise<void> {
+  /**
+   * Send a new call member their LiveKit access (or none when media is off). Never logs the token.
+   * With scripted colleagues only, nobody would hear them: no microphone is opened, until they ask
+   * for it or a second person comes.
+   */
+  private async grant(sessionId: string, callId: string, asked = false): Promise<void> {
     const client = this.clients.getById(sessionId);
     const player = this.state.players.get(sessionId);
     if (!client || !player) return;
+    const others = [...(this.state.calls.get(callId)?.members ?? [])].filter((id) => id !== sessionId);
+    const people = others.filter((id) => !isScripted(id));
+    if (!asked && others.length && !people.length) {
+      this.quiet.set(sessionId, callId);
+      return void client.send(SERVER_MESSAGE.token, { callId, url: null, token: null, quiet: true });
+    }
+    this.quiet.delete(sessionId);
+    for (const id of people) if (this.quiet.get(id) === callId) void this.grant(id, callId, true);
     const access = await this.media.grant(callId, sessionId, player.name);
     if (player.callId !== callId) return; // left again while the token was minted
     client.send(SERVER_MESSAGE.token, { callId, url: access?.url ?? null, token: access?.token ?? null });
@@ -608,6 +708,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
         }
       }
       this.adaGoalKey = "";   // Ada plans her walk again on the next tick
+      this.cast?.moved();
       changed = true;
     }
     return changed;
@@ -616,13 +717,21 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   /** M9: sit in a seat near you, if it is free. A desk chair means typing. */
   private sit(client: Client, seatId: string): void {
     const player = this.state.players.get(client.sessionId);
-    const session = this.sessions.get(client.sessionId);
     const seat = this.floor.seat(seatId);
-    if (!player || !session || !seat || player.seat === seat.id) return;
-    const taken = [...this.state.players.values()].some((p) => p.id !== player.id && p.seat === seat.id);
-    if (taken) return void client.send(SERVER_MESSAGE.notice, { text: "Someone is sitting there." });
+    if (!player || !seat || player.seat === seat.id) return;
+    if (this.seatTaken(seat, player.id)) return void client.send(SERVER_MESSAGE.notice, { text: "Someone is sitting there." });
     const from = player.seat ? this.floor.seat(player.seat)?.out ?? player : player;
-    if (Math.hypot(from.x - seat.x, from.z - seat.z) > SIT_REACH) return;
+    if (Math.hypot(from.x - seat.x, from.z - seat.z) <= SIT_REACH) this.sitDown(player.id, seat);
+  }
+
+  private seatTaken(seat: Seat, except: string): boolean {
+    return [...this.state.players.values()].some((p) => p.id !== except && p.seat === seat.id);
+  }
+
+  private sitDown(sessionId: string, seat: Seat): void {
+    const player = this.state.players.get(sessionId);
+    const session = this.sessions.get(sessionId);
+    if (!player || !session) return;
     player.x = seat.x;
     player.z = seat.z;
     player.facing = seat.facing;
@@ -686,11 +795,11 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     return others;
   }
 
-  /** The spawn, or the nearest walkable point beside it nobody stands on. */
+  /** Where people come in, or the nearest walkable point beside it nobody stands on. */
   private freeSpawn(): Point {
     const taken = (p: Point) =>
       [...this.state.players.values()].some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 0.6);
-    const { spawn } = this.floor;
+    const spawn = this.cast ? arrival(this.floor) : this.floor.spawn;
     if (!taken(spawn)) return spawn;
     for (let ring = 1; ring <= 6; ring += 1) {
       for (let k = 0; k < 8 * ring; k += 1) {

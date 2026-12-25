@@ -154,6 +154,11 @@ function best<T>(phrase: string, items: T[], name: (t: T) => string): T | null {
   return top;
 }
 
+const YES = /^\W*(?:yes|yeah|yep|sure|ok|okay|agreed|fine|sounds good|good idea|let's do|please do|go ahead|of course)\b/i;
+/** A question decides nothing. What it suggests counts when whoever speaks next says yes. */
+const decided = (lines: TranscriptLine[], i: number): boolean =>
+  !lines[i].text.trim().endsWith("?") || (lines[i + 1]?.speakerId !== lines[i].speakerId && YES.test(lines[i + 1]?.text ?? ""));
+
 /** A line opening like this leaves the current client's topic. */
 const TOPIC_BREAK = /^\s*(?:separately|unrelated(?:ly)?|internally|on another note|one more (?:thing|item))\b/;
 
@@ -232,7 +237,7 @@ export function fixtureExtract(lines: TranscriptLine[], context: MeetingContext)
     }
     topic.lines.push(i);
     topic.said.push(`${line.speaker}: ${line.text}`);
-    for (const p of proposalsFor(line.text, client, context.today, i)) {
+    for (const p of decided(lines, i) ? proposalsFor(line.text, client, context.today, i) : []) {
       if (!topic.proposals.some((q) => q.summary === p.summary)) topic.proposals.push(p);
     }
   });

@@ -18,7 +18,7 @@ const newCode = (): string => Array.from(randomBytes(16), (b) => LETTERS[b % LET
 const later = (minutes: number) => new Date(Date.now() + minutes * 60_000);
 const emailIn = (office: string, key: DemoKey): string => demoEmail(key, office.slice(0, 13));
 
-export type Copy = { office: string; people: { id: string; key: DemoKey; name: string }[]; endsAt: Date };
+export type Copy = { office: string; code: string; people: { id: string; key: DemoKey; name: string }[]; startedAt: Date; endsAt: Date };
 
 export class DemoCopies {
   /** `secret` makes the accounts' passwords, so that none is stored; losing it only ends open copies. */
@@ -54,8 +54,7 @@ export class DemoCopies {
 
   /** The copy a link opens, while it lasts. */
   async byCode(code: string): Promise<Copy | null> {
-    const [office] = await this.sql`select id, ends_at from public.offices where join_code = ${code} and kind = 'demo' and ends_at > now()`;
-    return office ? { office: office.id, endsAt: office.ends_at, people: await this.peopleOf(office.id) } : null;
+    return this.copy(await this.sql`select * from public.offices where join_code = ${code} and kind = 'demo' and ends_at > now()`);
   }
 
   /** The way in as one of a copy's four people, for a friend, or for its visitor to see it as they do. */
@@ -66,24 +65,40 @@ export class DemoCopies {
 
   /** The copy somebody is in. Null: they are in none, or it has ended. */
   async of(personId: string): Promise<Copy | null> {
-    const [office] = await this.sql`
-      select o.id, o.ends_at from public.offices o join public.people p on p.office_id = o.id
-      where p.id = ${personId} and o.kind = 'demo' and o.ends_at > now()`;
-    return office ? { office: office.id, endsAt: office.ends_at, people: await this.peopleOf(office.id) } : null;
+    return this.copy(await this.sql`
+      select o.* from public.offices o join public.people p on p.office_id = o.id
+      where p.id = ${personId} and o.kind = 'demo' and o.ends_at > now()`);
   }
 
-  private async peopleOf(office: string): Promise<Copy["people"]> {
-    const rows = await this.sql`select id, name, email from public.people where office_id = ${office} and is_demo`;
+  /** One that is open, by its office. */
+  async get(office: string): Promise<Copy | null> {
+    return this.copy(await this.sql`select * from public.offices where id = ${office} and kind = 'demo' and ends_at > now()`);
+  }
+
+  private async copy([office]: postgres.Row[]): Promise<Copy | null> {
+    if (!office) return null;
+    const rows = await this.sql`select id, name, email from public.people where office_id = ${office.id} and is_demo`;
     const byKey = new Map(rows.map((r) => [demoKeyOf(r.email), r]));
-    return DEMO_PEOPLE.flatMap(({ key }) => {
+    const people = DEMO_PEOPLE.flatMap(({ key }) => {
       const r = byKey.get(key);
       return r ? [{ id: r.id as string, key, name: r.name as string }] : [];
     });
+    return { office: office.id, code: office.join_code, startedAt: office.created_at, endsAt: office.ends_at, people };
   }
 
-  /** Somebody is in: the copy lasts its whole time. */
-  async entered(office: string): Promise<void> {
-    await this.sql`update public.offices set ends_at = created_at + make_interval(mins => ${DEMO_MINUTES.whole}) where id = ${office} and kind = 'demo' and ends_at > now()`;
+  /** Somebody is in: the copy lasts its whole time. Until when, or null when it is over. */
+  async entered(office: string): Promise<Date | null> {
+    const [row] = await this.sql`
+      update public.offices set ends_at = created_at + make_interval(mins => ${DEMO_MINUTES.whole}) where id = ${office} and kind = 'demo' and ends_at > now() returning ends_at`;
+    return (row?.ends_at as Date | undefined) ?? null;
+  }
+
+  /** Whether a meeting was held in it: its notes are there, or on their way. (The one it came with is older than it is.) */
+  async met(office: string): Promise<boolean> {
+    const [{ met }] = await this.sql`
+      select exists (select 1 from public.meeting_drafts where office_id = ${office})
+          or exists (select 1 from public.meetings m join public.offices o on o.id = m.office_id where o.id = ${office} and m.started_at > o.created_at) as met`;
+    return met as boolean;
   }
 
   /** Nobody is in: it waits a while for them to come back. */
