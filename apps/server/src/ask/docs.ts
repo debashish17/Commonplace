@@ -52,25 +52,27 @@ export function valuesText(ch: { target: string; action: string; fields: unknown
   return values.map((v) => `${v.label}: ${ch.action === "create" ? v.to ?? "none" : `${v.from ?? "none"} → ${v.to ?? "none"}`}`).join("; ");
 }
 
-export async function buildDocs(sql: postgres.Sql): Promise<Doc[]> {
+export async function buildDocs(sql: postgres.Sql, office: string): Promise<Doc[]> {
   const docs: Doc[] = [];
   const add = (kind: SourceKind, refId: string, at: { clientId?: string | null; projectId?: string | null; meetingId?: string | null }, title: string, body: string) =>
     docs.push({ kind, refId, part: 0, clientId: at.clientId ?? null, projectId: at.projectId ?? null, meetingId: at.meetingId ?? null, title, body });
 
+  const ours = sql`select id from public.clients where office_id = ${office}`;
+  const ourProjects = sql`select id from public.projects where client_id in (${ours})`;
   const [team, clients, projects, people, milestones, tasks, promises, timeline, topics, changes, brain] = await Promise.all([
-    sql`select t.client_id, t.is_lead, p.name from public.client_team t join public.people p on p.id = t.person_id order by p.name`,
-    sql`select id, name, status, contact_name, contact_role, contact_email from public.clients`,
-    sql`select id, client_id, name from public.projects`,
-    sql`select id, name from public.people`,
-    sql`select id, project_id, name, due_date, status from public.milestones`,
-    sql`select id, project_id, title, status, due_date, note, owner_id from public.tasks`,
-    sql`select id, client_id, text, status, due_date, owner_id from public.promises`,
-    sql`select id, client_id, project_id, kind, text, at, actor_id, change_id from public.timeline`,
-    sql`select t.id, t.client_id, t.project_id, t.meeting_id, t.summary, m.ended_at from public.meeting_topics t join public.meetings m on m.id = t.meeting_id where t.client_id is not null`,
-    sql`select id, client_id, project_id, target, action, fields, before, summary, source, status, kind, proposed_by, decided_by, decided_at, created_at from public.changes`,
+    sql`select t.client_id, t.is_lead, p.name from public.client_team t join public.people p on p.id = t.person_id where t.client_id in (${ours}) order by p.name`,
+    sql`select id, name, status, contact_name, contact_role, contact_email from public.clients where office_id = ${office}`,
+    sql`select id, client_id, name from public.projects where client_id in (${ours})`,
+    sql`select id, name from public.people where office_id = ${office}`,
+    sql`select id, project_id, name, due_date, status from public.milestones where project_id in (${ourProjects})`,
+    sql`select id, project_id, title, status, due_date, note, owner_id from public.tasks where project_id in (${ourProjects})`,
+    sql`select id, client_id, text, status, due_date, owner_id from public.promises where client_id in (${ours})`,
+    sql`select id, client_id, project_id, kind, text, at, actor_id, change_id from public.timeline where client_id in (${ours})`,
+    sql`select t.id, t.client_id, t.project_id, t.meeting_id, t.summary, m.ended_at from public.meeting_topics t join public.meetings m on m.id = t.meeting_id where m.office_id = ${office} and t.client_id is not null`,
+    sql`select id, client_id, project_id, target, action, fields, before, summary, source, status, kind, proposed_by, decided_by, decided_at, created_at from public.changes where client_id in (${ours})`,
     // What people wrote in the brain, and noted room chat. The AI's other lines repeat the records.
     sql`select l.id, l.text, l.client_id, l.project_id, p.title from public.brain_lines l join public.brain_pages p on p.id = l.page_id
-        where not l.hidden and (l.author = 'person' or l.source_kind = 'chat')`,
+        where p.office_id = ${office} and not l.hidden and (l.author = 'person' or l.source_kind = 'chat')`,
   ]);
   const clientName = new Map(clients.map((c) => [c.id as string, c.name as string]));
   const projectOf = new Map(projects.map((p) => [p.id as string, p]));
@@ -146,21 +148,21 @@ const FORMAT = 3;
 const EMBED_RETRY_MS = 60_000;
 let embedRetryAt = 0;
 
-/** Bring search_docs in step with the records; returns how many texts changed. */
-export const syncIndex = oneAtATime(async (sql: postgres.Sql, embedder: Embedder): Promise<number> => {
-  const v = await versions(sql);
+/** Bring an office's search_docs in step with its records; returns how many texts changed. */
+export const syncIndex = oneAtATime(async (sql: postgres.Sql, embedder: Embedder, office: string): Promise<number> => {
+  const v = await versions(sql, office);
   const base = `records ${v.records}, brain ${v.brain}, ${officeZone()}, ${embedder.model}, format ${FORMAT}`;
-  const mark = await markOf(sql, "index");
+  const mark = await markOf(sql, office, "index");
   if (mark === base || (mark === `${base}, no vectors` && Date.now() < embedRetryAt)) return 0;
 
-  const have = new Map((await sql`select kind, ref_id, part, hash, embed_model from public.search_docs`).map((r) => [`${r.kind}:${r.ref_id}:${r.part}`, r]));
-  const docs = (await buildDocs(sql)).map((d) => ({ ...d, hash: hashOf(d) }));
+  const have = new Map((await sql`select kind, ref_id, part, hash, embed_model from public.search_docs where office_id = ${office}`).map((r) => [`${r.kind}:${r.ref_id}:${r.part}`, r]));
+  const docs = (await buildDocs(sql, office)).map((d) => ({ ...d, hash: hashOf(d) }));
   const kept = new Set<string>();
 
   // Documents are long and do not change once read: their text is fetched only when needed.
   const partsOf = new Map<string, string[]>();
   for (const [key, r] of have) if (r.kind === "document") partsOf.set(r.ref_id, [...(partsOf.get(r.ref_id) ?? []), key]);
-  for (const f of await sql`select id, client_id, name, md5(text) as digest from public.documents`) {
+  for (const f of await sql`select id, client_id, name, md5(text) as digest from public.documents where office_id = ${office}`) {
     const hash = sha(`${f.name}|${f.client_id}|${f.digest}`);
     const parts = partsOf.get(f.id) ?? [];
     if (parts.length && parts.every((key) => have.get(key)!.hash === hash && have.get(key)!.embed_model === embedder.model)) {
@@ -197,11 +199,11 @@ export const syncIndex = oneAtATime(async (sql: postgres.Sql, embedder: Embedder
     };
   });
   await sql.begin(async (tx) => {
-    await tx`select pg_advisory_xact_lock(720261)`;
+    await tx`select pg_advisory_xact_lock(720261, hashtext(${office}))`;
     for (const batch of batches(rows, 100)) {
       await tx`
-        insert into public.search_docs (kind, ref_id, part, client_id, project_id, meeting_id, title, body, hash, embedding, embed_model, updated_at)
-        select kind, ref_id, part, client_id, project_id, meeting_id, title, body, hash, embedding::extensions.vector, embed_model, now()
+        insert into public.search_docs (office_id, kind, ref_id, part, client_id, project_id, meeting_id, title, body, hash, embedding, embed_model, updated_at)
+        select ${office}, kind, ref_id, part, client_id, project_id, meeting_id, title, body, hash, embedding::extensions.vector, embed_model, now()
         from jsonb_to_recordset(${tx.json(batch)}) as r(kind text, ref_id uuid, part int, client_id uuid, project_id uuid, meeting_id uuid,
           title text, body text, hash text, embedding text, embed_model text)
         on conflict (kind, ref_id, part) do update set client_id = excluded.client_id, project_id = excluded.project_id, meeting_id = excluded.meeting_id,
@@ -211,7 +213,7 @@ export const syncIndex = oneAtATime(async (sql: postgres.Sql, embedder: Embedder
       await tx`delete from public.search_docs d using jsonb_to_recordset(${tx.json(batch)}) as r(kind text, ref_id uuid, part int)
         where d.kind = r.kind and d.ref_id = r.ref_id and d.part = r.part`;
     }
-    await setMark(tx, "index", missing ? `${base}, no vectors` : base);
+    await setMark(tx, office, "index", missing ? `${base}, no vectors` : base);
   });
   return stale.length + gone.length;
-});
+}, (_sql, _embedder, office) => office);

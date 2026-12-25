@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { MEETING_MAX_LINES, type TranscriptLine } from "@office/shared";
+import { LOCAL_OFFICE } from "../access/identity.js";
 
 /**
  * Business calls being transcribed (M5, Q7a). Each person captions their own speech and sends
@@ -11,6 +12,8 @@ import { MEETING_MAX_LINES, type TranscriptLine } from "@office/shared";
 export type Recording = {
   /** One meeting, unlike the call's id: a room's calls share theirs. */
   id: string;
+  /** The office it was held in. */
+  office: string;
   callId: string;
   zoneId: string | null;
   /** When the first line was said. */
@@ -51,6 +54,7 @@ export class MeetingRecorder {
     private readonly journal: Journal | null = null,
     private readonly now: () => number = Date.now,
     private readonly lastWordsMs = 0,
+    private readonly office: string = LOCAL_OFFICE,
   ) {}
 
   /** A caption line; kept only for a business call the speaker is in, or has just left. Returns whether it was kept. */
@@ -97,7 +101,7 @@ export class MeetingRecorder {
   }
 
   private start(call: LiveCall, { agoMs = 0 }: Line): Recording {
-    const rec: Recording = { id: randomUUID(), callId: call.id, zoneId: call.place || null, startedAt: this.now() - agoMs, attendees: new Set(call.members.map((m) => m.userId)), lines: [] };
+    const rec: Recording = { id: randomUUID(), office: this.office, callId: call.id, zoneId: call.place || null, startedAt: this.now() - agoMs, attendees: new Set(call.members.map((m) => m.userId)), lines: [] };
     this.journal?.started(rec);
     return rec;
   }

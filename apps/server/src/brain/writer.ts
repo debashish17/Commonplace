@@ -14,15 +14,15 @@ import { desiredPages } from "./pages.js";
 /** Raise it when pages.ts words things differently, so every page is written again once. */
 const FORMAT = 2;
 
-/** Bring the brain in step with the records; does nothing when they have not changed. */
-export const syncBrain = oneAtATime(async (sql: postgres.Sql): Promise<void> => {
-  const mark = `records ${(await versions(sql)).records}, ${officeZone()}, format ${FORMAT}`;
-  if ((await markOf(sql, "brain")) === mark) return;
-  const pages = await desiredPages(sql);
+/** Bring an office's brain in step with its records; does nothing when they have not changed. */
+export const syncBrain = oneAtATime(async (sql: postgres.Sql, office: string): Promise<void> => {
+  const mark = `records ${(await versions(sql, office)).records}, ${officeZone()}, format ${FORMAT}`;
+  if ((await markOf(sql, office, "brain")) === mark) return;
+  const pages = await desiredPages(sql, office);
   await sql.begin(async (tx) => {
-    await tx`select pg_advisory_xact_lock(720260)`; // one writer, whichever process it is in
+    await tx`select pg_advisory_xact_lock(720260, hashtext(${office}))`; // one writer for each office, whichever process it is in
 
-    const have = new Map((await tx`select id, key, kind, title, client_id, project_id from public.brain_pages`).map((p) => [p.key as string, p]));
+    const have = new Map((await tx`select id, key, kind, title, client_id, project_id from public.brain_pages where office_id = ${office}`).map((p) => [p.key as string, p]));
     const wanted = new Set(pages.map((p) => p.key));
     const gone = [...have.values()].filter((p) => !wanted.has(p.key)).map((p) => p.id as string);
     if (gone.length) await tx`delete from public.brain_pages where id in ${tx(gone)}`;
@@ -37,14 +37,15 @@ export const syncBrain = oneAtATime(async (sql: postgres.Sql): Promise<void> => 
     });
     for (const rows of batches(moved.map((p) => ({ id: idOf.get(p.key)!, key: p.key, kind: p.kind, title: p.title, client_id: p.clientId, project_id: p.projectId })), 500)) {
       await tx`
-        insert into public.brain_pages (id, key, kind, title, client_id, project_id)
-        select id, key, kind, title, client_id, project_id
+        insert into public.brain_pages (id, office_id, key, kind, title, client_id, project_id)
+        select id, ${office}, key, kind, title, client_id, project_id
         from jsonb_to_recordset(${tx.json(rows)}) as r(id uuid, key text, kind text, title text, client_id uuid, project_id uuid)
-        on conflict (key) do update set title = excluded.title, client_id = excluded.client_id, project_id = excluded.project_id`;
+        on conflict (office_id, key) do update set title = excluded.title, client_id = excluded.client_id, project_id = excluded.project_id`;
     }
 
     const lines = new Map<string, postgres.Row>();
-    for (const l of await tx`select id, page_id, ai_key, author, text, position, source_kind, source_id, client_id, project_id from public.brain_lines where ai_key is not null`) {
+    for (const l of await tx`select id, page_id, ai_key, author, text, position, source_kind, source_id, client_id, project_id from public.brain_lines
+        where ai_key is not null and page_id in (select id from public.brain_pages where office_id = ${office})`) {
       lines.set(`${l.page_id} ${l.ai_key}`, l);
     }
     const changedPages = new Set<string>();
@@ -74,7 +75,7 @@ export const syncBrain = oneAtATime(async (sql: postgres.Sql): Promise<void> => 
           source_id = excluded.source_id, client_id = excluded.client_id, project_id = excluded.project_id`;
     }
     for (const ids of batches([...changedPages], 5000)) await tx`update public.brain_pages set updated_at = now() where id in ${tx(ids)}`;
-    if (gone.length || moved.length || write.length || stale.length) await tx`select public.refresh_all_links()`;
-    await setMark(tx, "brain", mark);
+    if (gone.length || moved.length || write.length || stale.length) await tx`select public.refresh_all_links(${office})`;
+    await setMark(tx, office, "brain", mark);
   });
-});
+}, (_sql, office) => office);

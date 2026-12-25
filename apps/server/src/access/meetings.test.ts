@@ -7,7 +7,7 @@ import { ModelUnavailable, processMeeting } from "../meetings/pipeline.js";
 import { MeetingQueue, type QueueEvent } from "../meetings/queue.js";
 import { MeetingRecorder, type Recording } from "../meetings/recorder.js";
 import { loadContext } from "../meetings/store.js";
-import { as, demo, seeded, sql } from "./testDb.js";
+import { as, demo, office, seeded, sql } from "./testDb.js";
 
 /**
  * M5 against the local database: a recorded business meeting becomes topics on the clients it
@@ -27,6 +27,7 @@ afterAll(async () => {
 function recording(lines: [string, string][], attendees: string[]): Recording {
   return {
     id: randomUUID(),
+    office,
     callId: `test-${Date.now()}`,
     zoneId: "acme_room",
     startedAt: Date.now() - 60_000,
@@ -93,7 +94,7 @@ describe.runIf(seeded)("business meetings (seeded demo office)", () => {
 describe.runIf(seeded)("meetings are not lost, and stay with who was there (REVIEW.md R3, S6)", () => {
   it("R3: a meeting a crash cut off is found at the next start, and saved once", async () => {
     const drafts = new Drafts(sql!);
-    const recorder = new MeetingRecorder(() => undefined, drafts);
+    const recorder = new MeetingRecorder(() => undefined, drafts, Date.now, 0, office);
     const call = { id: "room-acme_room", place: "acme_room", privacy: "business", members: [{ sessionId: "s1", userId: demo.lead.id }] };
     const theo = { sessionId: "s1", userId: demo.lead.id, name: "Theo Grant" };
     recorder.line(call, theo, { text: "Let's start with Acme." });
@@ -130,7 +131,7 @@ describe.runIf(seeded)("meetings are not lost, and stay with who was there (REVI
   });
 
   it("S6: the note-taker is told only of clients somebody in the meeting may see", async () => {
-    const names = async (...who: string[]) => (await loadContext(sql!, "2026-12-24", who.map((w) => demo[w].id))).clients.map((c) => c.name);
+    const names = async (...who: string[]) => (await loadContext(sql!, office, "2026-12-24", who.map((w) => demo[w].id))).clients.map((c) => c.name);
     expect(await names("lead", "member")).toEqual(["Acme Co", "Initech"]);
     expect(await names("lead", "admin")).toEqual(["Acme Co", "Globex", "Initech"]);
     expect(await names("guest")).toEqual([]);
@@ -138,7 +139,7 @@ describe.runIf(seeded)("meetings are not lost, and stay with who was there (REVI
 
   it("knows whose room it was in, unless nobody there may know that client", async () => {
     const roomOf = async (zone: string | null, ...who: string[]) => {
-      const { roomOf: id, clients } = await loadContext(sql!, "2026-12-24", who.map((w) => demo[w].id), zone);
+      const { roomOf: id, clients } = await loadContext(sql!, office, "2026-12-24", who.map((w) => demo[w].id), zone);
       return clients.find((c) => c.id === id)?.name ?? id;
     };
     expect(await roomOf("acme_room", "lead", "member")).toBe("Acme Co");

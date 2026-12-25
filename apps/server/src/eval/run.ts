@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import postgres from "postgres";
 import { checkExtraction, type AskResponse, type TranscriptLine } from "@office/shared";
+import { homeOffice } from "../access/offices.js";
 import { embedderFromEnv, type Embedder } from "../ask/embed.js";
 import { askOffice } from "../ask/pipeline.js";
 import type { Hit } from "../ask/retrieve.js";
@@ -107,7 +108,8 @@ async function questions(llm: LlmClient, usage: Usage): Promise<void> {
     }
   } finally {
     if (!keep) {
-      for (const table of ["clients", "search_docs", "brain_pages", "meetings"]) await sql`delete from ${sql(`public.${table}`)}`;
+      const office = await homeOffice(sql);
+      for (const table of ["clients", "search_docs", "brain_pages", "meetings"]) await sql`delete from ${sql(`public.${table}`)} where office_id = ${office}`;
       await sql`delete from auth.users where email like '%@eval.test'`;
     }
     await sql.end();

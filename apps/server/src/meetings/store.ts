@@ -5,9 +5,9 @@ import { asPerson } from "../access/asPerson.js";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Which of these are people of this office (development name joins are not). */
-async function peopleAmong(sql: postgres.Sql | postgres.TransactionSql, ids: readonly string[]): Promise<string[]> {
+async function peopleAmong(sql: postgres.Sql | postgres.TransactionSql, office: string, ids: readonly string[]): Promise<string[]> {
   const uuids = ids.filter((id) => UUID.test(id));
-  return uuids.length ? (await sql<{ id: string }[]>`select id from public.people where id in ${sql(uuids)}`).map((r) => r.id) : [];
+  return uuids.length ? (await sql<{ id: string }[]>`select id from public.people where office_id = ${office} and id in ${sql(uuids)}`).map((r) => r.id) : [];
 }
 
 /** Finished records kept in view, so "the redirect broke again" still finds its task. */
@@ -23,8 +23,8 @@ const openAndRecent = <T,>(rows: readonly T[], open: (row: T) => boolean): T[] =
  * row-level security says, so notes never name a private client nobody in the room works for.
  * With no signed-in person (a development name join) that is the clients open to the team.
  */
-export async function loadContext(sql: postgres.Sql, today: string, personIds: readonly string[], zoneId: string | null = null): Promise<MeetingContext> {
-  const people = await peopleAmong(sql, personIds);
+export async function loadContext(sql: postgres.Sql, office: string, today: string, personIds: readonly string[], zoneId: string | null = null): Promise<MeetingContext> {
+  const people = await peopleAmong(sql, office, personIds);
   const seenClients = new Set<string>();
   const seenProjects = new Set<string>();
   for (const id of people) {
@@ -33,17 +33,19 @@ export async function loadContext(sql: postgres.Sql, today: string, personIds: r
       for (const r of await tx`select id from public.projects`) seenProjects.add(r.id);
     });
   }
-  const clients = (await sql`select id, name, is_private from public.clients where status <> 'closed' order by name`)
+  const ours = sql`select id from public.clients where office_id = ${office}`;
+  const ourProjects = sql`select id from public.projects where client_id in (${ours})`;
+  const clients = (await sql`select id, name, is_private from public.clients where office_id = ${office} and status <> 'closed' order by name`)
     .filter((c) => (people.length ? seenClients.has(c.id) : !c.is_private));
-  const projects = (await sql`select id, client_id, name, is_private from public.projects order by name`)
+  const projects = (await sql`select id, client_id, name, is_private from public.projects where client_id in (${ours}) order by name`)
     .filter((p) => (people.length ? seenProjects.has(p.id) : !p.is_private));
-  const milestones = await sql`select id, project_id, name, status, to_char(due_date, 'YYYY-MM-DD') as due_date from public.milestones order by created_at`;
-  const tasks = await sql`select id, project_id, title, status from public.tasks order by created_at`;
-  const promises = await sql`select id, client_id, text, status from public.promises order by created_at`;
-  const team = await sql`select id, name from public.people where role <> 'guest' order by name`;
+  const milestones = await sql`select id, project_id, name, status, to_char(due_date, 'YYYY-MM-DD') as due_date from public.milestones where project_id in (${ourProjects}) order by created_at`;
+  const tasks = await sql`select id, project_id, title, status from public.tasks where project_id in (${ourProjects}) order by created_at`;
+  const promises = await sql`select id, client_id, text, status from public.promises where client_id in (${ours}) order by created_at`;
+  const team = await sql`select id, name from public.people where office_id = ${office} and role <> 'guest' order by name`;
   const [room] = await sql`
     select coalesce(r.client_id, p.client_id) as client from public.room_records r left join public.projects p on p.id = r.project_id
-    where r.zone_id = ${zoneId}`;
+    where r.office_id = ${office} and r.zone_id = ${zoneId}`;
   return {
     today,
     roomOf: clients.find((c) => c.id === room?.client)?.id ?? null,
@@ -65,6 +67,7 @@ export async function loadContext(sql: postgres.Sql, today: string, personIds: r
 export type MeetingToSave = {
   /** The recording's id becomes the meeting's, so trying again never stores it twice. */
   id: string;
+  office: string;
   callId: string;
   zoneId: string | null;
   startedAt: number;
@@ -79,10 +82,10 @@ export type MeetingToSave = {
 /** Store a meeting and drop its draft, in one transaction; returns the clients it touched. */
 export async function saveMeeting(sql: postgres.Sql, m: MeetingToSave): Promise<{ id: string; clients: string[]; proposals: number }> {
   return sql.begin(async (tx) => {
-    const attendees = await peopleAmong(tx, m.attendees);
+    const attendees = await peopleAmong(tx, m.office, m.attendees);
     const [row] = await tx`
-      insert into public.meetings (id, call_id, zone_id, started_at, ended_at, attendees, extractor)
-      values (${m.id}, ${m.callId}, ${m.zoneId}, to_timestamp(${m.startedAt / 1000}), to_timestamp(${m.endedAt / 1000}), ${attendees}::uuid[], ${m.extractor})
+      insert into public.meetings (id, office_id, call_id, zone_id, started_at, ended_at, attendees, extractor)
+      values (${m.id}, ${m.office}, ${m.callId}, ${m.zoneId}, to_timestamp(${m.startedAt / 1000}), to_timestamp(${m.endedAt / 1000}), ${attendees}::uuid[], ${m.extractor})
       on conflict (id) do nothing returning id`;
     await tx`delete from public.meeting_drafts where id = ${m.id}`;
     if (!row) return already(tx, m.id);

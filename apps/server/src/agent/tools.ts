@@ -15,6 +15,8 @@ import { briefLines, buildBrief, recentMeetings } from "./brief.js";
  */
 export type Ctx = {
   deps: AskDeps;
+  /** The asker's office. */
+  office: string;
   personId: string;
   name: string;
   today: string;

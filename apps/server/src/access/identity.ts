@@ -1,8 +1,13 @@
 import type { JoinOptions, Role } from "@office/shared";
 
+/** The office of a server without a database: its rooms, calls and chat still belong to one. */
+export const LOCAL_OFFICE = "local";
+
 /** Who joined the office, as the room needs it for the rules (M3). */
 export interface Identity {
   userId: string;
+  /** The office they belong to. */
+  office: string;
   name: string;
   role: Role;
   /** Room zone ids a guest is invited to (empty for everyone else). */
@@ -22,6 +27,8 @@ export interface AccessConfig {
   person?: PersonLookup;
   /** Development and tests: join with a display name and no account (as a member). */
   allowNameJoin: boolean;
+  /** Where somebody who joins by name lands: the team's own office. Absent: there is no database. */
+  home?: string;
 }
 
 export class AccessDenied extends Error {
@@ -46,5 +53,5 @@ export async function identify(options: JoinOptions, config: AccessConfig): Prom
     return { userId, ...person };
   }
   if (!config.allowNameJoin) throw new AccessDenied("sign in to join");
-  return { userId: options.userId, name: options.displayName, role: "member", guestRooms: [] };
+  return { userId: options.userId, office: config.home ?? LOCAL_OFFICE, name: options.displayName, role: "member", guestRooms: [] };
 }

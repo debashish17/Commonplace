@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import type postgres from "postgres";
 import { databaseChat } from "../chat/store.js";
-import { as, clientId, demo, seeded, sql, type Tx } from "./testDb.js";
+import { as, clientId, demo, office, seeded, sql, type Tx } from "./testDb.js";
 
 /**
  * Holes found in the independent review (docs/rethink/REVIEW.md), one test each, against the
@@ -60,7 +60,7 @@ describe.runIf(seeded)("review: changes stay inside what you may see", () => {
 
 describe.runIf(seeded)("review: mixed meetings", () => {
   const meeting = async (tx: Tx, attendees: string[], topics: (string | null)[]) => {
-    const [m] = await tx`insert into public.meetings (call_id, started_at, attendees) values ('review', now(), ${attendees}::uuid[]) returning id`;
+    const [m] = await tx`insert into public.meetings (office_id, call_id, started_at, attendees) values (${office}, 'review', now(), ${attendees}::uuid[]) returning id`;
     await tx`insert into public.meeting_summaries (meeting_id, text) values (${m.id}, 'Acme is fine. Globex may cancel.')`;
     await tx`insert into public.meeting_transcripts (meeting_id, lines) values (${m.id}, '[]')`;
     for (const c of topics) await tx`insert into public.meeting_topics (meeting_id, client_id, title, summary) values (${m.id}, ${c}, 'T', 's')`;
@@ -120,14 +120,14 @@ describe.runIf(seeded)("review: search sees what the records allow (R2)", () => 
       // A private project of Acme: Theo leads Acme, Priya is on its team, Maya is an admin.
       const [secret] = await tx`insert into public.projects (client_id, name, is_private) values (${acme}, 'Secret', true) returning id`;
       const meeting = async (people: string[], clients: (string | null)[]) => {
-        const [m] = await tx`insert into public.meetings (call_id, started_at, attendees) values (gen_random_uuid()::text, now(), ${people}::uuid[]) returning id`;
+        const [m] = await tx`insert into public.meetings (office_id, call_id, started_at, attendees) values (${office}, gen_random_uuid()::text, now(), ${people}::uuid[]) returning id`;
         for (const c of clients) await tx`insert into public.meeting_topics (meeting_id, title, summary, client_id) values (${m.id}, 't', 's', ${c})`;
         return m.id as string;
       };
       const meetings = [await meeting([demo.member.id], [acme]), await meeting([demo.admin.id], [acme, globex]), await meeting([demo.lead.id], [null])];
       // One text of every shape: with a project, a client, only a meeting, and none of them.
       const doc = (kind: string, client: string | null, project: string | null, m: string | null) => tx`
-        insert into public.search_docs (kind, ref_id, part, client_id, project_id, meeting_id, title, body, hash) values (${kind}, gen_random_uuid(), 0, ${client}, ${project}, ${m}, 'sees once', 'x', 'x')`;
+        insert into public.search_docs (office_id, kind, ref_id, part, client_id, project_id, meeting_id, title, body, hash) values (${office}, ${kind}, gen_random_uuid(), 0, ${client}, ${project}, ${m}, 'sees once', 'x', 'x')`;
       for (const c of [acme, globex]) await doc("client", c, null, null);
       for (const p of await tx`select id, client_id from public.projects`) await doc("task", p.client_id, p.id, null);
       for (const m of meetings) await doc("topic", null, null, m);
@@ -169,7 +169,7 @@ describe.runIf(seeded)("review: guests, and people who have left", () => {
     transcript: (await tx`select 1 from public.meeting_transcripts where meeting_id = ${id}`).length,
   });
   const held = async (tx: Tx, ...who: string[]) => {
-    const [m] = await tx`insert into public.meetings (call_id, started_at, attendees) values ('review', now(), ${who.map((w) => demo[w].id)}::uuid[]) returning id`;
+    const [m] = await tx`insert into public.meetings (office_id, call_id, started_at, attendees) values (${office}, 'review', now(), ${who.map((w) => demo[w].id)}::uuid[]) returning id`;
     await tx`insert into public.meeting_summaries (meeting_id, text) values (${m.id}, 'Go-live may slip.')`;
     await tx`insert into public.meeting_transcripts (meeting_id, lines) values (${m.id}, '[]')`;
     await tx`insert into public.meeting_topics (meeting_id, client_id, title, summary) values (${m.id}, ${await clientId("Acme Co")}, 'T', 's')`;
@@ -204,7 +204,7 @@ describe.runIf(seeded)("review: guests, and people who have left", () => {
 
   it("S20: a guest reads a room's chat from when they were given the room", async () => {
     await as(null, async (tx) => {
-      const chat = databaseChat(tx as unknown as postgres.Sql);
+      const chat = databaseChat(tx as unknown as postgres.Sql, office);
       const say = (text: string, at: number) => chat.add({ id: randomUUID(), channel: "room:acme_room", fromUserId: demo.lead.id, fromName: "Theo Grant", text, at });
       const texts = async (who: string) => (await chat.history("room:acme_room", demo[who].id)).map((m) => m.text);
       const [given] = await tx`select extract(epoch from now())::float8 * 1000 as at`; // the moment of this transaction
@@ -247,7 +247,7 @@ describe.runIf(seeded)("review: people and sign-in", () => {
       const [ann, bob] = ["ann", "bob"].map((n) => `${n}-review@example.test`);
       const ids: Record<string, string> = {};
       for (const mail of [ann, bob]) ids[mail] = (await tx`insert into auth.users (id, email) values (gen_random_uuid(), ${mail}) returning id`)[0].id;
-      await tx`insert into public.invites (email, role, is_owner) values (${ann}, 'admin', true)`;
+      await tx`insert into public.invites (office_id, email, role, is_owner) values (${office}, ${ann}, 'admin', true)`;
       const signIn = async (mail: string, method: string) => {
         await tx`reset role`;
         await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: ids[mail], role: "authenticated", email: mail, amr: [{ method, timestamp: 1 }] })}, true)`;
@@ -335,7 +335,7 @@ describe.runIf(seeded)("review: the brain", () => {
   it("R10: an AI line a person removed stays removed", async () => {
     const acme = await clientId("Acme Co");
     await as(null, async (tx) => {
-      const [page] = await tx`insert into public.brain_pages (key, kind, title, client_id) values ('review', 'client', 'Review page', ${acme}) returning id`;
+      const [page] = await tx`insert into public.brain_pages (office_id, key, kind, title, client_id) values (${office}, 'review', 'client', 'Review page', ${acme}) returning id`;
       const [line] = await tx`insert into public.brain_lines (page_id, text, source_kind, client_id, ai_key) values (${page.id}, 'An AI line', 'record', ${acme}, 'k') returning id`;
       await become(tx, "lead");
       await tx`select public.edit_brain_line(${line.id}, '')`;

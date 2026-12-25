@@ -1,5 +1,5 @@
 import { Room, type Client } from "@colyseus/core";
-import { AccessDenied, identify, type AccessConfig, type Identity } from "../access/identity.js";
+import { AccessDenied, identify, LOCAL_OFFICE, type AccessConfig, type Identity } from "../access/identity.js";
 import type postgres from "postgres";
 import { CallBook } from "../calls/callBook.js";
 import { CallMedia, liveKitFromEnv, type LiveKitEnv } from "../calls/livekit.js";
@@ -25,7 +25,6 @@ import {
   MOVE_RATE_PER_SECOND,
   MoveIntent,
   MoveTarget,
-  OFFICE_WALK,
   PROTOCOL_VERSION,
   RECONNECT_SECONDS,
   RecordsChanged,
@@ -39,8 +38,7 @@ import {
   THEMES,
   isLayoutId,
   isThemeId,
-  officeLayout,
-  setOfficeLayout,
+  floorOf,
   EmotePlay,
   LookSet,
   BODIES,
@@ -48,7 +46,6 @@ import {
   canDrinkAt,
   emoteClip,
   emoteSeconds,
-  seatById,
   SIT_REACH,
   type Emote,
   type Look,
@@ -64,7 +61,6 @@ import {
   adaGoal,
   planWalk,
   stepAda,
-  WORLD,
   inTheWay,
   stepPlayer,
   type Point,
@@ -82,8 +78,8 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 /** What the office keeps, and where. Without a database nothing outlives the server. */
 export type OfficeServices = {
   sql: postgres.Sql | null;
-  /** Null: each office keeps its chat in memory. */
-  chat: ChatStore | null;
+  /** An office's chat. Null: each office keeps its chat in memory. */
+  chat: ((office: string) => ChatStore) | null;
   /** Turns finished meetings into notes; null keeps nothing after a meeting. */
   meetings: MeetingQueue | null;
   /** Writes a meeting down as it is said. */
@@ -109,8 +105,12 @@ type Session = {
  * may enter which room each have their own module; this one connects them to people's sockets.
  */
 export class OfficeRoom extends Room<{ state: OfficeState }> {
-  /** The offices running in this process (one, in practice). */
+  /** The offices running in this process: the team's, and those of the visitors trying the demo. */
   private static readonly open = new Set<OfficeRoom>();
+  /** Which office this room is. */
+  office = LOCAL_OFFICE;
+  /** Where people walk and sit: each office has a layout of its own. */
+  private floor = floorOf("clusters");
   private readonly sessions = new Map<string, Session>();
   /** Dropped sessions waiting in their reconnection window, by session id. */
   private readonly dropped = new Map<string, { userId: string; reconnection: ReturnType<Room["allowReconnection"]> }>();
@@ -133,23 +133,24 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     for (const office of OfficeRoom.open) void office.refreshPeople().catch(() => undefined);
   }
 
-  /** Records changed over HTTP (Ada proposed something, a document came in): the team reloads. */
-  static recordsChanged(): void {
+  /** An office's records changed over HTTP (Ada proposed something, a document came in): the team reloads. */
+  static recordsChanged(of: string): void {
     for (const office of OfficeRoom.open) {
+      if (office.office !== of) continue;
       office.tellTeam(SERVER_MESSAGE.recordsChanged, {});
       office.brainSoon();
     }
   }
 
-  override onCreate(): void {
+  override onCreate(options: { office?: string } = {}): void {
+    this.office = options.office ?? LOCAL_OFFICE;
     OfficeRoom.open.add(this);
     this.setState(new OfficeState());
     this.state.ada.x = ADA_DESK.x;
     this.state.ada.z = ADA_DESK.z;
-    this.state.layout = officeLayout();
     const { sql: settings, chat, journal, meetings } = OfficeRoom.services;
     if (settings) {
-      settings`select layout, theme from public.office_settings limit 1`.then(
+      settings`select layout, theme from public.office_settings where office_id = ${this.office}`.then(
         ([row]) => { if (row) this.applyOffice({ layout: row.layout, theme: row.theme }); },
         () => undefined,
       );
@@ -161,7 +162,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.onMessage(CLIENT_MESSAGE.moveTarget, (client, message) => this.onMoveTarget(client, message));
     const send = (sessionId: string, type: string, message: unknown): void => { this.clients.getById(sessionId)?.send(type, message); };
     this.media = new CallMedia(OfficeRoom.liveKit);
-    this.recorder = new MeetingRecorder((rec) => this.finishMeeting(rec), journal, Date.now, OfficeRoom.lastWordsMs);
+    this.recorder = new MeetingRecorder((rec) => this.finishMeeting(rec), journal, Date.now, OfficeRoom.lastWordsMs, this.office);
     meetings?.listeners.add(this.onNotes);
     this.calls = new CallBook(this.state, {
       send,
@@ -179,10 +180,10 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
         this.recorder.ended(callId);
       },
     });
-    this.chat = new ChatDesk(chat ?? memoryChat(), {
+    this.chat = new ChatDesk(chat?.(this.office) ?? memoryChat(), {
       person: (sessionId) => this.chatPerson(sessionId),
       people: () => [...this.state.players.keys()].map((id) => this.chatPerson(id)).filter((p): p is ChatPerson => p !== null),
-      known: async (userId) => Boolean(settings && UUID.test(userId) && (await settings`select 1 from public.people where id = ${userId}`).length),
+      known: async (userId) => Boolean(settings && UUID.test(userId) && (await settings`select 1 from public.people where id = ${userId} and office_id = ${this.office}`).length),
       send,
       posted: (message, by) => {
         if (!settings || !message.channel.startsWith("room:") || by.role === "guest") return;
@@ -230,21 +231,30 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.handle(CLIENT_MESSAGE.officeSet, OfficeSet, (c, m) => this.onOfficeSet(c, m), acting);
   }
 
-  /** Who is joining (M3): a verified sign-in, or a development name join. Refuses everyone else. */
-  override async onAuth(_client: Client, options: unknown): Promise<Identity> {
-    const parsed = JoinOptions.safeParse(options);
+  /**
+   * Who is joining (M3): a verified sign-in, or a development name join. Refuses everyone else. It
+   * runs before a room is looked for, and which office they get is decided here, from who they
+   * are: whatever the page says about it is dropped.
+   */
+  static override async onAuth(_token: string | undefined, options: Record<string, unknown>): Promise<Identity> {
+    const said = { ...options };
+    delete said.office;
+    const parsed = JoinOptions.safeParse(said);
     if (!parsed.success) throw new Error("invalid_message: bad join options");
     if (parsed.data.protocol !== PROTOCOL_VERSION) {
       throw new Error(`protocol_mismatch: expected ${PROTOCOL_VERSION}`);
     }
     try {
-      return await identify(parsed.data, OfficeRoom.access);
+      const who = await identify(parsed.data, OfficeRoom.access);
+      options.office = who.office;
+      return who;
     } catch (e) {
       throw e instanceof AccessDenied ? e : new AccessDenied("could not check your sign-in");
     }
   }
 
   override onJoin(client: Client, _options: unknown, who: Identity): void {
+    if (who.office !== this.office) throw new AccessDenied("not a member of this office"); // a room asked for by its id
     this.releaseDropped(who.userId);
     this.brainSoon(); // records may have changed outside the office (a seed, an import)
     // M8: a reminder about promises coming due on your clients, once as you arrive.
@@ -341,7 +351,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       const session = this.sessions.get(sessionId);
       const before = this.passOf(sessionId);
       if (now === undefined || !player || !session || !before) continue; // no answer, or gone meanwhile
-      if (now === null) {
+      if (now === null || now.office !== this.office) {
         this.releaseDropped(userId);
         this.clients.getById(sessionId)?.leave(CLOSE_REMOVED, "removed from this office");
         continue;
@@ -380,11 +390,11 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   /** M8: Ada walks to the room of a business meeting, and back to her desk after. */
   private stepAda(): void {
     const ada = this.state.ada;
-    const goal = adaGoal([...this.state.calls.values()]);
+    const goal = adaGoal([...this.state.calls.values()], this.floor.walk);
     const key = goal.zoneId ?? "desk";
     if (key !== this.adaGoalKey) {
       this.adaGoalKey = key;
-      this.adaPath = planWalk({ x: ada.x, z: ada.z }, goal.point);
+      this.adaPath = planWalk({ x: ada.x, z: ada.z }, goal.point, this.floor.walk);
     }
     if (!this.adaPath.length && ada.speed === 0) return;
     const next = stepAda({ x: ada.x, z: ada.z, facing: ada.facing, speed: ada.speed, path: this.adaPath }, TICK_DT);
@@ -404,7 +414,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     if (!sql || this.brainTimer) return;
     this.brainTimer = setTimeout(() => {
       this.brainTimer = null;
-      syncBrain(sql).then(
+      syncBrain(sql, this.office).then(
         () => this.tellTeam(SERVER_MESSAGE.brainChanged, {}),
         () => console.warn("[brain] could not update the brain"),
       );
@@ -424,6 +434,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   private notesReady(event: QueueEvent): void {
+    if (event.rec.office !== this.office) return;
     if (event.type === "saved") {
       const { id, topics, unplaced, proposals, clients } = event.result;
       this.tellAttendees(event.rec, SERVER_MESSAGE.meetingSaved, { meetingId: id, topics, unplaced, proposals });
@@ -477,7 +488,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     const session = this.sessions.get(client.sessionId);
     const parsed = MoveTarget.safeParse(message);
     if (!session || !parsed.success || !this.withinRate(session)) return;
-    if (!OFFICE_WALK.isWalkable(parsed.data.x, parsed.data.z)) return;
+    if (!this.floor.walk.isWalkable(parsed.data.x, parsed.data.z)) return;
     const { seq, x, z } = parsed.data;
     this.standUp(client.sessionId);
     session.inputs.push({ input: { kind: "target", x, z }, seq });
@@ -533,10 +544,10 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     }
     if (move.kind === "apply") {
       if (move.restore) Object.assign(sim, move.restore, { route: [...move.restore.route] });
-      stepPlayer(sim, move.input, TICK_DT, OFFICE_WALK, others);
+      stepPlayer(sim, move.input, TICK_DT, this.floor.walk, others);
       player.lastSeq = move.seq;
     } else {
-      stepPlayer(sim, move.kind === "hold" ? move.input : null, TICK_DT, OFFICE_WALK, others);
+      stepPlayer(sim, move.kind === "hold" ? move.input : null, TICK_DT, this.floor.walk, others);
     }
     player.x = sim.x;
     player.z = sim.z;
@@ -563,7 +574,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     const { sql } = OfficeRoom.services;
     if (sql) {
       const by = UUID.test(player.userId) ? player.userId : null;
-      sql`update public.office_settings set layout = ${this.state.layout}, theme = ${this.state.theme}, updated_by = ${by}, updated_at = now()`.catch(() => undefined);
+      sql`update public.office_settings set layout = ${this.state.layout}, theme = ${this.state.theme}, updated_by = ${by}, updated_at = now() where office_id = ${this.office}`.catch(() => undefined);
     }
     const what = layout ? LAYOUT_PRESETS.find((p) => p.id === layout)?.name : THEMES.find((t) => t.id === theme)?.name;
     this.broadcast(SERVER_MESSAGE.notice, { text: `${player.name} changed the office to ${what}.` });
@@ -579,13 +590,14 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       this.state.theme = next.theme;
       changed = true;
     }
-    if (next.layout && setOfficeLayout(next.layout)) {
+    if (next.layout && isLayoutId(next.layout) && next.layout !== this.state.layout) {
       this.state.layout = next.layout;
+      this.floor = floorOf(next.layout);
       for (const [id, p] of this.state.players.entries()) {
         p.seat = "";
         if (p.action !== "drink") p.action = "";
-        if (!OFFICE_WALK.isWalkable(p.x, p.z)) {
-          const free = OFFICE_WALK.nearestWalkable({ x: p.x, z: p.z }, 3) ?? WORLD.spawn;
+        if (!this.floor.walk.isWalkable(p.x, p.z)) {
+          const free = this.floor.walk.nearestWalkable({ x: p.x, z: p.z }, 3) ?? this.floor.spawn;
           p.x = free.x;
           p.z = free.z;
         }
@@ -605,11 +617,11 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   private sit(client: Client, seatId: string): void {
     const player = this.state.players.get(client.sessionId);
     const session = this.sessions.get(client.sessionId);
-    const seat = seatById(seatId);
+    const seat = this.floor.seat(seatId);
     if (!player || !session || !seat || player.seat === seat.id) return;
     const taken = [...this.state.players.values()].some((p) => p.id !== player.id && p.seat === seat.id);
     if (taken) return void client.send(SERVER_MESSAGE.notice, { text: "Someone is sitting there." });
-    const from = player.seat ? seatById(player.seat)?.out ?? player : player;
+    const from = player.seat ? this.floor.seat(player.seat)?.out ?? player : player;
     if (Math.hypot(from.x - seat.x, from.z - seat.z) > SIT_REACH) return;
     player.x = seat.x;
     player.z = seat.z;
@@ -627,7 +639,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   private standUp(sessionId: string): void {
     const player = this.state.players.get(sessionId);
     if (!player?.seat) return;
-    const seat = seatById(player.seat);
+    const seat = this.floor.seat(player.seat);
     if (seat) {
       player.x = seat.out.x;
       player.z = seat.out.z;
@@ -678,13 +690,13 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   private freeSpawn(): Point {
     const taken = (p: Point) =>
       [...this.state.players.values()].some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 0.6);
-    const spawn = { x: WORLD.spawn.x, z: WORLD.spawn.z };
+    const { spawn } = this.floor;
     if (!taken(spawn)) return spawn;
     for (let ring = 1; ring <= 6; ring += 1) {
       for (let k = 0; k < 8 * ring; k += 1) {
         const a = (k / (8 * ring)) * Math.PI * 2;
         const p = { x: spawn.x + Math.cos(a) * 0.7 * ring, z: spawn.z + Math.sin(a) * 0.7 * ring };
-        if (OFFICE_WALK.isWalkable(p.x, p.z) && !taken(p)) return p;
+        if (this.floor.walk.isWalkable(p.x, p.z) && !taken(p)) return p;
       }
     }
     return spawn;

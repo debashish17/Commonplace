@@ -3,6 +3,9 @@
 ## After M11 · The way in (2026-12-25)
 
 - "Set up your office" is in Workspace → Home, above the chat, not over the 3D view.
+- One database holds several offices: the team's own, and a private copy of the demo office for each visitor (`apps/server/src/demo`). People, records, rooms, chat, files, search, the brain, notes and AI use of one are closed to the others: checked for every table and every function, and by breaking 25 of the rules on purpose. Each office has a room and a layout of its own.
+- Reading stays quick with 30 copies open: 47 ms for a round of 14 queries, where it took 1,073. What you may see is worked out once for a query.
+- A database on another machine is only spoken to encrypted. Admins could always see their own team's uploads; now a test says so.
 
 ## After M11 · Real meetings, a quicker first visit (2026-12-25)
 

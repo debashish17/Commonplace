@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { ROOM_ZONES } from "@office/shared";
-import { as, clientId, demo, seeded, sql, type Tx } from "./testDb.js";
+import { as, clientId, demo, office, seeded, sql, type Tx } from "./testDb.js";
 
 /**
  * Every database function that writes, called by somebody who may (docs/rethink/REVIEW.md, R25).
@@ -18,7 +18,7 @@ const signIn = async (tx: Tx, claims: { id: string; email?: string }, extra: Rec
 };
 const superuser = (tx: Tx) => tx`reset role`;
 const zone = ROOM_ZONES.find((z) => !["acme_room", "project_room"].includes(z.id))!.id; // the seed uses those two
-const page = async (tx: Tx): Promise<string> => (await tx`insert into public.brain_pages (key, kind, title, client_id) values ('functions', 'client', 'A page', ${await clientId("Acme Co")}) returning id`)[0].id;
+const page = async (tx: Tx): Promise<string> => (await tx`insert into public.brain_pages (office_id, key, kind, title, client_id) values (${office}, 'functions', 'client', 'A page', ${await clientId("Acme Co")}) returning id`)[0].id;
 const redirect = async (tx: Tx) => (await tx`select id, status from public.tasks where title = 'Fix the checkout redirect'`)[0];
 
 const works: Record<string, (tx: Tx, acme: string) => Promise<void>> = {
@@ -86,7 +86,7 @@ const works: Record<string, (tx: Tx, acme: string) => Promise<void>> = {
     expect((await tx`select due_date::text from public.milestones where name = 'Go-live'`)[0].due_date).toBe("2027-02-08");
   },
   assign_topic: async (tx, acme) => {
-    const [m] = await tx`insert into public.meetings (call_id, started_at, attendees) values ('functions', now(), ${[demo.lead.id]}::uuid[]) returning id`;
+    const [m] = await tx`insert into public.meetings (office_id, call_id, started_at, attendees) values (${office}, 'functions', now(), ${[demo.lead.id]}::uuid[]) returning id`;
     const [topic] = await tx`insert into public.meeting_topics (meeting_id, title, summary) values (${m.id}, 'A topic', 'Something was said.') returning id`;
     await signIn(tx, demo.lead);
     await tx`select public.assign_topic(${topic.id}, ${acme})`;

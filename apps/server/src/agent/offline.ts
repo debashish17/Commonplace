@@ -78,7 +78,7 @@ export async function offlineAgent(ctx: Ctx, messages: Message[]): Promise<Agent
   }
 
   if (/\b(mark|move|set|new task|add (?:a )?task|promised?|commit)\b/i.test(q) && !/\?\s*$/.test(q)) {
-    const context = await loadContext(ctx.deps.sql, ctx.today, [ctx.personId]);
+    const context = await loadContext(ctx.deps.sql, ctx.office, ctx.today, [ctx.personId]);
     // "Mark the redirect done, and move Go-live to 12 Feb" are two changes.
     const lines = q.split(/[.;]\s+|,?\s+(?:and|then)\s+(?=(?:also\s+|then\s+)?(?:mark|move|set|add|new task)\b)/i).filter((s) => s.trim())
       .map((text, at) => ({ speakerId: ctx.personId, speaker: ctx.name, text, at }));

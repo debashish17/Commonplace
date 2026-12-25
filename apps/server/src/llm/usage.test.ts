@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FIXTURE, isFixture, type LlmClient } from "./llm.js";
-import { AiMeter, limitsFromEnv, pricesFromEnv } from "./usage.js";
+import { AiMeter, demoLimitsFromEnv, limitsFromEnv, pricesFromEnv } from "./usage.js";
 
 const model: LlmClient = {
   name: "test:model",
@@ -25,6 +25,17 @@ describe("AiMeter", () => {
     expect(await once()).toEqual({ out: { by: "fixture" }, limited: true }); // 200 used
     today = "2027-01-05";
     expect((await once()).limited).toBe(false);
+  });
+
+  it("gives the visitors of the demo an allowance of their own, and never the team's", async () => {
+    const limits = { officeTokensPerDay: 300, personRequestsPerDay: 99, demo: { tokensPerDay: 300, tokensPerCopy: 200 } };
+    const meter = new AiMeter(null, model, limits, () => "2027-01-04");
+    const limited = async (id: string, demo: boolean) => (await meter.use(id, "ask", ask, (o) => o.by, { id, demo })).limited;
+    expect([await limited("copy-1", true), await limited("copy-1", true), await limited("copy-1", true)]).toEqual([false, false, true]); // its own 200 are used
+    expect([await limited("copy-2", true), await limited("copy-2", true)]).toEqual([false, true]); // the demos' 300 are
+    expect([await limited("team", false), await limited("team", false), await limited("team", false), await limited("team", false)]).toEqual([false, false, false, true]);
+    expect([meter.allowance({ id: "copy-3", demo: true }), meter.allowance({ id: "team", demo: false })]).toEqual([200, 300]);
+    expect(demoLimitsFromEnv({ AI_DEMO_TOKENS_PER_DAY: "0" })).toEqual({ tokensPerDay: 0, tokensPerCopy: 80_000 });
   });
 
   it("limits one person without limiting the others", async () => {

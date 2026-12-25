@@ -14,8 +14,8 @@ export class Drafts implements Journal {
   constructor(private readonly sql: postgres.Sql) {}
 
   started(rec: Recording): void {
-    this.queue(rec.id, () => this.sql`insert into public.meeting_drafts (id, call_id, zone_id, started_at, attendees)
-      values (${rec.id}, ${rec.callId}, ${rec.zoneId}, to_timestamp(${rec.startedAt / 1000}), ${[...rec.attendees]}::text[]) on conflict (id) do nothing`);
+    this.queue(rec.id, () => this.sql`insert into public.meeting_drafts (id, office_id, call_id, zone_id, started_at, attendees)
+      values (${rec.id}, ${rec.office}, ${rec.callId}, ${rec.zoneId}, to_timestamp(${rec.startedAt / 1000}), ${[...rec.attendees]}::text[]) on conflict (id) do nothing`);
   }
 
   said(rec: Recording, n: number): void {
@@ -38,7 +38,7 @@ export class Drafts implements Journal {
 
   /** The meetings a crash cut off. Call once, at start, when no call can be live. */
   async leftover(): Promise<Recording[]> {
-    const drafts = await this.sql`select id, call_id, zone_id, started_at, attendees from public.meeting_drafts order by started_at`;
+    const drafts = await this.sql`select id, office_id, call_id, zone_id, started_at, attendees from public.meeting_drafts order by started_at`;
     const out: Recording[] = [];
     for (const d of drafts) {
       const lines = await this.sql`select speaker_id, speaker, text, at from public.meeting_draft_lines where draft_id = ${d.id} order by at, n`;
@@ -47,7 +47,7 @@ export class Drafts implements Journal {
         continue;
       }
       out.push({
-        id: d.id, callId: d.call_id, zoneId: d.zone_id, startedAt: (d.started_at as Date).getTime(), attendees: new Set(d.attendees as string[]),
+        id: d.id, office: d.office_id, callId: d.call_id, zoneId: d.zone_id, startedAt: (d.started_at as Date).getTime(), attendees: new Set(d.attendees as string[]),
         lines: lines.map((l) => ({ speakerId: l.speaker_id, speaker: l.speaker, text: l.text, at: (l.at as Date).getTime() })),
       });
     }

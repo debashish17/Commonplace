@@ -1,8 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import postgres from "postgres";
-import { DEMO_PEOPLE, Role, type DemoKey, type DemoSession } from "@office/shared";
+import { DEMO_PEOPLE, Role, demoEmail, type DemoKey, type DemoSession } from "@office/shared";
 import type { AccessConfig, PersonLookup } from "./identity.js";
+import { homeOffice } from "./offices.js";
 
 /**
  * Supabase wiring (M3), all from env and never printed: the token check against the project's
@@ -24,6 +25,22 @@ export function supabaseFromEnv(env: NodeJS.ProcessEnv = process.env): SupabaseE
   return { url: url.replace(/\/+$/, ""), anonKey, databaseUrl, demoPassword: env.DEMO_PASSWORD?.trim() || null };
 }
 
+/**
+ * A database that is not on this machine is only spoken to encrypted: postgres.js would send the
+ * records in the clear unless told. An address that says how (`sslmode`) is taken at its word.
+ */
+export function databaseSsl(databaseUrl: string): "require" | undefined {
+  let url: URL;
+  try {
+    url = new URL(databaseUrl);
+  } catch {
+    // The error it threw quotes the address, with the password in it.
+    throw new Error("DATABASE_URL cannot be read. Write special characters of the password as %-codes: # is %23, / is %2F, ? is %3F");
+  }
+  const here = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  return here || url.searchParams.has("sslmode") || url.searchParams.has("ssl") ? undefined : "require";
+}
+
 /** Verifies access tokens with jose against `<url>/auth/v1/.well-known/jwks.json` (ES256 locally). */
 export function tokenVerifier(url: string): (token: string) => Promise<{ userId: string }> {
   const jwks = createRemoteJWKSet(new URL(`${url}/auth/v1/.well-known/jwks.json`));
@@ -38,15 +55,13 @@ export function tokenVerifier(url: string): (token: string) => Promise<{ userId:
 export function personLookup(sql: postgres.Sql): PersonLookup {
   return async (userId) => {
     const [row] = await sql`
-      select p.name, p.role, p.look, public.closed_rooms(p.id) as closed, array(select g.zone_id from public.guest_rooms g where g.person_id = p.id order by g.zone_id) as invited
-      from public.people p where p.id = ${userId}`;
+      select p.office_id, p.name, p.role, p.look, public.closed_rooms(p.id) as closed, array(select g.zone_id from public.guest_rooms g where g.person_id = p.id order by g.zone_id) as invited
+      from public.people p join public.offices o on o.id = p.office_id where p.id = ${userId} and (o.ends_at is null or o.ends_at > now())`;
     if (!row) return null;
     const role = Role.parse(row.role);
-    return { name: row.name as string, role, guestRooms: role === "guest" ? (row.invited as string[]) : [], closedRooms: row.closed as string[], look: row.look ? JSON.stringify(row.look) : "" };
+    return { office: row.office_id as string, name: row.name as string, role, guestRooms: role === "guest" ? (row.invited as string[]) : [], closedRooms: row.closed as string[], look: row.look ? JSON.stringify(row.look) : "" };
   };
 }
-
-export const demoEmail = (key: DemoKey): string => `${key}@demo.commonplace.test`;
 
 /** Signs in as one of the seeded demo people; the password never leaves the server. */
 export function demoSignIn(env: SupabaseEnv): ((key: DemoKey) => Promise<DemoSession>) | null {
@@ -62,22 +77,23 @@ export function demoSignIn(env: SupabaseEnv): ((key: DemoKey) => Promise<DemoSes
 }
 
 /**
- * Who will own this office (REVIEW.md S12). OWNER_EMAIL is invited as its owner and becomes that
+ * Who will own the team's office (REVIEW.md S12). OWNER_EMAIL is invited as its owner and becomes that
  * by opening their email link. "nobody": with no owner and none named, the first person to sign
  * in would own it, which is fine on a laptop and not on a public address.
  */
 export async function nameOwner(sql: postgres.Sql, ownerEmail: string | undefined): Promise<"owned" | "invited" | "nobody"> {
-  const [{ owned }] = await sql`select exists (select 1 from public.people where is_owner) as owned`;
+  const home = await homeOffice(sql);
+  const [{ owned }] = await sql`select exists (select 1 from public.people where office_id = ${home} and is_owner) as owned`;
   if (owned) return "owned";
   const email = ownerEmail?.trim().toLowerCase();
   if (email && /^[^\s@]+@[^\s@]+$/.test(email)) {
     await sql.begin(async (tx) => {
-      await tx`delete from public.invites where is_owner and email <> ${email}`;
-      await tx`insert into public.invites (email, role, is_owner) values (${email}, 'admin', true) on conflict (email) do update set role = 'admin', is_owner = true`;
+      await tx`delete from public.invites where office_id = ${home} and is_owner and email <> ${email}`;
+      await tx`insert into public.invites (office_id, email, role, is_owner) values (${home}, ${email}, 'admin', true) on conflict (office_id, email) do update set role = 'admin', is_owner = true`;
     });
     return "invited";
   }
-  const [{ named }] = await sql`select exists (select 1 from public.invites where is_owner) as named`;
+  const [{ named }] = await sql`select exists (select 1 from public.invites where office_id = ${home} and is_owner) as named`;
   return named ? "invited" : "nobody";
 }
 
@@ -96,7 +112,7 @@ export function accessFromEnv(env: NodeJS.ProcessEnv = process.env, dev = false)
   const supabase = supabaseFromEnv(env);
   const allowNameJoin = nameJoinAllowed(env, dev);
   if (!supabase) return { config: { allowNameJoin }, supabase: null, sql: null, close: async () => {} };
-  const sql = postgres(supabase.databaseUrl, { max: 8, onnotice: () => {} });
+  const sql = postgres(supabase.databaseUrl, { max: 8, onnotice: () => {}, ssl: databaseSsl(supabase.databaseUrl) });
   return {
     config: { verify: tokenVerifier(supabase.url), person: personLookup(sql), allowNameJoin },
     supabase,

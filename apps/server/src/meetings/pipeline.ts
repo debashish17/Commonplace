@@ -19,12 +19,13 @@ export class ModelUnavailable extends Error {}
  * asks for the model's notes or none, so a passing fault does not leave the meeting with poor ones.
  */
 export async function processMeeting(rec: Recording, deps: MeetingDeps, today: string = officeToday(new Date(rec.startedAt)), acceptOffline = true): Promise<MeetingResult> {
-  const context = await loadContext(deps.sql, today, [...rec.attendees], rec.zoneId);
+  const context = await loadContext(deps.sql, rec.office, today, [...rec.attendees], rec.zoneId);
   const extraction = await extractMeeting(deps.llm, rec.lines, context);
   if (extraction.by === "fixture" && !isFixture(deps.llm) && !acceptOffline) throw new ModelUnavailable("no notes from the model yet");
   const checked = checkExtraction(extraction.value, context, rec.lines);
   const saved = await saveMeeting(deps.sql, {
     id: rec.id,
+    office: rec.office,
     callId: rec.callId,
     zoneId: rec.zoneId,
     startedAt: rec.startedAt,

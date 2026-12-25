@@ -27,8 +27,8 @@ export type OfficeApi = {
 
 const MINUTE = 60_000;
 
-/** `changed` is called when a request changed records, so that everyone who has them open reloads. */
-export function officeApi(deps: Omit<AskDeps, "llm">, meter: AiMeter, verify: (token: string) => Promise<{ userId: string }>, storage: StorageEnv, changed: () => void = () => {}): OfficeApi {
+/** `changed` is called when a request changed an office's records, so that everyone who has them open reloads. */
+export function officeApi(deps: Omit<AskDeps, "llm">, meter: AiMeter, verify: (token: string) => Promise<{ userId: string }>, storage: StorageEnv, changed: (office: string) => void = () => {}): OfficeApi {
   const sql: postgres.Sql = deps.sql;
   const busy = new Set<string>();
   const asks = new RateLimit(20, MINUTE);
@@ -40,11 +40,13 @@ export function officeApi(deps: Omit<AskDeps, "llm">, meter: AiMeter, verify: (t
 
   const who = async (token: string, needs?: "member" | "admin") => {
     const { userId } = await verify(token).catch(() => { throw new AskError(401, "sign in first"); });
-    const [person] = await sql`select id, name, role from public.people where id = ${userId}`;
+    const [person] = await sql`
+      select p.name, p.role, p.office_id, o.kind from public.people p join public.offices o on o.id = p.office_id
+      where p.id = ${userId} and (o.ends_at is null or o.ends_at > now())`;
     if (!person) throw new AskError(403, "not a member of this office");
     if (needs && person.role === "guest") throw new AskError(403, "Ada works with members and admins");
     if (needs === "admin" && person.role !== "admin") throw new AskError(403, "only admins can see this");
-    return { id: userId, name: person.name as string };
+    return { id: userId, name: person.name as string, office: { id: person.office_id as string, demo: person.kind === "demo" } };
   };
   const within = (limit: RateLimit, id: string) => {
     if (!limit.allow(id)) throw new AskError(429, "that is a lot at once: wait a minute and try again");
@@ -65,7 +67,7 @@ export function officeApi(deps: Omit<AskDeps, "llm">, meter: AiMeter, verify: (t
       const me = await who(token);
       within(asks, me.id);
       return one(`ask ${me.id}`, async () => {
-        const { out, limited } = await meter.use(me.id, "ask", (llm) => askOffice({ ...deps, llm }, me.id, question, about), (r) => r.by);
+        const { out, limited } = await meter.use(me.id, "ask", (llm) => askOffice({ ...deps, llm }, me.id, question, about), (r) => r.by, me.office);
         return limited ? { ...out, limited } : out;
       });
     },
@@ -73,8 +75,8 @@ export function officeApi(deps: Omit<AskDeps, "llm">, meter: AiMeter, verify: (t
       const me = await who(token, "member");
       within(agents, me.id);
       return one(`agent ${me.id}`, async () => {
-        const { out, limited } = await meter.use(me.id, "agent", (llm) => runAgent({ ...deps, llm }, me.id, me.name, req.messages), (r) => r.by);
-        if (out.proposed.length) changed();
+        const { out, limited } = await meter.use(me.id, "agent", (llm) => runAgent({ ...deps, llm }, me.id, me.name, req.messages), (r) => r.by, me.office);
+        if (out.proposed.length) changed(me.office.id);
         await keepDrafts(sql, me.id, out).catch((e: unknown) => console.warn("[ada] a draft could not be kept:", faultOf(e)));
         return limited ? { ...out, limited } : out;
       });
@@ -88,7 +90,7 @@ export function officeApi(deps: Omit<AskDeps, "llm">, meter: AiMeter, verify: (t
       // Two people opening the same page at once write it once, and both read it.
       const had = writing.get(page.id);
       if (had) return had;
-      const work = meter.use(me.id, "summary", (llm) => writeSummary({ sql, llm }, page, today()), (r) => r.by).then((r) => r.out).finally(() => writing.delete(page.id));
+      const work = meter.use(me.id, "summary", (llm) => writeSummary({ sql, llm }, page, today()), (r) => r.by, me.office).then((r) => r.out).finally(() => writing.delete(page.id));
       writing.set(page.id, work);
       return work;
     },
@@ -96,12 +98,13 @@ export function officeApi(deps: Omit<AskDeps, "llm">, meter: AiMeter, verify: (t
       const me = await who(token, "member");
       within(uploads, me.id);
       const out = await one(`upload ${me.id}`, () => ingestDocument(sql, storage, token, me.id, req));
-      changed();
+      changed(me.office.id);
       return out;
     },
     async usage(token) {
-      await who(token, "admin");
-      return usageReport(sql, meter.llm, limitsFromEnv(), pricesFromEnv());
+      const me = await who(token, "admin");
+      const limits = { ...limitsFromEnv(), officeTokensPerDay: meter.allowance(me.office) };
+      return usageReport(sql, me.office.id, meter.llm, limits, pricesFromEnv());
     },
   };
 }

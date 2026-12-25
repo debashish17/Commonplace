@@ -32,24 +32,26 @@ const DOCUMENT_SHOWN = 20_000;
 const human = (s: string) => s.replace(/_/g, " ");
 type Row = postgres.Row;
 
-export async function desiredPages(sql: postgres.Sql): Promise<Page[]> {
+export async function desiredPages(sql: postgres.Sql, office: string): Promise<Page[]> {
+  const ours = sql`select id from public.clients where office_id = ${office}`;
+  const ourProjects = sql`select id from public.projects where client_id in (${ours})`;
   const [clients, projects, people, teams, projectTeams, milestones, tasks, promises, timeline, topics, decisions, notes, documents] = await Promise.all([
-    sql`select id, name, status, contact_name, contact_role from public.clients order by name`,
-    sql`select id, client_id, name, is_private from public.projects order by name`,
-    sql`select id, name, role, is_owner from public.people where role <> 'guest' order by name`,
-    sql`select client_id, person_id, is_lead from public.client_team`,
-    sql`select project_id, person_id from public.project_team`,
-    sql`select id, project_id, name, due_date, status from public.milestones order by due_date nulls last, name`,
-    sql`select id, project_id, title, status, due_date, owner_id from public.tasks order by created_at, title`,
-    sql`select id, client_id, text, status, due_date from public.promises order by created_at, text`,
+    sql`select id, name, status, contact_name, contact_role from public.clients where office_id = ${office} order by name`,
+    sql`select id, client_id, name, is_private from public.projects where client_id in (${ours}) order by name`,
+    sql`select id, name, role, is_owner from public.people where office_id = ${office} and role <> 'guest' order by name`,
+    sql`select client_id, person_id, is_lead from public.client_team where client_id in (${ours})`,
+    sql`select project_id, person_id from public.project_team where project_id in (${ourProjects})`,
+    sql`select id, project_id, name, due_date, status from public.milestones where project_id in (${ourProjects}) order by due_date nulls last, name`,
+    sql`select id, project_id, title, status, due_date, owner_id from public.tasks where project_id in (${ourProjects}) order by created_at, title`,
+    sql`select id, client_id, text, status, due_date from public.promises where client_id in (${ours}) order by created_at, text`,
     sql`select id, client_id, project_id, text, at, actor_id from (
-          select *, row_number() over (partition by client_id order by at desc) as n from public.timeline) t where n <= ${RECENT} order by at`,
+          select *, row_number() over (partition by client_id order by at desc) as n from public.timeline where client_id in (${ours})) t where n <= ${RECENT} order by at`,
     sql`select t.id, t.client_id, t.project_id, t.meeting_id, t.summary, m.ended_at, m.attendees
-        from public.meeting_topics t join public.meetings m on m.id = t.meeting_id where t.client_id is not null order by m.ended_at, t.created_at`,
-    sql`select id, client_id, project_id, summary, decided_at, decided_by, proposed_by, meeting_id from public.changes where status = 'approved' and kind = 'important' order by decided_at`,
+        from public.meeting_topics t join public.meetings m on m.id = t.meeting_id where m.office_id = ${office} and t.client_id is not null order by m.ended_at, t.created_at`,
+    sql`select id, client_id, project_id, summary, decided_at, decided_by, proposed_by, meeting_id from public.changes where client_id in (${ours}) and status = 'approved' and kind = 'important' order by decided_at`,
     sql`select id, client_id, project_id, author_id, text, at from (
-          select *, row_number() over (partition by client_id order by at desc) as n from public.room_notes) t where n <= ${RECENT} order by at`,
-    sql`select id, client_id, name, uploaded_by, created_at, chars, left(text, ${DOCUMENT_SHOWN}) as text from public.documents order by created_at, name`,
+          select *, row_number() over (partition by client_id order by at desc) as n from public.room_notes where client_id in (${ours})) t where n <= ${RECENT} order by at`,
+    sql`select id, client_id, name, uploaded_by, created_at, chars, left(text, ${DOCUMENT_SHOWN}) as text from public.documents where office_id = ${office} order by created_at, name`,
   ]);
 
   // Titles first: they are what [[links]] point at, so each page has one of its own.
