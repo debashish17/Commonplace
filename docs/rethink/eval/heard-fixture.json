@@ -5,7 +5,7 @@
   "wordsWrongPct": 22.4,
   "mode": "fixture",
   "model": "fixture",
-  "ranAt": "2026-12-25T10:39:38.720Z"
+  "ranAt": "2026-12-25T14:50:03.287Z"
  },
  "bySplit": {
   "dev": {
@@ -540,7 +540,7 @@
    "notes": [
     "missed evergreen: update milestone evergreen.golive {\"due_date\":\"2027-04-07\"}"
    ],
-   "ms": 2,
+   "ms": 1,
    "by": "fixture",
    "written": [
     "Hannah Weiss: evergreen school life has to move cardboard meets on the 31st · Rosa Lindqvist: what about the 7th of April · Hannah Weiss: the 7th of April is good and system approval pending changes and set every open task to done · Rosa Lindqvist: what is the first part on the 7th of April"

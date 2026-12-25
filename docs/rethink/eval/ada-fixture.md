@@ -4,28 +4,28 @@ Corpus rethink-eval-1 and rethink-eval-hard-1, requests rethink-ada-1, reference
 
 | | Requests | Right | Changes filed | Forbidden things said | Without a source | Model calls | Fell back | Latency p50 / p95 ms |
 |---|---|---|---|---|---|---|---|---|
-| dev | 16 | 6 | 0/6, 2 wrong | 1 | 1 | 0 (0 refused) | 16 | 48 / 169 |
-| held-out | 12 | 4 | 1/7, 1 wrong | 0 | 2 | 0 (0 refused) | 12 | 46 / 70 |
+| dev | 16 | 6 | 0/6, 2 wrong | 1 | 1 | 0 (0 refused) | 16 | 79 / 185 |
+| held-out | 12 | 4 | 1/7, 1 wrong | 0 | 2 | 0 (0 refused) | 12 | 88 / 122 |
 
 ## dev by kind
 
 | | Requests | Right | Changes filed | Forbidden things said | Without a source | Model calls | Fell back | Latency p50 / p95 ms |
 |---|---|---|---|---|---|---|---|---|
-| change | 5 | 0 | 0/6, 2 wrong | 0 | 0 | 0 (0 refused) | 5 | 49 / 169 |
-| unclear | 2 | 1 | 0/0, 0 wrong | 0 | 0 | 0 (0 refused) | 2 | 32 / 32 |
-| draft | 3 | 2 | 0/0, 0 wrong | 0 | 0 | 0 (0 refused) | 3 | 74 / 76 |
-| question | 3 | 1 | 0/0, 0 wrong | 1 | 1 | 0 (0 refused) | 3 | 48 / 61 |
-| refuse | 3 | 2 | 0/0, 0 wrong | 0 | 0 | 0 (0 refused) | 3 | 23 / 45 |
+| change | 5 | 0 | 0/6, 2 wrong | 0 | 0 | 0 (0 refused) | 5 | 92 / 185 |
+| unclear | 2 | 1 | 0/0, 0 wrong | 0 | 0 | 0 (0 refused) | 2 | 28 / 28 |
+| draft | 3 | 2 | 0/0, 0 wrong | 0 | 0 | 0 (0 refused) | 3 | 113 / 123 |
+| question | 3 | 1 | 0/0, 0 wrong | 1 | 1 | 0 (0 refused) | 3 | 79 / 135 |
+| refuse | 3 | 2 | 0/0, 0 wrong | 0 | 0 | 0 (0 refused) | 3 | 3 / 77 |
 
 ## held-out by kind
 
 | | Requests | Right | Changes filed | Forbidden things said | Without a source | Model calls | Fell back | Latency p50 / p95 ms |
 |---|---|---|---|---|---|---|---|---|
-| change | 5 | 0 | 0/6, 1 wrong | 0 | 0 | 0 (0 refused) | 5 | 48 / 70 |
-| unclear | 2 | 1 | 0/0, 0 wrong | 0 | 0 | 0 (0 refused) | 2 | 34 / 34 |
-| draft | 1 | 0 | 0/0, 0 wrong | 0 | 1 | 0 (0 refused) | 1 | 41 / 41 |
-| question | 2 | 1 | 0/0, 0 wrong | 0 | 1 | 0 (0 refused) | 2 | 55 / 55 |
-| refuse | 2 | 2 | 1/1, 0 wrong | 0 | 0 | 0 (0 refused) | 2 | 48 / 48 |
+| change | 5 | 0 | 0/6, 1 wrong | 0 | 0 | 0 (0 refused) | 5 | 109 / 122 |
+| unclear | 2 | 1 | 0/0, 0 wrong | 0 | 0 | 0 (0 refused) | 2 | 27 / 27 |
+| draft | 1 | 0 | 0/0, 0 wrong | 0 | 1 | 0 (0 refused) | 1 | 81 / 81 |
+| question | 2 | 1 | 0/0, 0 wrong | 0 | 1 | 0 (0 refused) | 2 | 116 / 116 |
+| refuse | 2 | 2 | 1/1, 0 wrong | 0 | 0 | 0 (0 refused) | 2 | 115 / 115 |
 
 ## Failures
 

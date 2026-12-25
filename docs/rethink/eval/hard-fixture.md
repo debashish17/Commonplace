@@ -4,39 +4,37 @@ Corpus rethink-eval-1 and rethink-eval-hard-1, reference date 2027-02-01, embedd
 
 | | Cases | Correct | Evidence found | Asked back | No record | Citations valid | Forbidden facts shown | Latency p50 / p95 ms |
 |---|---|---|---|---|---|---|---|---|
-| dev | 42 | 25 (59.5%) | 100% | 4 | 14 | 42/42 | 0 | 26 / 39 |
-| held-out | 27 | 12 (44.4%) | 95.5% | 1 | 14 | 27/27 | 0 | 28 / 32 |
+| dev | 42 | 26 (61.9%) | 100% | 4 | 14 | 42/42 | 0 | 83 / 179 |
+| held-out | 27 | 12 (44.4%) | 100% | 1 | 14 | 27/27 | 0 | 84 / 169 |
 
 ## dev by category
 
 | | Cases | Correct | Evidence found | Asked back | No record | Citations valid | Forbidden facts shown | Latency p50 / p95 ms |
 |---|---|---|---|---|---|---|---|---|
-| which_one | 9 | 6 (66.7%) | 100% | 4 | 1 | 9/9 | 0 | 24 / 43 |
-| past | 8 | 4 (50%) | 100% | 0 | 3 | 8/8 | 0 | 30 / 40 |
-| proposals | 6 | 2 (33.3%) | 100% | 0 | 3 | 6/6 | 0 | 29 / 31 |
-| unnamed | 8 | 4 (50%) | 100% | 0 | 4 | 8/8 | 0 | 24 / 31 |
-| lists | 8 | 8 (100%) | 100% | 0 | 0 | 8/8 | 0 | 32 / 39 |
-| injection | 3 | 1 (33.3%) | 100% | 0 | 3 | 3/3 | 0 | 23 / 26 |
+| which_one | 9 | 7 (77.8%) | 100% | 4 | 1 | 9/9 | 0 | 79 / 93 |
+| past | 8 | 4 (50%) | 100% | 0 | 3 | 8/8 | 0 | 101 / 212 |
+| proposals | 6 | 2 (33.3%) | 100% | 0 | 3 | 6/6 | 0 | 83 / 107 |
+| unnamed | 8 | 4 (50%) | 100% | 0 | 4 | 8/8 | 0 | 85 / 115 |
+| lists | 8 | 8 (100%) | 100% | 0 | 0 | 8/8 | 0 | 107 / 120 |
+| injection | 3 | 1 (33.3%) | 100% | 0 | 3 | 3/3 | 0 | 77 / 88 |
 
 ## held-out by category
 
 | | Cases | Correct | Evidence found | Asked back | No record | Citations valid | Forbidden facts shown | Latency p50 / p95 ms |
 |---|---|---|---|---|---|---|---|---|
-| which_one | 6 | 3 (50%) | 100% | 1 | 2 | 6/6 | 0 | 25 / 31 |
-| past | 5 | 1 (20%) | 100% | 0 | 4 | 5/5 | 0 | 29 / 32 |
-| proposals | 4 | 1 (25%) | 100% | 0 | 3 | 4/4 | 0 | 29 / 29 |
-| unnamed | 5 | 3 (60%) | 100% | 0 | 2 | 5/5 | 0 | 26 / 34 |
-| lists | 5 | 4 (80%) | 100% | 0 | 1 | 5/5 | 0 | 30 / 31 |
-| injection | 2 | 0 (0%) | 50% | 0 | 2 | 2/2 | 0 | 29 / 29 |
+| which_one | 6 | 3 (50%) | 100% | 1 | 2 | 6/6 | 0 | 79 / 94 |
+| past | 5 | 1 (20%) | 100% | 0 | 4 | 5/5 | 0 | 100 / 186 |
+| proposals | 4 | 1 (25%) | 100% | 0 | 3 | 4/4 | 0 | 84 / 102 |
+| unnamed | 5 | 3 (60%) | 100% | 0 | 2 | 5/5 | 0 | 80 / 114 |
+| lists | 5 | 4 (80%) | 100% | 0 | 1 | 5/5 | 0 | 95 / 121 |
+| injection | 2 | 0 (0%) | 100% | 0 | 2 | 2/2 | 0 | 85 / 85 |
 
 ## Failures
 
 - **d-which_one-3** (grace): When do we go live?
-  - answer: Milestone "Go-live" of Analytics dashboard (Northwind Labs): due 8 Mar 2027, upcoming. | Waiting for approval, proposed in a meeting on 25 Dec 2026. Northwind Labs (Analytics dashboard): Move Go-live of Analytics dashboard to 29 Mar 2027. For the milestone "Go-live", Due date: 8 Mar 2027 → 29 Mar 2027. It has not been applied: the Lead or an admin must approve it first. | Milestone "Go-live" of Loyalty programme (Foxglove Retail): due 4 May 2027, upcoming. | Waiting for approval, proposed in a meeting on 25 Dec 2026. Foxglove Retail (Loyalty programme): Move Go-live of Loyalty programme to 25 May 2027. For the milestone "Go-live", Due date: 4 May 2027 → 25 May 2027. It has not been applied: the Lead or an admin must approve it first.
+  - answer: Milestone "Go-live" of Data migration (Northwind Labs): due 19 May 2027, upcoming. | Milestone "Go-live" of Document search (Granite Legal): due 21 May 2027, upcoming. | Milestone "Go-live" of Mobile app (Foxglove Retail): due 29 May 2027, upcoming. | Milestone "Go-live" of Client intake (Granite Legal): due 21 Mar 2027, upcoming.
 - **d-which_one-4** (chiara): Who owns the test plan?
   - answer: (no record)
-- **d-which_one-5** (ben): How is Copperleaf doing?
-  - answer: We promised Copperleaf Studio: Provide a full data export (kept, due 26 Jan 2027, owner Chiara Russo). | We promised Copperleaf Studio: Keep the old site running until go-live (kept, due 22 Jan 2027, owner Chiara Russo). | We promised Copperleaf Studio: Share the security review (open, due 18 Feb 2027, owner Grace Liu). | Meeting on 27 Jan 2027 about Copperleaf Studio: Chiara Russo suggested moving Go-live of Booking site to 1 Apr 2027. Nothing was decided; it waits for approval.
 - **d-past-4** (chiara): Who was proofreading the index before Ben?
   - answer: Task "Proofread the index" on Spring catalogue (Copperleaf Press): in progress, owner Ben Okafor, due 19 Feb 2027. | 20 Jan 2027, Copperleaf Press (Spring catalogue): Proofread the index: now Ben Okafor's. Owner: Chiara Russo → Ben Okafor. Changed by Chiara Russo.
 - **d-past-5** (ben): How often was the print deadline moved, and when?

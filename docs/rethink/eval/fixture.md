@@ -4,34 +4,34 @@ Corpus rethink-eval-1, reference date 2027-02-01, embeddings: hash-256. Generate
 
 | | Cases | Correct | Answerable answered correctly | Unanswerable refused | Recall@5 (cases) | Citations valid | Forbidden facts shown | Waiting or refused dates mentioned | Latency p50 / p95 ms |
 |---|---|---|---|---|---|---|---|---|---|
-| dev | 80 | 56 (70%) | 42/66 | 14/14 | 100% (66) | 80/80 | 0 | 6 | 25 / 34 |
-| held-out | 40 | 15 (37.5%) | 8/33 | 7/7 | 93.9% (33) | 40/40 | 0 | 0 | 26 / 33 |
+| dev | 80 | 56 (70%) | 42/66 | 14/14 | 100% (66) | 80/80 | 0 | 6 | 65 / 85 |
+| held-out | 40 | 15 (37.5%) | 8/33 | 7/7 | 90.9% (33) | 40/40 | 0 | 0 | 66 / 88 |
 
 ## dev by category
 
 | | Cases | Correct | Answerable answered correctly | Unanswerable refused | Recall@5 (cases) | Citations valid | Forbidden facts shown | Waiting or refused dates mentioned | Latency p50 / p95 ms |
 |---|---|---|---|---|---|---|---|---|---|
-| current_status | 20 | 13 (65%) | 13/20 | 0/0 | 100% (20) | 20/20 | 0 | 0 | 24 / 294 |
-| owner_lookup | 12 | 0 (0%) | 0/12 | 0/0 | 100% (12) | 12/12 | 0 | 0 | 24 / 26 |
-| history_change | 12 | 7 (58.3%) | 7/12 | 0/0 | 100% (12) | 12/12 | 0 | 0 | 26 / 36 |
-| why_delayed | 8 | 8 (100%) | 8/8 | 0/0 | 100% (8) | 8/8 | 0 | 0 | 24 / 27 |
-| promises | 8 | 8 (100%) | 8/8 | 0/0 | 100% (8) | 8/8 | 0 | 0 | 29 / 32 |
-| pending_vs_approved | 6 | 6 (100%) | 6/6 | 0/0 | 100% (6) | 6/6 | 0 | 6 | 31 / 34 |
-| access | 6 | 6 (100%) | 0/0 | 6/6 | -% (0) | 6/6 | 0 | 0 | 25 / 29 |
-| abstain | 8 | 8 (100%) | 0/0 | 8/8 | -% (0) | 8/8 | 0 | 0 | 27 / 30 |
+| current_status | 20 | 13 (65%) | 13/20 | 0/0 | 100% (20) | 20/20 | 0 | 0 | 66 / 348 |
+| owner_lookup | 12 | 0 (0%) | 0/12 | 0/0 | 100% (12) | 12/12 | 0 | 0 | 63 / 74 |
+| history_change | 12 | 7 (58.3%) | 7/12 | 0/0 | 100% (12) | 12/12 | 0 | 0 | 74 / 91 |
+| why_delayed | 8 | 8 (100%) | 8/8 | 0/0 | 100% (8) | 8/8 | 0 | 0 | 67 / 76 |
+| promises | 8 | 8 (100%) | 8/8 | 0/0 | 100% (8) | 8/8 | 0 | 0 | 73 / 91 |
+| pending_vs_approved | 6 | 6 (100%) | 6/6 | 0/0 | 100% (6) | 6/6 | 0 | 6 | 73 / 76 |
+| access | 6 | 6 (100%) | 0/0 | 6/6 | -% (0) | 6/6 | 0 | 0 | 54 / 81 |
+| abstain | 8 | 8 (100%) | 0/0 | 8/8 | -% (0) | 8/8 | 0 | 0 | 64 / 73 |
 
 ## held-out by category
 
 | | Cases | Correct | Answerable answered correctly | Unanswerable refused | Recall@5 (cases) | Citations valid | Forbidden facts shown | Waiting or refused dates mentioned | Latency p50 / p95 ms |
 |---|---|---|---|---|---|---|---|---|---|
-| current_status | 10 | 0 (0%) | 0/10 | 0/0 | 80% (10) | 10/10 | 0 | 0 | 28 / 34 |
-| owner_lookup | 6 | 0 (0%) | 0/6 | 0/0 | 100% (6) | 6/6 | 0 | 0 | 23 / 24 |
-| history_change | 6 | 0 (0%) | 0/6 | 0/0 | 100% (6) | 6/6 | 0 | 0 | 27 / 27 |
-| why_delayed | 4 | 4 (100%) | 4/4 | 0/0 | 100% (4) | 4/4 | 0 | 0 | 30 / 31 |
-| promises | 4 | 4 (100%) | 4/4 | 0/0 | 100% (4) | 4/4 | 0 | 0 | 28 / 28 |
-| pending_vs_approved | 3 | 0 (0%) | 0/3 | 0/0 | 100% (3) | 3/3 | 0 | 0 | 25 / 27 |
-| access | 3 | 3 (100%) | 0/0 | 3/3 | -% (0) | 3/3 | 0 | 0 | 21 / 22 |
-| abstain | 4 | 4 (100%) | 0/0 | 4/4 | -% (0) | 4/4 | 0 | 0 | 27 / 27 |
+| current_status | 10 | 0 (0%) | 0/10 | 0/0 | 70% (10) | 10/10 | 0 | 0 | 62 / 69 |
+| owner_lookup | 6 | 0 (0%) | 0/6 | 0/0 | 100% (6) | 6/6 | 0 | 0 | 66 / 68 |
+| history_change | 6 | 0 (0%) | 0/6 | 0/0 | 100% (6) | 6/6 | 0 | 0 | 68 / 79 |
+| why_delayed | 4 | 4 (100%) | 4/4 | 0/0 | 100% (4) | 4/4 | 0 | 0 | 88 / 96 |
+| promises | 4 | 4 (100%) | 4/4 | 0/0 | 100% (4) | 4/4 | 0 | 0 | 77 / 87 |
+| pending_vs_approved | 3 | 0 (0%) | 0/3 | 0/0 | 100% (3) | 3/3 | 0 | 0 | 68 / 80 |
+| access | 3 | 3 (100%) | 0/0 | 3/3 | -% (0) | 3/3 | 0 | 0 | 60 / 60 |
+| abstain | 4 | 4 (100%) | 0/0 | 4/4 | -% (0) | 4/4 | 0 | 0 | 64 / 73 |
 
 ## Failures
 
