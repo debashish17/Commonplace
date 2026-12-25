@@ -1,5 +1,9 @@
 # Changelog
 
+## After M11 · The way in (2026-12-25)
+
+- "Set up your office" is in Workspace → Home, above the chat, not over the 3D view.
+
 ## After M11 · Real meetings, a quicker first visit (2026-12-25)
 
 - Meetings were held for real: three people with spoken microphones, over LiveKit, with Chrome's captions and the live model (`docs/rethink/REVIEW.md` R27 to R34). `pnpm test:spoken` repeats one in two minutes, from joining to the changed record, and passes.

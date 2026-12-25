@@ -11,6 +11,7 @@ import { BrainMain, BrainSidebar } from '../brain/BrainSection'
 import CallControls from '../calls/CallControls'
 import MeetingGrid from '../calls/MeetingGrid'
 import { myCall, useNet } from '../net/room'
+import FirstSteps from './FirstSteps'
 import ChatView from './home/ChatView'
 import HomeSidebar from './home/HomeSidebar'
 import MembersPanel from './home/MembersPanel'
@@ -30,7 +31,7 @@ function Stage() {
 }
 
 function HomeMain() {
-  return useApp((s) => s.stage) ? <Stage /> : <ChatView />
+  return useApp((s) => s.stage) ? <Stage /> : <><FirstSteps /><ChatView /></>
 }
 
 /** Workspace mode (Q53): each section's sidebar and main area. */

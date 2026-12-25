@@ -7,7 +7,6 @@ import MeetingGrid from '../calls/MeetingGrid'
 import { presence, useMayCall } from '../calls/people'
 import { useOfficeUi } from '../office/state'
 import { browserUserId, myCall, send, useNet } from '../net/room'
-import FirstSteps from './FirstSteps'
 import { useMayEnter } from './home/channels'
 import { useApp } from './store'
 
@@ -90,7 +89,6 @@ export default function OfficeOverlay() {
         <button className="bubble" onClick={() => setSection('home')}>{count || 1} here</button>
         <button className="bubble has-badge" onClick={() => openChannel('office')}>Messages{unread > 0 && <span className="corner-badge">{unread > 99 ? '99+' : unread}</span>}</button>
       </div>
-      <FirstSteps />
       <PersonMenu />
       {meeting && <aside className="meeting-panel" aria-label="Meeting"><MeetingGrid /></aside>}
       {/* M11: the door and the action buttons share one row, so they never overlap */}
