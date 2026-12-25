@@ -1,50 +1,39 @@
-# Virtual Office server on Fly.io (P3-D smoke test; see docs/DEPLOY.md).
-# Deploy from the REPO ROOT: fly deploy (uses apps/server/Dockerfile).
-# Created 2026-11-03 with `fly apps create meta-virtual-office --org personal`
-# (the "Dibya Debashish Bhoi" org). Keep this file in sync if it changes.
-
-app = "meta-virtual-office"
-# Singapore: the fastest Fly region measured from the owner's machine on 2026-11-03 (Mumbai,
-# `bom`, was faster but Fly no longer provisions there). The database must sit in the same
-# region (Supabase ap-southeast-1); see docs/HANDOFF.md section 0.
+# The office's server on Fly.io. How to deploy it: docs/rethink/DEPLOY.md.
+# What differs from office to office, secrets among it, comes from `pnpm hosted secrets`.
+app = "commonplace-office"
+# Singapore. The database belongs in the same place: one page asks it many times.
 primary_region = "sin"
+# Notes being written get a moment before the server stops (Fly's own limit is 5 seconds).
+kill_signal = "SIGTERM"
+kill_timeout = "20s"
 
 [build]
   dockerfile = "apps/server/Dockerfile"
 
-# Stamped at deploy time so /health reports the deployed commit:
-#   fly deploy --build-arg GIT_COMMIT=$(git rev-parse --short HEAD)
-[build.args]
-  GIT_COMMIT = "unset"
+[deploy]
+  # The old server stops before the new one starts: each keeps the office's rooms in its memory,
+  # so there must never be two. For the same reason the first deploy needs `--ha=false`.
+  strategy = "rolling"
 
 [env]
-  PORT = "8080"
-  # Smoke test only: dev auth. P4-A switches this to supabase with NODE_ENV=production.
-  AUTH_MODE = "dev"
-  # Empty until the web URL exists (server then allows any origin); after the
-  # web deploy, set this to the Vercel URL and redeploy (docs/DEPLOY.md).
-  ALLOWED_ORIGINS = "https://meta-virtual-office.vercel.app,https://meta-virtual-office-debashish17s-projects.vercel.app"
+  OFFICE_TZ = "Asia/Kolkata"
+  # Fly lists the visitor's address and, after it, the app's own. With 1 here all visitors would
+  # count as one, and share its limits.
+  TRUST_PROXY = "2"
 
-# One long-lived process; Fly's http_service upgrades to WebSocket, so the
-# Colyseus room needs no extra proxy config. force_https keeps wss:// working.
 [http_service]
   internal_port = 8080
   force_https = true
-  # Always on (owner, 2026-11-04): one machine stays up, so the in-memory demo survives and
-  # no visitor waits for a cold start; reset the demo with `fly apps restart meta-virtual-office`.
-  # The stops seen every 5 minutes on 2026-11-04 were Fly's trial limit ("Trial machine
-  # stopping. To run for longer than 5m0s, add a credit card"), not auto-stop: they end only
-  # once the account has a card (https://fly.io/trial).
+  # Always on: the rooms live in its memory, and nobody should have to wait for it to wake.
   auto_stop_machines = "off"
   min_machines_running = 1
 
   [[http_service.checks]]
-    grace_period = "10s"
-    interval = "30s"
-    method = "GET"
     path = "/health"
-    protocol = "http"
+    interval = "30s"
     timeout = "5s"
+    grace_period = "20s"
 
 [[vm]]
   size = "shared-cpu-1x"
+  memory = "512mb"

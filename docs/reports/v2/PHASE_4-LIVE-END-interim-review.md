@@ -1,9 +1,0 @@
-# Live end interim review, 13 December 2026
-
-**Partial.** Working tree on 91d2ea3 while the two-browser probe was running. The server-issued identity and existing keyed database save provide a sound basis for duplicate prevention. The following are code findings, not observed production incidents.
-
-1. **Room reuse can discard the old transcript.** In apps/server/src/calls/session.ts, ensure deletes the drained record and clears its buffer when the next session starts. In apps/server/src/http/routes.ts only a matching current session uses server finals. Hold the first call's last-out POST, start another call in the same zone, then release the old partial POST. The old save can use its partial client text. Preserve a bounded immutable closing snapshot keyed by workspace, zone and session until saved or explicitly expired. Never substitute a stale client's text for an expired live session. The existing probe waits for the old response before room reuse.
-2. **People still connected after a peer ends a call can retain the closed key.** The server clears that session while captions continue by zone. A later save with the old key can replay the previous meeting. Stop capture for all parties at close and fence late captions by session. Report any required shared contract change. A participant with zero local finals currently cannot trigger a server save even when earlier participants spoke.
-3. **Evidence limits.** The browser probe aborts the request before dispatch. A lost response after the server commits needs a separate check. A 201 and a 200 with the same meeting ID establish replay. Zero generated proposals cannot establish single publication of a nonempty proposal set. Use an existing deterministic nonempty extraction in a focused integration check.
-
-Keep the running work isolated. Review the final delivery against these sequences before accepting meeting finalisation.

@@ -107,7 +107,9 @@ const huddle = (r: Rect): LayoutPart[] => {
   const [cx, cz] = [r.x + r.w / 2, r.z + r.d / 2 + 0.2];
   return [
     part("meeting.round-table-4", cx, cz),
-    ...around("seating.task-chair-grey", cx, cz, { w: 1.0, d: 1.0 }, { along: [0], back: false, ends: true }),
+    // M11: the fourth chair on the door side, where there is floor to stand up to (a chair on the
+    // far side was boxed in by the table, the side chairs and the walls)
+    ...around("seating.task-chair-grey", cx, cz, { w: 1.0, d: 1.0 }, { along: [0], front: false, ends: true }),
     part("greenery.table-plant", cx, cz, 0, TABLE_TOP),
     part("tech.mobile-whiteboard", r.x + r.w - 0.45, cz, 270),
     part("greenery.plant-medium", r.x + 0.45, r.z + r.d - 0.45),
@@ -125,9 +127,9 @@ const ROOMS: Room[] = [
       sprite("tech.speaker-bar", r.x + r.w / 2, r.z + 0.25, isoWidth(0.7, 0.1), 0.75),
       sprite("tech.conference-camera", r.x + r.w / 2, r.z + 0.12, isoWidth(0.2, 0.1), 1.82),
     ] },
-  { id: "pod_1", name: "Phone pod", type: "meeting_room", x: 8.8, z: 0, w: 1.2, d: 2, fill: booth },
-  { id: "pod_2", name: "Phone pod", type: "meeting_room", x: 10.0, z: 0, w: 1.2, d: 2, fill: booth },
-  { id: "acme_room", name: "Acme room", type: "customer_room", x: 11.5, z: 0, w: 7, d: 6.5,
+  { id: "pod_1", name: "Phone pod 1", type: "meeting_room", x: 8.8, z: 0, w: 1.2, d: 2, fill: booth },
+  { id: "pod_2", name: "Phone pod 2", type: "meeting_room", x: 10.0, z: 0, w: 1.2, d: 2, fill: booth },
+  { id: "acme_room", name: "Client room", type: "customer_room", x: 11.5, z: 0, w: 7, d: 6.5,
     door: { side: "south", at: 0.6 }, fill: customerRoom,
     props: (r) => [sprite("decor.laptop-open", r.x + 2.2, r.z + 3.6, isoWidth(0.32, 0.22), TABLE_TOP)] },
   // north wall, between the ideas wall, the print hub and the tea point
@@ -221,15 +223,46 @@ type Team = Rect & {
   edges: number[];                     // z of planter lines along the streets
 };
 
+/**
+ * Layout presets (M10): the team floors arranged three ways. Rooms, kitchens, the library and the
+ * reception stay where they are, so rooms keep their records and people keep their way round.
+ */
+export const LAYOUT_PRESETS = [
+  { id: "clusters", name: "Team clusters", about: "Four-person benches in two rows per team: the everyday office." },
+  { id: "focus", name: "Focus", about: "Single desks with pedestals, more room between people: heads-down weeks." },
+  { id: "social", name: "Hybrid social", about: "One row of benches per team, the other row lounges and high tables." },
+] as const;
+export type LayoutId = (typeof LAYOUT_PRESETS)[number]["id"];
+export const isLayoutId = (id: string): id is LayoutId => LAYOUT_PRESETS.some((p) => p.id === id);
+
+/** Single desks in pairs, both facing +z (the Focus preset). */
+const singles = (x: number, z: number) => ({
+  parts: [-0.85, 0.85].flatMap((dx) => placeLayout("workstation.single-workstation", x + dx, z)),
+  props: [sprite("decor.mug", x - 0.55, z - 0.5, 0.09, DESK_TOP), sprite("decor.notebook", x + 1.2, z - 0.55, 0.2, DESK_TOP)],
+  desktops: [-0.85, 0.85].map((dx) => ({ x: mm(x + dx), z: mm(z - 0.12), rotY: 0 as const })),
+});
+
+/** A lounge where a bench would stand (the Hybrid social preset), one of three kinds by place. */
+const LOUNGES = ["lounge.casual-meeting-set", "lounge.high-table-set", "lounge.sofa-plus-chair-set"] as const;
+const lounge = (x: number, z: number, i: number) => ({
+  parts: [
+    ...(LOUNGES[i % 3] === "lounge.sofa-plus-chair-set" ? [part("lounge.rug-neutral", x, z)] : []),
+    ...placeLayout(LOUNGES[i % 3], x, z),
+  ],
+  props: [] as SpriteProp[],
+  desktops: [] as Desktop[],
+});
+
 const CLUSTER_W = 2.8;
 const CLUSTER_GAP = 1.5;
 const LOCKER_AISLE = 1.8;              // from the team's end to its first cluster
 
-function team(t: Team) {
+function team(t: Team, layout: LayoutId) {
   const dir = t.lockers === "west" ? 1 : -1;
   const end = t.lockers === "west" ? t.x : t.x + t.w;
   const xs = [0, 1, 2].map((i) => end + dir * (LOCKER_AISLE + CLUSTER_W / 2 + i * (CLUSTER_W + CLUSTER_GAP)));
-  const clusters = t.rows.flatMap((z) => xs.map((x) => cluster(x, z)));
+  const clusters = t.rows.flatMap((z, row) => xs.map((x, i) =>
+    layout === "focus" ? singles(x, z) : layout === "social" && row === 1 ? lounge(x, z, i + (t.lockers === "west" ? 0 : 1)) : cluster(x, z)));
   const tx = t.lockers === "west" ? t.x + t.w - 2.15 : t.x + 2.15;     // the team table
   const plantX = t.lockers === "west" ? t.x + t.w - 0.5 : t.x + 0.5;
   return {
@@ -274,7 +307,6 @@ const TEAMS: Team[] = [
   { id: "team_product", name: "Product & design", ...WEST_TEAMS, ...SOUTH, carpet: "carpet_sand", rows: southRows, lockers: "west", edges: southEdges },
   { id: "team_platform", name: "Platform", ...EAST_TEAMS, ...SOUTH, carpet: "carpet_stone", rows: southRows, lockers: "east", edges: southEdges },
 ];
-const teams = TEAMS.map(team);
 
 // ---------------------------------------------------------------- west side: café, library, reception
 
@@ -299,7 +331,7 @@ const cafe: LayoutPart[] = [
 
 const library: LayoutPart[] = [
   // shelves along the main street, backs to it
-  ...[4.8, 5.6, 6.4].map((x) => part("storage.bookcase-tall", x, 22.85)),
+  // x 4.4 .. 6.8: the brain's graph wall (BRAIN_WALL in index.ts, drawn by the web; M7)
   part("greenery.plant-medium", 7.3, 22.9),
   ...[8.2, 9.2, 10.2].map((x) => part("storage.bookshelf", x, 22.85)),
   ...[11.1, 11.9].map((x) => part("storage.bookcase-tall", x, 22.85)),
@@ -369,7 +401,8 @@ const windowLounge: LayoutPart[] = [
 
 const townHall: LayoutPart[] = [
   ...placeLayout("tech.presentation-corner", 60.0, 23.3),
-  ...[25.8, 26.9, 28.0, 29.1].flatMap((z) => [57.2, 58.05, 58.9, 61.1, 61.95, 62.8].map((x) => part("seating.conference-chair", x, z, 180))),
+  // M11: rows 1.25 m apart (were 1.1), so you can walk along a row to a middle seat
+  ...[25.8, 27.05, 28.3, 29.55].flatMap((z) => [57.2, 58.05, 58.9, 61.1, 61.95, 62.8].map((x) => part("seating.conference-chair", x, z, 180))),
   part("greenery.large-plant", 56.6, 23.2),
   // the reference's window corner: metal shelving, a printer table and big plants
   part("greenery.large-floor-plant", 63.3, 30.6),
@@ -377,7 +410,8 @@ const townHall: LayoutPart[] = [
   part("storage.storage-cabinet-low", 63.6, 33.6, 270),
   part("utility.a4-desk-printer", 63.6, 33.7, 270, DESK_TOP),
   part("greenery.large-plant", 63.3, 35.2),
-  ...placeLayout("lounge.sofa-plus-chair-set", 62.3, 38.2, 270),
+  // M11: half a metre off the south wall, so you can walk round it to every place on the sofa
+  ...placeLayout("lounge.sofa-plus-chair-set", 62.3, 37.7, 270),
   part("greenery.plant-medium", 57.0, 39.3),
 ];
 
@@ -387,7 +421,10 @@ const zone = (id: string, name: string, type: ZoneType, x: number, z: number, w:
 const patch = (finish: Finish, x: number, z: number, w: number, d: number): FloorPatch => ({ finish, x, z, w, d });
 const westW = CROSS[0].x;
 
-export const OFFICE: World = {
+/** The office in a layout preset. */
+export function buildOffice(layout: LayoutId): World {
+  const teams = TEAMS.map((t) => team(t, layout));
+  return {
   width: W,
   depth: D,
   wallHeight: WALL_H,
@@ -481,4 +518,8 @@ export const OFFICE: World = {
     sprite("utility.paper-ream", 63.6, 33.15, 0.3, DESK_TOP, "west"),
   ],
   desktops: teams.flatMap((t) => t.desktops),
-};
+  };
+}
+
+/** The default layout (Team clusters). */
+export const OFFICE: World = buildOffice("clusters");

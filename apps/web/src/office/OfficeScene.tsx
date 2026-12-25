@@ -1,99 +1,130 @@
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { BrightnessContrast, EffectComposer, HueSaturation, N8AO, TiltShift2, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { BrightnessContrast, EffectComposer, HueSaturation, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
-import { Suspense, useRef } from 'react'
-import LoadingScreen from './LoadingScreen'
-import { useLoading } from './loading'
+import { lazy, Suspense, useEffect, useRef } from 'react'
+import * as THREE from 'three'
+import { useApp } from '../app/store'
 import Architecture from './Architecture'
-import Avatar, { hoverAt, walkTo } from './Avatar'
 import CameraRig from './CameraRig'
-import Furniture from './Furniture'
-import './office.css'
-import Lighting, { refreshShadows } from './Lighting'
 import Cityscape from './Cityscape'
-import Colleagues from './Colleagues'
 import Desktops from './Desktops'
-import Pedestrians from './Pedestrians'
+import Furniture from './Furniture'
+import Lighting, { refreshShadows } from './Lighting'
+import LoadingScreen from './LoadingScreen'
+import { awaited, useLoading } from './loading'
+import { useNet } from '../net/room'
+import Me, { walkTo } from './Me'
+import './office.css'
+import Others from './Others'
+import { askFor, programsMade, rehearse } from './programs'
+import Crowd, { CROWD } from './Crowd'
 import Sprites from './Sprites'
-import LiveShare from './displays/LiveShare'
-import WallDisplays from './displays/WallDisplays'
-import BoardTexture from '../board/BoardTexture'
-import Players from '../net/Players'
-import Panels from '../ui/Panels'
-import { PALETTE } from './palette'
-import { OVERVIEW } from './state'
+import WallScreens from './WallScreens'
+import BrainWall from './BrainWall'
+import Ada from './Ada'
+import Seats from './Seats'
+import { useLayout, useTheme } from './theme'
+import { OVERVIEW, PICTURE, TRIAL } from '../view'
+
+const TrialStage = TRIAL ? lazy(() => import('../trial/TrialStage')) : null
+const PictureStage = PICTURE ? lazy(() => import('../picture/Stage')) : null
 
 /**
- * The office, the app's page (`?view=overview` frames the whole floor). The camera follows the
- * local avatar at a walking zoom. Ambient occlusion and daylight through the windows give the
- * interior depth; the composer applies tone mapping (it renders in linear HDR), a light grade and
- * a soft vignette; the overview adds a gentle tilt-shift so the eye settles on the office. (The
- * walking view stays sharp: people need to read it.)
+ * The 3D office, full screen under Office mode's bubbles. The camera follows the local person;
+ * `?view=overview` frames the whole floor. While Workspace mode covers it, it stops rendering.
  */
 
-const PARAMS = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '')
-// dev profiling switches: &noao, &noshadow
-const AO = !(import.meta.env.DEV && PARAMS.has('noao'))
-const SHADOWS = !(import.meta.env.DEV && PARAMS.has('noshadow'))
-
-/** Lifts the loading screen once the floor has rendered, then sets window.__officeReady (used by the
- * screenshot script and the e2e specs) once the screen is gone, so neither ever catches it fading. */
-function ReadySignal() {
-  const frames = useRef(0)
-  const ready = useRef(false)
-  const gl = useThree((s) => s.gl)
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__officeGl = gl   // renderer stats for profiling
-  useFrame(() => {
-    frames.current += 1
-    if (frames.current === 2) refreshShadows()   // furniture has just mounted
-    if (frames.current === 3) useLoading.setState({ shown: true })   // the floor is drawn: fade the loading screen
-    // Ready after 20 frames and the loading screen's fade (a cap keeps it from ever waiting forever).
-    if (!ready.current && frames.current >= 20 && (useLoading.getState().gone || frames.current >= 300)) {
-      ready.current = true;
-      (window as unknown as { __officeReady?: boolean }).__officeReady = true
-    }
+/** While the loading screen is up, frames are rehearsed instead of drawn (programs.ts). */
+const rehearsal: { end: (() => void) | null } = { end: null }
+function Rehearsal() {
+  const begun = useRef(false)
+  useFrame(({ gl, scene }) => {
+    if (begun.current) return
+    begun.current = true
+    rehearsal.end = rehearse(gl, scene)
   })
   return null
 }
 
+/** With everything here: ends the rehearsal, lifts the loading screen, then sets window.__officeReady. */
+function ReadySignal() {
+  const frames = useRef(0)
+  const complete = useRef(0)   // frames in a row with nothing left to wait for
+  const drawn = useRef(0)
+  const told = useRef(false)
+  useFrame(({ gl, scene, camera }) => {
+    frames.current += 1
+    if (rehearsal.end) {
+      if (frames.current === 1) askFor(scene, gl, scene, camera)   // also what the camera does not see yet
+      const here = useNet.getState().status !== 'connecting' && awaited.count() === 0 && programsMade(gl)
+      complete.current = here ? complete.current + 1 : 0
+      if (complete.current < 3 && frames.current < 1200) return   // about 20 s at most
+      rehearsal.end()
+      rehearsal.end = null
+      refreshShadows()
+      return
+    }
+    drawn.current += 1
+    if (drawn.current === 6) useLoading.setState({ shown: true })
+    if (told.current || !useLoading.getState().gone) return
+    told.current = true
+    ;(window as unknown as { __officeReady?: boolean }).__officeReady = true
+  })
+  return null
+}
+
+function renderer(defaults: THREE.WebGLRendererParameters) {
+  const gl = new THREE.WebGLRenderer({ ...defaults, antialias: false, powerPreference: 'high-performance' })
+  // Asked now, this takes no time; asked by the first texture, it waits for all the work queued before it.
+  gl.capabilities.getMaxAnisotropy()
+  gl.debug.checkShaderErrors = import.meta.env.DEV
+  return gl
+}
+
+/** The furniture, desk tops and props of the current layout; remounted when an admin changes it. */
+function LayoutParts() {
+  useEffect(() => { refreshShadows() }, [])
+  return <><Furniture /><Desktops /><Sprites /></>
+}
+
 export default function OfficeScene() {
+  const active = useApp((s) => s.mode === 'office')
+  const deselect = useApp((s) => s.selectPerson)
+  const theme = useTheme()
+  const layout = useLayout()
   return (
-    <div style={{ position: 'fixed', inset: 0, background: PALETTE.background }}>
-      {/* isolation: the name pills (drei Html, z-index up to 20) stay inside the scene's own
-          stacking layer, under the panels and the HUD, which come after it */}
-      <Canvas orthographic shadows={SHADOWS ? 'soft' : false} dpr={[1, 2]} gl={{ antialias: false, powerPreference: 'high-performance' }}
+    <div style={{ position: 'fixed', inset: 0, background: theme.background, visibility: active ? 'visible' : 'hidden' }} aria-hidden={!active}>
+      <Canvas orthographic shadows="soft" dpr={PICTURE ? 3 : [1, 2]} frameloop={active ? 'always' : 'never'}
+        gl={renderer}
         camera={{ position: [0, 50, 0], zoom: 60 }} style={{ isolation: 'isolate' }}>
-        <color attach="background" args={[PALETTE.background]} />
+        <color key={theme.id} attach="background" args={[theme.background]} />
         <CameraRig />
         <Lighting />
+        <Rehearsal />
+        {/* Painted here, not loaded: outside the Suspense, where a wait for some file would paint them again. */}
+        <Architecture key={`walls-${theme.id}`} onPick={OVERVIEW || TRIAL ? undefined : (p) => { deselect(null); walkTo({ x: p.x, z: p.z }) }} />
+        {!PictureStage && <Cityscape />}
         <Suspense fallback={null}>
-          <Architecture onPick={OVERVIEW ? undefined : (p) => walkTo({ x: p.x, z: p.z })}
-            onHover={OVERVIEW ? undefined : (p) => hoverAt(p && { x: p.x, z: p.z })} />
-          <Furniture />
-          <Desktops />
-          <Sprites />
-          <Cityscape />
-          {!OVERVIEW && <Avatar />}
-          <Colleagues />
-          <Players />
-          <WallDisplays />
-          <BoardTexture />
-          <LiveShare />
-          <Pedestrians />
+          <LayoutParts key={`parts-${layout}`} />
+          {!OVERVIEW && !TRIAL && <WallScreens />}
+          {!TRIAL && <BrainWall />}
+          {!OVERVIEW && !TRIAL && <Ada />}
+          {!OVERVIEW && !TRIAL && <Me />}
+          {!OVERVIEW && !TRIAL && <Seats key={`seats-${layout}`} />}
+          {TrialStage ? <TrialStage /> : PictureStage ? <PictureStage /> : <Others />}
+          {CROWD > 0 && <Crowd />}
           <ReadySignal />
         </Suspense>
-        <EffectComposer multisampling={4}>
-          {[
-            AO && <N8AO key="ao" aoRadius={0.8} distanceFalloff={0.8} intensity={3.4} quality="medium" halfRes color="#1e2a3a" />,
-            <ToneMapping key="tone" mode={ToneMappingMode.NEUTRAL} />,
-            <HueSaturation key="sat" saturation={0.04} />,
-            <BrightnessContrast key="contrast" contrast={0.06} />,
-            OVERVIEW && <TiltShift2 key="tilt" blur={0.08} taper={0.6} start={[0.0, 0.5]} end={[1.0, 0.5]} samples={10} />,
-            <Vignette key="vignette" offset={0.3} darkness={0.3} />,
-          ].filter((e) => e !== false)}
+        {/* M11: SMAA instead of 4x MSAA: same edges at this zoom, 24 -> 16.7 ms a frame at DPR 1.5 */}
+        <EffectComposer multisampling={0}>
+          <N8AO aoRadius={0.8} distanceFalloff={0.8} intensity={3.4} quality="medium" halfRes color="#1e2a3a" />
+          <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+          <HueSaturation saturation={0.04} />
+          <BrightnessContrast contrast={0.06} />
+          {PICTURE ? <></> : <Vignette offset={0.3} darkness={0.3} />}
+          <SMAA />
         </EffectComposer>
       </Canvas>
-      <Panels />
       <LoadingScreen />
     </div>
   )

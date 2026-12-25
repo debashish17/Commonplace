@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch src/index.ts --dev",
     "build": "tsup",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -16,12 +16,13 @@
     "@colyseus/schema": "^5.0.0",
     "@colyseus/ws-transport": "^0.18.0",
     "@office/shared": "workspace:*",
-    "@supabase/supabase-js": "^2.118.0",
+    "@supabase/supabase-js": "^2.121.0",
     "express": "^4.21.2",
-    "jose": "^6.2.14",
-    "livekit-server-sdk": "^2.19.2",
-    "openai": "^7.47.0",
-    "postgres": "^4.0.0"
+    "jose": "^6.3.1",
+    "livekit-server-sdk": "^2.21.0",
+    "mammoth": "^1.13.1",
+    "postgres": "^4.3.0",
+    "unpdf": "^3.1.0"
   },
   "devDependencies": {
     "@colyseus/testing": "~0.18.6",

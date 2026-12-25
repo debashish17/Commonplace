@@ -1,7 +1,0 @@
-# Phase 4A.3 — office operation on slower connections
-
-Read AGENTS.md, START_HERE.md, PHASE_4_PERFORMANCE.md and prerequisites, ONE_OFFICE_100.md, CLOUD_WORKFLOW.md, and the 4A3, sustained and batch-updates lead reviews. Continue Phase 4. Own scripts/v2-baseline/phase4/degraded-network/**, docs/benchmarks/v2/phase4-degraded-network/** and docs/reports/v2/PHASE_4-DEGRADED-NETWORK.md only.
-
-Complete the missing degraded-network check with the real office server and SDK transport. Compare matched short normal and delayed sessions with 100 total clients including a small impaired cohort. Use an isolated loopback relay for those clients, adding bounded bidirectional latency and jitter while preserving byte order and backpressure. Measure actual added round-trip delay. Leave the machine network and shared demo untouched. Distinguish delayed transport from a sender pause, packet loss, reconnect and a real WAN. Keep the unmodified clients as controls.
-
-Report movement acknowledgement p50/p95/p99, errors, unexpected disconnects, final convergence to authoritative state after motion stops and caption delivery delay and isolation across two rooms with synthetic inputs. Preserve failures. Limit this to a targeted check, no new sustained capacity claim, repeated browser runs or new dependencies. Use Docker Cloud exclusively, isolated ports, no paid calls, no live media, no sensitive logs. Clean up own processes. Report any actionable product issues, commit scoped results and stop for lead review.

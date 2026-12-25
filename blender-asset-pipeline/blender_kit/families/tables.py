@@ -36,11 +36,20 @@ def build(dims, p, root, rng):
             disc(root, steel, 0, 0, (h - TOP - 0.02, h - TOP), min(r * 0.4, 0.22), segments=20)
         return w, d, h
 
-    slab(root, mat("oak"), (-w / 2, w / 2), (-d / 2, d / 2), top, bevel=0.006)
-    if p.get("base") == "trestle":
+    trestle = p.get("base") == "trestle"
+    # a trestle table's top sits 1.5 mm under its power module, so the module sets the height
+    slab(root, mat("oak"), (-w / 2, w / 2), (-d / 2, d / 2), (top[0], top[1] - (0.0015 if trestle else 0.0)), bevel=0.006)
+    if trestle:
+        leg_x = w / 2 - min(0.16, w * 0.07)   # loops close to the ends, as on the Meeting board
         for sx in (-1, 1):
-            loop_leg_y(root, steel, sx * (w / 2 - min(0.3, w * 0.12)), (-d / 2 + 0.1, d / 2 - 0.1), h - TOP, 0.06)
-        slab(root, steel, (-w / 2 + 0.3, w / 2 - 0.3), (-0.03, 0.03), (0.16, 0.2), bevel=0.004)
+            loop_leg_y(root, steel, sx * leg_x, (-d / 2 + 0.06, d / 2 - 0.06), h - TOP, 0.06)
+        # stretcher between the two loops (it used to stop short of them and float)
+        slab(root, steel, (-leg_x, leg_x), (-0.025, 0.025), (h - TOP - 0.06, h - TOP - 0.02), bevel=0.004, segments=1)
+        # flush power and data module in the middle of the top (Meeting board)
+        slab(root, mat("charcoal"), (-0.16, 0.16), (-0.055, 0.055), (h - 0.005, h - 0.0005), bevel=0.003, segments=1)
+        for i in range(4):
+            sx = -0.105 + i * 0.07
+            slab(root, mat("off_white"), (sx - 0.022, sx + 0.022), (-0.03, 0.03), (h - 0.002, h))
         return w, d, h
     if height == "bar":  # standing and counter tables: closed loop legs at each end with a foot rail
         for sx in (-1, 1):

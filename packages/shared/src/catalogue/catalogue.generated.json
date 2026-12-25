@@ -6339,6 +6339,7 @@
    "family": "sofa",
    "params": {
     "seats": 3,
+    "cushions": 2,
     "upholstery": "grey"
    },
    "dimsMm": null,
@@ -6800,7 +6801,7 @@
    "params": {
     "seats": 2,
     "style": "high_back",
-    "upholstery": "charcoal",
+    "upholstery": "graphite",
     "legs": "black"
    },
    "dimsMm": null,
@@ -7688,7 +7689,8 @@
    "family": "sofa",
    "params": {
     "seats": 2,
-    "upholstery": "grey"
+    "upholstery": "grey",
+    "buttons": false
    },
    "dimsMm": null,
    "dimsText": null,

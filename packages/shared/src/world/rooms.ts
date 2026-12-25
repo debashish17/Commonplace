@@ -1,10 +1,10 @@
-import { OFFICE } from "./office.js";
+import { buildOffice } from "./office.js";
 import { World } from "./schema.js";
 import type { Point } from "./walk.js";
 
 // Parsed here, not imported from `index.js`: this module is exported from there,
 // so importing it back would read `ZONES` before it is initialized.
-const ZONES = World.parse(OFFICE).zones;
+const ZONES = World.parse(buildOffice("clusters")).zones;
 
 /**
  * Bookable meeting rooms (ARCHITECTURE.md 12.10, P6-B). Only `meeting_room`,

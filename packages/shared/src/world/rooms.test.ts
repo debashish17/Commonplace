@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OFFICE_WALK, WORLD, ZONES, findPath, zoneAt, zoneDisplayName } from "./index.js";
+import { OFFICE_WALK, WORLD, ZONES, findPath, roomScreen, zoneAt, zoneDisplayName } from "./index.js";
 import { BOOKABLE_ZONES, ROOM_ENTRY, isBookableZone } from "./rooms.js";
 
 describe("bookable rooms", () => {
@@ -47,11 +47,26 @@ describe("bookable rooms", () => {
 
 describe("zone display names", () => {
   it("names a room for people, never by its id", () => {
-    expect(zoneDisplayName("acme_room")).toBe("Acme room");
+    expect(zoneDisplayName("acme_room")).toBe("Client room"); // "Acme room" only while it is Acme's (access.test.ts)
     expect(zoneDisplayName("project_room")).not.toContain("_");
   });
 
   it("falls back to the id for a zone the layout does not have", () => {
     expect(zoneDisplayName("nowhere")).toBe("nowhere");
+  });
+});
+
+describe("room wall screens (M4)", () => {
+  it("finds the TV on the north wall of the client and project rooms", () => {
+    for (const id of ["acme_room", "project_room", "meeting_a", "boardroom"]) {
+      const screen = roomScreen(id);
+      expect(screen, id).not.toBeNull();
+      const zone = ZONES.find((z) => z.id === id)!;
+      expect(screen!.z).toBeGreaterThan(zone.z);
+      expect(screen!.z).toBeLessThan(zone.z + 0.5);
+      expect(screen!.y).toBeGreaterThan(1);
+      expect(screen!.w).toBeGreaterThan(1);
+    }
+    expect(roomScreen("pod_1")).toBeNull();
   });
 });

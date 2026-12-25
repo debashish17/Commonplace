@@ -1,9 +1,0 @@
-# Review 78ec10c — relevance change not accepted
-
-Independent regression: with authorised eval-person-07 and a valid count+owner_lookup model plan, "How many open tasks does Globex CRM have, and who is handling the work?" returns only "Globex CRM has 3 open tasks." The final intentsFor filter recognises count but not the owner paraphrase, then deletes the correctly planned owner claims. This undermines the purpose of model planning. The 'other' escape only helps when no intent is recognised; mixed questions remain broken. No new regression tests accompanied the original pipeline change.
-
-Reviewer restored pipeline.ts to its pre-change 14ab998 contents and added requested-intent-review.test.ts. This preserves complete grounded answers rather than trading them for concision. Original paid traces and ledger are retained. The new runner also silently reset missing/unreadable ledgers to zero; reviewer changed that to fail closed. No paid calls during review.
-
-The recorded 12 attempts / USD1.20 reservation and six development outputs are diagnostic, not accepted product improvement or held-out quality. The runner records outputs and expected text but does not itself gold-score completeness; pipeline validation alone cannot prove that metric. Historical 120/120 citations is not a newly measured result for these six cases. The comparison runner runs deterministic then live with shared actor context, so it must isolate context before future comparisons. Saved four held-out usefulness cases were consulted during tuning; do not describe them as untouched held-out evaluation.
-
-Next: one integrated intent-completeness/relevance repair using offline injected and saved responses, no further paid calls until it passes both mixed paraphrase and irrelevant-extra checks. Do not patch only this wording or bypass the planner. Original G2 remains open.
