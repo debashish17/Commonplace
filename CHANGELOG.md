@@ -5,6 +5,8 @@
 - "Set up your office" is in Workspace → Home, above the chat, not over the 3D view.
 - One database holds several offices: the team's own, and a private copy of the demo office for each visitor (`apps/server/src/demo`). People, records, rooms, chat, files, search, the brain, notes and AI use of one are closed to the others: checked for every table and every function, and by breaking 25 of the rules on purpose. Each office has a room and a layout of its own.
 - Theo and Priya hold a scripted meeting with whoever tries the demo alone (`apps/server/src/demo/cast.ts`): about a minute on Acme and Initech, with a question for the visitor. The notes and the proposals that follow are the real ones. Whoever plays one of them, a friend or the visitor, takes that one's place.
+- The front page follows one sentence of a meeting to the changed record, shows all 313 checks of the last evaluation with the 7 that failed, and draws how the parts fit together. `/login` and `/demo` have the same look. All three work on a phone, and the front page is 350 KB.
+- The pictures of the office on these pages are taken by the app itself (`apps/web/scripts/pictures.mjs`), cut out of their background. `VITE_SITE_URL` gives a shared link its picture.
 - Pages have addresses: `/` (front page), `/demo`, `/login` and `/office`. A visitor starts a demo at `/demo` without an account, sees the office as any of its four people, and can send a friend a link into it.
 - What is said in a business call shows as subtitles. The notice that the notes are saved leads to the approvals, and one says that they are being written. Leaving for another person's view frees your chair at once.
 - The offline note-taker no longer takes a question for a decision: it waits for a yes.

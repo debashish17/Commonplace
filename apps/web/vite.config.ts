@@ -21,8 +21,23 @@ const publicFiles = (): Plugin => {
   }
 }
 
+/** The picture a shared link shows. It needs its full address, so only a build that is told it (VITE_SITE_URL) has one. */
+const sharePicture = (): Plugin => {
+  let site = ''
+  const meta = (name: string, content: string) => ({ tag: 'meta', attrs: { [name.startsWith('og:') ? 'property' : 'name']: name, content }, injectTo: 'head' as const })
+  return {
+    name: 'share-picture',
+    configResolved: ({ env }) => { site = String(env.VITE_SITE_URL ?? '').replace(/\/+$/, '') },
+    transformIndexHtml: () => (site ? [
+      meta('og:url', `${site}/`), meta('og:image', `${site}/pictures/share.jpg`), meta('og:image:width', '1200'), meta('og:image:height', '630'),
+      meta('og:image:alt', 'A cut-away model of an office with people meeting in it, and the words: The office that remembers.'),
+      meta('twitter:card', 'summary_large_image'),
+    ] : []),
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), publicFiles()],
+  plugins: [react(), publicFiles(), sharePicture()],
   resolve: {
     alias: [
       { find: /^@office\/shared$/, replacement: path.resolve(__dirname, '../../packages/shared/src/index.ts') },

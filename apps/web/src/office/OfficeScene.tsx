@@ -24,9 +24,10 @@ import BrainWall from './BrainWall'
 import Ada from './Ada'
 import Seats from './Seats'
 import { useLayout, useTheme } from './theme'
-import { OVERVIEW, TRIAL } from '../view'
+import { OVERVIEW, PICTURE, TRIAL } from '../view'
 
 const TrialStage = TRIAL ? lazy(() => import('../trial/TrialStage')) : null
+const PictureStage = PICTURE ? lazy(() => import('../picture/Stage')) : null
 
 /**
  * The 3D office, full screen under Office mode's bubbles. The camera follows the local person;
@@ -93,7 +94,7 @@ export default function OfficeScene() {
   const layout = useLayout()
   return (
     <div style={{ position: 'fixed', inset: 0, background: theme.background, visibility: active ? 'visible' : 'hidden' }} aria-hidden={!active}>
-      <Canvas orthographic shadows="soft" dpr={[1, 2]} frameloop={active ? 'always' : 'never'}
+      <Canvas orthographic shadows="soft" dpr={PICTURE ? 3 : [1, 2]} frameloop={active ? 'always' : 'never'}
         gl={renderer}
         camera={{ position: [0, 50, 0], zoom: 60 }} style={{ isolation: 'isolate' }}>
         <color key={theme.id} attach="background" args={[theme.background]} />
@@ -102,7 +103,7 @@ export default function OfficeScene() {
         <Rehearsal />
         {/* Painted here, not loaded: outside the Suspense, where a wait for some file would paint them again. */}
         <Architecture key={`walls-${theme.id}`} onPick={OVERVIEW || TRIAL ? undefined : (p) => { deselect(null); walkTo({ x: p.x, z: p.z }) }} />
-        <Cityscape />
+        {!PictureStage && <Cityscape />}
         <Suspense fallback={null}>
           <LayoutParts key={`parts-${layout}`} />
           {!OVERVIEW && !TRIAL && <WallScreens />}
@@ -110,7 +111,7 @@ export default function OfficeScene() {
           {!OVERVIEW && !TRIAL && <Ada />}
           {!OVERVIEW && !TRIAL && <Me />}
           {!OVERVIEW && !TRIAL && <Seats key={`seats-${layout}`} />}
-          {TrialStage ? <TrialStage /> : <Others />}
+          {TrialStage ? <TrialStage /> : PictureStage ? <PictureStage /> : <Others />}
           {CROWD > 0 && <Crowd />}
           <ReadySignal />
         </Suspense>
@@ -120,7 +121,7 @@ export default function OfficeScene() {
           <ToneMapping mode={ToneMappingMode.NEUTRAL} />
           <HueSaturation saturation={0.04} />
           <BrightnessContrast contrast={0.06} />
-          <Vignette offset={0.3} darkness={0.3} />
+          {PICTURE ? <></> : <Vignette offset={0.3} darkness={0.3} />}
           <SMAA />
         </EffectComposer>
       </Canvas>
