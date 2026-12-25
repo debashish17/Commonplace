@@ -1,107 +1,69 @@
 import { z } from "zod";
-import bodies from "./bodies.generated.json" with { type: "json" };
+import { BODIES, bodyFor, type BodyInfo } from "./index.js";
 
 /**
- * How an employee looks in the office: one of the Mixamo characters (apps/web/scripts/people/
- * bake.mjs) with their clothes in colours from fixed muted palettes that sit well against the grey
- * floor and oak furniture, at their own height. Face, skin and hair belong to the character.
- * Players will carry their look in M3, so it is validated here.
+ * How a person looks (M9, owner decision 2026-12-24: pick one of the baked bodies and recolour
+ * it). The body sets face, skin and hairstyle; top, trousers, shoes and hair can be recoloured
+ * (null keeps the body's own colour), and one simple accessory can be worn.
  */
+export const ACCESSORIES = ["none", "glasses", "headset", "cap"] as const;
+export const Accessory = z.enum(ACCESSORIES);
+export type Accessory = z.infer<typeof Accessory>;
 
-export const BODY_IDS = ["casual", "suit", "suit_tie"] as const;   // a woman in a blouse; men in a blazer, and a suit and tie
-export type BodyId = (typeof BODY_IDS)[number];
-
-/** The moves (clip names in the moves GLB). Sitting down and standing up play on the seat; `seated`
- * holds the end of sitting down, for turning in the chair. */
-export const MOVES = ["idle", "walk", "jog", "talk", "talk_2", "phone", "interact", "sit_down", "seated", "stand_up", "sit_talk", "type"] as const;
-export type Move = (typeof MOVES)[number];
-
-const Role = z.enum(["top", "accent", "bottom", "shoes", "fixed"]);
-
-/** bodies.generated.json, written by the bake. */
-export const BodyManifest = z.object({
-  schemaVersion: z.literal(3),
-  bodies: z.array(z.object({
-    id: z.enum(BODY_IDS),
-    height: z.number().positive(),            // metres, as baked
-    url: z.string().startsWith("/assets/people/"),
-    meshes: z.array(z.object({ name: z.string(), role: Role, tris: z.number().int().nonnegative() }).strict()),
-    tris: z.number().int().positive(),
-  }).strict()),
-  moves: z.object({
-    url: z.string().startsWith("/assets/people/"),
-    clips: z.array(z.object({ name: z.string(), seconds: z.number().positive() }).strict()),
-    metresPerSecond: z.record(z.string(), z.number().positive()),   // ground covered by walk / jog before they were pinned in place
-    standToSeat: z.number().positive(),   // metres the hips travel between standing and the seat, sitting down or getting up
-  }).strict(),
+const Hex = z.string().regex(/^#[0-9a-f]{6}$/i);
+export const Look = z.object({
+  body: z.string().min(1).max(40),
+  top: Hex.nullable(),
+  bottom: Hex.nullable(),
+  shoes: Hex.nullable(),
+  hair: Hex.nullable(),
+  accessory: Accessory,
 }).strict();
+export type Look = z.infer<typeof Look>;
+export type LookPart = "top" | "bottom" | "shoes" | "hair";
 
-export const BODIES = BodyManifest.parse(bodies);
-export type BodySpec = (typeof BODIES)["bodies"][number];
-export const bodyOf = (id: BodyId): BodySpec => BODIES.bodies.find((b) => b.id === id)!;
+/** The swatches the creator offers (any hex is valid; these read well on the textures). */
+export const LOOK_SWATCHES: Record<LookPart, readonly string[]> = {
+  top: ["#f2efe8", "#c9d6e3", "#7f9cb8", "#33475b", "#9bb08f", "#556b4e", "#d9a273", "#b0533f", "#8a6f9e", "#2a2a2a"],
+  bottom: ["#e3ddd0", "#a89f8c", "#6e7a86", "#3b4654", "#2d3a2f", "#4e3a2c", "#1f1f1f"],
+  shoes: ["#f4f4f2", "#c8b49a", "#8a5a3b", "#3c3c3c", "#1b1b1b", "#b0533f"],
+  hair: ["#f0dca0", "#c58f4c", "#8a5530", "#4a2f1d", "#1d1512", "#9a9a9a", "#b8473a"],
+};
 
-export const CLOTHING = [
-  "#34495e", "#4f7393", "#3f7f7a", "#7d9a7a", "#c99a3d", "#b5654a", "#7d3a45", "#3a3d42", "#e8e1d3",
-  "#f2f2ef", "#8a83a6", "#6b6b3c", "#a89a7a", "#4a5d78", "#24262a", "#7a7d82", "#6b4e3a",
-] as const;
-export const HEIGHT_RANGE = [1.55, 1.95] as const;
+export const ACCESSORY_LABEL: Record<Accessory, string> = { none: "None", glasses: "Glasses", headset: "Headset", cap: "Cap" };
 
-export const AvatarLook = z.object({
-  body: z.enum(BODY_IDS),
-  top: z.enum(CLOTHING),           // blouse or jacket
-  accent: z.enum(CLOTHING),        // the shirt under a jacket, and the tie
-  bottom: z.enum(CLOTHING),
-  shoes: z.enum(CLOTHING),
-  height: z.number().min(HEIGHT_RANGE[0]).max(HEIGHT_RANGE[1]),
-}).strict();
+/** Someone who has not chosen yet: the body picked from their id, its own colours. */
+export function defaultLook(personId: string): Look {
+  return { body: bodyFor(personId).id, top: null, bottom: null, shoes: null, hair: null, accessory: "none" };
+}
 
-export type AvatarLook = z.infer<typeof AvatarLook>;
+/** A synced look (JSON text) back into a Look; anything unreadable, or an unknown body, gives the default. */
+export function readLook(raw: string | null | undefined, personId: string): Look {
+  if (raw) {
+    try {
+      const parsed = Look.safeParse(JSON.parse(raw));
+      if (parsed.success && BODIES.some((b) => b.id === parsed.data.body)) return parsed.data;
+    } catch {
+      // fall through to the default
+    }
+  }
+  return defaultLook(personId);
+}
 
-const look = (l: AvatarLook) => AvatarLook.parse(l);
+/** Whether a body has separate meshes for a part (one body is a single mesh and cannot be recoloured). */
+export function canRecolour(body: BodyInfo, part: LookPart): boolean {
+  if (part === "hair") return body.meshes.some((m) => m.name === "Hair");
+  return body.meshes.some((m) => m.role === part);
+}
 
-/** Northwind's team (PROJECT_BRIEF: Maya and Arjun; the rest are fictional colleagues for the demo). */
-export const LOOK_PRESETS: readonly { id: string; name: string; role: string; look: AvatarLook }[] = [
-  { id: "maya", name: "Maya", role: "Customer success lead", look: look({ body: "casual",
-    top: "#f2f2ef", accent: "#f2f2ef", bottom: "#34495e", shoes: "#24262a", height: 1.68 }) },
-  { id: "arjun", name: "Arjun", role: "Integration engineer", look: look({ body: "suit",
-    top: "#3f7f7a", accent: "#e8e1d3", bottom: "#4a5d78", shoes: "#6b4e3a", height: 1.78 }) },
-  { id: "lena", name: "Lena", role: "Product designer", look: look({ body: "casual",
-    top: "#c99a3d", accent: "#e8e1d3", bottom: "#3a3d42", shoes: "#6b4e3a", height: 1.66 }) },
-  { id: "omar", name: "Omar", role: "Platform engineer", look: look({ body: "suit",
-    top: "#7a7d82", accent: "#24262a", bottom: "#a89a7a", shoes: "#24262a", height: 1.84 }) },
-  { id: "priya", name: "Priya", role: "Product manager", look: look({ body: "casual",
-    top: "#7d3a45", accent: "#f2f2ef", bottom: "#24262a", shoes: "#24262a", height: 1.62 }) },
-  { id: "tom", name: "Tom", role: "Account manager", look: look({ body: "suit_tie",
-    top: "#34495e", accent: "#f2f2ef", bottom: "#34495e", shoes: "#6b4e3a", height: 1.80 }) },
-  { id: "grace", name: "Grace", role: "Support engineer", look: look({ body: "casual",
-    top: "#7d9a7a", accent: "#e8e1d3", bottom: "#4a5d78", shoes: "#f2f2ef", height: 1.70 }) },
-  { id: "kenji", name: "Kenji", role: "Data analyst", look: look({ body: "suit_tie",
-    top: "#a89a7a", accent: "#f2f2ef", bottom: "#a89a7a", shoes: "#24262a", height: 1.74 }) },
-  { id: "sofia", name: "Sofia", role: "Sales lead", look: look({ body: "casual",
-    top: "#b5654a", accent: "#e8e1d3", bottom: "#34495e", shoes: "#7d3a45", height: 1.67 }) },
-  { id: "ben", name: "Ben", role: "Office manager", look: look({ body: "suit",
-    top: "#8a83a6", accent: "#f2f2ef", bottom: "#6b6b3c", shoes: "#3a3d42", height: 1.76 }) },
-];
-
-export const DEFAULT_LOOK: AvatarLook = LOOK_PRESETS[0].look;
-
-/** A look derived from any string (a user id or name), for people who have not chosen one. */
-export function lookFromSeed(seed: string): AvatarLook {
-  let h = 2166136261;
-  for (const ch of seed) h = Math.imul(h ^ ch.codePointAt(0)!, 16777619);
-  const pick = <T>(values: readonly T[]) => {
-    h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909);
-    return values[(h >>> 0) % values.length];
-  };
-  const body = pick(BODY_IDS);
-  const top = pick(CLOTHING);
-  const base = body === "casual" ? 1.6 : 1.72;
-  return {
-    body,
-    top,
-    accent: pick(CLOTHING.filter((c) => c !== top)),
-    bottom: pick(CLOTHING),
-    shoes: pick(CLOTHING),
-    height: Math.round((base + ((h >>> 0) % 1000) / 1000 * 0.18) * 100) / 100,
-  };
+/**
+ * The meshes a part's colour applies to. For the top only the outer layer is recoloured (a suit
+ * jacket, coat, hoody or sweater over a shirt), so the shirt keeps its own colour beneath.
+ */
+export function meshesFor(body: BodyInfo, part: LookPart): string[] {
+  if (part === "hair") return body.meshes.filter((m) => m.name === "Hair").map((m) => m.name);
+  const of = body.meshes.filter((m) => m.role === part).map((m) => m.name);
+  if (part !== "top" || of.length < 2) return of;
+  const outer = of.filter((n) => /suit|coat|hoody|hoodie|sweater|jacket/i.test(n));
+  return outer.length ? outer : of.slice(0, 1);
 }

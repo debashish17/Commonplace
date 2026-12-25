@@ -1,85 +1,51 @@
-import { lazy, Suspense, useEffect } from 'react'
-import { redirectFor } from './app/flow'
-import { navigate, useRoute } from './app/route'
-import AuthGate from './auth/AuthGate'
-import { authMode, useAuth } from './auth/session'
-import { GuestDemo } from './entry/Demo'
-import { InvitePage } from './entry/Invite'
-import { Landing } from './entry/Landing'
-import { SignInPage } from './entry/SignIn'
-import { Waiting } from './entry/Waiting'
-import { WelcomePage } from './entry/Welcome'
+import { Suspense, useEffect } from 'react'
+import JoinScreen from './app/JoinScreen'
+import { useApp } from './app/store'
+import SignInScreen from './auth/SignInScreen'
+import { startAuth, useAuth } from './auth/store'
+import DemoScreen from './demo/DemoScreen'
+import Landing from './entry/Landing'
+import { Office, prepareOffice } from './entry/office'
+import { detour, go, usePath } from './entry/route'
+import LoadingCard from './office/LoadingCard'
+import OfficeFailed from './OfficeFailed'
+import { OVERVIEW, TRIAL } from './view'
 
-/** The 3D office is the heavy part of the bundle: the account pages never load it. */
-const OfficeScene = lazy(() => import('./office/OfficeScene'))
-
-function Office() {
-  return (
-    <AuthGate>
-      <Suspense fallback={<Waiting />}>
-        <OfficeScene />
-      </Suspense>
-    </AuthGate>
-  )
-}
-
-/**
- * `/demo`: with a server API, a private guest copy of the demo office hosted by the server
- * (user-flow step 4); with the in-browser mock API (local development) the office itself,
- * which is already the demo.
- */
-function Demo() {
-  if (import.meta.env.VITE_API !== 'http') return <Office />
-  return (
-    <GuestDemo>
-      <Suspense fallback={<Waiting label="Preparing your demo office…" />}>
-        <OfficeScene />
-      </Suspense>
-    </GuestDemo>
-  )
-}
-
-/**
- * The app: one route table (`app/route.ts`), one flow (`app/flow.ts`), one session
- * (`auth/session.ts`). The asset library's review sheet is a static page the asset pipeline
- * writes: /assets/catalogue/review.html (opened by its address; the office no longer links to it).
- */
 export default function App() {
-  const route = useRoute()
-  const status = useAuth((s) => s.status)
-  const mode = authMode()
-  const here = window.location.pathname + window.location.search
-  const redirect = redirectFor(route, status, mode, here)
-
+  const path = usePath()
   useEffect(() => {
-    if (mode === 'supabase') void useAuth.getState().restoreSession()
-  }, [mode])
+    if (OVERVIEW || TRIAL) return
+    const elsewhere = detour(window.location.pathname, window.location.hash)
+    if (elsewhere) go(elsewhere + window.location.hash, { replace: true }) // the hash is read a moment later
+    void startAuth()
+  }, [])
+  if (OVERVIEW || TRIAL) return <TheOffice />
+  if (path === '/demo') return <DemoScreen />
+  if (path === '/login' || path === '/office') return <Inside />
+  return <Landing />
+}
 
+/** The office, and its door while nobody is signed in: the address follows. */
+function Inside() {
+  const name = useApp((s) => s.name)
+  const phase = useAuth((s) => s.phase)
+  const inside = phase === 'signedIn' || (phase === 'name' && Boolean(name))
+  useEffect(prepareOffice, [])
   useEffect(() => {
-    if (redirect) navigate(redirect, { replace: true })
-  }, [redirect])
+    if (inside) go('/office', { replace: true })
+    else if (phase === 'signedOut') go('/login', { replace: true })
+  }, [inside, phase])
+  if (phase === 'loading') return <main className="join" />
+  if (inside) return <TheOffice />
+  return phase === 'name' ? <JoinScreen /> : <SignInScreen />
+}
 
-  if (redirect) return <Waiting />
-  switch (route.name) {
-    case 'landing':
-      return <Landing />
-    case 'demo':
-      return <Demo />
-    case 'login':
-    case 'signup':
-      return <SignInPage mode={route.name} next={route.next} />
-    case 'welcome':
-      return status === 'loading' ? <Waiting label="Loading…" /> : <WelcomePage />
-    case 'invite':
-      return <InvitePage />
-    case 'office':
-    case 'myday':
-    case 'approvals':
-    case 'customers':
-    case 'notes':
-    case 'team':
-    case 'profile':
-      // One mount for the office and its pages: moving between them never reconnects.
-      return <Office />
-  }
+function TheOffice() {
+  return (
+    <OfficeFailed>
+      <Suspense fallback={<LoadingCard step="Opening the office" pct={0} />}>
+        <Office />
+      </Suspense>
+    </OfficeFailed>
+  )
 }

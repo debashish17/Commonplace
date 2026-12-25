@@ -1,50 +1,127 @@
-import { Server } from "@colyseus/core";
+import { matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
-import express from "express";
-import type { Deps } from "./deps.js";
-import { mountGuestDemos } from "./demo/wiring.js";
-import { httpRoutes } from "./http/routes.js";
+import express, { type Response } from "express";
+import { AgentRequest, AskRequest, DemoFriendsRequest, DemoJoinRequest, DemoSessionRequest, IngestRequest, SummaryRequest, type AuthConfig, type DemoKey, type DemoSession } from "@office/shared";
+import type { OfficeApi } from "./agent/http.js";
+import { AskError } from "./ask/http.js";
+import { faultOf } from "./ask/pipeline.js";
+import type { DemoDoor } from "./demo/door.js";
+import { RateLimit } from "./limits.js";
 import { OfficeRoom } from "./room/office.room.js";
 
-/**
- * Builds the one Node process that hosts the Colyseus room and the HTTP API
- * (ARCHITECTURE.md section 1). Used by `index.ts` and by tests; it builds but does not
- * listen, so tests choose their own port.
- */
-export function createServer(deps: Deps): Server {
-  // Durable live transcripts follow the same static wiring as the
-  // verifier/chat persisters (rooms are created lazily on join).
-  OfficeRoom.liveTranscripts = deps.liveTranscripts ?? null;
-  const origins = deps.env.ALLOWED_ORIGINS.split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-  // Software-rendered clients on loaded boxes can stall past the default 3 s x 2
-  // heartbeat and get terminated mid-session (P3-A evidence: 30+ min stable relaxed
-  // vs churn strict). Relax only when explicitly asked (dev/e2e); production keeps
-  // the strict defaults.
-  const relaxedPing = deps.env.WS_PING_RELAXED === "1";
+export type ServerOptions = {
+  /** Origins allowed to call the HTTP API; the first is the fallback. */
+  origins: string[];
+  /** The public demo: a copy of the demo office for each visitor. Absent: it is not offered. */
+  demo?: DemoDoor | null;
+  /** Development (M3): signs in as one of the four people seeded into the team's own office. */
+  people?: ((key: DemoKey) => Promise<DemoSession>) | null;
+  /** Whether this server checks Supabase sign-ins (the web shows its sign-in screen). */
+  signIn?: boolean;
+  /** Which AI answers: the offline fixture or a model (never which one, or any key). Tests check it. */
+  ai?: "fixture" | "model";
+  /** What signed-in people may ask over HTTP (agent/http.ts). Absent: those routes answer 503. */
+  api?: OfficeApi | null;
+  /** How many proxies stand in front, so that limits count visitors and not the proxy. */
+  proxies?: number;
+};
+
+type Parsed<T> = { success: true; data: T } | { success: false };
+type Check<T> = (body: unknown) => Parsed<T>;
+const nothing: Check<null> = () => ({ success: true, data: null });
+
+/** Send what the work gives, or say plainly what went wrong. */
+function answer(res: Response, path: string, work: Promise<unknown>): void {
+  work.then(
+    (out) => res.json(out),
+    (e: unknown) => {
+      if (e instanceof AskError) return void res.status(e.status).json({ error: e.message });
+      console.warn(`[http] ${path} failed:`, faultOf(e));
+      res.status(500).json({ error: "that did not work right now: try again" });
+    },
+  );
+}
+
+/** The one Node process: the Colyseus office room plus a small HTTP API. Builds, never listens. */
+export function createServer(options: ServerOptions): Server {
+  const demoSignIns = new RateLimit(10, 60_000);
+  const demoStarts = new RateLimit(5, 10 * 60_000);
+  const demoVisits = new RateLimit(30, 60_000);
+
   const gameServer = new Server({
-    transport: new WebSocketTransport(
-      relaxedPing ? { pingInterval: 15_000, pingMaxRetries: 10 } : {},
-    ),
+    transport: new WebSocketTransport(),
     express: (app) => {
+      app.set("trust proxy", options.proxies ?? 0);
       app.use(express.json());
       app.use((req, res, next) => {
         const origin = req.header("Origin");
-        res.header(
-          "Access-Control-Allow-Origin",
-          (origin && origins.includes(origin) ? origin : origins[0]) ?? "*",
-        );
+        const allowed = origin && options.origins.includes(origin) ? origin : options.origins[0];
+        res.header("Access-Control-Allow-Origin", allowed ?? "*");
         res.header("Vary", "Origin");
-        res.header("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
-        res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
         next();
       });
-      // Guest demo requests go to their private copy before the normal routes see them.
-      if (deps.guests) mountGuestDemos(app, deps.guests);
-      httpRoutes(app, deps);
+      app.get("/health", (_req, res) => {
+        res.json({ ok: true, ai: options.ai ?? "fixture" });
+      });
+      app.get("/auth/config", (_req, res) => {
+        const config: AuthConfig = { signIn: Boolean(options.signIn), demo: Boolean(options.demo), people: Boolean(options.people) };
+        res.json(config);
+      });
+
+      /** A route for signed-in people: their token, a checked body, and errors said plainly. */
+      const route = <T,>(method: "get" | "post", path: string, parse: Check<T>, wrong: string, run: (api: OfficeApi, token: string, body: T) => Promise<unknown>) => {
+        app[method](path, (req, res) => {
+          const token = tokenOf(req.header("Authorization"));
+          if (!options.api) return void res.status(503).json({ error: "this needs the database" });
+          if (!token) return void res.status(401).json({ error: "sign in first" });
+          const parsed = parse(req.body);
+          if (!parsed.success) return void res.status(400).json({ error: wrong });
+          answer(res, path, run(options.api, token, parsed.data));
+        });
+      };
+      route("post", "/ask", (b) => AskRequest.safeParse(b), "ask a question of 2 to 300 characters", (api, token, b) => api.ask(token, b.question, b.about));
+      route("post", "/agent", (b) => AgentRequest.safeParse(b), "say something to Ada", (api, token, b) => api.agent(token, b));
+      route("get", "/brief", nothing, "", (api, token) => api.brief(token));
+      route("post", "/summary", (b) => SummaryRequest.safeParse(b), "which page?", (api, token, b) => api.summary(token, b.page));
+      route("post", "/documents", (b) => IngestRequest.safeParse(b), "bad upload", (api, token, b) => api.ingest(token, b));
+      route("get", "/usage", nothing, "", (api, token) => api.usage(token));
+
+      /** The demo's own routes: most are for visitors who are nobody yet, so the limits count addresses. */
+      const visit = <T,>(method: "get" | "post", path: string, parse: Check<T>, wrong: string, limit: RateLimit, run: (door: DemoDoor, body: T, token: string) => Promise<unknown>) => {
+        app[method](path, (req, res) => {
+          if (!options.demo) return void res.status(404).json({ error: "the demo is off on this server" });
+          const parsed = parse(req.body);
+          if (!parsed.success) return void res.status(400).json({ error: wrong });
+          if (!limit.allow(req.ip ?? "")) return void res.status(429).json({ error: "that is a lot at once: wait a few minutes and try again" });
+          answer(res, path, run(options.demo, parsed.data, tokenOf(req.header("Authorization")) ?? ""));
+        });
+      };
+      visit("post", "/demo", nothing, "", demoStarts, (door) => door.start());
+      visit("get", "/demo", nothing, "", demoVisits, (door, _, token) => door.mine(token));
+      visit("post", "/demo/as", (b) => DemoSessionRequest.safeParse(b), "pick a demo person", demoVisits, (door, b, token) => door.as(token, b.person));
+      visit("post", "/demo/friends", (b) => DemoFriendsRequest.safeParse(b), "that is not a link to a demo", demoVisits, (door, b) => door.friends(b.code));
+      visit("post", "/demo/join", (b) => DemoJoinRequest.safeParse(b), "that is not a link to a demo", demoVisits, (door, b) => door.join(b.code, b.person));
+
+      app.post("/auth/demo", (req, res) => {
+        const parsed = DemoSessionRequest.safeParse(req.body);
+        if (!options.people) return void res.status(404).json({ error: "the demo people are not on this server" });
+        if (!parsed.success) return void res.status(400).json({ error: "pick a demo person" });
+        if (!demoSignIns.allow(req.ip ?? "")) return void res.status(429).json({ error: "too many tries: wait a minute" });
+        options.people(parsed.data.person).then(
+          (session) => res.json(session),
+          () => res.status(502).json({ error: "demo sign-in failed" }),
+        );
+      });
     },
   });
-  gameServer.define("office", OfficeRoom).filterBy(["workspaceId"]);
+  return defineOffice(gameServer);
+}
+
+const tokenOf = (header: string | undefined): string | undefined => header?.match(/^Bearer (.+)$/)?.[1];
+
+/** One room for each office. A browser joins its own office's or comes back to it, and opens no others. */
+export function defineOffice(gameServer: Server): Server {
+  gameServer.define("office", OfficeRoom).filterBy(["office"]);
+  matchMaker.controller.exposedMethods = ["joinOrCreate", "reconnect"];
   return gameServer;
 }

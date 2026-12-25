@@ -11,17 +11,16 @@ import { ELEVATION, SPRITE_YAW } from './palette'
  * proportions. Crops are drawn from the front-right, so south-facing props are mirrored.
  */
 
-const BY_REF = (() => {
+/** Props by reference item, for the current layout (M10: the scene remounts on a layout change). */
+function byRef() {
   const groups = new Map<string, SpriteProp[]>()
   for (const s of SPRITES) groups.set(s.ref, [...(groups.get(s.ref) ?? []), s])
   return groups
-})()
-const REFS = [...BY_REF.keys()]
+}
 const PLANE = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0)   // origin at the bottom edge
 
-function RefInstances({ refId, map }: { refId: string; map: THREE.Texture }) {
+function RefInstances({ refId, map, props }: { refId: string; map: THREE.Texture; props: SpriteProp[] }) {
   const ref = useRef<THREE.InstancedMesh>(null)
-  const props = BY_REF.get(refId)!
   const material = useMemo(() => new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, toneMapped: false }), [map])
   useLayoutEffect(() => {
     const instanced = ref.current
@@ -41,7 +40,9 @@ function RefInstances({ refId, map }: { refId: string; map: THREE.Texture }) {
 }
 
 export default function Sprites() {
-  const textures = useTexture(REFS.map((r) => SPRITE_IMAGES[r].url))
+  const groups = useMemo(byRef, [])
+  const refs = [...groups.keys()]
+  const textures = useTexture(refs.map((r) => SPRITE_IMAGES[r].url))
   useMemo(() => textures.forEach((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4 }), [textures])
-  return <group>{REFS.map((r, i) => <RefInstances key={r} refId={r} map={textures[i]} />)}</group>
+  return <group>{refs.map((r, i) => <RefInstances key={r} refId={r} map={textures[i]} props={groups.get(r)!} />)}</group>
 }

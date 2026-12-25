@@ -4,7 +4,10 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { WORLD, wallPieces, type Finish, type Obstacle, type Wall } from '@office/shared'
 import { PALETTE, VIEW_DIR } from './palette'
-import { avatar, OVERVIEW } from './state'
+import { seeded } from './random'
+import { avatar } from './state'
+import { useTheme } from './theme'
+import { OVERVIEW } from '../view'
 
 /**
  * Floor, walls, glass partitions and the window wall. Solid walls fade while they hide the avatar
@@ -27,11 +30,15 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number) =
 const PX = 40   // floor texture pixels per metre
 
 /** Base colour of each floor finish; concrete is the DESIGN_SPEC floor token. */
-const FINISH: Record<Finish, string> = {
+const DAYLIGHT: Record<Finish, string> = {
   oak: '#cbb293', terrazzo: '#dcd8d1', light: PALETTE.floorLight,
   carpet_slate: '#9da6af', carpet_sage: '#a5ad9e', carpet_sand: '#bbb0a0', carpet_stone: '#aaa9a7',
   carpet_charcoal: '#8b8e93', mat: '#3d4044',
 }
+/** M10: the finishes and wall colour of the current theme; Architecture remounts per theme and
+ * sets these before its parts paint. */
+let FINISH: Record<Finish, string> = DAYLIGHT
+let WALL: string = PALETTE.wallWhite
 
 const rgb = (hex: string, k = 1) => {
   const n = parseInt(hex.slice(1), 16)
@@ -113,8 +120,7 @@ function useFloorTexture() {
     canvas.width = w
     canvas.height = d
     const g = canvas.getContext('2d')!
-    let seed = 7
-    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+    const rand = seeded(7)
     // polished concrete: a faint mottle and 2 m slabs
     g.fillStyle = PALETTE.floor
     g.fillRect(0, 0, w, d)
@@ -138,11 +144,12 @@ function useFloorTexture() {
     }
     // fine grain over every finish, so nothing reads as flat paint
     const image = g.getImageData(0, 0, w, d)
-    for (let i = 0; i < image.data.length; i += 4) {
+    const px = image.data
+    for (let i = 0; i < px.length; i += 4) {
       const n = (rand() - 0.5) * 9
-      image.data[i] += n
-      image.data[i + 1] += n
-      image.data[i + 2] += n
+      px[i] += n
+      px[i + 1] += n
+      px[i + 2] += n
     }
     g.putImageData(image, 0, 0)
     for (let x = 2; x < WORLD.width; x += 4) for (let z = 2; z < WORLD.depth; z += 4) {   // pools under the ceiling downlights
@@ -171,8 +178,7 @@ function useTerrazzoTile() {
     const g = canvas.getContext('2d')!
     g.fillStyle = FINISH.terrazzo
     g.fillRect(0, 0, s, s)
-    let seed = 41
-    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+    const rand = seeded(41)
     const chips: [string, number][] = [['#8e8981', 0.3], ['#b5aea2', 0.3], ['#f5f2ed', 0.2], ['#6f6a63', 0.12], ['#c9a98a', 0.08]]
     for (let i = 0; i < 5200; i++) {
       let pick = rand(), colour = chips[0][0]
@@ -245,7 +251,7 @@ function hides(piece: Obstacle, height: number) {
 
 /** A solid or low wall piece in its own material so it can fade on its own. */
 function SolidPiece({ piece, height }: { piece: Obstacle; height: number }) {
-  const material = useMemo(() => new THREE.MeshStandardMaterial({ color: PALETTE.wallWhite, roughness: 0.92, transparent: true }), [])
+  const material = useMemo(() => new THREE.MeshStandardMaterial({ color: WALL, roughness: 0.92, transparent: true }), [])
   useFrame((_, dt) => {
     const target = !OVERVIEW && hides(piece, height) ? FADED : 1
     material.opacity += (target - material.opacity) * Math.min(1, dt * 8)
@@ -324,6 +330,9 @@ function SectionCaps() {
 }
 
 export default function Architecture({ onPick, onHover }: FloorEvents) {
+  const theme = useTheme()
+  FINISH = { ...DAYLIGHT, ...theme.finishes }
+  WALL = theme.wall
   const solid = WORLD.walls.filter((w) => w.kind !== 'glass')
   const glass = useGlass(WORLD.walls.filter((w) => w.kind === 'glass'))
   return (

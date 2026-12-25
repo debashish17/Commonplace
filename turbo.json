@@ -1,14 +1,15 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
+    // Never from the cache: it does not notice a changed .env.local or new people, and would ship the old ones.
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
+      "cache": false
     },
     "dev": {
       "cache": false,
       "persistent": true,
-      "env": ["WEB_PORT", "PORT", "VITE_SERVER_URL", "VITE_SUPABASE_URL", "VITE_SUPABASE_ANON_KEY", "VITE_AUTH_MODE", "VITE_API", "DATABASE_URL", "SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_JWKS_URL", "AUTH_MODE", "ALLOWED_ORIGINS", "LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "LLM_TRANSPORT", "LLM_REASONING_EFFORT", "WS_PING_RELAXED"]
+      "env": ["WEB_PORT", "PORT", "VITE_SERVER_URL", "ALLOWED_ORIGINS", "LLM_PROVIDER"]
     },
     "typecheck": {},
     "lint": {},

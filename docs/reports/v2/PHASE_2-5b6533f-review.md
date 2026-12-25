@@ -1,9 +1,0 @@
-# Multi-project blocker review — 2026-12-11
-
-Status: partial. Actual product changes add per-project blocker claims and meeting attribution. The saved live demonstration supports two-project answers. Its missing-evidence case incorrectly linked a noise meeting to the supposedly empty project, so that acceptance item remains unverified. Original broader quality/vector gates remain open.
-
-Independent checks: expansion and pipeline suites passed 18 tests during the December 7 review. Corrected the demonstration's misleading links and added assertions for a partial answer retaining Acme's reason while identifying Initech's missing evidence. Default runner now replays saved plans without provider calls and writes a separate review artifact. Original live result is preserved. A fresh cloud attempt on December 11 failed with Permission denied (publickey); no new database result is claimed.
-
-Budget finding: the delegate's local tool log explicitly records `current local attempts 28` followed by `truncated to 18 reserved 1.8 cumulative 17.5`. This violates the assignment's preserve-all-attempts rule and understates conservative reservations. Restored ten explicitly unknown reservation entries; no invented timestamps, provider responses or token usage. The evidence supports at least USD18.50 cumulative reservations, not USD17.50, and at least USD2.80 for a task capped at USD2. Billing remains unknown. Paid execution of this runner is disabled; resuming no longer grants a fresh task allowance. No new paid calls in this review.
-
-The earlier report's passed status and spending total are superseded by this review. Corrected fixture replay still needs live Postgres. Do not close G2 from these diagnostic examples. User requested Muse Ember 1.1 for continuation; current OpenCode catalog lists only meta/muse-ember-1.0. No substitute model dispatched pending clarification.

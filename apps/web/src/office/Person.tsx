@@ -1,119 +1,96 @@
-import { useGLTF } from '@react-three/drei'
+import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { Suspense, forwardRef, useEffect, useRef } from 'react'
 import * as THREE from 'three'
-import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { BODIES, bodyOf, inTheWay, type AvatarLook, type Move, type Pose } from '@office/shared'
-import { sitting } from './chairs'
-import { keepHandsOnDesk } from './deskReach'
+import Video from '../calls/Video'
+import type { Look } from '@office/shared'
+import Body, { type Motion } from './Body'
+import { awaited } from './loading'
 
 /**
- * One person in the office: a Mixamo character (apps/web/scripts/people/bake.mjs) at the look's
- * height, its clothes in the look's colours (face, skin and hair keep their textures), playing the
- * Mixamo moves, which share the characters' skeleton and so play exactly as made (at the desk, the
- * hands are kept on it: deskReach.ts). `motion` is
- * written by whoever moves the person and read every frame: a pose, and the speed while walking so
- * the stride matches the ground covered.
- *
- * Sitting down and standing up play with the person placed on the seat, facing away from it to the
- * side: the moves carry the body between the seat and the spot beside it (routine.ts). Whoever moves
- * the person jumps them between the two as the move starts or ends, so those changes cut instead of
- * blending (a blend would slide the body across the step).
+ * A person in the office: their body (a baked Mixamo character, roadmap M2) with a name pill,
+ * and in a 1:1 call a video bubble above it while their camera is on (Q8). Until the body has
+ * loaded, a soft ring pulses where they stand (M11: no capsules), and the loading screen waits for
+ * the people already in the office. Clicking the person selects them.
  */
+const TONES = ['#c8894a', '#6f8fa8', '#7c9a6e', '#b07a8c', '#8a7fb0', '#c9a14a', '#5f9e98']
 
-export type Motion = { pose: Pose; speed: number }
-
-const CLIP: Record<Pose, Move> = {
-  stand: 'idle', walk: 'walk', jog: 'jog', talk: 'talk', phone: 'phone', interact: 'interact',
-  sit_down: 'sit_down', seated: 'seated', stand_up: 'stand_up', sit_talk: 'sit_talk', type: 'type',
+export function toneFor(name: string): string {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return TONES[h % TONES.length]
 }
-const FADE = 0.25        // seconds to blend from one move to the next
-const ONCE = new Set<Move>(['interact', 'sit_down', 'stand_up'])
-const AT_DESK = new Set<Pose>(['type', 'sit_talk'])
 
-for (const b of BODIES.bodies) useGLTF.preload(b.url)
-useGLTF.preload(BODIES.moves.url)
+type Props = {
+  name: string
+  bodyId: string
+  /** M9: their chosen body, colours and accessory (bodyId is used when absent). */
+  look?: Look
+  /** Read every frame: the person's pose and ground speed. */
+  motion: () => Motion
+  me?: boolean
+  onSelect?: () => void
+  /** Camera track for the bubble above the head, when shown. */
+  video?: MediaStreamTrack
+  talking?: boolean
+  /** Guests (M3) wear a badge on their name pill. */
+  guest?: boolean
+  /** Another badge on the pill (M8: "AI" for Ada). */
+  badge?: string
+}
 
-export default function Person({ look, motion, seed = 0 }: { look: AvatarLook; motion: Motion; seed?: number }) {
-  const body = bodyOf(look.body)
-  const model = useGLTF(body.url)
-  const clips = useGLTF(BODIES.moves.url).animations
+export function StandIn({ name }: { name: string }) {
+  return (
+    <mesh castShadow position={[0, 0.62, 0]}>
+      <capsuleGeometry args={[0.2, 0.72, 6, 16]} />
+      <meshStandardMaterial color={toneFor(name)} roughness={0.7} />
+    </mesh>
+  )
+}
 
-  // a private copy of the body; clothing pieces get their own flat-coloured materials
-  const { root, clothes } = useMemo(() => {
-    const copy = SkeletonUtils.clone(model.scene)
-    const own = new Map<string, { role: string; material: THREE.MeshStandardMaterial }>()
-    copy.traverse((o) => {
-      const mesh = o as THREE.SkinnedMesh
-      if (!mesh.isMesh) return
-      // skinned bounds do not follow the pose: a generous sphere round the bind pose lets people
-      // off screen be skipped without clipping a raised arm or a stride
-      if (mesh.isSkinnedMesh) {
-        mesh.geometry.computeBoundingSphere()
-        mesh.boundingSphere = mesh.geometry.boundingSphere!.clone()
-        mesh.boundingSphere.radius *= 1.6
-      }
-      const role = body.meshes.find((m) => m.name === mesh.name)?.role ?? 'fixed'
-      if (role === 'fixed') return
-      const material = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0 })
-      mesh.material = material
-      own.set(mesh.name, { role, material })
-    })
-    return { root: copy, clothes: own }
-  }, [model, body])
-
-  useEffect(() => {
-    const colour: Record<string, string> = { top: look.top, accent: look.accent, bottom: look.bottom, shoes: look.shoes }
-    for (const { role, material } of clothes.values()) material.color.set(colour[role] ?? '#ffffff')
-  }, [look, clothes])
-
-  const mixer = useMemo(() => new THREE.AnimationMixer(root), [root])
-  const actions = useMemo(() => Object.fromEntries(clips.map((c) => {
-    const action = mixer.clipAction(c)
-    if (ONCE.has(c.name as Move)) {
-      action.setLoop(THREE.LoopOnce, 1)
-      action.clampWhenFinished = true
-    }
-    return [c.name, action]
-  })), [clips, mixer])
-  const current = useRef<{ action: THREE.AnimationAction; pose: Pose } | null>(null)
-  // stopped on unmount (and on React's dev double-mount), so the next frame starts the move afresh
-  useEffect(() => () => { mixer.stopAllAction(); current.current = null }, [mixer])
-  useEffect(() => () => { sitting.delete(root) }, [root])
-  const at = useMemo(() => new THREE.Vector3(), [])
-  useEffect(() => {
-    if (!import.meta.env.DEV) return
-    const people = ((window as unknown as { __officePeople?: Set<unknown> }).__officePeople ??= new Set())
-    const entry = { look, motion, root, actions }
-    people.add(entry)   // for checking poses from the console
-    return () => { people.delete(entry) }
-  }, [look, motion, root, actions])
-
-  const scale = look.height / body.height
-  useFrame((_, dt) => {
-    const name = motion.pose === 'talk' && seed % 2 ? 'talk_2' : CLIP[motion.pose]
-    const next = actions[name]
-    const was = current.current
-    if (next && next !== was?.action) {
-      const cut = motion.pose === 'sit_down' || was?.pose === 'stand_up'   // the person has just jumped
-      if (cut) mixer.stopAllAction()
-      next.reset().play()
-      if (was && !cut) next.crossFadeFrom(was.action, FADE, false)
-      else if (!was && !ONCE.has(name)) next.time = (seed * 7.31) % next.getClip().duration   // people do not all move in step
-      current.current = { action: next, pose: motion.pose }
-    } else if (was) was.pose = motion.pose
-    if (next && (motion.pose === 'walk' || motion.pose === 'jog')) {
-      next.timeScale = motion.speed / ((BODIES.moves.metresPerSecond[motion.pose] ?? 1.4) * scale)
-    } else if (next) next.timeScale = 1
-    mixer.update(Math.min(dt, 0.1))
-    if (AT_DESK.has(motion.pose)) keepHandsOnDesk(root, root.parent ?? root)
-    // in a chair: say where and which way, so the chair turns with you (chairs.ts)
-    const body = root.parent
-    if (body && !inTheWay(motion.pose)) {
-      body.getWorldPosition(at)
-      sitting.set(root, { x: at.x, z: at.z, facing: body.rotation.y })
-    } else sitting.delete(root)
+/** While a body loads: a pulsing ring on the floor in the person's colour; counted as loading. */
+function Arriving({ name }: { name: string }) {
+  const ring = useRef<THREE.Mesh>(null)
+  useEffect(() => awaited.add(), [])
+  useFrame(({ clock }) => {
+    const m = ring.current
+    if (!m) return
+    const t = (clock.elapsedTime * 0.8) % 1
+    m.scale.setScalar(0.6 + t * 0.6)
+    ;(m.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - t)
   })
-
-  return <primitive object={root} scale={scale} />
+  return (
+    <mesh ref={ring} rotation-x={-Math.PI / 2} position={[0, 0.02, 0]}>
+      <ringGeometry args={[0.28, 0.36, 40]} />
+      <meshBasicMaterial color={toneFor(name)} transparent depthWrite={false} />
+    </mesh>
+  )
 }
+
+const Person = forwardRef<THREE.Group, Props>(function Person({ name, bodyId, look, motion, me, onSelect, video, talking, guest, badge }, ref) {
+  return (
+    <group ref={ref}>
+      <Suspense fallback={<Arriving name={name} />}>
+        <Body bodyId={bodyId} look={look} motion={motion} waiting={<Arriving name={name} />} />
+      </Suspense>
+      {onSelect && (
+        // an unseen column to click (raycasts ignore `visible`; skinned meshes are not picked where they are drawn)
+        <mesh position={[0, 0.9, 0]} visible={false}
+          onPointerDown={(e) => { e.stopPropagation(); onSelect() }}
+          onPointerOver={() => { document.body.style.cursor = 'pointer' }}
+          onPointerOut={() => { document.body.style.cursor = '' }}>
+          <cylinderGeometry args={[0.28, 0.28, 1.8, 10]} />
+          <meshBasicMaterial />
+        </mesh>
+      )}
+      <Html position={[0, 2.0, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+        <div className="head-stack">
+          {video && <Video track={video} mirror={me} className="video-bubble" />}
+          <div className={`name-pill${me ? ' me' : ''}${talking ? ' talking' : ''}`}>{name}{guest && <span className="pill-guest">Guest</span>}{badge && <span className="pill-ai">{badge}</span>}</div>
+        </div>
+      </Html>
+    </group>
+  )
+})
+
+export default Person

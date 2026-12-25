@@ -1,4 +1,5 @@
 import { WORLD } from '@office/shared'
+import { seeded } from './random'
 
 /**
  * The city around the office, generated once from a fixed seed: a street grid, pavements, and on
@@ -39,10 +40,6 @@ const FACADES: Record<FacadeStyle, string[]> = {
 }
 const CAR_COLOURS = ['#e9e5dc', '#2f4a6b', '#8c9aa3', '#3b3f44', '#b5523e', '#6f8f7a', '#f2f2ef', '#e9e5dc']
 const TAXI = '#e2b640'
-
-function rng(seed: number) {
-  return () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
-}
 
 /** Cells between consecutive roads, along one axis. */
 function cells(roads: [number, number][], from: number, to: number): [number, number][] {
@@ -142,7 +139,7 @@ function building(lot: Rect, block: Rect, rand: () => number): Building {
 }
 
 function generate() {
-  const rand = rng(20261031)
+  const rand = seeded(20261031)
   const blocks: Block[] = []
   for (const [x0, x1] of cells(X_ROADS, EXTENT.x0, EXTENT.x1)) {
     for (const [z0, z1] of cells(Z_ROADS, EXTENT.z0, EXTENT.z1)) {

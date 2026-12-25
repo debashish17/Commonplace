@@ -179,11 +179,11 @@ params = { seats = 2, upholstery = "leather" }
 [[rule]]
 match = '^sofa \(2 seater\)$'
 family = "sofa"
-params = { seats = 2, upholstery = "grey" }
+params = { seats = 2, upholstery = "grey", buttons = false }   # plain back cushions on the Meeting board
 [[rule]]
 match = '^3 seater sofa$'
 family = "sofa"
-params = { seats = 3, upholstery = "grey" }
+params = { seats = 3, cushions = 2, upholstery = "grey" }   # the board shows two wide seat and back cushions
 [[rule]]
 match = '^modular sofa \(straight\)$'
 family = "sofa"
@@ -199,7 +199,7 @@ params = { seats = 3, style = "bench", upholstery = "light_fabric" }
 [[rule]]
 match = '^high-back sofa$'
 family = "sofa"
-params = { seats = 2, style = "high_back", upholstery = "charcoal", legs = "black" }
+params = { seats = 2, style = "high_back", upholstery = "graphite", legs = "black" }   # mid charcoal on the board
 [[rule]]
 match = '^l-shaped sofa \(left\)$'
 family = "sofa"

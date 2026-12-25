@@ -1,120 +1,78 @@
-import {
-  AskRequest,
-  AskResult,
-  type AskResult as AskResultType,
-  type AskSource,
-  type AuthClaims,
-} from "@office/shared";
-import type { Repo } from "../db/repo.js";
-import type { LlmClient } from "../llm/types.js";
-import { classifyQuestion } from "./classify.js";
-import { ABSTAIN_MESSAGE } from "./fixtureAnswer.js";
-import { retrieveForAsk, type RetrievedRecord } from "./retrieve.js";
+import type postgres from "postgres";
+import { asOf, searchWords, type AskAbout, type AskResponse } from "@office/shared";
+import { asPerson } from "../access/asPerson.js";
+import { officeOf } from "../access/offices.js";
+import { syncBrain } from "../brain/writer.js";
+import { officeToday } from "../clock.js";
+import type { LlmClient } from "../llm/llm.js";
+import { answer } from "./answer.js";
+import { syncIndex } from "./docs.js";
+import type { Embedder } from "./embed.js";
+import { asItWas } from "./history.js";
+import { listed, withListed } from "./lists.js";
+import { retrieve, withPending, withPicked, type Hit } from "./retrieve.js";
 
-export interface AskInput {
-  repo: Repo;
-  claims: AuthClaims;
-  /** The asking user: "my day" questions retrieve their records. */
-  userId: string;
-  question: string;
+export type AskDeps = {
+  sql: postgres.Sql;
   llm: LlmClient;
-}
-
-interface RawAnswer {
-  answer: string;
-  sourceIds: string[];
-}
+  embedder: Embedder;
+  today?: () => string;
+  /** The evaluation looks at what was found before it is answered. */
+  onHits?: (hits: readonly Hit[]) => void;
+};
 
 /**
- * Validates the LLM's raw `{ answer, sourceIds }` (the server has no zod
- * dependency, so this is a manual check; the final `AskResult` still goes
- * through its shared schema).
+ * Bring an office's brain and search index up to date. A fault in either never stops an answer
+ * (REVIEW.md R1): the question is then answered from the index as it last was.
  */
-function parseRawAnswer(value: unknown): RawAnswer | null {
-  if (typeof value !== "object" || value === null) {
-    return null;
-  }
-  const { answer, sourceIds } = value as Record<string, unknown>;
-  if (typeof answer !== "string") {
-    return null;
-  }
-  if (!Array.isArray(sourceIds) || !sourceIds.every((id) => typeof id === "string")) {
-    return null;
-  }
-  return { answer, sourceIds };
+export async function refreshSearch(deps: Pick<AskDeps, "sql" | "embedder">, office: string | null): Promise<void> {
+  if (!office) return;
+  await syncBrain(deps.sql, office).catch((e: unknown) => console.warn("[brain] could not update the brain:", faultOf(e)));
+  await syncIndex(deps.sql, deps.embedder, office).catch((e: unknown) => console.warn("[ask] could not update the index:", faultOf(e)));
 }
 
-function abstain(): AskResultType {
-  return AskResult.parse({ answer: ABSTAIN_MESSAGE, abstained: true, sources: [] });
+/** What went wrong, for the log: never a database error's message, which can quote a record. */
+export function faultOf(e: unknown): string {
+  if (e && typeof e === "object" && "code" in e) return `code ${String(e.code)}`;
+  return e instanceof Error ? e.name : "unknown error";
 }
 
-async function answerOnce(
-  llm: LlmClient,
-  question: string,
-  records: RetrievedRecord[],
-  context?: string,
-): Promise<unknown> {
+/** A search text as a vector, or null: keyword search still answers. */
+export async function queryVector(embedder: Embedder, text: string): Promise<{ vector: number[]; model: string } | null> {
   try {
-    return await llm.answer(question, records, context);
+    const [vector] = await embedder.embed([text], "query");
+    return { vector, model: embedder.model };
   } catch {
     return null;
   }
 }
 
-/**
- * The ask pipeline (ARCHITECTURE.md section 8): classify by rules, retrieve the
- * matching records, abstain when nothing was retrieved or the class is `other`,
- * otherwise let the LLM compose `{ answer, sourceIds }` from only those records.
- * Invalid shapes are retried once; unknown or missing citations abstain.
- */
-export async function askQuestion(input: AskInput): Promise<AskResultType> {
-  if (!AskRequest.safeParse({ question: input.question }).success) {
-    return abstain();
-  }
-  const question = input.question.trim();
-  const [projects, accounts] = await Promise.all([
-    input.repo.projects(input.claims),
-    input.repo.accounts(input.claims),
-  ]);
-  const classified = classifyQuestion(question, {
-    projects: projects.map((p) => ({ id: p.id, name: p.name })),
-    accounts: accounts.map((a) => ({ id: a.id, name: a.name })),
-  });
-  if (classified.class === "other") {
-    return abstain();
-  }
-  const retrieved = await retrieveForAsk(input.repo, input.claims, input.userId, classified);
-  if (retrieved.length === 0) {
-    return abstain();
-  }
+/** Search the records as a person: what they may see, with waiting changes beside their records. */
+export async function search(deps: Pick<AskDeps, "sql" | "embedder">, personId: string, text: string, k = 12): Promise<Hit[]> {
+  const query = await queryVector(deps.embedder, text);
+  return asPerson(deps.sql, personId, async (tx) => withPending(tx, await retrieve(tx, text, query, k)));
+}
 
-  const byId = new Map(retrieved.map((entry) => [entry.id, entry]));
-  // "My day" records are the asker's own, which the records themselves do not say: a live model
-  // given Maya's tasks without this answered that it had no record of her day.
-  const context =
-    classified.class === "my_day"
-      ? `Asked by ${input.claims.name}, about their own day. The records are ${input.claims.name}'s ` +
-        "own open tasks, the commitments with due dates on the accounts, and recent meetings. " +
-        "Summarise what is on their plate, soonest due first, addressed to them."
-      : undefined;
-  let raw = parseRawAnswer(await answerOnce(input.llm, question, retrieved, context));
-  if (!raw) {
-    raw = parseRawAnswer(await answerOnce(input.llm, question, retrieved, context));
-  }
-  if (!raw || raw.answer.trim().length === 0 || raw.sourceIds.length === 0) {
-    return abstain();
-  }
-  const sources: AskSource[] = [];
-  for (const id of raw.sourceIds) {
-    const entry = byId.get(id);
-    if (!entry || sources.some((source) => source.id === id)) {
-      if (!entry) {
-        return abstain();
-      }
-      continue;
-    }
-    sources.push({ type: entry.type, id: entry.id, label: entry.label });
-  }
-  const result = AskResult.safeParse({ answer: raw.answer.trim(), abstained: false, sources });
-  return result.success ? result.data : abstain();
+/** The fixed question pipeline: refresh the index, retrieve as the asker, answer, check citations. */
+export async function askOffice(deps: AskDeps, personId: string, question: string, about?: AskAbout): Promise<AskResponse> {
+  await refreshSearch(deps, await officeOf(deps.sql, personId));
+  const today = deps.today?.() ?? officeToday();
+  const past = asOf(question, today);
+  const text = past?.rest ?? searchWords(question, today);
+  const query = await queryVector(deps.embedder, text);
+  const { hits, picked, list } = await asPerson(deps.sql, personId, async (tx) => {
+    let found = await retrieve(tx, text, query);
+    if (about) found = await withPicked(tx, found, about);
+    const list = past || about ? null : await listed(tx, question, today, personId);
+    if (list) found = withListed(list, found);
+    return {
+      list,
+      // What is only proposed now says nothing about the past.
+      hits: past ? await asItWas(tx, found, past.day) : await withPending(tx, found),
+      picked: Boolean(about && found[0]?.refId === about.refId),
+    };
+  });
+  deps.onHits?.(hits);
+  const out = await answer(deps.llm, { question, today, past: Boolean(past), picked, list: list?.words }, hits);
+  return { ...out, ...(past?.day && out.claims.length ? { asOf: past.day } : {}), ...(list ? { looked: list.words } : {}) };
 }

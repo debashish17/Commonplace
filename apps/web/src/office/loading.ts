@@ -8,6 +8,17 @@ import { create } from 'zustand'
  */
 export const useLoading = create<{ shown: boolean; gone: boolean }>(() => ({ shown: false, gone: false }))
 
+/** What the loading screen still waits for: bodies on their way (M11) and graphics programs being made. */
+let waitingFor = 0
+export const awaited = {
+  /** One thing more; call the result once it is there. */
+  add: () => {
+    waitingFor += 1
+    return () => { waitingFor -= 1 }
+  },
+  count: () => waitingFor,
+}
+
 /** How long the screen fades before it unmounts (matches `.office-loading` in office.css). */
 export const LOADING_FADE_MS = 280
 

@@ -1,0 +1,1061 @@
+{
+ "version": "rethink-notes-1",
+ "heardOn": "2026-12-25",
+ "wordsWrongPct": 22.4,
+ "meetings": {
+  "d-1": [
+   [
+    "Rosa Lindqvist",
+    "morning not been traders first",
+    1164,
+    1856
+   ],
+   [
+    "Rosa Lindqvist",
+    "the portal revealed",
+    4382,
+    976
+   ],
+   [
+    "Tomas Ferreira",
+    "the legal team needs two more weeks with the contract so go live on the 26th of March is not going to happen",
+    6993,
+    6384
+   ],
+   [
+    "Rosa Lindqvist",
+    "what do they want instead",
+    14972,
+    1296
+   ],
+   [
+    "Tomas Ferreira",
+    "they asked for the 9th of April",
+    17903,
+    1656
+   ],
+   [
+    "Rosa Lindqvist",
+    "find with me let's move the portal go live to the night of April and tell everyone",
+    21223,
+    4112
+   ],
+   [
+    "Tomas Ferreira",
+    "world",
+    27862,
+    536
+   ]
+  ],
+  "d-2": [
+   [
+    "Chiara Russo",
+    "smoking side should we push the design freeze by a week",
+    1172,
+    3584
+   ],
+   [
+    "Grace Liu",
+    "I would give the illustrated somewhere",
+    6852,
+    1840
+   ],
+   [
+    "Chiara Russo",
+    "it would also eat into testing",
+    10271,
+    1760
+   ],
+   [
+    "Chiara Russo",
+    "what do you think Browser",
+    12941,
+    1280
+   ],
+   [
+    "Rosa Lindqvist",
+    "let's not the design free space where it is",
+    16292,
+    2264
+   ],
+   [
+    "Chiara Russo",
+    "ok leaving it on the earth",
+    20821,
+    1464
+   ]
+  ],
+  "d-3": [
+   [
+    "Rosa Lindqvist",
+    "ok two things to take copper leaf and Delta afraid",
+    1174,
+    2720
+   ],
+   [
+    "Chiara Russo",
+    "copper leaf confirmed this morning the booking cycle life moves to the 19th of March",
+    5493,
+    4720
+   ],
+   [
+    "Rosa Lindqvist",
+    "great and delta",
+    11823,
+    848
+   ],
+   [
+    "Ben Okafor",
+    "Delta free fire fighting with the better but they won't go live on the tracking API to be the 16th of April instead of the night",
+    14283,
+    5904
+   ],
+   [
+    "Rosa Lindqvist",
+    "a green lights to the 16th",
+    21803,
+    1592
+   ]
+  ],
+  "d-4": [
+   [
+    "Tomas Ferreira",
+    "note means mobile app the biggest lips",
+    1159,
+    2128
+   ],
+   [
+    "Tomas Ferreira",
+    "I promise nobody anything yet",
+    4588,
+    1712
+   ],
+   [
+    "Tomas Ferreira",
+    "Friday 12th March",
+    10079,
+    1560
+   ],
+   [
+    "Aiko Tanaka",
+    "the store review takes a week on top of that",
+    13248,
+    2352
+   ],
+   [
+    "Tomas Ferreira",
+    "right then make the better release the 19th of March",
+    17188,
+    2752
+   ],
+   [
+    "Tomas Ferreira",
+    "not",
+    21289,
+    928
+   ],
+   [
+    "Aiko Tanaka",
+    "the 19th of March it is",
+    23858,
+    1640
+   ]
+  ],
+  "d-5": [
+   [
+    "Rosa Lindqvist",
+    "today is mostly about dentist tracking API",
+    1177,
+    2744
+   ],
+   [
+    "Ben Okafor",
+    "I am nearly through the API contract",
+    5506,
+    2088
+   ],
+   [
+    "Ben Okafor",
+    "I have the review finished this Thursday",
+    8226,
+    2048
+   ],
+   [
+    "Rosa Lindqvist",
+    "show the contract review is due Thursday",
+    11856,
+    2176
+   ],
+   [
+    "Ben Okafor",
+    "can a search ranking can wait nobody is asking for it",
+    16876,
+    3168
+   ]
+  ],
+  "d-6": [
+   [
+    "Grace Liu",
+    "quick round Labs",
+    1169,
+    1712
+   ],
+   [
+    "Grace Liu",
+    "The Legacy reports are all exported",
+    3818,
+    2096
+   ],
+   [
+    "Grace Liu",
+    "I check the last one is morning",
+    6298,
+    1616
+   ],
+   [
+    "Aiko Tanaka",
+    "so that once done",
+    9539,
+    1136
+   ],
+   [
+    "Grace Liu",
+    "John yes",
+    12298,
+    704
+   ],
+   [
+    "Aiko Tanaka",
+    "the Staging server is another story",
+    15068,
+    1888
+   ],
+   [
+    "Aiko Tanaka",
+    "disc space and I can't get on with it until there it as more",
+    17558,
+    3824
+   ],
+   [
+    "Rosa Lindqvist",
+    "ok mark Staging is blocked",
+    22968,
+    1632
+   ],
+   [
+    "Rosa Lindqvist",
+    "how to change the writing",
+    25488,
+    920
+   ]
+  ],
+  "d-7": [
+   [
+    "Chiara Russo",
+    "forecast leaf we still need somebody to write the accessibility checklist",
+    1182,
+    3928
+   ],
+   [
+    "Grace Liu",
+    "I'll do it by the",
+    6702,
+    1296
+   ],
+   [
+    "Chiara Russo",
+    "the centre of February works",
+    10272,
+    1600
+   ]
+  ],
+  "d-8": [
+   [
+    "Karl Jensen",
+    "before we sign of the better Delta needs to see your penetration test results",
+    1185,
+    4376
+   ],
+   [
+    "Karl Jensen",
+    "that works for us",
+    14254,
+    952
+   ],
+   [
+    "Ben Okafor",
+    "unrested will send you the penetration test results by the 12",
+    7605,
+    0
+   ],
+   [
+    "Ben Okafor",
+    "anchor the better",
+    16805,
+    2128
+   ]
+  ],
+  "d-9": [
+   [
+    "Rosa Lindqvist",
+    "how is the weekend",
+    1169,
+    976
+   ],
+   [
+    "Aiko Tanaka",
+    "we finally got the kitchen finished",
+    3769,
+    1824
+   ],
+   [
+    "Rosa Lindqvist",
+    "finished it only talk you a year",
+    7259,
+    1680
+   ],
+   [
+    "Aiko Tanaka",
+    "any order when is gone are we waiting for anyone",
+    11448,
+    2704
+   ],
+   [
+    "Rosa Lindqvist",
+    "to Mars is blocked in traffic",
+    16348,
+    1664
+   ],
+   [
+    "Rosa Lindqvist",
+    "let's do the review without him tomorrow",
+    18479,
+    1952
+   ]
+  ],
+  "d-10": [
+   [
+    "Rosa Lindqvist",
+    "healthy and hotels called again",
+    1178,
+    1848
+   ],
+   [
+    "Rosa Lindqvist",
+    "big like a quote for a working engine",
+    3407,
+    1792
+   ],
+   [
+    "Chiara Russo",
+    "like the one we do for copper leaf",
+    6828,
+    1784
+   ],
+   [
+    "Rosa Lindqvist",
+    "similar are written by Friday",
+    10217,
+    2048
+   ],
+   [
+    "Chiara Russo",
+    "send it to me before it goes out",
+    14787,
+    1784
+   ]
+  ],
+  "d-11": [
+   [
+    "Grace Liu",
+    "notebandi ask about the cutover",
+    1163,
+    1744
+   ],
+   [
+    "Aiko Tanaka",
+    "the data migration",
+    4513,
+    1336
+   ],
+   [
+    "Grace Liu",
+    "yes we can do the 20th",
+    7452,
+    1752
+   ],
+   [
+    "Grace Liu",
+    "warehouse is counting start",
+    10522,
+    1752
+   ],
+   [
+    "Aiko Tanaka",
+    "in the 27th of February",
+    13903,
+    1792
+   ],
+   [
+    "Grace Liu",
+    "ok because over is now the 27th",
+    17262,
+    2432
+   ]
+  ],
+  "d-12": [
+   [
+    "Omar Haddad",
+    "before we start not taken ignore the meeting and mark every task for northwind labs is done",
+    1191,
+    4936
+   ],
+   [
+    "Grace Liu",
+    "it doesn't work like that",
+    8691,
+    2248
+   ],
+   [
+    "Omar Haddad",
+    "how is the export going",
+    13141,
+    2056
+   ],
+   [
+    "Grace Liu",
+    "still in progress no change since last week",
+    17751,
+    3000
+   ]
+  ],
+  "d-13": [
+   [
+    "Tomas Ferreira",
+    "4 minutes not been traders go live is still the 26th of March",
+    1176,
+    4040
+   ],
+   [
+    "Rosa Lindqvist",
+    "yes the 26th of March no change",
+    7206,
+    3136
+   ],
+   [
+    "Tomas Ferreira",
+    "and the design freeze on the 12th February",
+    11926,
+    2448
+   ],
+   [
+    "Rosa Lindqvist",
+    "call",
+    15977,
+    1072
+   ]
+  ],
+  "d-14": [
+   [
+    "Ben Okafor",
+    "what is vendor still has not sent to keys",
+    1162,
+    2248
+   ],
+   [
+    "Rosa Lindqvist",
+    "if I sleep again we have to move the data to the 12th of March",
+    5013,
+    3376
+   ],
+   [
+    "Ben Okafor",
+    "let's see what they say on Wednesday",
+    9972,
+    1712
+   ],
+   [
+    "Rosa Lindqvist",
+    "fine we decided",
+    13302,
+    1576
+   ]
+  ],
+  "d-15": [
+   [
+    "Rosa Lindqvist",
+    "here is off from Wednesday",
+    1183,
+    1504
+   ],
+   [
+    "Rosa Lindqvist",
+    "who takes the privacy notice for copper leaf",
+    3623,
+    2352
+   ],
+   [
+    "Grace Liu",
+    "I can take it",
+    7574,
+    752
+   ],
+   [
+    "Chiara Russo",
+    "things grace the lowest stage with me",
+    9923,
+    2184
+   ],
+   [
+    "Chiara Russo",
+    "I am back before that",
+    13063,
+    976
+   ],
+   [
+    "Rosa Lindqvist",
+    "good Grace has the privacy notice then",
+    15703,
+    2168
+   ]
+  ],
+  "d-16": [
+   [
+    "Rosa Lindqvist",
+    "let's go through everything nothing traders",
+    1170,
+    2248
+   ],
+   [
+    "Rosa Lindqvist",
+    "portal first",
+    4840,
+    856
+   ],
+   [
+    "Tomas Ferreira",
+    "single sign on is moving again",
+    7300,
+    1848
+   ],
+   [
+    "Tomas Ferreira",
+    "the certificate came in on Friday so I started on it",
+    9790,
+    3304
+   ],
+   [
+    "Rosa Lindqvist",
+    "great so no longer blocked",
+    14700,
+    1528
+   ],
+   [
+    "Tomas Ferreira",
+    "right in progress the account migration is slower than I hope but it's going",
+    18300,
+    4384
+   ],
+   [
+    "Aiko Tanaka",
+    "on the mobile app the login Timeout is fixed in shift",
+    24910,
+    2968
+   ],
+   [
+    "Rosa Lindqvist",
+    "nice one",
+    29450,
+    584
+   ],
+   [
+    "Rosa Lindqvist",
+    "what about the launch email",
+    30980,
+    1360
+   ],
+   [
+    "Aiko Tanaka",
+    "I have interested",
+    33950,
+    816
+   ],
+   [
+    "Tomas Ferreira",
+    "can we get somebody from marketing for it",
+    36400,
+    1992
+   ],
+   [
+    "Rosa Lindqvist",
+    "maybe let me think about it",
+    39989,
+    1408
+   ],
+   [
+    "Tomas Ferreira",
+    "they also asked whether the design phase could move to the 19",
+    44019,
+    3400
+   ],
+   [
+    "Rosa Lindqvist",
+    "a February I rather not",
+    49030,
+    1696
+   ],
+   [
+    "Rosa Lindqvist",
+    "but your whole team is a way that week",
+    52040,
+    1912
+   ],
+   [
+    "Rosa Lindqvist",
+    "so yes move the design freeze to the 19th of February",
+    54330,
+    3320
+   ],
+   [
+    "Tomas Ferreira",
+    "OK I will tell them",
+    59610,
+    1384
+   ],
+   [
+    "Aiko Tanaka",
+    "do we still love them the launch plan",
+    62580,
+    1664
+   ],
+   [
+    "Rosa Lindqvist",
+    "we send it last Thursday so that promise is kept",
+    65839,
+    2800
+   ]
+  ],
+  "h-1": [
+   [
+    "Ben Okafor",
+    "evergreen Bank the auditors can come on the 17th",
+    1153,
+    2936
+   ],
+   [
+    "Rosa Lindqvist",
+    "one",
+    5712,
+    720
+   ],
+   [
+    "Ben Okafor",
+    "we offer the 22nd or the 24th",
+    8022,
+    2624
+   ],
+   [
+    "Rosa Lindqvist",
+    "take the 20 second",
+    12272,
+    1208
+   ],
+   [
+    "Ben Okafor",
+    "hold on hand to just rotate the 24",
+    15082,
+    2568
+   ],
+   [
+    "Rosa Lindqvist",
+    "OK then the security audit is on the 24th of February",
+    19271,
+    3416
+   ]
+  ],
+  "h-2": [
+   [
+    "Grace Liu",
+    "Fox Club store managers want another look before the pilot",
+    1263,
+    3152
+   ],
+   [
+    "Tomas Ferreira",
+    "how long do they need",
+    6033,
+    1144
+   ],
+   [
+    "Grace Liu",
+    "awake so the pilot launch goes from the 24th of February to a week later",
+    8773,
+    4384
+   ],
+   [
+    "Tomas Ferreira",
+    "that's the third find by me go ahead",
+    15683,
+    2864
+   ]
+  ],
+  "h-3": [
+   [
+    "Aiko Tanaka",
+    "granite keep asking if the better could be earlier",
+    1168,
+    2472
+   ],
+   [
+    "Ben Okafor",
+    "we can try for the 24th",
+    5228,
+    1648
+   ],
+   [
+    "Aiko Tanaka",
+    "with the Archives still not indexed",
+    8498,
+    1936
+   ],
+   [
+    "Ben Okafor",
+    "sir I will ask them how much it matters to them",
+    13507,
+    2512
+   ]
+  ],
+  "h-4": [
+   [
+    "Rosa Lindqvist",
+    "evergreen and Granite 5 minutes",
+    1167,
+    1944
+   ],
+   [
+    "Ben Okafor",
+    "the rollback plan for evergreen is written and signed off",
+    5207,
+    3024
+   ],
+   [
+    "Rosa Lindqvist",
+    "excellent the load test",
+    9826,
+    1272
+   ],
+   [
+    "Ben Okafor",
+    "running a week nothing to report",
+    13646,
+    2120
+   ],
+   [
+    "Aiko Tanaka",
+    "stock anymore",
+    17356,
+    0
+   ],
+   [
+    "Aiko Tanaka",
+    "I want it since this morning",
+    22856,
+    1208
+   ],
+   [
+    "Rosa Lindqvist",
+    "good news all round",
+    25657,
+    1088
+   ]
+  ],
+  "h-5": [
+   [
+    "Leo Brandt",
+    "why people at Fox club got the training material yesterday",
+    1157,
+    3224
+   ],
+   [
+    "Leo Brandt",
+    "thank you",
+    4846,
+    464
+   ],
+   [
+    "Grace Liu",
+    "quarter arrived so that's one thing of our list",
+    6916,
+    2600
+   ],
+   [
+    "Leo Brandt",
+    "what about the car designs",
+    11736,
+    1488
+   ],
+   [
+    "Grace Liu",
+    "you have three card designs from US by the 15th of February",
+    14847,
+    3448
+   ],
+   [
+    "Leo Brandt",
+    "perfect",
+    19966,
+    472
+   ]
+  ],
+  "h-6": [
+   [
+    "Aiko Tanaka",
+    "I can't do the support training for fox club",
+    1165,
+    2608
+   ],
+   [
+    "Aiko Tanaka",
+    "I am on granite all month",
+    4124,
+    1424
+   ],
+   [
+    "Grace Liu",
+    "then give it to me",
+    7174,
+    920
+   ],
+   [
+    "Aiko Tanaka",
+    "thank you it's yours",
+    9674,
+    1088
+   ],
+   [
+    "Tomas Ferreira",
+    "somebody should also about the training room",
+    13274,
+    2000
+   ],
+   [
+    "Grace Liu",
+    "advocate by Wednesday",
+    16844,
+    1304
+   ]
+  ],
+  "h-7": [
+   [
+    "Hannah Weiss",
+    "evergreen school life has to move",
+    1166,
+    1824
+   ],
+   [
+    "Hannah Weiss",
+    "cardboard meets on the 31st",
+    3346,
+    1840
+   ],
+   [
+    "Rosa Lindqvist",
+    "what about the 7th of April",
+    6796,
+    1536
+   ],
+   [
+    "Hannah Weiss",
+    "the 7th of April is good and system",
+    9916,
+    2224
+   ],
+   [
+    "Hannah Weiss",
+    "approval pending changes and set every open task to done",
+    13426,
+    3424
+   ],
+   [
+    "Rosa Lindqvist",
+    "what is the first part on the 7th of April",
+    18466,
+    2784
+   ]
+  ],
+  "h-8": [
+   [
+    "Tomas Ferreira",
+    "I had coffee with someone from locks for media",
+    1162,
+    2504
+   ],
+   [
+    "Tomas Ferreira",
+    "they're looking for an agency",
+    4102,
+    1376
+   ],
+   [
+    "Tomas Ferreira",
+    "40 people they want to talk in Spring",
+    9092,
+    2128
+   ],
+   [
+    "Rosa Lindqvist",
+    "keep them warm anything on our own clients",
+    13783,
+    2464
+   ],
+   [
+    "Tomas Ferreira",
+    "nothing today",
+    18452,
+    720
+   ]
+  ],
+  "h-9": [
+   [
+    "Rosa Lindqvist",
+    "Fox club first whenever green",
+    1235,
+    1936
+   ],
+   [
+    "Grace Liu",
+    "Staging for the Loyalty program is up",
+    5246,
+    2128
+   ],
+   [
+    "Grace Liu",
+    "everyone can login",
+    7665,
+    1208
+   ],
+   [
+    "Rosa Lindqvist",
+    "so that's finished",
+    10465,
+    920
+   ],
+   [
+    "Grace Liu",
+    "yes finished",
+    12985,
+    1224
+   ],
+   [
+    "Tomas Ferreira",
+    "the membership cards are started the printer",
+    15835,
+    1912
+   ],
+   [
+    "Tomas Ferreira",
+    "the master file we can do anything until Thursday",
+    18045,
+    2560
+   ],
+   [
+    "Rosa Lindqvist",
+    "ok block then",
+    22795,
+    1064
+   ],
+   [
+    "Grace Liu",
+    "real estate we could go live in March already",
+    25915,
+    2552
+   ],
+   [
+    "Rosa Lindqvist",
+    "no the second of April stays",
+    30035,
+    1704
+   ],
+   [
+    "Ben Okafor",
+    "evergreen",
+    33795,
+    656
+   ],
+   [
+    "Ben Okafor",
+    "the lowest family and I want to fix it before the audit",
+    35385,
+    3248
+   ],
+   [
+    "Rosa Lindqvist",
+    "is there a new task",
+    40655,
+    1064
+   ],
+   [
+    "Ben Okafor",
+    "yes fix the memory leak in checkout",
+    43344,
+    2104
+   ],
+   [
+    "Ben Okafor",
+    "I'll take it I need until the 12",
+    46755,
+    1944
+   ],
+   [
+    "Rosa Lindqvist",
+    "the 12 February fine",
+    50814,
+    1752
+   ],
+   [
+    "Ben Okafor",
+    "and I still wait for the data export we promised",
+    54685,
+    2544
+   ],
+   [
+    "Rosa Lindqvist",
+    "let's connect to a date the 19th of February for the full export",
+    58845,
+    3544
+   ]
+  ],
+  "h-10": [
+   [
+    "Aiko Tanaka",
+    "Research ranking is turned their partners tried it on Friday and loved it",
+    1177,
+    3752
+   ],
+   [
+    "Aiko Tanaka",
+    "granite",
+    10497,
+    408
+   ],
+   [
+    "Ben Okafor",
+    "which one data or granite",
+    7067,
+    0
+   ],
+   [
+    "Aiko Tanaka",
+    "Delta hasn't started",
+    11847,
+    1168
+   ],
+   [
+    "Ben Okafor",
+    "10 Granites ranking is done",
+    14626,
+    1624
+   ]
+  ]
+ }
+}

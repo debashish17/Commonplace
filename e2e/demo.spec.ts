@@ -1,183 +1,116 @@
-import { test, expect } from "./helpers/twoUsers";
-import {
-  ABSTAIN_TEXT,
-  APPROVED_DATE,
-  CEO_QUESTION,
-  DEMO_ACCOUNT_ID,
-  DEMO_PROJECT_ID,
-  DEMO_VIEWPORT,
-  STATUS_QUESTION,
-  WEBHOOK_TASK_ID,
-  askQuestion,
-  drawerHeading,
-  freezeRender,
-  netPlayerNames,
-  openAcmeOverlay,
-  serverBaseUrl,
-  waitAskAnswer,
-  waitDrawerHeading,
-  waitOnline,
-  waitReady,
-  walkToAcmeRoom,
-} from "./helpers/demo";
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
-// P3-E: the PROJECT_BRIEF.md section 5 demo script in two browsers (Maya and
-// Arjun) against the local stack with FixtureLlm: both join; the Acme wall
-// display shows the status; Maya processes the meeting; she approves three
-// changes and rejects one; Arjun's view updates live; the status question gets
-// a cited answer; the CEO question abstains. Also: the rejected change left
-// its record untouched, and a reload restores state.
-//
-// Every wait below is a schedule bound for the contended SwiftShader box (see
-// e2e/helpers/demo.ts); the assertions after them are the demo script
-// unchanged. The demo backend is the deterministic in-memory repo: the e2e
-// server boots without DATABASE_URL (playwright.config.ts sets only PORT).
-//
-// Order matters for speed: Arjun loads first on the quiet box and freezes his
-// renderer (he needs no more frames), so Maya then loads and walks with the
-// CPU to herself. Measured 295 s end to end on the 4-vCPU box; the 900 s
-// budget below is the config default, kept explicit with 3x headroom.
-test.setTimeout(900_000);
+/**
+ * The way in: the front page, and a visitor's own copy of the demo with its scripted meeting.
+ * Needs the local database and DEMO_PASSWORD; skipped when the server opens no demo offices.
+ */
+const serverUrl = process.env.VITE_SERVER_URL ?? `http://localhost:${process.env.PORT ?? 2567}`;
 
-test("the demo, end to end", async ({ alice: maya, bob: arjun }) => {
-  // Small viewports before anything loads: raster cost scales with pixels.
-  await maya.page.setViewportSize(DEMO_VIEWPORT);
-  await arjun.page.setViewportSize(DEMO_VIEWPORT);
-
-  // 1. Both join, one renderer at a time.
-  await arjun.page.goto("/?name=Arjun&noao&noshadow");
-  await waitReady(arjun.page);
-  await waitOnline(arjun.page);
-  await arjun.page.evaluate(() => {
-    (window as unknown as { __demoNoReload?: number }).__demoNoReload = 1;
-  });
-  await freezeRender(arjun.page);
-
-  await maya.page.goto("/?name=Maya&noao&noshadow");
-  await waitReady(maya.page);
-  await waitOnline(maya.page);
-  const target = await walkToAcmeRoom(maya.page);
-  expect(target.x).toBeGreaterThanOrEqual(11.5);
-  expect(target.x).toBeLessThanOrEqual(18.5);
-  expect(await netPlayerNames(maya.page)).toContain("Arjun");
-  expect(await netPlayerNames(arjun.page)).toContain("Maya");
-
-  // 2. Maya walks into the Acme room; the wall display shows the status.
-  // Bound: her client-side prediction catches up to the server at the frame
-  // rate (measured 164 s twice, 158 s once; the server itself walks it in ~15 s).
-  await maya.page
-    .getByRole("button", { name: "Process meeting" })
-    .waitFor({ state: "visible", timeout: 480_000 });
-  // Entering the room mounts the call panel ("Calls unavailable" with no call
-  // service; calls.spec pins this). It docks over the drawer column, so dismiss
-  // it the way a user would before the drawer decisions below.
-  await expect(maya.page.getByTestId("call-panel")).toBeVisible({ timeout: 120_000 });
-  await maya.page.getByRole("button", { name: "Dismiss" }).click({ timeout: 60_000 });
-  await expect(maya.page.getByTestId("call-panel")).toBeHidden({ timeout: 60_000 });
-  await freezeRender(maya.page);
-  await expect(maya.page.locator('[data-testid="remote-name"]', { hasText: "Arjun" })).toBeVisible({
-    timeout: 240_000,
-  });
-  await expect(arjun.page.locator('[data-testid="remote-name"]', { hasText: "Maya" })).toBeVisible({
-    timeout: 240_000,
-  });
-
-  const wallBefore = await openAcmeOverlay(maya.page);
-  expect(wallBefore).toContain("Acme Corp");
-  expect(wallBefore).toContain("Implementation");
-  // The seeded 15 Nov state also proves the server started fresh: a reused
-  // server would already show the approved 22 Nov.
-  expect(wallBefore).toContain("Go-live by 15 Nov");
-  expect(wallBefore).toContain("Go-live · 15 Nov");
-  await maya.page.keyboard.press("Escape");
-
-  // 3. Maya runs the meeting through the pipeline. The drawer overlaps the
-  // MeetingBar at the small demo viewport, so it is collapsed (real UI) for
-  // the click and reopened after; the Process click itself is the real button.
-  await maya.page
-    .locator(".pan-drawer")
-    .getByRole("button", { name: "Collapse panel" })
-    .click({ force: true, timeout: 60_000 });
-  await maya.page.getByRole("button", { name: "Process meeting" }).click({ force: true, timeout: 60_000 });
-  await maya.page.getByRole("navigation", { name: "App" }).getByText("Approvals", { exact: true }).click({ force: true, timeout: 120_000 });
-  await waitDrawerHeading(maya.page, "maya", "Approvals (4)");
-  await waitDrawerHeading(arjun.page, "arjun", "Approvals (4)");
-  const summary = await maya.page.getByLabel("Meeting summary").textContent();
-  expect(summary).toContain("22 Nov");
-
-  // 4 + 5. Maya approves three changes and rejects one; both views update live.
-  const decisions = [
-    { title: "Move milestone date", decision: "Approve", heading: "Approvals (3)" },
-    { title: "Update commitment", decision: "Approve", heading: "Approvals (2)" },
-    { title: "Reassign task", decision: "Reject", heading: "Approvals (1)" },
-    { title: "New task", decision: "Approve", heading: "My day" },
-  ] as const;
-  for (const step of decisions) {
-    const card = maya.page.locator(".pan-change", { hasText: step.title });
-    const button = card.getByRole("button", { name: step.decision });
-    // Idle-sync: a decision disables every card until its refetch lands, but the
-    // heading can flip first over the live broadcast — and force:click skips the
-    // enabled check, so an unguarded click is silently swallowed by the busy guard.
-    await expect(button).toBeEnabled({ timeout: 120_000 });
-    await button.click({ force: true, timeout: 60_000 });
-    await waitDrawerHeading(maya.page, "maya", step.heading);
-    await waitDrawerHeading(arjun.page, "arjun", step.heading);
+async function demoOn(): Promise<boolean> {
+  for (let i = 0; i < 60; i += 1) {
+    const res = await fetch(`${serverUrl}/auth/config`).catch(() => null);
+    if (res?.ok) return ((await res.json()) as { demo: boolean }).demo;
+    await new Promise((r) => setTimeout(r, 500));
   }
-  const noReload = await arjun.page.evaluate(
-    () => (window as unknown as { __demoNoReload?: number }).__demoNoReload === 1,
-  );
-  expect(noReload).toBe(true);
+  return false;
+}
 
-  // 6. The status question gets a cited answer reflecting the approvals.
-  // (Arjun's drawer is collapsed first: it may overlap the ask panel.)
-  await arjun.page
-    .locator(".pan-drawer")
-    .getByRole("button", { name: "Collapse panel" })
-    .click({ force: true, timeout: 60_000 });
-  await askQuestion(arjun.page, STATUS_QUESTION);
-  const answer = await waitAskAnswer(arjun.page, "arjun", APPROVED_DATE);
-  expect(answer).toContain(APPROVED_DATE);
-  expect(await arjun.page.locator(".pan-sources li").count()).toBeGreaterThan(0);
+const opened: BrowserContext[] = [];
+async function visitor(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write", "microphone", "camera"] });
+  opened.push(context);
+  return context.newPage();
+}
 
-  // 7. The CEO question abstains.
-  await askQuestion(arjun.page, CEO_QUESTION);
-  const abstention = await waitAskAnswer(arjun.page, "arjun", ABSTAIN_TEXT);
-  expect(abstention).toContain(ABSTAIN_TEXT);
+const inOffice = (page: Page) => page.waitForFunction(() => (window as unknown as { __officeReady?: boolean }).__officeReady === true, null, { timeout: 60_000 });
+const section = (page: Page, name: string) => page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
 
-  // The rejected reassign left its record untouched (the approved ones changed).
-  const base = await serverBaseUrl(maya.page);
-  const projectRes = await fetch(`${base}/projects/${DEMO_PROJECT_ID}/status`, {
-    headers: { Authorization: "Bearer dev:Maya" },
-  });
-  expect(projectRes.status).toBe(200);
-  const project = (await projectRes.json()) as {
-    milestones: Array<{ name: string; targetDate: string }>;
-    tasks: Array<{ id: string; title: string; ownerId: string | null }>;
-  };
-  expect(project.milestones.find((m) => m.name === "Go-live")?.targetDate).toBe(APPROVED_DATE);
-  expect(project.tasks.find((t) => t.id === WEBHOOK_TASK_ID)?.ownerId).toBe("maya");
-  expect(project.tasks.some((t) => t.title === "Notify Acme of new date")).toBe(true);
-  const accountRes = await fetch(`${base}/accounts/${DEMO_ACCOUNT_ID}/status`, {
-    headers: { Authorization: "Bearer dev:Maya" },
-  });
-  expect(accountRes.status).toBe(200);
-  const account = (await accountRes.json()) as { commitments: Array<{ text: string }> };
-  expect(account.commitments.some((c) => c.text.includes("22 Nov"))).toBe(true);
+test.beforeAll(async () => {
+  test.skip(!(await demoOn()), "the server opens no demo offices (start the local database, set DEMO_PASSWORD)");
+});
+test.afterEach(async () => {
+  await Promise.all(opened.splice(0).map((c) => c.close()));
+});
 
-  // A reload restores the state from the server.
-  await maya.page.reload();
-  await waitReady(maya.page);
-  await waitOnline(maya.page);
-  await freezeRender(maya.page);
-  expect(await drawerHeading(maya.page)).toContain("My day");
-  const wallAfter = await openAcmeOverlay(maya.page);
-  expect(wallAfter).toContain("Go-live · 22 Nov");
-  await maya.page.keyboard.press("Escape");
-  await maya.page
-    .locator(".pan-drawer")
-    .getByRole("button", { name: "Collapse panel" })
-    .click({ force: true, timeout: 60_000 });
-  await askQuestion(maya.page, STATUS_QUESTION);
-  const answerAfter = await waitAskAnswer(maya.page, "maya", APPROVED_DATE);
-  expect(answerAfter).toContain(APPROVED_DATE);
+test("each address leads to the page it should", async ({ browser }) => {
+  const page = await visitor(browser);
+  await page.goto("/office");
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto("/no-such-page");
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await page.goto("about:blank"); // an emailed link opens a page of its own
+  await page.goto("/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired");
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByRole("alert")).toContainText(/link/i);
+});
+
+test("a visitor walks in, decides in the meeting, approves what came of it, and asks why", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const page = await visitor(browser);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Try the demo" }).first().click();
+  await expect(page).toHaveURL(/\/demo$/);
+  await page.getByRole("button", { name: "Walk in" }).click();
+  await inOffice(page);
+  await expect(page).toHaveURL(/\/office$/);
+
+  await page.getByRole("alertdialog", { name: "Theo Grant is calling" }).getByRole("button", { name: "Accept" }).click();
+  const said = page.getByRole("region", { name: "Call" });
+  await expect(said).toContainText("Shall we?", { timeout: 90_000 });
+  await said.getByRole("textbox", { name: "Say something" }).fill("Yes, let's do that.");
+  await page.keyboard.press("Enter");
+  await expect(said).toContainText("Maya Patel: Yes, let's do that.");
+  await expect(said).toContainText("That was all from us", { timeout: 30_000 });
+  await said.getByRole("button", { name: "Leave" }).click();
+
+  await page.getByRole("status").filter({ hasText: "3 proposed changes" }).getByRole("button", { name: "Open approvals" }).click({ timeout: 60_000 });
+  const goLive = page.getByRole("article", { name: /^Move Go-live to / });
+  const date = /\d{4}-\d{2}-\d{2}/.exec((await goLive.getAttribute("aria-label"))!)![0];
+  await goLive.getByRole("button", { name: "Approve" }).click();
+  await expect(goLive).toHaveCount(0);
+  await section(page, "Clients");
+  await page.locator(".sidebar").getByRole("button", { name: /Acme Co/ }).click();
+  await expect(page.getByLabel("Go-live date")).toHaveValue(date);
+
+  await section(page, "Home");
+  const things = page.getByRole("region", { name: "Things to try" });
+  await expect(things.getByRole("button", { name: "Join the meeting in the Acme room, done" })).toBeVisible();
+  await expect(things.getByRole("button", { name: /^Decide on the .*, done$/ })).toBeVisible();
+  await things.getByRole("button", { name: "Ask the office why Go-live moved" }).click();
+  await expect(page.getByLabel("Answer")).toContainText("spring campaign", { timeout: 30_000 });
+});
+
+test("a friend's link: they play Theo for real, and nobody can be two people", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const maya = await visitor(browser);
+  await maya.goto("/demo");
+  await maya.getByRole("button", { name: "Walk in" }).click();
+  await inOffice(maya);
+  await maya.getByRole("tab", { name: "Workspace" }).click();
+  const members = maya.getByRole("complementary", { name: "Members" });
+  await expect(members).toContainText("scripted");
+  await maya.getByRole("button", { name: "Copy a link for a friend" }).click();
+  const link = await maya.evaluate(() => navigator.clipboard.readText());
+
+  const theo = await visitor(browser);
+  await theo.goto(link);
+  await expect(theo.getByRole("button", { name: /Maya Patel/ })).toBeDisabled();
+  await theo.getByRole("button", { name: /Theo Grant/ }).click();
+  await inOffice(theo);
+  await expect(theo.locator(".account .role-badge")).toHaveText("Member");
+  await expect(members.locator(".member").filter({ hasText: "Theo Grant" }).getByRole("button", { name: "Call" })).toBeVisible({ timeout: 20_000 });
+  await expect(members.locator(".member").filter({ hasText: "Theo Grant" })).not.toContainText("scripted");
+
+  const third = await visitor(browser);
+  await third.goto(link);
+  await expect(third.getByRole("button", { name: /Theo Grant/ })).toBeDisabled();
+
+  // the same office from a guest's seat, and back
+  await maya.getByRole("button", { name: "See the office as Sam, a guest" }).click();
+  await expect(maya.locator(".account .role-badge")).toHaveText("Guest", { timeout: 60_000 });
+  await inOffice(maya);
+  await maya.getByRole("tab", { name: "Workspace" }).click();
+  await expect(maya.getByRole("navigation", { name: "Sections" }).getByRole("button")).toHaveText(["Home"]);
+  await maya.getByRole("button", { name: "Back to Maya" }).click();
+  await expect(maya.locator(".account .role-badge")).toHaveText("Admin", { timeout: 60_000 });
 });

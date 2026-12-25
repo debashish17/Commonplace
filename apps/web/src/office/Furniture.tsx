@@ -14,11 +14,12 @@ type Turns = { swivel: Swivel; angles: Float32Array; version: { current: number 
 
 const modelUrl = (id: string) => `/assets/models/catalogue/${id}.glb`
 
-const BY_PART = (() => {
+/** Placements by part, for the current layout (M10: the scene remounts on a layout change). */
+function byPart() {
   const groups = new Map<string, LayoutPart[]>()
   for (const p of FURNITURE) groups.set(p.part, [...(groups.get(p.part) ?? []), p])
   return groups
-})()
+}
 
 function MeshInstances({ mesh, placements, turns }: { mesh: THREE.Mesh; placements: LayoutPart[]; turns?: Turns }) {
   const ref = useRef<THREE.InstancedMesh>(null)
@@ -75,7 +76,8 @@ function PartInstances({ id, placements }: { id: string; placements: LayoutPart[
 }
 
 export default function Furniture() {
-  return <group>{[...BY_PART].map(([id, placements]) => <PartInstances key={id} id={id} placements={placements} />)}</group>
+  const groups = useMemo(byPart, [])
+  return <group>{[...groups].map(([id, placements]) => <PartInstances key={id} id={id} placements={placements} />)}</group>
 }
 
-for (const id of BY_PART.keys()) useGLTF.preload(modelUrl(id))
+for (const id of byPart().keys()) useGLTF.preload(modelUrl(id))
