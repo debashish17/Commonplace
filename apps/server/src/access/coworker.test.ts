@@ -96,7 +96,7 @@ describe.runIf(seeded)("Ada, the AI coworker (seeded demo office)", () => {
       asked = `${url} ${(init.headers as Record<string, string>).authorization}`;
       return new Response("Acme kickoff notes\n\nAlex asked for a dark-mode checkout before go-live.");
     }) as unknown as typeof fetch;
-    const acme = (await sql!`select id from public.clients where name = 'Acme Co'`)[0].id as string;
+    const acme = (await sql!`select id from public.clients where name = 'Acme Co' and office_id = ${office}`)[0].id as string;
     const out = await ingestDocument(sql!, { url: "http://storage.test", anonKey: "anon" }, "user-token", demo.member.id, { path, name: "Kickoff brief.txt", clientId: acme }, fetchImpl);
     expect(out.chars).toBeGreaterThan(20);
     expect(asked).toBe(`http://storage.test/storage/v1/object/authenticated/documents/${demo.member.id}/test-brief.txt Bearer user-token`);
@@ -104,13 +104,13 @@ describe.runIf(seeded)("Ada, the AI coworker (seeded demo office)", () => {
     expect(lines.map((l) => l.text).join(" ")).toContain("dark-mode checkout");
     // The same name again (a second upload): its own page, numbered, and the client page links both.
     await ingestDocument(sql!, { url: "http://storage.test", anonKey: "anon" }, "user-token", demo.member.id, { path: `${demo.member.id}/test-brief-2.txt`, name: "Kickoff brief.txt", clientId: acme }, fetchImpl);
-    const titles = await sql!`select title from public.brain_pages where kind = 'document' order by title`;
+    const titles = await sql!`select title from public.brain_pages where kind = 'document' and office_id = ${office} order by title`;
     expect(titles.map((t) => t.title)).toEqual(["Kickoff brief.txt", "Kickoff brief.txt (2)"]);
     const found = await askOffice(deps(), demo.lead.id, "dark-mode checkout");
     expect(found.sources.some((s) => s.kind === "document" && s.text.includes("dark-mode"))).toBe(true);
     // Not your folder, or a client you may not see: refused.
     await expect(ingestDocument(sql!, { url: "x", anonKey: "x" }, "t", demo.member.id, { path: `${demo.lead.id}/test-x.txt`, name: "x.txt", clientId: null }, fetchImpl)).rejects.toBeInstanceOf(AskError);
-    const globex = (await sql!`select id from public.clients where name = 'Globex'`)[0].id as string;
+    const globex = (await sql!`select id from public.clients where name = 'Globex' and office_id = ${office}`)[0].id as string;
     await expect(ingestDocument(sql!, { url: "x", anonKey: "x" }, "t", demo.member.id, { path: `${demo.member.id}/test-g.txt`, name: "g.txt", clientId: globex }, fetchImpl)).rejects.toThrow(/may not/);
   });
 });
@@ -164,7 +164,7 @@ describe.runIf(seeded)("Ada with a model (scripted), REVIEW.md R5 to R8", () => 
       const then = await ada(scripted(), "lead", "Theo Grant", [{ role: "user", text: "Draft a follow-up email to Acme" }, { role: "ada", text: draft.reply }, { role: "user", text: "Acme Co" }]);
       expect(then.drafts.map((d) => d.title)).toEqual(["Follow-up to Alex Morgan (Acme Co)"]);
     } finally {
-      await sql!`delete from public.clients where name = 'Acme Labs'`;
+      await sql!`delete from public.clients where name = 'Acme Labs' and office_id = ${office}`;
     }
   });
 

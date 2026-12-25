@@ -115,6 +115,28 @@ describe("meeting extraction (M5)", () => {
     expect(out.topics[1].proposals).toEqual([]);
   });
 
+  it("quotes the line that names the new day, and the answer to a question", () => {
+    const said = [
+      line("Theo", "Acme asked for one more week. Let's move Go-live from the 4th to 11 February."),
+      line("Priya", "Agreed. Then I will have the checklist ready by 3 February."),
+      line("Theo", "Shall we move it again, to February 18th?"),
+      line("Maya", "Yes, let's do that."),
+    ];
+    const quote = (due_date: string, at: number, lines = said) => checkExtraction({
+      summary: "x",
+      topics: [{ title: "Acme", clientId: ACME, summary: "x", lines: [0], proposals: [
+        { target: "milestone", action: "update", targetId: "a2222222-2222-4222-8222-222222222222", fields: { due_date }, summary: "Move Go-live", line: at },
+      ] }],
+    }, context, lines).topics[0].proposals[0].quote.split("\n");
+    const words = said.map((l) => `${l.speaker}: ${l.text}`);
+    expect(quote("2027-02-11", 0)).toEqual([words[0]]);
+    expect(quote("2027-02-11", 1)).toEqual([words[0], words[1]]); // the model picks the line that agreed
+    expect(quote("2027-02-18", 2)).toEqual([words[2], words[3]]);
+    expect(quote("2027-02-18", 3)).toEqual([words[2], words[3]]);
+    expect(quote("2027-03-01", 1)).toEqual([words[1]]); // nobody named that day
+    expect(quote("2027-02-11", 1, [line("Theo", `To 11 February. ${"x".repeat(390)}`), said[1]])[0]).toHaveLength(400);
+  });
+
   it("gives work to the person who took it on, and to nobody it does not know", () => {
     const propose = (owner_id: string) => checkExtraction({
       summary: "x",

@@ -21,7 +21,7 @@ export function script(days: DemoDays, visitor: string): Script {
       priya(`Agreed. Then I will have the launch checklist ready by ${aloud(addDays(days.checklist, 7))}.`),
       theo(`And I will send Alex at Acme a link to the test shop by ${aloud(addDays(days.signOff, 8))}.`),
     ],
-    question: theo(`${visitor}, the last one is yours. Initech asked to move the support team's training from ${aloud(days.training)} to ${aloud(addDays(days.training, 7))}. Shall we?`),
+    question: theo(`${visitor}, one last question. Initech asked to move the support team's training from ${aloud(days.training)} to ${aloud(addDays(days.training, 7))}. Shall we?`),
     answered: priya("Noted, thank you."),
     unanswered: theo("No rush, we can settle that one another day."),
     closing: theo("That was all from us. Once you leave the call, Ada writes the notes."),

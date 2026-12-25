@@ -506,6 +506,7 @@ tr:hover .as-text.reveal, tr:focus-within .as-text.reveal { opacity: 1; }
 .change-values dd { margin: 0; }
 .change-values .was { color: var(--mut); text-decoration: line-through; }
 .change blockquote { margin: 6px 0 0; padding: 2px 0 2px 10px; border-left: 2px solid var(--line); color: var(--text); font-size: 13px; }
+.change blockquote + blockquote { margin-top: 0; }
 .change blockquote::before { content: '“'; }
 .change blockquote::after { content: '”'; }
 .change-edit { width: 100%; display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line-soft); }

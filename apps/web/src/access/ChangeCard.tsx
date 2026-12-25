@@ -84,7 +84,7 @@ export default function ChangeCard({ change }: { change: Change }) {
             ))}
           </dl>
         )}
-        {change.quote && <blockquote>{change.quote}</blockquote>}
+        {change.quote?.split('\n').map((line) => <blockquote key={line}>{line}</blockquote>)}
       </div>
       <span className={`kind ${change.kind}`}>{change.kind === 'important' ? 'Important' : 'Everyday'}</span>
       {change.status !== 'pending' ? (

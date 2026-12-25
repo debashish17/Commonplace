@@ -23,8 +23,8 @@ afterAll(async () => {
   await sql?.end();
 });
 
-const page = (title: string) => sql!`select id from public.brain_pages where title = ${title}`.then((r) => r[0]?.id as string | undefined);
-const lineTexts = async (title: string) => (await sql!`select l.text from public.brain_lines l join public.brain_pages p on p.id = l.page_id where p.title = ${title} order by l.position`).map((r) => r.text as string);
+const page = (title: string) => sql!`select id from public.brain_pages where title = ${title} and office_id = ${office}`.then((r) => r[0]?.id as string | undefined);
+const lineTexts = async (title: string) => (await sql!`select l.text from public.brain_lines l join public.brain_pages p on p.id = l.page_id where p.title = ${title} and p.office_id = ${office} order by l.position`).map((r) => r.text as string);
 
 describe.runIf(seeded)("company brain (seeded demo office)", () => {
   it("writes linked pages for clients, projects and people from the records", async () => {
@@ -35,7 +35,7 @@ describe.runIf(seeded)("company brain (seeded demo office)", () => {
       expect.stringMatching(/^Promised: Send the launch plan by 10 Jan/),
     ]));
     expect(await lineTexts("Website relaunch")).toContain("A project for [[Acme Co]].");
-    const links = await sql!`select t.title from public.brain_links l join public.brain_pages f on f.id = l.from_page join public.brain_pages t on t.id = l.to_page where f.title = 'Acme Co'`;
+    const links = await sql!`select t.title from public.brain_links l join public.brain_pages f on f.id = l.from_page join public.brain_pages t on t.id = l.to_page where f.title = 'Acme Co' and f.office_id = ${office}`;
     expect(links.map((r) => r.title)).toEqual(expect.arrayContaining(["Website relaunch", "Theo Grant"]));
   });
 
