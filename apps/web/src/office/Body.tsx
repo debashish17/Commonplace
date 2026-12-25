@@ -1,10 +1,11 @@
 import { useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { Component, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { BODIES, CORE_MOVES, IDLE_VARIANTS, PEOPLE, SEATED, clipFor, hipsScale, meshesFor, type BodyInfo, type Look, type LookPart } from '@office/shared'
 import { accessoryFor, cupFor } from './accessories'
+import Figure from './Figure'
 import { peopleStats } from './peopleStats'
 import { usePrepared } from './programs'
 
@@ -74,7 +75,24 @@ const projection = new THREE.Matrix4()
 const sphere = new THREE.Sphere()
 
 /** `waiting` shows in the body's place until it can be drawn without stopping the page. */
-export default function Body({ bodyId, look, motion, waiting }: { bodyId: string; look?: Look; motion: () => Motion; waiting?: ReactNode }) {
+type Props = { bodyId: string; look?: Look; motion: () => Motion; waiting?: ReactNode }
+
+/** Without its file a person is a simple figure; the office opens all the same. */
+class OrFigure extends Component<{ figure: ReactNode; children: ReactNode }, { missing: boolean }> {
+  state = { missing: false }
+  static getDerivedStateFromError() {
+    return { missing: true }
+  }
+  render() {
+    return this.state.missing ? this.props.figure : this.props.children
+  }
+}
+
+export default function Body(props: Props) {
+  return <OrFigure figure={<Figure bodyId={props.bodyId} look={props.look} motion={props.motion} />}><Character {...props} /></OrFigure>
+}
+
+function Character({ bodyId, look, motion, waiting }: Props) {
   const body = BODIES.find((b) => b.id === (look?.body ?? bodyId)) ?? BODIES[0]
   const { scene } = useGLTF(body.url, false, true)
   const core = useGLTF(CORE_MOVES.url, false, true)

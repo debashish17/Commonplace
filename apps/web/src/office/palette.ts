@@ -15,3 +15,11 @@ export const VIEW_DIR = new THREE.Vector3(-1, 1, 1).normalize()
 export const ELEVATION = Math.asin(VIEW_DIR.y)
 /** Upright cut-outs turn to face the camera's azimuth (their normal points south-west). */
 export const SPRITE_YAW = Math.atan2(VIEW_DIR.x, VIEW_DIR.z)
+
+export const TONES = ['#c8894a', '#6f8fa8', '#7c9a6e', '#b07a8c', '#8a7fb0', '#c9a14a', '#5f9e98']
+/** The same name always gets the same colour. */
+export function toneFor(name: string): string {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return TONES[h % TONES.length]
+}
