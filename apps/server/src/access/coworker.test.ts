@@ -55,6 +55,16 @@ describe.runIf(seeded)("Ada, the AI coworker (seeded demo office)", () => {
     expect((await say("lead", "Theo Grant", "Email Alex that we are on track")).drafts[0].title).toBe("Follow-up to Alex Morgan (Acme Co)");
   });
 
+  it("writes to a guest who was in the meeting, with the same care", async () => {
+    const out = await say("lead", "Theo Grant", "Draft a follow-up email to Sam Rivera, a guest at our meeting about Acme Co on 24 Dec 2026");
+    expect(out.drafts[0].title).toBe("Follow-up to Sam Rivera (Acme Co)");
+    expect(out.drafts[0].body).toMatch(/^Hi Sam,/);
+    expect(out.drafts[0].body).toContain("Go-live: 29 Jan 2027");
+    expect(out.drafts[0].body).not.toMatch(/redirect|blocked|checklist|payment provider/i);
+    // Somebody only spoken of is not who it goes to.
+    expect((await say("lead", "Theo Grant", "Draft an email to Acme: Priya Shah is on it")).drafts[0].title).toBe("Follow-up to Alex Morgan (Acme Co)");
+  });
+
   it("says what its rules cannot do, instead of claiming there is no record", async () => {
     for (const ask of ["Delete the launch checklist task", "Please hand the launch checklist to Theo", "Approve the go-live change"]) {
       expect(await say("lead", "Theo Grant", ask), ask).toMatchObject({ proposed: [], reply: expect.stringMatching(/^I can only mark tasks/) });

@@ -64,7 +64,6 @@ export function ApprovalsMain() {
   const changes = useRecords(loadChanges).data
   const clients = useRecords(loadClients).data ?? []
   if (!me) return <div className="placeholder"><h2>Approvals</h2><p className="mut">Sign in to see approvals.</p></div>
-  if (me.role === 'guest') return <div className="placeholder"><h2>Approvals</h2><p className="mut">Guests do not approve record changes.</p></div>
   if (filter === 'topics') return <UnassignedTopics clients={clients} />
   const shown = (changes ?? []).filter((c) =>
     filter === 'history' ? c.status !== 'pending' : c.status === 'pending' && mayDecide(me, clients, c) === (filter === 'mine'))

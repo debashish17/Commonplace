@@ -124,11 +124,18 @@ test("an invited person comes in by the emailed link; removed, they are out at o
   await expect(maya.getByRole("combobox", { name: "Role of Kim Osei" })).toHaveCount(0);
 });
 
-test("a guest sees no records and wears a guest badge in the office", async ({ browser }) => {
+test("a guest has Home only: no records, no Ada, and a guest badge in the office", async ({ browser }) => {
   const sam = await signInAs(browser, /Sam Rivera/);
   await expect(sam.locator(".account .role-badge")).toHaveText("Guest");
-  await openClients(sam);
-  await expect(sam.locator(".ws-main")).toContainText("Client records, summaries and the brain stay with the team");
+  await expect(sam.getByRole("button", { name: /Messages/ })).toBeVisible();
+  await expect(sam.getByRole("button", { name: /Ask the office/ })).toHaveCount(0);
+  await sam.getByRole("tab", { name: "Workspace" }).click();
+  await expect(sam.getByRole("navigation", { name: "Sections" }).getByRole("button")).toHaveText(["Home"]);
+  await expect(sidebar(sam)).toContainText("Acme room");
+  await expect(sam.getByRole("button", { name: /Ask the office/ })).toHaveCount(0);
+  await expect(sam.getByRole("complementary", { name: "Members" }).getByRole("button", { name: "Ada" })).toHaveCount(0);
+  await sam.keyboard.press("Control+k");
+  await expect(sam.getByRole("dialog", { name: "Ask the office" })).toHaveCount(0);
   const maya = await signInAs(browser, /Maya Patel/);
   await maya.waitForFunction(() =>
     Object.values((window as unknown as { __officeDebug: { players: () => Record<string, { name: string; role?: string }> } }).__officeDebug.players())

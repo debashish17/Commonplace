@@ -1,4 +1,5 @@
 import { NO_RECORD, checkExtraction, longDay, type AgentDraft, type AgentReply } from "@office/shared";
+import { asPerson } from "../access/asPerson.js";
 import { askOffice } from "../ask/pipeline.js";
 import { dateColumn } from "../clock.js";
 import { FIXTURE } from "../llm/llm.js";
@@ -54,10 +55,13 @@ export async function offlineAgent(ctx: Ctx, messages: Message[]): Promise<Agent
     factSources(ctx, facts);
     // It goes to the client, so only what they know already: no notes, no tasks, nothing undecided.
     const { client, promises } = facts;
+    // "… to Sam Rivera": somebody from the office, such as a guest who was in the meeting.
+    const people = await asPerson(ctx.deps.sql, ctx.personId, (tx) => tx<{ name: string }[]>`select name from public.people where id <> ${ctx.personId}`);
+    const to = people.find((p) => new RegExp(`\\b(?:to|e-?mail|write)\\s+${escaped(p.name)}(?![\\p{L}\\p{N}])`, "iu").test(q))?.name ?? client.contact_name;
     const dates = facts.milestones.filter((m) => m.due_date).slice(0, 4);
     const cite = (kind: string, ids: string[]) => ids.map((id) => `[${ctx.retrieved.findIndex((r) => r.kind === kind && r.refId === id) + 1}]`).join("");
     const body = [
-      `Hi ${client.contact_name?.split(" ")[0] ?? "there"},`,
+      `Hi ${to?.split(" ")[0] ?? "there"},`,
       "",
       "Thank you for your time. A short overview from our side:",
       ...(promises.length ? ["", "What we promised:", ...promises.map((p) => `- ${p.text}`)] : []),
@@ -70,8 +74,7 @@ export async function offlineAgent(ctx: Ctx, messages: Message[]): Promise<Agent
       ctx.name,
     ].join("\n");
     const used = `${cite("promise", promises.map((p) => p.id))}${cite("milestone", dates.map((m) => m.id))}` || cite("client", [client.id]);
-    const to = client.contact_name ?? client.name;
-    return done(`Here is a draft for ${to}, from what we promised ${client.name} and the dates on record ${used}. Notes and tasks are left out. Check it, then send it yourself.`, { drafts: [{ title: `Follow-up to ${to} (${client.name})`, body }] });
+    return done(`Here is a draft for ${to ?? client.name}, from what we promised ${client.name} and the dates on record ${used}. Notes and tasks are left out. Check it, then send it yourself.`, { drafts: [{ title: `Follow-up to ${to ?? client.name} (${client.name})`, body }] });
   }
 
   if (/\b(mark|move|set|new task|add (?:a )?task|promised?|commit)\b/i.test(q) && !/\?\s*$/.test(q)) {

@@ -12,7 +12,6 @@ export function ClientsSidebar() {
   const clients = useRecords(loadClients).data
   const { id, filter, query, adding, pick } = useClientPick()
   if (!me) return <div className="it muted">Sign in to see clients.</div>
-  if (me.role === 'guest') return <div className="it muted">Guests see no client records.</div>
   const shown = shownClients(clients ?? [], filter, query, me.id)
   const open = clients?.find((c) => c.id === id)?.id ?? (adding ? null : clients?.[0]?.id)
   return (
@@ -80,14 +79,6 @@ export function ClientsMain() {
   const clients = useRecords(loadClients).data
   const { id, adding } = useClientPick()
   if (!me) return <div className="placeholder"><h2>Clients</h2><p className="mut">Sign in to see clients.</p></div>
-  if (me.role === 'guest') {
-    return (
-      <div className="placeholder">
-        <h2>Clients</h2>
-        <p className="mut">As a guest you join the rooms you're invited to. Client records, summaries and the brain stay with the team.</p>
-      </div>
-    )
-  }
   if (!clients) return <div className="placeholder"><h2>Clients</h2><p className="mut">Loading…</p></div>
   if (me.role === 'admin' && (adding || clients.length === 0)) return <AddClient first={clients.length === 0} />
   const client = clients.find((c) => c.id === id) ?? clients[0]

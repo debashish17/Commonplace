@@ -2,6 +2,7 @@ import { PRESENCE_LABEL, type Status } from '@office/shared'
 import { presence } from '../calls/people'
 import { selfView, send, useNet } from '../net/room'
 import AccountMenu from '../auth/AccountMenu'
+import { useGuest } from '../auth/store'
 import { openAsk } from '../ask/store'
 import { useApp } from './store'
 
@@ -16,13 +17,14 @@ export default function TopBar() {
   const calls = useNet((s) => s.calls)
   const pending = useNet((s) => s.requests.length + s.knocks.length)
   const shown = me ? presence(me, calls) : null
+  const guest = useGuest()
   return (
     <header className={`topbar ${mode}`}>
       <div className="toggle" role="tablist" aria-label="Mode">
         <button role="tab" aria-selected={mode === 'office'} className={mode === 'office' ? 'on' : ''} onClick={() => setMode('office')}>Office</button>
         <button role="tab" aria-selected={mode === 'workspace'} className={mode === 'workspace' ? 'on' : ''} onClick={() => setMode('workspace')}>Workspace</button>
       </div>
-      {mode === 'workspace' && <button className="search" onClick={openAsk}>Ask the office · Ctrl K</button>}
+      {mode === 'workspace' && !guest && <button className="search" onClick={openAsk}>Ask the office · Ctrl K</button>}
       <div className="topbar-end">
         <button className="bell" aria-label={`Notifications${pending ? `: ${pending}` : ''}`} onClick={() => setSection('home')}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" /></svg>

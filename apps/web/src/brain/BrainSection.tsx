@@ -185,7 +185,6 @@ export function BrainMain() {
   const brain = useRecords(loadBrain).data
   const picked = useBrainPick((s) => s.id)
   const pick = useBrainPick((s) => s.pick)
-  if (me?.role === 'guest') return <div className="placeholder"><h2>Brain</h2><p className="mut">Guests do not see the company brain.</p></div>
   if (!brain) return <div className="placeholder"><h2>Brain</h2><p className="mut">{me ? 'Loading…' : 'Sign in to see the brain.'}</p></div>
   const page = brain.pages.find((p) => p.id === picked)
   if (page) {

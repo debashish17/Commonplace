@@ -124,6 +124,21 @@ describe("who may be where (REVIEW.md)", () => {
     expect(priya.reloads).toBe(0);
   });
 
+  it("tells the team that a meeting's notes are ready, and no guest who was there: they are not theirs to read", async () => {
+    Object.assign(people.get(PRIYA)!, { role: "guest", guestRooms: ["acme_room"] });
+    const result: MeetingResult = { id: "m1", clients: [], topics: 1, unplaced: 0, proposals: 0, by: "fixture" };
+    const server = await boot({ meetings: new MeetingQueue(async () => result) }, access);
+    const theo = await enter(server, THEO);
+    const priya = await enter(server, PRIYA);
+    await meet(server, theo, priya);
+    theo.room.send(CLIENT_MESSAGE.transcriptLine, { callId: roomCallId("acme_room"), text: "The checkout redirect is done." });
+    await settle();
+    for (const p of [theo, priya]) p.room.send(CLIENT_MESSAGE.callLeave, {});
+    await waitFor(() => theo.saved.length === 1, "Theo to hear");
+    await settle();
+    expect(priya.saved).toEqual([]);
+  });
+
   it("S14: a flood of messages is cut off, and the sender is told", async () => {
     const server = await boot({}, access);
     const theo = await enter(server, THEO);

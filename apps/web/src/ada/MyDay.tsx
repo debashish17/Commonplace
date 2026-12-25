@@ -23,11 +23,8 @@ const PARTS = [
   { id: 'documents', label: 'Documents' },
 ] as const
 
-/** The brief, once for the page and its sidebar; null for a guest. */
-const loadMyBrief = async (): Promise<Brief | null> => {
-  const { me } = useAuth.getState()
-  return me && me.role !== 'guest' ? call<Brief>('/brief') : null
-}
+/** The brief, once for the page and its sidebar; null when nobody is signed in. */
+const loadMyBrief = async (): Promise<Brief | null> => (useAuth.getState().me ? call<Brief>('/brief') : null)
 
 type Doc = { id: string; name: string; client_id: string | null; chars: number; created_at: string }
 const loadDocs = async (): Promise<Doc[]> => {
@@ -91,7 +88,7 @@ export function MyDaySidebar() {
   const me = useAuth((s) => s.me)
   const brief = useRecords(loadMyBrief).data
   const drafts = useRecords(loadDrafts).data
-  if (!me || me.role === 'guest') return <div className="it muted">My day is for members and admins.</div>
+  if (!me) return <div className="it muted">Sign in to see your day.</div>
   const count: Partial<Record<(typeof PARTS)[number]['id'], number>> = { tasks: brief?.tasks.length, promises: brief?.promisesDue.length, meetings: brief?.meetings.length, drafts: drafts?.length }
   return PARTS.map((p) => (
     <button key={p.id} className="it" onClick={() => document.getElementById(`myday-${p.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
@@ -152,7 +149,7 @@ export function MyDayMain() {
   const openClient = (clientId: string) => { useClientPick.getState().pick(clientId); setSection('clients') }
   const openMeeting = (id: string) => { useMeetingPick.getState().pick(id); setSection('meetings') }
   const mine = ownClient(clients, me?.id)
-  if (!me || me.role === 'guest') return <div className="placeholder"><h2>My day</h2><p className="mut">My day is for members and admins.</p></div>
+  if (!me) return <div className="placeholder"><h2>My day</h2><p className="mut">Sign in to see your day.</p></div>
   return (
     <div className="placeholder myday">
       <h2>My day</h2>

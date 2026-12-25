@@ -89,11 +89,11 @@ describe.runIf(seeded)("what outsiders read, table by table", () => {
     });
   });
 
-  it("is, for a guest, the office itself and the notes of meetings they were in (Q48, Q49)", async () => {
+  it("is, for a guest, the office itself: also nothing of a meeting they were in (Q48, Q49)", async () => {
     await as(null, async (tx) => {
       await fill(tx);
       await signIn(tx, demo.guest.id);
-      expect(await reads(tx)).toEqual(["guest_rooms", "meeting_summaries", "meeting_topics", "meetings", "office_settings", "people", "room_records"]);
+      expect(await reads(tx)).toEqual(["guest_rooms", "office_settings", "people", "room_records"]);
     });
   });
 });

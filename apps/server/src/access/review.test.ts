@@ -176,11 +176,11 @@ describe.runIf(seeded)("review: guests, and people who have left", () => {
     return m.id as string;
   };
 
-  it("S18: a guest reads the notes of a meeting they were in, not its transcript (Q49)", async () => {
+  it("S18: a guest reads neither the notes nor the transcript of a meeting they were in (Q49)", async () => {
     await as(null, async (tx) => {
       const id = await held(tx, "guest", "member");
       await become(tx, "guest");
-      expect(await reads(tx, id)).toEqual({ meeting: 1, notes: 1, topics: 1, transcript: 0 });
+      expect(await reads(tx, id)).toEqual({ meeting: 0, notes: 0, topics: 0, transcript: 0 });
       await become(tx, "member"); // on the team and there: every word
       expect(await reads(tx, id)).toEqual({ meeting: 1, notes: 1, topics: 1, transcript: 1 });
     });

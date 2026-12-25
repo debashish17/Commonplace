@@ -6,7 +6,7 @@ import { changed, useLoadFailed } from '../access/data'
 import { MeetingsMain, MeetingsSidebar } from '../access/MeetingsSection'
 import { MyDayMain, MyDaySidebar } from '../ada/MyDay'
 import { openAda } from '../ada/store'
-import { useAuth } from '../auth/store'
+import { useAuth, useGuest } from '../auth/store'
 import { BrainMain, BrainSidebar } from '../brain/BrainSection'
 import CallControls from '../calls/CallControls'
 import MeetingGrid from '../calls/MeetingGrid'
@@ -15,6 +15,7 @@ import ChatView from './home/ChatView'
 import HomeSidebar from './home/HomeSidebar'
 import MembersPanel from './home/MembersPanel'
 import RailIcon from './RailIcon'
+import { openSection, sectionsFor } from './sections'
 import { useApp, type Section } from './store'
 
 function Stage() {
@@ -43,9 +44,6 @@ const SECTIONS: Record<Section, { label: string; Sidebar: ComponentType; Main: C
   admin: { label: 'Admin', Sidebar: AdminSidebar, Main: AdminMain },
 }
 
-/** M11: the rail in groups: home, the records, your day and what the office knows. */
-const GROUPS: Section[][] = [['home'], ['clients', 'meetings', 'approvals'], ['myday', 'brain']]
-
 /** Said once for the whole page, whichever part of it did not load. */
 function LoadProblem() {
   if (!useLoadFailed()) return null
@@ -54,15 +52,15 @@ function LoadProblem() {
 
 /** Rail, a sidebar per section, the main area, and people beside Home; your call stays pinned under the sidebar. */
 export default function Workspace() {
-  const section = useApp((s) => s.section)
+  const asked = useApp((s) => s.section)
   const setSection = useApp((s) => s.setSection)
   const requests = useNet((s) => s.requests.length)
   const unread = useNet((s) => Object.values(s.unread).reduce((a, b) => a + b, 0))
   const role = useAuth((s) => s.me?.role)
-  const signedIn = useAuth((s) => s.phase === 'signedIn')
+  const guest = useGuest()
   const needsMe = useNeedsMe()
-  // Q44: only admins run the office; with sign-in on, others do not see the Admin entry.
-  const showAdmin = !signedIn || role === 'admin'
+  const groups = sectionsFor(role)
+  const section = openSection(asked, role)
   const { label, Sidebar, Main } = SECTIONS[section]
   const badge: Partial<Record<Section, number>> = { home: requests + unread, approvals: needsMe }
   const item = (id: Section) => {
@@ -79,9 +77,9 @@ export default function Workspace() {
     <div className="workspace">
       <nav className="rail" aria-label="Sections">
         <div className="rail-brand" aria-hidden="true">C</div>
-        {GROUPS.map((g, i) => <div key={i} className="rail-group">{g.map(item)}</div>)}
+        {groups.filter((g) => !g.includes('admin')).map((g, i) => <div key={i} className="rail-group">{g.map(item)}</div>)}
         <div className="rail-gap" />
-        {showAdmin && item('admin')}
+        {groups.flat().includes('admin') && item('admin')}
       </nav>
       <aside className="sidebar">
         <div className="sidebar-scroll">
@@ -97,7 +95,7 @@ export default function Workspace() {
       {/* M11: the people list where it helps (Home); other pages get the full width */}
       {section === 'home' && (
         <aside className="right" aria-label="Members">
-          <div className="tabs"><span className="tab on">Members</span><button className="tab" onClick={() => openAda()}>Ada</button></div>
+          <div className="tabs"><span className="tab on">Members</span>{!guest && <button className="tab" onClick={() => openAda()}>Ada</button>}</div>
           <MembersPanel />
         </aside>
       )}

@@ -1,4 +1,5 @@
 import { openAsk } from '../ask/store'
+import { useGuest } from '../auth/store'
 import { PRESENCE_LABEL, dmChannel, isRoomZone, ringDecision, zoneDisplayName } from '@office/shared'
 import CallControls from '../calls/CallControls'
 import ActionBar from '../office/ActionBar'
@@ -80,6 +81,7 @@ export default function OfficeOverlay() {
   const meeting = useNet((s) => myCall(s)?.kind === 'meeting')
   const setSection = useApp((s) => s.setSection)
   const openChannel = useApp((s) => s.openChannel)
+  const guest = useGuest()
   return (
     <div className="overlay">
       <div className="bubble where">{zone ? zoneDisplayName(zone.id) : 'Office floor'}</div>
@@ -93,7 +95,7 @@ export default function OfficeOverlay() {
       {meeting && <aside className="meeting-panel" aria-label="Meeting"><MeetingGrid /></aside>}
       {/* M11: the door and the action buttons share one row, so they never overlap */}
       <div className="dock"><RoomDoor /><ActionBar /></div>
-      <button className="ai-bar" onClick={openAsk}><span className="ada">Ada</span>Ask the office… <span className="mut">Ctrl K</span></button>
+      {!guest && <button className="ai-bar" onClick={openAsk}><span className="ada">Ada</span>Ask the office… <span className="mut">Ctrl K</span></button>}
     </div>
   )
 }
