@@ -1,5 +1,13 @@
 # Changelog
 
+## Online, and for everybody who copies the project (2026-12-25)
+
+- The office is online: the page at Vercel, the server at Fly, the database at Supabase (`docs/rethink/DEPLOY.md`). `pnpm hosted deploy` is meant to put up a new version in one go: database, server, page.
+- One folder and one branch, `main`, in a public repository. The character files are not in it, because their licence forbids handing them out.
+- Without those files, people are simple figures in the colours they chose, who walk, sit and wave. Before, the office never finished loading in a fresh copy. The same figure steps in when a character's file does not arrive.
+- `pnpm db:start` writes the database's address and keys into `.env.local`, so a fresh copy needs four commands and no copying by hand.
+- GitHub runs the browser tests with a database, so none of them is skipped there. Known to fail there still: the tests that wait for the 3D office, which takes over a minute to open on a computer without a graphics card.
+
 ## After M11 · The way in (2026-12-25)
 
 - "Set up your office" is in Workspace → Home, above the chat, not over the 3D view.
@@ -13,7 +21,7 @@
 - A proposed change quotes the line that names its new date, and a question together with its answer. Before, it could show only "Agreed".
 - Reading stays quick with 30 copies open: 47 ms for a round of 14 queries, where it took 1,073. What you may see is worked out once for a query.
 - A database on another machine is only spoken to encrypted. Admins could always see their own team's uploads; now a test says so.
-- The way onto the internet is prepared and was rehearsed against a second, empty Supabase project; nothing is deployed. `pnpm hosted` checks the values without showing them, adds the tables, hands the settings to Fly and builds the page for Vercel. `pnpm hosted setup` is the owner's part in one go: three sign-ins, a project at Supabase, its values, and the settings for Fly. `docs/rethink/DEPLOY.md` has the steps.
+- The way onto the internet was rehearsed against a second, empty Supabase project. `pnpm hosted` checks the values without showing them, adds the tables, hands the settings to Fly and builds the page for Vercel. `pnpm hosted setup` is the owner's part in one go: three sign-ins, a project at Supabase, its values, and the settings for Fly. `docs/rethink/DEPLOY.md` has the steps.
 - A room given to a client is called after it. Before, every new office had an "Acme room"; now it is a "Client room" until somebody gets it. A meeting held there earlier keeps the room's own name.
 - The front page's styles stay on the front page. They had reached into the office and broken the form for a new client and the rows of milestones.
 - In a meeting, notices sit beside the faces instead of over them. The message that a demo has closed has proper buttons.

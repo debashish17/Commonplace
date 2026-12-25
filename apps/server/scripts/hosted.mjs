@@ -2,9 +2,15 @@
  * Getting the office onto the internet, from this computer (docs/rethink/DEPLOY.md):
  *
  *   pnpm hosted setup       the owner's part, once: signs in to Supabase, Fly and Vercel, makes the project at
- *                           Supabase, puts its values into .env.hosted.local, and does `secrets`
+ *                           Supabase, puts its values into .env.hosted.local, and does `addresses` and `secrets`
+ *   pnpm hosted deploy      puts this folder online: new migrations, the server, the page.
+ *                           `deploy server` or `deploy page` does only that part
+ *
+ * Its parts, one by one:
+ *
  *   pnpm hosted             checks the values in .env.hosted.local
  *   pnpm hosted database    what the hosted database lacks; with --push, adds it
+ *   pnpm hosted addresses   tells Supabase where the links in its emails may lead: to the page, and nowhere else
  *   pnpm hosted secrets     hands the server's settings to Fly, and makes the app there if there is none
  *   pnpm hosted page        builds the page, ready for `vercel deploy --prebuilt`
  *
@@ -12,8 +18,8 @@
  */
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
@@ -152,8 +158,8 @@ function run([command, ...args], options = {}) {
 
 /** Asks a program something without showing it: its answer, or null with the reason in `refusal`. */
 let refusal = ''
-function ask([command, ...args]) {
-  const done = spawnSync(command, args, { cwd: root, encoding: 'utf8', shell: shell(command) })
+function ask([command, ...args], cwd = root) {
+  const done = spawnSync(command, args, { cwd, encoding: 'utf8', shell: shell(command) })
   if (!done.error && !done.status) return done.stdout
   refusal = done.error?.message ?? done.stderr.split(/\r?\n/).filter((l) => l && !/^(Creating project|Cannot find project ref|Try rerunning|\{\}|A new version|We recommend)/.test(l)).join('\n').replace(/\{"message":"(.*)"\}/, '$1')
   return null
@@ -232,10 +238,27 @@ async function project(wanted) {
   }
 }
 
-/** Hands the server its settings. They wait at Fly for the next deploy. */
-async function secrets() {
+/** Emailed links may lead to the page and nowhere else. Only these two settings are written; the rest stay as they are. */
+function addresses() {
+  const page = hosted.PAGE_URL.replace(/\/$/, '')
+  const folder = mkdtempSync(path.join(tmpdir(), 'office-'))
+  mkdirSync(path.join(folder, 'supabase'))
+  writeFileSync(path.join(folder, 'supabase/config.toml'), `project_id = "${app}"\n\n[auth]\nsite_url = "${page}"\nadditional_redirect_urls = ["${page}/office"]\n`)
+  const done = ask([...SUPABASE, 'config', 'push', '--workdir', folder, '--project-ref', parsed(hosted.SUPABASE_URL).hostname.split('.')[0], '--yes'])
+  rmSync(folder, { recursive: true, force: true })
+  if (done === null) stop(`Supabase: ${refusal}`)
+  say(true, `emailed links lead to ${page}`)
+}
+
+/** Everything the hosts need to know is right, or this ends here. */
+async function sound() {
   if (checkValues()) { await checkProject(); await checkDatabase(false) }
   if (wrong) stop(`${wrong} to put right first. Nothing was sent.`)
+}
+
+/** Hands the server its settings. They wait at Fly for the next deploy. */
+async function secrets() {
+  await sound()
   const apps = JSON.parse((ask([...FLY, 'apps', 'list', '--json']) ?? stop(`Fly: ${refusal}`)) || '[]')
   if (!apps?.some((a) => (a.Name ?? a.name) === app)) run([...FLY, 'apps', 'create', app, '--org', 'personal'])
   const local = settings('.env.local')
@@ -255,6 +278,63 @@ const ROUTES = [
   { src: '/.*', dest: '/index.html' },
 ]
 
+async function migrate(push) {
+  const { lacks, theirs } = (await database(state)) ?? process.exit(1)
+  if (theirs) stop(`This is not a project for the office: ${theirs}.`)
+  console.log(lacks.length ? `The hosted database lacks ${lacks.length} of ${files().length} migrations:\n  ${lacks.join('\n  ')}` : 'The hosted database has every migration.')
+  // The address holds the password: it goes to the program itself, not through a shell that could show it.
+  if (lacks.length && push) run([...SUPABASE, 'db', 'push', '--db-url', hosted.DATABASE_URL, '--yes'])
+}
+
+function buildPage() {
+  if (!existsSync(file('apps/web/public/assets/people'))) stop('This computer has no apps/web/public/assets/people (they are not in git): people would be simple figures.')
+  const into = { VITE_SERVER_URL: hosted.SERVER_URL, VITE_SUPABASE_URL: hosted.SUPABASE_URL, VITE_SUPABASE_ANON_KEY: hosted.SUPABASE_ANON_KEY, VITE_SITE_URL: hosted.PAGE_URL }
+  run(['pnpm', '--filter', '@office/web', 'build'], { env: { ...process.env, ...into } })
+  // .env.local holds the addresses of this computer, and would win if one of these went missing.
+  const assets = file('apps/web/dist/assets')
+  const code = readdirSync(assets).filter((f) => f.endsWith('.js')).map((f) => readFileSync(path.join(assets, f), 'utf8')).join('\n') + readFileSync(file('apps/web/dist/index.html'), 'utf8')
+  for (const [name, value] of Object.entries(into)) say(code.includes(value.replace(/\/$/, '')), `the page knows ${name}`)
+  if (wrong) process.exit(1)
+  const output = file('apps/web/.vercel/output')
+  rmSync(output, { recursive: true, force: true })
+  cpSync(file('apps/web/dist'), path.join(output, 'static'), { recursive: true })
+  writeFileSync(path.join(output, 'config.json'), JSON.stringify({ version: 3, routes: ROUTES }, null, 2))
+}
+
+/** The project at Vercel is the one its address names. Linking leaves two files nobody needs here. */
+function link(web) {
+  if (existsSync(path.join(web, '.vercel/project.json'))) return
+  const name = parsed(hosted.PAGE_URL).hostname.split('.')[0]
+  const extra = ['.env.local', '.gitignore'].map((f) => path.join(web, f)).filter((f) => !existsSync(f))
+  if (ask([...VERCEL, 'project', 'inspect', name]) === null) run([...VERCEL, 'project', 'create', name])
+  run([...VERCEL, 'link', '--project', name, '--yes'], { cwd: web })
+  for (const f of extra) rmSync(f, { force: true })
+}
+
+/** Puts this folder online: first the database, because the new server needs it, then the server, then the page. */
+async function deploy(part) {
+  const all = !part, web = file('apps/web')
+  if (!all && part !== 'server' && part !== 'page') stop('Use: deploy, deploy server or deploy page')
+  const get = (url) => fetch(url, { signal: AbortSignal.timeout(20_000) })
+  await sound()
+  if (all || part === 'server') {
+    await migrate(true)
+    // Never two servers: each would be an office of its own.
+    run([...FLY, 'deploy', '--ha=false', '--remote-only', '--yes'])
+    const health = await get(`${hosted.SERVER_URL.replace(/\/$/, '')}/health`).then((r) => r.json()).catch(() => null)
+    say(health?.ok, `the server answers (AI: ${health?.ai})`, 'its log says why: fly logs')
+  }
+  if (all || part === 'page') {
+    buildPage()
+    link(web)
+    console.log('The page goes up ...')
+    if (ask([...VERCEL, 'deploy', '--prebuilt', '--prod', '--yes'], web) === null) stop(`Vercel: ${refusal}`)
+    const shown = await get(hosted.PAGE_URL).then((r) => r.text()).catch(() => '')
+    say(shown === readFileSync(file('apps/web/dist/index.html'), 'utf8'), `${hosted.PAGE_URL} shows what is in this folder`, 'it shows something else')
+  }
+  process.exitCode = wrong ? 1 : 0
+}
+
 const need = (...names) => {
   const empty = names.filter((n) => !hosted[n])
   if (empty.length) stop(`${HOSTED} lacks ${empty.join(', ')}`)
@@ -272,34 +352,26 @@ if (task === 'check') {
   signIn('Fly', [...FLY, 'auth', 'whoami'], [...FLY, 'auth', 'login'])
   signIn('Vercel', [...VERCEL, 'whoami'], [...VERCEL, 'login'])
   await project(flags[0])
+  addresses()
   await secrets()
   console.log('\nThat was your part.')
 } else if (task === 'database') {
   need('DATABASE_URL')
-  const { lacks, theirs } = (await database(state)) ?? process.exit(1)
-  if (theirs) stop(`This is not a project for the office: ${theirs}.`)
-  console.log(lacks.length ? `The hosted database lacks ${lacks.length} of ${files().length} migrations:\n  ${lacks.join('\n  ')}` : 'The hosted database has every migration.')
-  // The address holds the password: it goes to the program itself, not through a shell that could show it.
-  if (lacks.length && flags.includes('--push')) run([...SUPABASE, 'db', 'push', '--db-url', hosted.DATABASE_URL, '--yes'])
+  await migrate(flags.includes('--push'))
+} else if (task === 'addresses') {
+  need('SUPABASE_URL', 'PAGE_URL')
+  addresses()
+} else if (task === 'deploy') {
+  need('SUPABASE_URL', 'SUPABASE_ANON_KEY', 'DATABASE_URL', 'OWNER_EMAIL', 'SERVER_URL', 'PAGE_URL')
+  await deploy(flags[0])
 } else if (task === 'page') {
   need('SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SERVER_URL', 'PAGE_URL')
-  if (!existsSync(file('apps/web/public/assets/people'))) stop('This computer has no apps/web/public/assets/people (they are not in git): the office would be empty.')
-  const into = { VITE_SERVER_URL: hosted.SERVER_URL, VITE_SUPABASE_URL: hosted.SUPABASE_URL, VITE_SUPABASE_ANON_KEY: hosted.SUPABASE_ANON_KEY, VITE_SITE_URL: hosted.PAGE_URL }
-  run(['pnpm', '--filter', '@office/web', 'build'], { env: { ...process.env, ...into } })
-  // .env.local holds the addresses of this computer, and would win if one of these went missing.
-  const assets = file('apps/web/dist/assets')
-  const code = readdirSync(assets).filter((f) => f.endsWith('.js')).map((f) => readFileSync(path.join(assets, f), 'utf8')).join('\n') + readFileSync(file('apps/web/dist/index.html'), 'utf8')
-  for (const [name, value] of Object.entries(into)) say(code.includes(value.replace(/\/$/, '')), `the page knows ${name}`)
-  if (wrong) process.exit(1)
-  const output = file('apps/web/.vercel/output')
-  rmSync(output, { recursive: true, force: true })
-  cpSync(file('apps/web/dist'), path.join(output, 'static'), { recursive: true })
-  writeFileSync(path.join(output, 'config.json'), JSON.stringify({ version: 3, routes: ROUTES }, null, 2))
+  buildPage()
   console.log('Ready to go up: cd apps/web, then vercel deploy --prebuilt --prod')
 } else if (task === 'secrets') {
   need('SUPABASE_URL', 'SUPABASE_ANON_KEY', 'DATABASE_URL', 'OWNER_EMAIL', 'PAGE_URL')
   await secrets()
 } else {
-  console.error('Use: setup, check, database [--push], secrets or page')
+  console.error('Use: setup, deploy [server | page], check, database [--push], addresses, secrets or page')
   process.exitCode = 1
 }
