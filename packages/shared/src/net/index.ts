@@ -14,7 +14,7 @@ export * from "./chat.js";
  */
 
 /** Bumped whenever a message shape changes; the room refuses other versions. */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;
 
 /** The fixed simulation rate the server (authority) and the client (prediction) both step at. */
 export const TICK_HZ = 20;
@@ -28,8 +28,12 @@ export const SNAP_DISTANCE = 0.3;
 export const MOVE_RATE_PER_SECOND = 30;
 /** Seconds a dropped connection may come back before its avatar leaves. */
 export const RECONNECT_SECONDS = 20;
-/** The socket closes with this when an admin removed the person: there is nothing to reconnect to. */
+/** The socket closes with this when an admin removed the person, or their demo ended: there is nothing to reconnect to. */
 export const CLOSE_REMOVED = 4403;
+
+/** The demo's scripted colleagues are people in the room without a browser: their session ids say so. */
+export const scriptedId = (key: string): string => `scripted:${key}`;
+export const isScripted = (sessionId: string): boolean => sessionId.startsWith("scripted:");
 
 export const Seq = z.number().int().nonnegative();
 export type Seq = z.infer<typeof Seq>;
@@ -130,6 +134,8 @@ export const StatusSet = z.object({ status: Status }).strict();
 export const CallStart = SessionRef;
 export const CallAnswer = z.object({ callId: Id, accept: z.boolean() }).strict();
 export const CallPrivacySet = z.object({ callId: Id, privacy: Privacy }).strict();
+/** Turn on sound in a call where nobody can hear you (see `CallToken.quiet`). */
+export const CallMediaAsk = z.object({ callId: Id }).strict();
 export const RoomJoin = z.object({ zoneId: Id }).strict();
 /** M9: sit in a seat (by `Seat.id`), wave and the like, and a new look. */
 export const SitDown = z.object({ seatId: z.string().min(1).max(120) }).strict();
@@ -151,8 +157,13 @@ export type CallRing = { callId: string; fromSession: string; fromName: string }
 /** A call you could not take (busy, ringing ran out, DND sends a message instead). */
 export type CallRequest = { fromUserId: string; fromSession: string; fromName: string; at: number };
 export type Knock = { zoneId: string; sessionId: string; name: string };
-/** LiveKit access for the call you are in; null url when calls have no media server configured. */
-export type CallToken = { callId: string; url: string | null; token: string | null };
+/**
+ * LiveKit access for the call you are in; null url when calls have no media server configured.
+ * `quiet`: everybody else in it is scripted, so no microphone is opened until you ask for it.
+ */
+export type CallToken = { callId: string; url: string | null; token: string | null; quiet?: boolean };
+/** Something said in your business call. */
+export type Said = { callId: string; from: string; speaker: string; text: string };
 export type Notice = { text: string };
 
 /** Message names on the wire, so neither side spells them by hand. */
@@ -164,6 +175,7 @@ export const CLIENT_MESSAGE = {
   callAnswer: "call_answer",
   callLeave: "call_leave",
   callPrivacySet: "call_privacy_set",
+  callMedia: "call_media",
   roomJoin: "room_join",
   roomAdmit: "room_admit",
   roomAccessSet: "room_access_set",
@@ -172,6 +184,8 @@ export const CLIENT_MESSAGE = {
   chatSeen: "chat_seen",
   requestDismiss: "request_dismiss",
   requestsGet: "requests_get",
+  /** The office has loaded and is on your screen. */
+  onScreen: "on_screen",
   /** M4: "I changed this client's records": the room tells everyone to reload it. */
   recordsChanged: "records_changed",
   /** M5: a final caption line of your own speech, in a business call. */
@@ -201,7 +215,7 @@ export const SERVER_MESSAGE = {
   pass: "pass",
   notice: "notice",
   recordsChanged: "records_changed",
-  /** M5: a line said in your business call: { callId, speaker, text }. */
+  /** M5: a line said in your business call: `Said`. */
   caption: "caption",
   /** M5: your meeting's notes are saved: { meetingId, topics, unplaced, proposals }. */
   meetingSaved: "meeting_saved",

@@ -8,6 +8,8 @@ export interface Identity {
   userId: string;
   /** The office they belong to. */
   office: string;
+  /** It is a visitor's copy of the demo (demo/copies.ts). */
+  demo?: boolean;
   name: string;
   role: Role;
   /** Room zone ids a guest is invited to (empty for everyone else). */

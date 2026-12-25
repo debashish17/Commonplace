@@ -74,6 +74,15 @@ describe("meeting extraction (M5)", () => {
     expect(filed("We promised Acme Co a training day by 19 March")).toEqual([[null, { text: "A training day by 19 March", due_date: "2027-03-19" }]]);
   });
 
+  it("takes a question for a decision only when the answer is yes", () => {
+    const asked = (...answer: TranscriptLine[]) =>
+      fixtureExtract([line("Theo", "Acme asked to move Go-live to 5 Feb. Shall we?"), ...answer], context).topics.flatMap((t) => t.proposals).map((p) => p.fields);
+    expect(asked(line("Maya", "Yes, let's do that."))).toEqual([{ due_date: "2027-02-05" }]);
+    expect(asked(line("Maya", "No, keep it as it is."))).toEqual([]);
+    expect(asked(line("Theo", "Sure they will ask again."))).toEqual([]);
+    expect(asked()).toEqual([]);
+  });
+
   it("keeps the topic it cannot place on a client for the drawer", () => {
     const lines = [line("Maya", "New task: renew the office internet contract.")];
     const out = checkExtraction(fixtureExtract(lines, context), context, lines);

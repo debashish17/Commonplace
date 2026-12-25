@@ -12,6 +12,8 @@ const { OfficeRoom } = await import("./room/office.room.js");
 const { liveKitFromEnv } = await import("./calls/livekit.js");
 const { accessFromEnv, demoSignIn, nameOwner, tokenVerifier } = await import("./access/supabase.js");
 const { homeOffice, isDemo } = await import("./access/offices.js");
+const { DemoCopies } = await import("./demo/copies.js");
+const { demoDoor } = await import("./demo/door.js");
 const { databaseChat } = await import("./chat/store.js");
 const { officeZone } = await import("./clock.js");
 const { llmFromEnv } = await import("./llm/openai.js");
@@ -48,6 +50,11 @@ if (owner === "nobody" && !dev) {
   throw new Error("This office has no owner yet, and the first visitor would become it: set OWNER_EMAIL to the address of the person who will own it");
 }
 
+// The secret behind every demo account: with it, a visitor could make the password of another's.
+const secret = supabase?.demoPassword;
+if (secret && !dev && secret.length < 16) throw new Error("DEMO_PASSWORD is the secret behind the demo's accounts: use at least 16 random characters, or leave it out to switch the demo off");
+const copies = sql && secret ? new DemoCopies(sql, secret) : null;
+
 const llm = llmFromEnv();
 const embedder = embedderFromEnv();
 const meter = new AiMeter(sql, llm);
@@ -60,14 +67,15 @@ const meetings = sql
   : null;
 OfficeRoom.liveKit = liveKitFromEnv();
 OfficeRoom.access = { ...access.config, home };
-OfficeRoom.services = { sql, chat: sql ? (office) => databaseChat(sql, office) : null, meetings, journal: drafts };
+OfficeRoom.services = { sql, chat: sql ? (office) => databaseChat(sql, office) : null, meetings, journal: drafts, copies };
 
 const gameServer = createServer({
   origins,
   ai: isFixture(llm) ? "fixture" : "model",
   api: sql && supabase ? officeApi({ sql, embedder }, meter, tokenVerifier(supabase.url), supabase, (office) => OfficeRoom.recordsChanged(office)) : null,
   signIn: Boolean(supabase),
-  demo: supabase ? demoSignIn(supabase) : null,
+  demo: copies && access.config.verify ? demoDoor(copies, access.config.verify, (office) => OfficeRoom.hereIn(office)) : null,
+  people: supabase && dev ? demoSignIn(supabase) : null,
   proxies: Number(process.env.TRUST_PROXY ?? 0) || 0,
 });
 
@@ -82,7 +90,12 @@ if (sql) {
   sql.listen("office_access", () => OfficeRoom.accessChanged()).catch(() => console.warn("[access] changes to people reach the office within a minute, not at once"));
   setInterval(() => OfficeRoom.accessChanged(), 60_000).unref();
 }
-console.log(`[server] office listening on :${port} (call media: ${OfficeRoom.liveKit ? "LiveKit" : "off"}; sign-in: ${supabase ? "Supabase" : "off"}; name joins: ${access.config.allowNameJoin ? "on, for development" : "off"}; AI: ${llm.name}; search: ${embedder.model}; time zone: ${officeZone()})`);
+if (copies) {
+  const sweep = () => void copies.sweep().catch((e: unknown) => console.warn("[demo] could not clear away the demos that ended:", faultOf(e)));
+  sweep();
+  setInterval(sweep, 60_000).unref();
+}
+console.log(`[server] office listening on :${port} (call media: ${OfficeRoom.liveKit ? "LiveKit" : "off"}; sign-in: ${supabase ? "Supabase" : "off"}; name joins: ${access.config.allowNameJoin ? "on, for development" : "off"}; demo: ${copies ? "on" : "off"}; AI: ${llm.name}; search: ${embedder.model}; time zone: ${officeZone()})`);
 
 let stopping = false;
 const shutdown = (): void => {

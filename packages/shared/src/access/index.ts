@@ -37,7 +37,19 @@ export function demoKeyOf(email: string | null | undefined): DemoKey | null {
   const [local, domain] = String(email ?? "").split("@");
   return domain === DEMO_DOMAIN ? DemoKey.safeParse(local.split(".")[0]).data ?? null : null;
 }
+/** Whether they are in a visitor's copy, and not one of the seeded four. */
+export const inDemoCopy = (email: string | null | undefined): boolean => demoKeyOf(email) !== null && String(email).split("@")[0].includes(".");
 
+/** How a server signs people in, asked before anything else. */
+export type AuthConfig = {
+  signIn: boolean;
+  /** Visitors get a copy of the demo office. */
+  demo: boolean;
+  /** The seeded four can be entered as they are: a development server. */
+  people: boolean;
+};
+
+/** Which of the four somebody wants to be. */
 export const DemoSessionRequest = z.object({ person: DemoKey }).strict();
 export type DemoSessionRequest = z.infer<typeof DemoSessionRequest>;
 export const DemoSession = z.object({ access_token: z.string(), refresh_token: z.string() });
@@ -52,9 +64,13 @@ export type DemoEntry = z.infer<typeof DemoEntry>;
 /** What opens a copy to a friend, from the link its visitor sends them. */
 export const DemoCode = z.string().regex(/^[a-z0-9]{16}$/);
 export const DemoFriendsRequest = z.object({ code: DemoCode }).strict();
+/** `here`: somebody plays them now, so a friend picks another. */
 export const DemoFriends = z.object({ endsAt: z.string(), people: z.array(z.object({ key: DemoKey, name: z.string(), here: z.boolean() })) });
 export type DemoFriends = z.infer<typeof DemoFriends>;
 export const DemoJoinRequest = z.object({ code: DemoCode, person: DemoKey }).strict();
+/** What somebody in a copy knows of it: the same, and the code for their friends. */
+export const DemoMine = DemoFriends.extend({ code: DemoCode });
+export type DemoMine = z.infer<typeof DemoMine>;
 /** How long a copy lasts, in minutes: in all, before its visitor arrives, and after everybody left. */
 export const DEMO_MINUTES = { whole: 60, idle: 20 } as const;
 

@@ -1,18 +1,21 @@
 import { matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
-import express from "express";
-import { AgentRequest, AskRequest, DemoSessionRequest, IngestRequest, SummaryRequest, type DemoKey, type DemoSession } from "@office/shared";
+import express, { type Response } from "express";
+import { AgentRequest, AskRequest, DemoFriendsRequest, DemoJoinRequest, DemoSessionRequest, IngestRequest, SummaryRequest, type AuthConfig, type DemoKey, type DemoSession } from "@office/shared";
 import type { OfficeApi } from "./agent/http.js";
 import { AskError } from "./ask/http.js";
 import { faultOf } from "./ask/pipeline.js";
+import type { DemoDoor } from "./demo/door.js";
 import { RateLimit } from "./limits.js";
 import { OfficeRoom } from "./room/office.room.js";
 
 export type ServerOptions = {
   /** Origins allowed to call the HTTP API; the first is the fallback. */
   origins: string[];
-  /** "Try the demo" (M3): signs in as a seeded demo person. Absent: the button is hidden. */
-  demo?: ((key: DemoKey) => Promise<DemoSession>) | null;
+  /** The public demo: a copy of the demo office for each visitor. Absent: it is not offered. */
+  demo?: DemoDoor | null;
+  /** Development (M3): signs in as one of the four people seeded into the team's own office. */
+  people?: ((key: DemoKey) => Promise<DemoSession>) | null;
   /** Whether this server checks Supabase sign-ins (the web shows its sign-in screen). */
   signIn?: boolean;
   /** Which AI answers: the offline fixture or a model (never which one, or any key). Tests check it. */
@@ -24,10 +27,26 @@ export type ServerOptions = {
 };
 
 type Parsed<T> = { success: true; data: T } | { success: false };
+type Check<T> = (body: unknown) => Parsed<T>;
+const nothing: Check<null> = () => ({ success: true, data: null });
+
+/** Send what the work gives, or say plainly what went wrong. */
+function answer(res: Response, path: string, work: Promise<unknown>): void {
+  work.then(
+    (out) => res.json(out),
+    (e: unknown) => {
+      if (e instanceof AskError) return void res.status(e.status).json({ error: e.message });
+      console.warn(`[http] ${path} failed:`, faultOf(e));
+      res.status(500).json({ error: "that did not work right now: try again" });
+    },
+  );
+}
 
 /** The one Node process: the Colyseus office room plus a small HTTP API. Builds, never listens. */
 export function createServer(options: ServerOptions): Server {
   const demoSignIns = new RateLimit(10, 60_000);
+  const demoStarts = new RateLimit(5, 10 * 60_000);
+  const demoVisits = new RateLimit(30, 60_000);
 
   const gameServer = new Server({
     transport: new WebSocketTransport(),
@@ -45,28 +64,21 @@ export function createServer(options: ServerOptions): Server {
         res.json({ ok: true, ai: options.ai ?? "fixture" });
       });
       app.get("/auth/config", (_req, res) => {
-        res.json({ signIn: Boolean(options.signIn), demo: Boolean(options.demo) });
+        const config: AuthConfig = { signIn: Boolean(options.signIn), demo: Boolean(options.demo), people: Boolean(options.people) };
+        res.json(config);
       });
 
       /** A route for signed-in people: their token, a checked body, and errors said plainly. */
-      const route = <T,>(method: "get" | "post", path: string, parse: (body: unknown) => Parsed<T>, wrong: string, run: (api: OfficeApi, token: string, body: T) => Promise<unknown>) => {
+      const route = <T,>(method: "get" | "post", path: string, parse: Check<T>, wrong: string, run: (api: OfficeApi, token: string, body: T) => Promise<unknown>) => {
         app[method](path, (req, res) => {
-          const token = req.header("Authorization")?.match(/^Bearer (.+)$/)?.[1];
+          const token = tokenOf(req.header("Authorization"));
           if (!options.api) return void res.status(503).json({ error: "this needs the database" });
           if (!token) return void res.status(401).json({ error: "sign in first" });
           const parsed = parse(req.body);
           if (!parsed.success) return void res.status(400).json({ error: wrong });
-          run(options.api, token, parsed.data).then(
-            (out) => res.json(out),
-            (e: unknown) => {
-              if (e instanceof AskError) return void res.status(e.status).json({ error: e.message });
-              console.warn(`[http] ${path} failed:`, faultOf(e));
-              res.status(500).json({ error: "that did not work right now: try again" });
-            },
-          );
+          answer(res, path, run(options.api, token, parsed.data));
         });
       };
-      const nothing = (): Parsed<null> => ({ success: true, data: null });
       route("post", "/ask", (b) => AskRequest.safeParse(b), "ask a question of 2 to 300 characters", (api, token, b) => api.ask(token, b.question, b.about));
       route("post", "/agent", (b) => AgentRequest.safeParse(b), "say something to Ada", (api, token, b) => api.agent(token, b));
       route("get", "/brief", nothing, "", (api, token) => api.brief(token));
@@ -74,12 +86,28 @@ export function createServer(options: ServerOptions): Server {
       route("post", "/documents", (b) => IngestRequest.safeParse(b), "bad upload", (api, token, b) => api.ingest(token, b));
       route("get", "/usage", nothing, "", (api, token) => api.usage(token));
 
+      /** The demo's own routes: most are for visitors who are nobody yet, so the limits count addresses. */
+      const visit = <T,>(method: "get" | "post", path: string, parse: Check<T>, wrong: string, limit: RateLimit, run: (door: DemoDoor, body: T, token: string) => Promise<unknown>) => {
+        app[method](path, (req, res) => {
+          if (!options.demo) return void res.status(404).json({ error: "the demo is off on this server" });
+          const parsed = parse(req.body);
+          if (!parsed.success) return void res.status(400).json({ error: wrong });
+          if (!limit.allow(req.ip ?? "")) return void res.status(429).json({ error: "that is a lot at once: wait a few minutes and try again" });
+          answer(res, path, run(options.demo, parsed.data, tokenOf(req.header("Authorization")) ?? ""));
+        });
+      };
+      visit("post", "/demo", nothing, "", demoStarts, (door) => door.start());
+      visit("get", "/demo", nothing, "", demoVisits, (door, _, token) => door.mine(token));
+      visit("post", "/demo/as", (b) => DemoSessionRequest.safeParse(b), "pick a demo person", demoVisits, (door, b, token) => door.as(token, b.person));
+      visit("post", "/demo/friends", (b) => DemoFriendsRequest.safeParse(b), "that is not a link to a demo", demoVisits, (door, b) => door.friends(b.code));
+      visit("post", "/demo/join", (b) => DemoJoinRequest.safeParse(b), "that is not a link to a demo", demoVisits, (door, b) => door.join(b.code, b.person));
+
       app.post("/auth/demo", (req, res) => {
         const parsed = DemoSessionRequest.safeParse(req.body);
-        if (!options.demo) return void res.status(404).json({ error: "the demo is off on this server" });
+        if (!options.people) return void res.status(404).json({ error: "the demo people are not on this server" });
         if (!parsed.success) return void res.status(400).json({ error: "pick a demo person" });
         if (!demoSignIns.allow(req.ip ?? "")) return void res.status(429).json({ error: "too many tries: wait a minute" });
-        options.demo(parsed.data.person).then(
+        options.people(parsed.data.person).then(
           (session) => res.json(session),
           () => res.status(502).json({ error: "demo sign-in failed" }),
         );
@@ -88,6 +116,8 @@ export function createServer(options: ServerOptions): Server {
   });
   return defineOffice(gameServer);
 }
+
+const tokenOf = (header: string | undefined): string | undefined => header?.match(/^Bearer (.+)$/)?.[1];
 
 /** One room for each office. A browser joins its own office's or comes back to it, and opens no others. */
 export function defineOffice(gameServer: Server): Server {
