@@ -2,8 +2,10 @@
 
 ## After M11 · Real meetings, a quicker first visit (2026-12-25)
 
-- Meetings were held for real: three people with spoken microphones, over LiveKit, with Chrome's captions and the live model (`docs/rethink/REVIEW.md` R27 to R32). `pnpm test:spoken` is written to repeat one, and has not been run yet.
+- Meetings were held for real: three people with spoken microphones, over LiveKit, with Chrome's captions and the live model (`docs/rethink/REVIEW.md` R27 to R34). `pnpm test:spoken` repeats one in two minutes, from joining to the changed record, and passes.
+- Why something changed: Ask, Ada and the summaries give a reason only when a record does, and otherwise say that the records do not say why. Before, 10 of 96 answers made one up. Notes keep the reasons people give, and write names instead of guessing "he" or "she".
 - Captions: each utterance is heard by itself, so 22% of the words are wrong or lost instead of 38%. The last words before leaving count. What one person says in a row is one caption.
+- The evaluation has 265 cases, 22 of them about reasons.
 - Notes: the note-taker knows that speech recognition mishears, whose room it was, and the calendar. From speech, 27 of 29 record changes were found (before: 18); from the exact words, all.
 - Guests see only Home, and read nothing of a meeting. Its page says who was there as a guest and offers Ada's follow-up.
 - First visit: the sign-in card after 0.4 s instead of 0.9 s, the office 5.3 s later instead of 7.0 s (20 Mbit/s). The build is 39 MB instead of 88.
