@@ -116,7 +116,9 @@ test("three people talk, and what they agreed is in the records", async () => {
   await expect(theo.getByRole("status").filter({ hasText: "Meeting notes saved" })).toBeVisible({ timeout: 90_000 });
   await rail(theo).getByRole("button", { name: "Meetings" }).click();
   const notes = theo.locator(".meeting-page");
-  const lines = await notes.getByRole("region", { name: "Transcript" }).locator(".transcript > div").allInnerTexts();
+  const transcript = notes.getByRole("region", { name: "Transcript" }).locator(".transcript > div");
+  await expect(transcript.first()).toBeVisible(); // it is fetched after the page is there
+  const lines = await transcript.allInnerTexts();
   console.log(lines.join("\n"));
   let [wrong, words] = [0, 0];
   for (const [who, name] of Object.entries(PEOPLE)) {
@@ -131,7 +133,7 @@ test("three people talk, and what they agreed is in the records", async () => {
   // The Lead approves what the notes propose, and the record changes.
   console.log(await notes.innerText());
   await theo.screenshot({ path: test.info().outputPath("notes.png"), fullPage: true });
-  const move = notes.getByRole("article").filter({ hasText: /go-live/i }).filter({ hasText: /12 Feb|2027-02-12/ }).last();
+  const move = notes.locator("article.change", { hasText: /29 Jan 2027\s*→\s*12 Feb 2027/ });
   await move.getByRole("button", { name: "Approve", exact: true }).click();
   await rail(theo).getByRole("button", { name: "Clients" }).click();
   await theo.locator(".sidebar").getByRole("button", { name: /Acme Co/ }).click();
@@ -144,5 +146,10 @@ test("three people talk, and what they agreed is in the records", async () => {
   await ask.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(ask.getByLabel("Answer")).toContainText(/12 Feb|February 12|2027-02-12/, { timeout: 60_000 });
   await expect(ask.getByRole("list", { name: "Sources" }).getByRole("listitem").first()).toBeVisible();
+  const answer = await ask.getByLabel("Answer").innerText();
+  console.log(answer);
+  // Nobody said that the blocked redirect is why the date moves; it only came up in the same meeting.
+  const reasons = answer.split(/(?<=[.!?])\s+|\n/).filter((s) => /go-live|moved?/i.test(s) && /\b(?:because|due to|since|as the|so that|reason (?:is|was))\b/i.test(s));
+  expect(reasons.join(" ")).not.toMatch(/redirect|payment|provider/i);
   await priya.screenshot({ path: test.info().outputPath("asked.png") });
 });
