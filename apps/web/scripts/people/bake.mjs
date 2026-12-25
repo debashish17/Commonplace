@@ -175,7 +175,7 @@ try {
     fs.writeFileSync(path.join(outAssets, 'LICENSE.txt'), [
       'People and moves: Mixamo (https://www.mixamo.com), Adobe. Mixamo characters and animations are',
       'royalty-free to use in projects; they may not be redistributed or sold as standalone assets.',
-      'Keep this repository private, or leave this folder out of any public copy of it.',
+      'This folder stays out of the repository, which is public.',
       'Converted by apps/web/scripts/people/bake.mjs.',
     ].join('\n') + '\n')
     for (const b of result.manifest.bodies) b.bytes = sizes[`${b.id}.glb`][1]

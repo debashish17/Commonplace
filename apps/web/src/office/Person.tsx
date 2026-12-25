@@ -6,6 +6,7 @@ import Video from '../calls/Video'
 import type { Look } from '@office/shared'
 import Body, { type Motion } from './Body'
 import { awaited } from './loading'
+import { toneFor } from './palette'
 
 /**
  * A person in the office: their body (a baked Mixamo character, roadmap M2) with a name pill,
@@ -13,14 +14,6 @@ import { awaited } from './loading'
  * loaded, a soft ring pulses where they stand (M11: no capsules), and the loading screen waits for
  * the people already in the office. Clicking the person selects them.
  */
-const TONES = ['#c8894a', '#6f8fa8', '#7c9a6e', '#b07a8c', '#8a7fb0', '#c9a14a', '#5f9e98']
-
-export function toneFor(name: string): string {
-  let h = 0
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
-  return TONES[h % TONES.length]
-}
-
 type Props = {
   name: string
   bodyId: string

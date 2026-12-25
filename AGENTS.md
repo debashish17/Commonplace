@@ -32,6 +32,8 @@ reference/      art boards (never modify)
 ## Rules
 - Ask before: adding a dependency or service, changing a locked item, deploying, anything destructive.
 - Never print, log or commit secrets. Only `.env.example` is committed; real values live in `.env.local`.
+- The repository is public. Never commit `apps/web/public/assets/people/`: Mixamo's licence forbids handing out the
+  files. Without them people are simple figures (`Figure.tsx`), and everything must still work.
 - Never force-push or rewrite `main`'s history. Don't change tests to make them pass.
 - Done means: `pnpm typecheck`, `pnpm lint`, `pnpm test` pass; the change was run in `pnpm dev`;
   visual work has a screenshot compared with `/reference`; CHANGELOG.md has a line.
@@ -42,7 +44,8 @@ reference/      art boards (never modify)
 pnpm install
 pnpm dev          # web :5173 + server :2567
 pnpm typecheck && pnpm lint && pnpm test
-pnpm test:e2e     # needs `npx playwright install chromium` once
+pnpm test:e2e     # in the installed Chrome; needs `pnpm db:start` and `pnpm db:reset`
+pnpm hosted deploy   # puts this folder online: ask first (docs/rethink/DEPLOY.md)
 ```
 On this Windows machine Node/pnpm are not on PATH by default:
 `$env:Path = "$env:LOCALAPPDATA\corepack-bin;C:\Program Files\nodejs;" + $env:Path`
