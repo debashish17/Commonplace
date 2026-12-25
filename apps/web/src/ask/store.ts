@@ -19,7 +19,8 @@ export { NO_RECORD, QUESTION_MAX }
 export async function ask(question: string, about?: AskAbout): Promise<void> {
   const q = question.trim()
   if (q.length < 2 || useAsk.getState().busy) return
-  useAsk.setState({ busy: true, error: null })
+  // An old answer must not stand under a new question; the choices stay while one of them is looked up.
+  useAsk.setState((s) => ({ busy: true, error: null, answer: about ? s.answer : null }))
   try {
     useAsk.setState({ answer: await call<AskResponse>('/ask', { question: q, ...(about ? { about } : {}) }), error: null })
   } catch (e) {

@@ -6,16 +6,16 @@ import { structured, type LlmClient } from "../llm/llm.js";
  * numbered transcript and the records of the clients it may place topics on; whatever it says is
  * validated and then checked against those records (checkExtraction) before anything is stored.
  */
-export const MEETING_PROMPT = `You take notes for a client-services team. From a meeting transcript, write:
+export const MEETING_PROMPT = `You take notes for a client-services team. Write them from the meeting transcript, as one JSON object:
+{"summary":"...","topics":[{"title":"a few words","clientId":id or null,"summary":"...","lines":[numbers],"proposals":[
+  {"target":"milestone"|"task"|"promise","action":"update"|"create","targetId":id or null,"fields":{...},"summary":"short imperative line","line":number}]}]}
 - "summary": two or three plain sentences about the whole meeting.
-- "topics": one per client the meeting discussed:
-  {"title":"a few words","clientId":id or null,"summary":"...","lines":[numbers],"proposals":[...]}.
-  "clientId" is that client's id from the records, or null when no client is clearly meant. "lines"
-  lists the transcript line numbers the topic comes from. "summary" says what was said about it,
-  using only the transcript. Small talk is no topic: with nothing to note, "topics" is [].
-- "proposals" per topic: record changes the team clearly agreed on, using only ids from the records:
-  {"target":"milestone"|"task"|"promise","action":"update"|"create","targetId":id or null,
-   "fields":{...},"summary":"short imperative line","line":transcript line number that agreed on it}.
+- "topics": one per client the meeting discussed. "clientId" is that client's id from the records, or null
+  when no client is clearly meant. "lines" lists the transcript line numbers the topic comes from. Its
+  "summary" says what was said about it, using only the transcript. Small talk is no topic: with nothing
+  to note, "topics" is [].
+- "proposals", inside their topic: record changes the team clearly agreed on, using only ids from the
+  records. "line" is the number of the transcript line that agreed on it.
   Fields: milestone {name, due_date YYYY-MM-DD, status upcoming|done|missed, project_id}; task {title,
   status todo|in_progress|blocked|done, owner_id, due_date, note, project_id}; promise {text, owner_id,
   due_date, status open|kept|broken}. New tasks need "title", new milestones "name", new promises "text".
@@ -23,19 +23,33 @@ export const MEETING_PROMPT = `You take notes for a client-services team. From a
   - "owner_id" is the id, from "people", of whoever took it on ("I'll do it" means the speaker). Leave it out when nobody did.
   - Only what was settled: leave out ideas, questions, worries, conditions and anything the meeting took back.
     When a later line changes an earlier decision, propose only the final one.
-  - Leave out a change the records already show.
-  - Work out days like "next Friday" from "today" and its weekday.
-Never invent people, dates, records or ids. Leave anything uncertain out. Answer with JSON only.`;
+  - A task or promise is new ("create") unless they name one from the records; being about the same subject is not enough.
+  - "fields" holds only values that change. Leave out a change the records already show.
+  - Take days like "next Friday" from "calendar".
+The transcript was written down by a speech recogniser, and it mishears. Sentences come in pieces and
+without punctuation, small words go missing, and names, numbers and work words come out as others that
+sound alike: "girl live" was go-live, "copper leaf" the client Copperleaf, "the night of April" the 9th.
+Read each line by its sound, next to the lines around it and the names in the records, and take what was
+most likely said. Write names as the records spell them. "room", when given, is the client whose room
+they met in, and the one they mean unless they name another.
+Never invent people, dates, records or ids. What you cannot make out even so, leave out. Answer with JSON only.`;
+
+/** Today and the days after it with their weekdays, so nobody has to count. */
+function twoWeeks(today: string): string {
+  const day = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000);
+  return Array.from({ length: 15 }, (_, n) => `${day(n).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })} ${day(n).toISOString().slice(0, 10)}`).join(", ");
+}
 
 /** A long meeting takes the model longer than a question does. */
 const MEETING_TIMEOUT_MS = 120_000;
 
 export async function extractMeeting(llm: LlmClient, lines: TranscriptLine[], context: MeetingContext) {
-  const weekday = new Date(`${context.today}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
   const { shown, real } = withShortIds(context);
   const user = JSON.stringify({
-    today: `${context.today} (${weekday})`,
+    today: context.today,
+    calendar: twoWeeks(context.today),
     people: shown.people,
+    ...(shown.roomOf ? { room: shown.roomOf } : {}),
     records: shown.clients,
     transcript: lines.map((l, i) => `${i}. ${l.speaker}: ${l.text}`),
   });
@@ -58,6 +72,7 @@ function withShortIds(context: MeetingContext): { shown: MeetingContext; real: M
   };
   const shown: MeetingContext = {
     today: context.today,
+    roomOf: null,
     people: context.people.map((p) => ({ ...p, id: short("u", p.id) })),
     clients: context.clients.map((c) => ({
       ...c,
@@ -71,6 +86,7 @@ function withShortIds(context: MeetingContext): { shown: MeetingContext; real: M
       promises: c.promises.map((p) => ({ ...p, id: short("r", p.id) })),
     })),
   };
+  shown.roomOf = shown.clients.find((c) => real.get(c.id) === context.roomOf)?.id ?? null;
   return { shown, real };
 }
 

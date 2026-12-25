@@ -12,9 +12,18 @@ import { isDay } from "../time/index.js";
 export const LINE_MAX = 500;
 export const MEETING_MAX_LINES = 2000;
 
-/** A caption line sent by its speaker, only while their call is business. */
-export const TranscriptLineSend = z.object({ callId: z.string().min(1).max(80), text: z.string().trim().min(1).max(LINE_MAX) }).strict();
+/**
+ * A caption line sent by its speaker, only while their call is business. Speech becomes text
+ * seconds after it was said, so a line says how long ago it began and how long it took.
+ */
+export const TranscriptLineSend = z.object({
+  callId: z.string().min(1).max(80),
+  text: z.string().trim().min(1).max(LINE_MAX),
+  agoMs: z.number().int().min(0).max(120_000).default(0),
+  lastedMs: z.number().int().min(0).max(120_000).default(0),
+}).strict();
 export type TranscriptLineSend = z.infer<typeof TranscriptLineSend>;
+export type TranscriptLineOut = z.input<typeof TranscriptLineSend>;
 
 export type TranscriptLine = { speakerId: string; speaker: string; text: string; at: number };
 
@@ -22,6 +31,8 @@ export type TranscriptLine = { speakerId: string; speaker: string; text: string;
 export type MeetingContext = {
   /** YYYY-MM-DD of the meeting, for dates like "5 Feb". */
   today: string;
+  /** The client whose room it was held in, if it was. */
+  roomOf?: string | null;
   /** Who can own a task or a promise: the team, without guests. */
   people: { id: string; name: string }[];
   clients: {

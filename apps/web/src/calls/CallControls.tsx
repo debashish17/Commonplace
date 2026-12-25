@@ -52,7 +52,7 @@ export default function CallControls({ variant }: { variant: 'pill' | 'panel' })
       <div className="call-head">
         <span className="live-dot" />
         <b className="call-title">{callTitle(call, people, selfId)}</b>
-        <span className={`badge ${call.privacy}`} title={call.privacy === 'business' ? 'Business: transcribed; notes and proposals after it ends' : 'Personal: never recorded'}>
+        <span className={`badge ${call.privacy}`} title={call.privacy === 'business' ? 'Business: Chrome sends what is said to an online service that turns it into text. The team gets notes and proposals after it ends.' : 'Personal: never recorded'}>
           {call.privacy === 'business' ? <><span className="rec-dot" />Transcribing</> : 'Personal'}
         </span>
         <span className="mut">{call.members.length} · {time}</span>

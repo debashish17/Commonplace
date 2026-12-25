@@ -24,6 +24,7 @@ let testServer: ColyseusTestServer | null = null;
 
 export async function boot(services: Partial<OfficeServices> = {}, access: AccessConfig = { allowNameJoin: true }): Promise<ColyseusTestServer> {
   OfficeRoom.liveKit = null; // media off in tests: tokens come back null
+  OfficeRoom.lastWordsMs = 0; // a meeting is handed over as it ends
   OfficeRoom.access = access;
   OfficeRoom.services = { sql: null, chat: null, meetings: null, journal: null, ...services };
   const gameServer = new Server({ transport: new WebSocketTransport() });

@@ -2,7 +2,7 @@ import type { AgentReply } from '@office/shared'
 import { create } from 'zustand'
 import { changed, sentence } from '../access/data'
 import { supabase } from '../auth/store'
-import { serverUrl } from '../net/room'
+import { serverUrl } from '../net/server'
 
 /** Ada (M8): the chat with the AI coworker, and the calls to the server's signed-in routes. */
 export type Turn = { role: 'user'; text: string } | { role: 'ada'; text: string; reply: AgentReply }

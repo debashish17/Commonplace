@@ -141,6 +141,17 @@ describe("meeting extraction (M5)", () => {
     ]);
   });
 
+  it("tells the model whose room the meeting was in, when that client may be named", async () => {
+    const seen = async (roomOf?: string | null) => {
+      let user = "";
+      await extractMeeting({ name: "test:model", completeJson: async (_s, u) => { user = u; return JSON.stringify({ summary: "x", topics: [] }); } }, meeting, { ...context, roomOf });
+      return (JSON.parse(user) as { room?: string }).room;
+    };
+    expect(await seen(GLOBEX)).toBe("c2");
+    expect(await seen("99999999-9999-4999-8999-999999999999")).toBeUndefined();
+    expect(await seen()).toBeUndefined();
+  });
+
   it("validates a model's answer, retries once, then falls back to the fixture", async () => {
     let calls = 0;
     const bad: LlmClient = { name: "test:bad", completeJson: async () => { calls += 1; return "{\"summary\": 3}"; } };

@@ -11,7 +11,7 @@ import { dueReminder } from "../agent/brief.js";
 import { officeToday } from "../clock.js";
 import { RateLimit } from "../limits.js";
 import type { MeetingQueue, QueueEvent } from "../meetings/queue.js";
-import { MeetingRecorder, type Journal, type Recording } from "../meetings/recorder.js";
+import { LAST_WORDS_MS, MeetingRecorder, type Journal, type Recording } from "../meetings/recorder.js";
 import { oneAtATime } from "../sync.js";
 import {
   CallAnswer,
@@ -72,7 +72,7 @@ import {
 } from "@office/shared";
 import { FixedStep } from "./fixedStep.js";
 import { InputQueue } from "./inputs.js";
-import { OfficeState, PlayerState } from "./schema.js";
+import { OfficeState, PlayerState, type CallState } from "./schema.js";
 
 /** How often the room checks the wall clock for due ticks; FixedStep turns it into 20 Hz. */
 const TICK_POLL_MS = 5;
@@ -122,6 +122,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   private recorder!: MeetingRecorder;
   /** LiveKit settings; tests set it before the room is created. */
   static liveKit: LiveKitEnv = liveKitFromEnv();
+  static lastWordsMs = LAST_WORDS_MS;
   /** Sign-in (M3): set at startup from env; tests set their own. */
   static access: AccessConfig = { allowNameJoin: true };
   static services: OfficeServices = { sql: null, chat: null, meetings: null, journal: null };
@@ -160,14 +161,19 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.onMessage(CLIENT_MESSAGE.moveTarget, (client, message) => this.onMoveTarget(client, message));
     const send = (sessionId: string, type: string, message: unknown): void => { this.clients.getById(sessionId)?.send(type, message); };
     this.media = new CallMedia(OfficeRoom.liveKit);
-    this.recorder = new MeetingRecorder((rec) => this.finishMeeting(rec), journal);
+    this.recorder = new MeetingRecorder((rec) => this.finishMeeting(rec), journal, Date.now, OfficeRoom.lastWordsMs);
     meetings?.listeners.add(this.onNotes);
     this.calls = new CallBook(this.state, {
       send,
       grant: (sessionId, callId) => void this.grant(sessionId, callId),
       guestRooms: (sessionId) => this.sessions.get(sessionId)?.guestRooms ?? [],
       closedRooms: (sessionId) => this.sessions.get(sessionId)?.closedRooms ?? [],
-      left: (callId, sessionId) => this.media.left(callId, sessionId),
+      left: (callId, sessionId) => {
+        this.media.left(callId, sessionId);
+        const call = this.state.calls.get(callId);
+        const userId = this.state.players.get(sessionId)?.userId;
+        if (call && userId) this.recorder.left(this.recorded(call, sessionId), userId);
+      },
       ended: (callId) => {
         this.media.ended(callId);
         this.recorder.ended(callId);
@@ -187,7 +193,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     const talking = new RateLimit(10, 5_000);
     const reading = new RateLimit(30, 5_000);
     const acting = new RateLimit(10, 5_000);
-    this.handle(CLIENT_MESSAGE.transcriptLine, TranscriptLineSend, (c, m) => this.onLine(c, m.callId, m.text), new RateLimit(3, 1000));
+    this.handle(CLIENT_MESSAGE.transcriptLine, TranscriptLineSend, (c, m) => this.onLine(c, m), new RateLimit(30, 10_000)); // lines come in bursts
     this.handle(CLIENT_MESSAGE.statusSet, StatusSet, (c, m) => this.calls.setStatus(c.sessionId, m.status), acting);
     this.handle(CLIENT_MESSAGE.callStart, CallStart, (c, m) => this.calls.start(c.sessionId, m.to), calling, "That is a lot of calls. Wait a moment.");
     this.handle(CLIENT_MESSAGE.callAnswer, CallAnswer, (c, m) => this.calls.answer(c.sessionId, m.callId, m.accept));
@@ -357,15 +363,21 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   });
 
   /** A caption line (M5): kept for business calls, shown to the call. */
-  private onLine(client: Client, callId: string, text: string): void {
+  private onLine(client: Client, { callId, ...said }: TranscriptLineSend): void {
     const player = this.state.players.get(client.sessionId);
+    if (!player) return;
     const call = this.state.calls.get(callId);
-    if (!player || !call) return;
-    const members = [...call.members].map((sessionId) => ({ sessionId, userId: this.state.players.get(sessionId)?.userId ?? "" })).filter((m) => m.userId);
-    const kept = this.recorder.line({ id: call.id, place: call.place, privacy: call.privacy, members },
-      { sessionId: player.id, userId: player.userId, name: player.name }, text);
+    const speaker = { sessionId: player.id, userId: player.userId, name: player.name };
+    const kept = call ? this.recorder.line(this.recorded(call), speaker, said) : this.recorder.lastWords(callId, speaker, said);
     if (!kept) return;
-    for (const member of call.members) this.clients.getById(member)?.send(SERVER_MESSAGE.caption, { callId, speaker: player.name, text });
+    for (const member of call?.members ?? []) this.clients.getById(member)?.send(SERVER_MESSAGE.caption, { callId, speaker: player.name, text: said.text });
+  }
+
+  /** A call as the recorder sees it, with somebody who is just leaving still in it. */
+  private recorded(call: CallState, leaving?: string) {
+    const members = [...new Set([...call.members, ...(leaving ? [leaving] : [])])]
+      .map((sessionId) => ({ sessionId, userId: this.state.players.get(sessionId)?.userId ?? "" })).filter((m) => m.userId);
+    return { id: call.id, place: call.place, privacy: call.privacy, members };
   }
 
   private adaPath: Point[] = [];

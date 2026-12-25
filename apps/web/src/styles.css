@@ -127,7 +127,7 @@ button:disabled { cursor: default; opacity: .5; }
 .dock { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; pointer-events: none; z-index: 12; }
 .dock > * { pointer-events: auto; }
 .door-bubble { position: static; display: flex; align-items: center; gap: 10px; padding: 5px 5px 5px 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .1); }
-.meeting-panel { position: absolute; top: 116px; right: 12px; bottom: 110px; width: 360px; background: rgba(31,31,31,.92); border-radius: 16px; padding: 10px; overflow: auto; }
+.meeting-panel { position: absolute; top: 116px; right: 12px; max-height: calc(100% - 226px); width: 360px; background: rgba(31,31,31,.92); border-radius: 16px; padding: 10px; overflow: auto; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .tile { position: relative; aspect-ratio: 4 / 3; background: #2c2b29; border-radius: 12px; overflow: hidden; display: grid; place-items: center; outline: 2px solid transparent; }
 .tile.speaking { outline-color: #4fbf75; }
@@ -263,7 +263,9 @@ ul.timeline li { font-size: 13px; }
 /* business meetings (M5) */
 .rec-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d64545; margin-right: 5px; vertical-align: 1px; animation: rec 1.6s ease-in-out infinite; }
 @keyframes rec { 50% { opacity: .35; } }
-.captions { font-size: 12px; line-height: 1.4; padding: 6px 8px; margin: 4px 0; background: rgba(255, 255, 255, .08); color: inherit; border-radius: 8px; max-height: 84px; overflow: hidden; }
+/* Six rows; older ones go out at the top (the border keeps half rows out of sight). */
+.captions { font-size: 12px; line-height: 17px; padding: 0 8px; border: solid transparent; border-width: 6px 0; margin: 4px 0; background: rgba(255, 255, 255, .08); color: inherit; border-radius: 8px; max-height: 114px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.captions > div { flex: none; }
 .captions b { color: inherit; }
 .meeting-list .it { flex-direction: column; align-items: flex-start; gap: 0; }
 .meeting-page section { margin-top: 18px; }

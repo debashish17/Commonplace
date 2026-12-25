@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import postgres from "postgres";
-import { checkExtraction, type AskResponse } from "@office/shared";
+import { checkExtraction, type AskResponse, type TranscriptLine } from "@office/shared";
 import { embedderFromEnv, type Embedder } from "../ask/embed.js";
 import { askOffice } from "../ask/pipeline.js";
 import type { Hit } from "../ask/retrieve.js";
@@ -10,12 +10,13 @@ import { runAgent } from "../agent/agent.js";
 import { FIXTURE, isFixture, metered, type LlmClient, type Usage } from "../llm/llm.js";
 import { llmFromEnv } from "../llm/openai.js";
 import { extractMeeting } from "../meetings/extract.js";
+import { MeetingRecorder } from "../meetings/recorder.js";
 import { ADA_KINDS, ADA_VERSION, adaCases } from "./ada.js";
 import { buildCases, CATEGORIES } from "./cases.js";
 import { buildCorpus, EVAL_TODAY, EVAL_VERSION, type Corpus } from "./corpus.js";
 import { HARD_CATEGORIES, HARD_VERSION, hardCases, hid, HARD_CLIENTS, loadHard } from "./hard.js";
 import { loadCorpus } from "./load.js";
-import { NOTES_CASES, NOTES_OFFICE, NOTES_VERSION } from "./meetings.js";
+import { NOTES_CASES, NOTES_OFFICE, NOTES_VERSION, type NotesCase } from "./meetings.js";
 import { scoreCase, summarize } from "./score.js";
 import { scoreAda, summarizeAda, type AdaScore } from "./scoreAda.js";
 import { scoreHard, summarizeHard } from "./scoreHard.js";
@@ -23,10 +24,11 @@ import { scoreNotes, summarizeNotes, type Filed } from "./scoreNotes.js";
 
 /**
  * Run the evaluation against the LOCAL database:
- *   npx tsx src/eval/run.ts [--llm fixture|live] [--set all|first|hard|ada|notes] [--split all|dev|held-out] [--keep]
+ *   npx tsx src/eval/run.ts [--llm fixture|live] [--set all|first|hard|ada|notes|heard] [--split all|dev|held-out] [--keep]
  * "first" is 120 questions that name their client; "hard" is 69 that do not make it easy; "ada" is
- * 28 requests to the agent; "notes" is 26 meetings (no database). Everything is asked as its asker
- * through the real pipeline.
+ * 28 requests to the agent; "notes" is 26 meetings (no database), and "heard" the same meetings
+ * spoken aloud, as Chrome heard them (hear.ts). Everything is asked as its asker through the real
+ * pipeline.
  * It replaces the local client records and re-seeds the demo office afterwards, unless --keep.
  * Reports go to docs/rethink/eval/; they hold synthetic data only, and nothing else is logged.
  */
@@ -137,28 +139,48 @@ async function ada(deps: { sql: postgres.Sql; llm: LlmClient; embedder: Embedder
   for (const [k, r] of parts) console.log("ada", k, JSON.stringify(summarizeAda(r)));
 }
 
-async function notes(llm: LlmClient, usage: Usage): Promise<void> {
-  const cases = inSplit(NOTES_CASES);
+type Spoken = { heardOn: string; wordsWrongPct: number; meetings: Record<string, [speaker: string, text: string, began: number, lastedMs: number][]> };
+/** The same meetings with the words Chrome heard, put into turns by the recorder, as in a call. */
+function asHeard(spoken: Spoken): NotesCase[] {
+  return NOTES_CASES.filter((c) => spoken.meetings[c.id]).map((c) => {
+    const members = [...new Map(c.lines.map((l) => [l.speaker, { sessionId: l.speakerId, userId: l.speakerId, name: l.speaker }])).values()];
+    let [now, lines] = [0, [] as TranscriptLine[]];
+    const recorder = new MeetingRecorder((r) => { lines = r.lines; }, null, () => now);
+    for (const [speaker, text, began, lastedMs] of spoken.meetings[c.id]) {
+      now = began + lastedMs;
+      recorder.line({ id: c.id, place: "", privacy: "business", members }, members.find((m) => m.name === speaker)!, { text, agoMs: lastedMs, lastedMs });
+    }
+    recorder.ended(c.id);
+    return { ...c, lines };
+  });
+}
+
+async function notes(llm: LlmClient, usage: Usage, spoken?: Spoken): Promise<void> {
+  const cases = inSplit(spoken ? asHeard(spoken) : NOTES_CASES);
   const rows: ReturnType<typeof scoreNotes>[] = [];
   const before = { ...usage };
   for (const [i, c] of cases.entries()) {
     const t0 = performance.now();
     const raw = await extractMeeting(llm, c.lines, NOTES_OFFICE);
     const topics = checkExtraction(raw.value, NOTES_OFFICE, c.lines).topics;
-    rows.push(scoreNotes(c, topics, Math.round(performance.now() - t0), raw.by));
+    const row = scoreNotes(c, topics, Math.round(performance.now() - t0), raw.by);
+    if (raw.note) row.notes.unshift(raw.note);
+    rows.push(row);
     progress(i + 1, cases.length);
   }
   const line = (name: string, s: ReturnType<typeof summarizeNotes>) =>
     `| ${name} | ${s.meetings} | ${s.exact} | ${s.found}/${s.wanted} (${s.recall ?? "-"}%) | ${s.right}/${s.proposed} (${s.precision ?? "-"}%) | ${s.keptQuiet}/${s.quiet} | ${s.clientsFound}/${s.clientsWanted}, ${s.clientsWrong} wrong |`;
   const parts = SPLITS.map((s) => [s, summarizeNotes(rows.filter((r) => r.split === s))] as const).filter(([, s]) => s.meetings);
-  save("notes-", { version: NOTES_VERSION, embeddings: undefined, cases: rows.length }, { bySplit: Object.fromEntries(parts), rows }, [
-    `# Meeting notes evaluation: ${titleOf(llm)}`, "",
+  save(spoken ? "heard-" : "notes-", { version: NOTES_VERSION, embeddings: undefined, cases: rows.length, wordsWrongPct: spoken?.wordsWrongPct }, { bySplit: Object.fromEntries(parts), rows }, [
+    `# Meeting notes evaluation${spoken ? ", from speech" : ""}: ${titleOf(llm)}`, "",
+    ...(spoken ? [`The meetings were spoken by computer voices and heard by Chrome on ${spoken.heardOn}, through the app's own code: ${spoken.wordsWrongPct}% of the words are wrong or missing.`, ""] : []),
     `Meetings ${NOTES_VERSION}, held on ${NOTES_OFFICE.today}. ${spent(before, usage, rows.length)}`, "",
     "| | Meetings | Exactly right | Changes found | Proposed changes that are right | Quiet meetings kept quiet | Clients placed |\n|---|---|---|---|---|---|---|",
-    ...parts.map(([k, s]) => line(k, s)), "", "## Not exactly right", "",
+    ...parts.map(([k, s]) => line(k, s)),
+    ...(rows.every((r) => r.exact) ? [] : ["", "## Not exactly right", ""]),
     ...rows.filter((r) => !r.exact).map((r) => `- **${r.id}** (${r.about})\n${r.notes.map((n) => `  - ${n}`).join("\n")}`),
   ]);
-  for (const [k, s] of parts) console.log("notes", k, JSON.stringify(s));
+  for (const [k, s] of parts) console.log(spoken ? "heard" : "notes", k, JSON.stringify(s));
 }
 
 const titleOf = (llm: LlmClient) => (isFixture(llm) ? "no model" : `live model (${llm.name})`);
@@ -193,4 +215,5 @@ function write<R extends Row, S extends { n: number }>(prefix: string, title: st
 const { llm, usage } = metered(mode === "live" ? llmFromEnv(process.env) : FIXTURE);
 if (mode === "live" && isFixture(llm)) throw new Error("--llm live needs LLM_BASE_URL, LLM_MODEL and LLM_API_KEY in .env.local");
 if (set === "all" || set === "notes") await notes(llm, usage);
-if (set !== "notes") await questions(llm, usage);
+if (set === "all" || set === "heard") await notes(llm, usage, JSON.parse(readFileSync(arg("heard", fileURLToPath(new URL("./heard.json", import.meta.url))), "utf8")) as Spoken);
+if (set !== "notes" && set !== "heard") await questions(llm, usage);
