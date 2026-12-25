@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { zoneDisplayName } from '@office/shared'
 import { create } from 'zustand'
+import { openAda } from '../ada/store'
 import { useAuth, type Me } from '../auth/store'
 import ChangeCard from './ChangeCard'
 import { act, dayOf, loadClients, loadMeetingChanges, loadMeetings, loadPeople, loadTranscript, useRecords, type ClientRow, type Meeting, type Topic } from './data'
@@ -15,6 +16,8 @@ export const useMeetingPick = create<{ id: string | null; pick: (id: string) => 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 const when = (m: Meeting) => `${dayOf(m.endedAt)} · ${clock(m.startedAt)}–${clock(m.endedAt)}`
 const lineRange = (lines: number[]) => !lines.length ? '' : lines.length === 1 ? `line ${lines[0] + 1}` : `lines ${lines[0] + 1}–${lines[lines.length - 1] + 1}`
+/** "Ann", "Ann and Bo", "Ann, Bo and Cy". */
+const listed = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
 /** A room's name, or who was on the call. */
 function titleOf(m: Meeting, nameOf: (id: string) => string): string {
   if (m.zoneId) return zoneDisplayName(m.zoneId)
@@ -60,6 +63,22 @@ export function TopicPlacer({ topic, clients }: { topic: Topic; clients: ClientR
   )
 }
 
+/** Guests who were there read nothing of it (Q49): somebody on the team writes to them, with Ada's help. */
+function GuestsThere({ names, about, day }: { names: string[]; about: string[]; day: string }) {
+  if (!names.length) return null
+  const one = names.length === 1
+  return (
+    <p className="mut guests-there">
+      {listed(names)} {one ? 'was there as a guest and does' : 'were there as guests and do'} not see these notes.
+      {names.map((n) => (
+        <button key={n} className="chip" onClick={() => openAda(`Draft a follow-up email to ${n}, a guest at our meeting${about.length ? ` about ${listed(about)}` : ''} on ${day}: what was agreed, and the next dates.`)}>
+          Ask Ada for a follow-up{one ? '' : ` to ${n}`}
+        </button>
+      ))}
+    </p>
+  )
+}
+
 function MeetingPage({ meeting, me }: { meeting: Meeting; me: Me }) {
   const clients = useRecords(loadClients).data ?? []
   const people = useRecords(loadPeople).data ?? []
@@ -76,13 +95,15 @@ function MeetingPage({ meeting, me }: { meeting: Meeting; me: Me }) {
       <h2>{titleOf(meeting, nameOf)}</h2>
       <p className="mut">{when(meeting)} · {meeting.attendees.map(nameOf).join(', ') || 'no signed-in attendees'} · notes by {meeting.extractor === 'fixture' ? 'the offline note-taker' : meeting.extractor.replace(/^[^:]*:/, '')}</p>
       {meeting.summary ? <p>{meeting.summary}</p> : <p className="mut">You see the parts about clients open to you. The summary of the whole meeting stays with those who were there.</p>}
+      <GuestsThere names={people.filter((p) => p.role === 'guest' && meeting.attendees.includes(p.id)).map((p) => p.name)}
+        about={clients.filter((c) => meeting.topics.some((t) => t.clientId === c.id)).map((c) => c.name)} day={dayOf(meeting.endedAt)} />
       <section aria-label="Topics">
         <h3>Topics</h3>
         {meeting.topics.map((t) => (
           <article key={t.id} className="topic" aria-label={`Topic ${t.title}`} onMouseEnter={() => setFocus(t.lines)} onMouseLeave={() => setFocus([])}>
             <header>
               <strong>{t.clientId ? clientName(t.clientId) : t.title}</strong>
-              {!t.clientId && <><span className="tag">Not placed</span>{(attended || me.role === 'admin') && me.role !== 'guest' && <TopicPlacer topic={t} clients={clients} />}</>}
+              {!t.clientId && <><span className="tag">Not placed</span>{(attended || me.role === 'admin') && <TopicPlacer topic={t} clients={clients} />}</>}
               <span className="mut">{lineRange(t.lines)}</span>
             </header>
             <p className="mut">{t.summary}</p>

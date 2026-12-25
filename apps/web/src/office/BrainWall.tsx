@@ -3,13 +3,14 @@ import * as THREE from 'three'
 import { BRAIN_WALL } from '@office/shared'
 import { loadBrain, useRecords, type BrainLink, type BrainPage } from '../access/data'
 import { useApp } from '../app/store'
+import { useGuest } from '../auth/store'
 import { KIND_COLOR, layoutGraph } from '../brain/graph'
 import { useBrainPick } from '../brain/BrainSection'
 
 /**
  * The Library's graph wall (M7): the company brain as a graph on a free-standing screen, in the
  * same dark-glass look as the room TVs. It grows as pages and links arrive. Click it to open the
- * Brain. Guests (who see no brain) see an empty wall with its name only.
+ * Brain. Guests (who see no brain) see an empty wall with its name only, and cannot open it.
  */
 function draw(pages: BrainPage[], links: BrainLink[]): THREE.CanvasTexture {
   const W = 1400
@@ -74,6 +75,7 @@ export default function BrainWall() {
   const setMode = useApp((s) => s.setMode)
   const setSection = useApp((s) => s.setSection)
   const pick = useBrainPick((s) => s.pick)
+  const guest = useGuest()
   const { x, y, z, w, h, depth } = BRAIN_WALL
   return (
     <group name="brain-wall" position={[x, 0, z]}>
@@ -94,8 +96,8 @@ export default function BrainWall() {
       </mesh>
       <mesh
         position={[0, y, depth / 2 + 0.004]}
-        onClick={(e) => { e.stopPropagation(); pick(null); setMode('workspace'); setSection('brain') }}
-        onPointerOver={() => { document.body.style.cursor = 'pointer' }}
+        onClick={guest ? undefined : (e) => { e.stopPropagation(); pick(null); setMode('workspace'); setSection('brain') }}
+        onPointerOver={guest ? undefined : () => { document.body.style.cursor = 'pointer' }}
         onPointerOut={() => { document.body.style.cursor = '' }}
       >
         <planeGeometry args={[w, h]} />

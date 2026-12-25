@@ -216,6 +216,7 @@ ul.checks li::before { content: "✓ "; color: #24683a; font-weight: 700; }
 .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
 .chip.on { background: var(--line-soft); border-color: var(--ink); }
 .chip input { margin: 0; }
+.guests-there { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .guest-rooms { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
 .admin, .client-page { overflow-y: auto; }
 .pill-guest { margin-left: 6px; font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 6px; background: #fbeedd; color: #8a4b0f; }

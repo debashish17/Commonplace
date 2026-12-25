@@ -411,8 +411,9 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     }, 500);
   }
 
+  /** About a meeting's notes, to those who were there. Not to guests: the notes are the team's (Q49). */
   private tellAttendees(rec: Recording, type: string, message: unknown): void {
-    for (const p of this.state.players.values()) if (rec.attendees.has(p.userId)) this.clients.getById(p.id)?.send(type, message);
+    for (const p of this.state.players.values()) if (rec.attendees.has(p.userId) && p.role !== "guest") this.clients.getById(p.id)?.send(type, message);
   }
 
   /** A business meeting ended: its notes are written in the queue, which outlives this room. */
