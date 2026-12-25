@@ -53,6 +53,16 @@ async function meet(server: Awaited<ReturnType<typeof boot>>, first: Seen, secon
   await waitFor(() => callOf(server, first)?.members.length === 2, "both in the call");
 }
 
+describe("coming in", () => {
+  it("shows people as they chose to look from the first moment, not as somebody else first", async () => {
+    const look = JSON.stringify({ body: "kate", top: "#b0533f", bottom: null, shoes: null, hair: null, accessory: "glasses" });
+    people.get(PRIYA)!.look = look;
+    const server = await boot({}, access);
+    const priya = await enter(server, PRIYA);
+    expect(serverRoom(server, priya.room).state.players.get(priya.room.sessionId)!.look).toBe(look);
+  });
+});
+
 describe("who may be where (REVIEW.md)", () => {
   it("S2, S3: the room of a private client you may not see is closed: its call and its chat", async () => {
     people.get(PRIYA)!.closedRooms = ["acme_room"];

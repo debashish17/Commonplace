@@ -1,7 +1,8 @@
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Canvas, useFrame } from '@react-three/fiber'
 import { BrightnessContrast, EffectComposer, HueSaturation, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
-import { Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
+import * as THREE from 'three'
 import { useApp } from '../app/store'
 import Architecture from './Architecture'
 import CameraRig from './CameraRig'
@@ -10,48 +11,73 @@ import Desktops from './Desktops'
 import Furniture from './Furniture'
 import Lighting, { refreshShadows } from './Lighting'
 import LoadingScreen from './LoadingScreen'
-import { bodiesLoading, useLoading } from './loading'
+import { awaited, useLoading } from './loading'
 import { useNet } from '../net/room'
 import Me, { walkTo } from './Me'
 import './office.css'
 import Others from './Others'
+import { askFor, programsMade, rehearse } from './programs'
 import Crowd, { CROWD } from './Crowd'
 import Sprites from './Sprites'
 import WallScreens from './WallScreens'
 import BrainWall from './BrainWall'
 import Ada from './Ada'
 import Seats from './Seats'
-import { OVERVIEW } from './state'
 import { useLayout, useTheme } from './theme'
-import TrialStage from '../trial/TrialStage'
-import { TRIAL } from '../trial/store'
+import { OVERVIEW, TRIAL } from '../view'
+
+const TrialStage = TRIAL ? lazy(() => import('../trial/TrialStage')) : null
 
 /**
  * The 3D office, full screen under Office mode's bubbles. The camera follows the local person;
  * `?view=overview` frames the whole floor. While Workspace mode covers it, it stops rendering.
  */
 
-/** Lifts the loading screen once the floor has rendered, then sets window.__officeReady. */
-function ReadySignal() {
-  const frames = useRef(0)
-  const ready = useRef(false)
-  const settled = useRef(0)   // frames in a row with everyone's body loaded
-  useThree((s) => s.gl)
-  useFrame(() => {
-    frames.current += 1
-    if (frames.current === 2) refreshShadows()
-    // M11: wait for the people already here (their bodies), then lift the screen; at most ~20 s
-    if (frames.current >= 3 && !useLoading.getState().shown) {
-      const joining = useNet.getState().status === 'connecting'
-      settled.current = !joining && bodiesLoading.count() === 0 ? settled.current + 1 : 0
-      if (settled.current >= 15 || frames.current >= 1200) useLoading.setState({ shown: true })
-    }
-    if (!ready.current && frames.current >= 20 && (useLoading.getState().gone || frames.current >= 300)) {
-      ready.current = true
-      ;(window as unknown as { __officeReady?: boolean }).__officeReady = true
-    }
+/** While the loading screen is up, frames are rehearsed instead of drawn (programs.ts). */
+const rehearsal: { end: (() => void) | null } = { end: null }
+function Rehearsal() {
+  const begun = useRef(false)
+  useFrame(({ gl, scene }) => {
+    if (begun.current) return
+    begun.current = true
+    rehearsal.end = rehearse(gl, scene)
   })
   return null
+}
+
+/** With everything here: ends the rehearsal, lifts the loading screen, then sets window.__officeReady. */
+function ReadySignal() {
+  const frames = useRef(0)
+  const complete = useRef(0)   // frames in a row with nothing left to wait for
+  const drawn = useRef(0)
+  const told = useRef(false)
+  useFrame(({ gl, scene, camera }) => {
+    frames.current += 1
+    if (rehearsal.end) {
+      if (frames.current === 1) askFor(scene, gl, scene, camera)   // also what the camera does not see yet
+      const here = useNet.getState().status !== 'connecting' && awaited.count() === 0 && programsMade(gl)
+      complete.current = here ? complete.current + 1 : 0
+      if (complete.current < 3 && frames.current < 1200) return   // about 20 s at most
+      rehearsal.end()
+      rehearsal.end = null
+      refreshShadows()
+      return
+    }
+    drawn.current += 1
+    if (drawn.current === 6) useLoading.setState({ shown: true })
+    if (told.current || !useLoading.getState().gone) return
+    told.current = true
+    ;(window as unknown as { __officeReady?: boolean }).__officeReady = true
+  })
+  return null
+}
+
+function renderer(defaults: THREE.WebGLRendererParameters) {
+  const gl = new THREE.WebGLRenderer({ ...defaults, antialias: false, powerPreference: 'high-performance' })
+  // Asked now, this takes no time; asked by the first texture, it waits for all the work queued before it.
+  gl.capabilities.getMaxAnisotropy()
+  gl.debug.checkShaderErrors = import.meta.env.DEV
+  return gl
 }
 
 /** The furniture, desk tops and props of the current layout; remounted when an admin changes it. */
@@ -68,21 +94,23 @@ export default function OfficeScene() {
   return (
     <div style={{ position: 'fixed', inset: 0, background: theme.background, visibility: active ? 'visible' : 'hidden' }} aria-hidden={!active}>
       <Canvas orthographic shadows="soft" dpr={[1, 2]} frameloop={active ? 'always' : 'never'}
-        gl={{ antialias: false, powerPreference: 'high-performance' }}
+        gl={renderer}
         camera={{ position: [0, 50, 0], zoom: 60 }} style={{ isolation: 'isolate' }}>
         <color key={theme.id} attach="background" args={[theme.background]} />
         <CameraRig />
         <Lighting />
+        <Rehearsal />
+        {/* Painted here, not loaded: outside the Suspense, where a wait for some file would paint them again. */}
+        <Architecture key={`walls-${theme.id}`} onPick={OVERVIEW || TRIAL ? undefined : (p) => { deselect(null); walkTo({ x: p.x, z: p.z }) }} />
+        <Cityscape />
         <Suspense fallback={null}>
-          <Architecture key={theme.id} onPick={OVERVIEW || TRIAL ? undefined : (p) => { deselect(null); walkTo({ x: p.x, z: p.z }) }} />
           <LayoutParts key={`parts-${layout}`} />
           {!OVERVIEW && !TRIAL && <WallScreens />}
           {!TRIAL && <BrainWall />}
           {!OVERVIEW && !TRIAL && <Ada />}
-          <Cityscape />
           {!OVERVIEW && !TRIAL && <Me />}
           {!OVERVIEW && !TRIAL && <Seats key={`seats-${layout}`} />}
-          {TRIAL ? <TrialStage /> : <Others />}
+          {TrialStage ? <TrialStage /> : <Others />}
           {CROWD > 0 && <Crowd />}
           <ReadySignal />
         </Suspense>

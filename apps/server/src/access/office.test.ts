@@ -48,6 +48,20 @@ describe.runIf(seeded)("who may enter which room", () => {
     }
     expect(await person(randomUUID())).toBeNull();
   });
+
+  it("brings the look somebody chose along with who they are", async () => {
+    const person = personLookup(sql!);
+    const [{ look: before }] = await sql!`select look from public.people where id = ${demo.member.id}`;
+    const look = { body: "megan", top: "#33475b", bottom: null, shoes: null, hair: null, accessory: "none" };
+    try {
+      await sql!`update public.people set look = ${sql!.json(look)} where id = ${demo.member.id}`;
+      expect(JSON.parse((await person(demo.member.id))!.look!)).toEqual(look);
+      await sql!`update public.people set look = null where id = ${demo.member.id}`;
+      expect((await person(demo.member.id))!.look).toBe("");
+    } finally {
+      await sql!`update public.people set look = ${before ? sql!.json(before) : null} where id = ${demo.member.id}`;
+    }
+  });
 });
 
 describe.runIf(seeded)("who owns a new office (REVIEW.md S12)", () => {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CallKind, Privacy, RoomAccess, Status } from "./calls.js";
 import { CHAT_MAX } from "./chat.js";
-import { Role } from "../access/index.js";
+import { DISPLAY_NAME_MAX, DISPLAY_NAME_MIN, Role } from "../access/index.js";
 import { Emote } from "../people/actions.js";
 import { Look } from "../people/look.js";
 
@@ -30,9 +30,6 @@ export const MOVE_RATE_PER_SECOND = 30;
 export const RECONNECT_SECONDS = 20;
 /** The socket closes with this when an admin removed the person: there is nothing to reconnect to. */
 export const CLOSE_REMOVED = 4403;
-
-export const DISPLAY_NAME_MIN = 1;
-export const DISPLAY_NAME_MAX = 40;
 
 export const Seq = z.number().int().nonnegative();
 export type Seq = z.infer<typeof Seq>;

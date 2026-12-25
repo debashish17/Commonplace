@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { WORLD } from '@office/shared'
 import { CITY, EXTENT, ROAD_Y, ROADS, WALK_Y, type Building, type FacadeStyle, type Rect } from './city'
 import { PALETTE } from './palette'
+import { seeded } from './random'
 
 /**
  * The city around the office (city.ts): streets, pavements, parks and buildings, seen through the
@@ -80,14 +81,10 @@ function hazed<T extends THREE.Material>(material: T, sway = false): T {
 
 // ---------------------------------------------------------------- textures
 
-function rng(seed: number) {
-  return () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
-}
-
 function texture(size: number, draw: (g: CanvasRenderingContext2D, s: number, rand: () => number) => void, seed = 7) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
-  draw(canvas.getContext('2d')!, size, rng(seed))
+  draw(canvas.getContext('2d')!, size, seeded(seed))
   const t = new THREE.CanvasTexture(canvas)
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.colorSpace = THREE.SRGBColorSpace
@@ -498,7 +495,7 @@ const AUTUMN = '#a8975a'
 /** A crown of overlapping lobes, about one unit across, shaded darker underneath. */
 function crownGeometry() {
   const lobes: [number, number, number, number][] = [[0, 0.12, 0, 0.78], [0.5, -0.08, 0.18, 0.56], [-0.42, -0.04, -0.28, 0.6], [0.1, -0.16, -0.5, 0.52], [-0.22, 0.42, 0.12, 0.5], [0.28, 0.34, -0.22, 0.46]]
-  const shade = rng(5)
+  const shade = seeded(5)
   const g = mergeGeometries(lobes.map(([x, y, z, r]) => {
     const lobe = new THREE.IcosahedronGeometry(r, 2).translate(x, y, z)
     const pos = lobe.getAttribute('position') as THREE.BufferAttribute

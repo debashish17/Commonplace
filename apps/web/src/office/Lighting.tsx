@@ -3,8 +3,9 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { WORLD } from '@office/shared'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { OVERVIEW, view } from './state'
+import { view } from './state'
 import { useTheme } from './theme'
+import { OVERVIEW } from '../view'
 
 /**
  * Daylight through the east windows. A warm sun sits south-east, 38 degrees up, so the south faces

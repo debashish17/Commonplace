@@ -1,13 +1,12 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import type * as THREE from 'three'
-import { EMOTES, OFFICE_WALK, SIT_REACH, seatLift, TICK_DT, canDrinkAt, inTheWay, readLook, screenToIntent, seatById, seatNear, seats, zoneAt, type Axis, type Point, type Seat } from '@office/shared'
+import { EMOTES, OFFICE_WALK, SIT_REACH, seatLift, TICK_DT, canDrinkAt, inTheWay, screenToIntent, seatById, seatNear, seats, zoneAt, type Axis, type Point, type Seat } from '@office/shared'
 import { Predictor } from '../net/predict'
 import { liveKitRoom, useMedia } from '../calls/media'
 import { isOnline, myCall, send, useNet } from '../net/room'
 import { useApp } from '../app/store'
-import { bodyFor } from '@office/shared'
-import { useMemo } from 'react'
+import { useLook } from './look'
 import Person from './Person'
 import { turnToward } from './turn'
 import { avatar, useOfficeUi } from './state'
@@ -160,8 +159,7 @@ export default function Me() {
   const video = useMedia((s) => (selfId ? s.videos[selfId] : undefined))
   const talking = useMedia((s) => (selfId ? s.speaking.includes(selfId) : false))
   const bubble = useNet((s) => myCall(s)?.kind === 'call')
-  const lookText = useNet((s) => (s.selfId ? s.players[s.selfId]?.look ?? '' : ''))
-  const look = useMemo(() => readLook(lookText, selfId ?? name ?? 'me'), [lookText, selfId, name])
+  const look = useLook(selfId)
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.25)
@@ -215,7 +213,7 @@ export default function Me() {
     if (zone?.id !== useOfficeUi.getState().zone?.id) setZone(zone)
   })
 
-  return <Person ref={root} name={name || 'You'} bodyId={bodyFor(selfId ?? name ?? 'me').id} look={look} motion={myMotion} me video={bubble ? video : undefined} talking={talking} />
+  return <Person ref={root} name={name || 'You'} bodyId={look.body} look={look} motion={myMotion} me video={bubble ? video : undefined} talking={talking} />
 }
 
 if (import.meta.env.DEV && typeof window !== 'undefined') {

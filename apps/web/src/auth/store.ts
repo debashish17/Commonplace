@@ -15,8 +15,8 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export const supabase: SupabaseClient | null = url && anonKey ? createClient(url, anonKey) : null
 
 export type Me = { id: string; name: string; email: string | null; role: Role; isOwner: boolean; isDemo: boolean }
-/** "naming": signed in for the first time, before anyone has seen you: what should people call you? */
-type Phase = 'loading' | 'name' | 'signedOut' | 'checking' | 'refused' | 'naming' | 'signedIn'
+/** "waiting": the server does not answer. "naming": signed in for the first time, before anyone has seen you: what should people call you? */
+type Phase = 'loading' | 'waiting' | 'name' | 'signedOut' | 'checking' | 'refused' | 'naming' | 'signedIn'
 
 type AuthState = {
   phase: Phase
@@ -31,12 +31,27 @@ type AuthState = {
 
 export const useAuth = create<AuthState>(() => ({ phase: 'loading', again: false, demo: false, session: null, me: null, error: null }))
 
+/** Guests have rooms, calls and chat. Records, meeting notes, the brain and Ada are the team's (Q44, Q49). */
+export const useGuest = () => useAuth((s) => s.me?.role === 'guest')
+
 const devName = import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('name')
+
+/** How this office signs people in. While its server starts or is updated nobody answers, and a visitor waits. */
+async function officeConfig(): Promise<{ signIn: boolean; demo: boolean }> {
+  for (;;) {
+    try {
+      return await (await fetch(`${serverUrl()}/auth/config`)).json()
+    } catch {
+      useAuth.setState({ phase: 'waiting' })
+      await new Promise((again) => setTimeout(again, 2000))
+    }
+  }
+}
 
 /** Decide how this page signs in, then follow the session. Call once at startup. */
 export async function startAuth(): Promise<void> {
-  const config = await fetch(`${serverUrl()}/auth/config`).then((r) => r.json() as Promise<{ signIn: boolean; demo: boolean }>).catch(() => null)
-  if (devName || !supabase || !config?.signIn) {
+  const config = devName || !supabase ? null : await officeConfig()
+  if (!supabase || !config?.signIn) {
     useAuth.setState({ phase: 'name' })
     return
   }

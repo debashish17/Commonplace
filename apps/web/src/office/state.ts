@@ -27,6 +27,3 @@ export const useOfficeUi = create<OfficeUi>((set) => ({
   zone: null,
   setZone: (zone) => set({ zone }),
 }))
-
-/** `?view=overview` frames the whole floor with no avatar (used for review screenshots). */
-export const OVERVIEW = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'overview'

@@ -9,6 +9,8 @@ export interface Identity {
   guestRooms: string[];
   /** Rooms of private clients this person may not see (Q48); absent: none. */
   closedRooms?: string[];
+  /** The look they chose, as the office shows it (JSON text); "" or absent: none yet. */
+  look?: string;
 }
 
 /** The person row behind a signed-in user, or null when they are not in this office. */
