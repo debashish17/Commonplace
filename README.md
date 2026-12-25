@@ -4,32 +4,46 @@ A shared 3D office for client-services teams: walk up to people and call them, m
 rooms, and let meetings update the team's records and company brain, with an AI coworker that
 cites its sources.
 
-Status: all milestones (M0 to M11) are done and reviewed, and a visitor can try it without an account. It runs on
-one computer; the way onto the internet is prepared and rehearsed, not taken yet.
-The office scene, multiplayer movement, Mixamo people, calls and chat, sign-in with roles, records and approvals,
-business meetings, ask the office, the company brain, Ada the AI coworker, characters, office layouts and themes.
+![The office](apps/web/public/pictures/share.jpg)
+
+## How it works
+
+- **The AI never writes to a record.** It proposes; a person with the right role approves. Each proposal quotes the
+  lines of the meeting it comes from.
+- **Answers cite records,** and only those the person asking may see. With no record, the answer says so.
+- **It is measured:** 265 cases, 313 checks, 306 right with the live model. The seven wrong ones are named in
+  `docs/rethink/eval/README.md` and on the front page.
+- **Who may see what is decided in the database,** by row-level security in Postgres, also for the AI's searches.
+  `pnpm test:rules` breaks 25 of these rules one at a time, and the tests notice every one.
+- **The server decides where everybody is** (Colyseus, 20 times a second); calls run over LiveKit.
+
+TypeScript throughout: React with Three.js in `apps/web`, one Node process in `apps/server`, what both need in
+`packages/shared`, Supabase (Postgres, sign-in, files) in `supabase`.
 
 | To read | |
 |---|---|
 | `docs/rethink/DEMO.md` | The demo, step by step |
 | `docs/rethink/eval/README.md` | How well the AI does, in numbers |
 | `docs/rethink/REVIEW.md`, `PRODUCT_REVIEW.md` | What two critical reviews found |
-| `docs/rethink/DEPLOY.md` | How to put it on the internet |
+| `docs/rethink/DEPLOY.md` | How it is put on the internet |
 | `docs/rethink/ROADMAP.md`, `CHANGELOG.md` | How it came to be |
 
+## On your computer
+
+Node 22, pnpm and Docker:
 ```
 pnpm install
-cp .env.example .env.local   # LiveKit for call media; Supabase values from pnpm db:start
-pnpm db:start   # local Supabase in Docker (first run downloads images)
-pnpm db:reset   # migrations and the demo office
+pnpm db:start   # the database, in Docker (the first time it downloads the images), and its settings in .env.local
+pnpm db:reset   # its tables and the demo office
 pnpm dev        # http://localhost:5173: the front page
 ```
 
-`/demo` gives a visitor a demo office of their own, with a scripted meeting to join (needs `DEMO_PASSWORD`). `/login`
-signs people in and, in development, lets you be one of the four people of the seeded office.
+`/demo` gives a visitor a demo office of their own, with a scripted meeting to join. `/login` signs people in and, in
+development, lets you be one of the four people of the seeded office. Two things need keys of your own in `.env.local`:
+calls with sound (a free LiveKit Cloud project) and the live AI (any OpenAI-compatible endpoint). Without them, calls
+connect in silence and simple offline rules take the notes and answer.
 
-Without Supabase settings the office falls back to a name join (development only). In development
-`?name=Maya` also skips sign-in.
+Without the database the office only asks for a name: enough to walk around with others, nothing more.
 
 ```
 pnpm typecheck && pnpm lint && pnpm test   # the database tests need pnpm db:start and a fresh pnpm db:seed
@@ -38,4 +52,7 @@ pnpm test:spoken   # one real meeting: three Chromes talk over LiveKit (Windows 
 pnpm test:rules    # breaks 25 access rules of the local database, one at a time: do the tests notice? (five minutes)
 ```
 
-Private repository (the Mixamo people in `apps/web/public/assets/people/` must not be redistributed). The furniture kit is built from `/reference` by `blender-asset-pipeline/`.
+The people online are characters from [Mixamo](https://www.mixamo.com), whose licence allows them in the app but not as
+files to hand out. So they are not in this repository: here, people are simple figures, and everything else works. With
+files of your own from Mixamo, `apps/web/scripts/people/bake.mjs` makes the real ones. The furniture is built from the
+pictures in `/reference` by `blender-asset-pipeline/`.
