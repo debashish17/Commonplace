@@ -15,7 +15,7 @@ that wait for a person, and answers that cite records. But at M11 it was a good 
 to put in front of a team. Private records leaked in several ways, a restart lost meetings and chat, an
 admin could not invite or remove anyone, and questions got slower with every record.
 
-All 46 findings below are fixed, except part of R12. Before real client data goes in, somebody else
+All findings below are fixed, except part of R12. Before real client data goes in, somebody else
 should still read the access rules.
 
 ## How it was done
@@ -36,7 +36,7 @@ should still read the access rules.
 | S5 | The notes of a meeting about two clients were readable by a team that may see only one. | The whole summary and transcript need every client in it; a team sees its own topic. | `review.test.ts` |
 | S6 | The note-taker was told about clients nobody in the meeting may see. | It gets only what somebody present may see. | `access/meetings.test.ts` |
 | S7 | Someone who left before the first word counted as an attendee, and could read the transcript. | Attending means being there while something was said. | `recorder.test.ts` |
-| S8 | Call media rooms were reused, with long-lived passes. | A new room per call, 2-minute passes, and people are removed when they leave. | `livekit.test.ts`; not tried against LiveKit itself |
+| S8 | Call media rooms were reused, with long-lived passes. | A new room per call, 2-minute passes, and people are removed when they leave. | `livekit.test.ts`, a real call |
 | S9 | A changed role or team did not reach people already in the office. | It reaches them at once: doors, calls and pages. | `room/access.test.ts`, `office.test.ts` |
 | S10 | Nobody could be removed from the office. | An admin removes them, and they are out within a second. | `e2e/access.spec.ts` |
 | S11 | The last admin could step down and lock everyone out. | Refused. | `review.test.ts` |
@@ -46,7 +46,7 @@ should still read the access rules.
 | S15 | Newer tables gave signed-in people more rights than they need. | Taken back. | reading only |
 | S16 | Meeting topics nobody had placed yet were open to every member. | Only people who were there, and admins. | `review.test.ts` |
 | S17 | A new owner was refused when the browser reported the emailed link twice, and two first visitors could both own the office. | Joins are taken in turn. | `rls.test.ts` |
-| S18 | A guest who joined a meeting for its last minutes could read the whole transcript, against Q49. | Guests read the notes only. | `review.test.ts` |
+| S18 | A guest who joined a meeting for its last minutes could read the whole transcript, against Q49. | Guests read nothing of a meeting, by the owner's decision of 25 December. | `review.test.ts`, `room/access.test.ts` |
 | S19 | Somebody an admin removed kept their sign-in, and went on reading the notes and transcripts of meetings they had been in. | They read nothing, in any table. | `review.test.ts`, `outsiders.test.ts` |
 | S20 | A guest given a room could read everything the team had written in its chat before. | They read it from when they were given the room. | `review.test.ts` |
 
@@ -81,6 +81,20 @@ should still read the access rules.
 | R25 | **Inviting people never worked.** The database refused every invite, and the only test checked that a member may not invite. | Fixed. Every function that writes is now called once by somebody who may, against the database's own list. | `functions.test.ts`, `e2e/access.spec.ts` |
 | R26 | With a year of data, the first question after any change froze the office for a second. | About 60 ms. Each date had built up to three date formatters. | `time.test.ts`, measured |
 
+### Found by holding a real meeting (25 December)
+
+Three people, each in a Chrome of their own with a spoken microphone, met in the Acme room over LiveKit Cloud. The
+earlier tests had typed the words in, so nobody had noticed the first two.
+
+| Id | What happened | Now | Checked by |
+|---|---|---|---|
+| R27 | Chrome lost much of what people said after their first sentence, without an error: 38% of all words. | Each utterance is heard by itself: 22%. | `ear.test.ts`, `speech.test.ts`, `eval/README.md` |
+| R28 | The last words before leaving never reached the notes. | The notes wait up to five seconds for them. | `recorder.test.ts`, `room/access.test.ts` |
+| R29 | The note-taker did not know that it reads recognised speech, or in whose room the meeting was. | It does. From speech, 27 of 29 changes were found; before, 18. | `extract.test.ts`, evaluation |
+| R30 | A camera or microphone that stopped by itself still showed as on, and long captions hid the newest words. | The call says so, and the newest line stays in view. | seen in the app |
+| R31 | People without a chosen character looked different on every visit. | Their look follows them. | `look.test.ts`, `office.test.ts` |
+| R32 | Whoever came while the server restarted was asked for a name, and then refused. | The page says that the office does not answer yet, and goes on by itself. | seen in the app |
+
 Found along the way and also fixed: load errors that were never shown, "Loading…" that never ended when
 the brief failed, unread messages marked as read in a hidden tab, lists that redrew up to 20 times a second
 while anyone walked, and offline drafts to a client that quoted an internal note.
@@ -89,11 +103,13 @@ while anyone walked, and offline drafts to a client that quoted an internal note
 
 - **CI.** It started no database, so the access tests skipped there without a word. A job for them is
   written and has never run: nothing has been pushed. The browser tests are not in CI.
-- **LiveKit.** The new rules for media rooms (S8) are tested against a stand-in only.
-- **Speech.** Chrome sends the sound of a business call to an online service to turn it into text (MDN).
-  The notice on screen does not say so yet.
-- **The production build.** It builds. It has not been run, and its 88 MB hold 23 MB of old character-trial
-  files and 26 MB of furniture review files that should not be deployed.
+- **Speech with real people.** Only computer voices were tried, one at a time and without noise. Chrome sends the sound
+  of a business call to an online service to turn it into text (MDN), and the office says so.
+- **The last version in a real call.** The two spoken meetings were held before R27 to R30 were fixed. The new listening
+  code was measured outside a call, and seen to start in one. `pnpm test:spoken` is written to hold such a
+  meeting again, and has not been run yet.
+- **A real host.** The production build was run on one computer only, with real calls. `DEPLOY.md` lists what
+  has never been tried.
 - **Load.** 15 people were measured for frame rate. Nobody has measured the server with 15 people
   talking, or two offices.
 - **One process.** The office, its calls and the AI run in one Node process. A second copy would be a
@@ -111,5 +127,7 @@ None was loosened to pass. These expect something different because a rule chang
 - `chatBook.test.ts` went with its class; `desk.test.ts` covers the same rules and more.
 - `e2e/meetings.spec.ts` waits until each line is heard. It expects the same results.
 - `livekit.test.ts` was rewritten for a new room per call.
+- Guests read nothing of a meeting (`review.test.ts`, `outsiders.test.ts`, `coworker.test.ts`, `room/access.test.ts`,
+  `e2e/access.spec.ts`): the owner's decision of 25 December. These expected that a guest reads the notes.
 
 Helpers only, no expectation changed: `desk.test.ts`, `office.room.test.ts`, `brain.test.ts`, `score.test.ts`, `rls.test.ts`.
