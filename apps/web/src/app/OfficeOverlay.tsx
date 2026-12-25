@@ -1,6 +1,6 @@
 import { openAsk } from '../ask/store'
 import { useGuest } from '../auth/store'
-import { PRESENCE_LABEL, dmChannel, isRoomZone, isScripted, ringDecision, zoneDisplayName } from '@office/shared'
+import { PRESENCE_LABEL, dmChannel, isRoomZone, isScripted, ringDecision } from '@office/shared'
 import CallControls from '../calls/CallControls'
 import ActionBar from '../office/ActionBar'
 import MeetingGrid from '../calls/MeetingGrid'
@@ -8,7 +8,7 @@ import { useMedia } from '../calls/media'
 import { presence, useMayCall } from '../calls/people'
 import { useWalkIn } from '../demo/useWalkIn'
 import { useOfficeUi } from '../office/state'
-import { browserUserId, myCall, send, useNet } from '../net/room'
+import { browserUserId, myCall, roomName, send, useNet } from '../net/room'
 import { useMayEnter } from './home/channels'
 import { useApp } from './store'
 
@@ -59,9 +59,9 @@ function RoomDoor() {
   const inIt = useNet((s) => myCall(s)?.id === `room-${zoneId}`)
   const mayEnter = useMayEnter()
   if (!zoneId || inIt) return null
-  if (!mayEnter(zoneId)) return <div className="bubble door-bubble closed"><span className="mut">{zoneDisplayName(zoneId)}: private to its team</span></div>
+  if (!mayEnter(zoneId)) return <div className="bubble door-bubble closed"><span className="mut">{roomName(zoneId)}: private to its team</span></div>
   const people = call?.members.length ?? 0
-  const label = people === 0 || access === 'open' ? `Join ${zoneDisplayName(zoneId)}` : access === 'locked' ? 'Locked' : 'Knock'
+  const label = people === 0 || access === 'open' ? `Join ${roomName(zoneId)}` : access === 'locked' ? 'Locked' : 'Knock'
   return (
     <div className="bubble door-bubble">
       <span className="mut">{people ? `${people} inside` : 'Empty'}</span>
@@ -77,6 +77,7 @@ function RoomDoor() {
  */
 export default function OfficeOverlay() {
   const zone = useOfficeUi((s) => s.zone)
+  useNet((s) => s.pass?.roomNames) // the room you stand in may be given to another client
   const count = useNet((s) => Object.keys(s.people).length)
   const unread = useNet((s) => Object.values(s.unread).reduce((a, b) => a + b, 0))
   const meeting = useNet((s) => myCall(s)?.kind === 'meeting')
@@ -87,7 +88,7 @@ export default function OfficeOverlay() {
   const guest = useGuest()
   return (
     <div className="overlay">
-      <div className="bubble where">{zone ? zoneDisplayName(zone.id) : 'Office floor'}</div>
+      <div className="bubble where">{zone ? roomName(zone.id) : 'Office floor'}</div>
       <div className="call-pill-slot"><CallControls variant="pill" /></div>
       <div className="bubbles-right">
         <button className="bubble" onClick={() => setSection('home')}>{count || 1} here</button>

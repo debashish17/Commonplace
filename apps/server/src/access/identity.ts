@@ -16,6 +16,8 @@ export interface Identity {
   guestRooms: string[];
   /** Rooms of private clients this person may not see (Q48); absent: none. */
   closedRooms?: string[];
+  /** What the rooms given to a client are called (RoomPass); absent: each has its own name. */
+  roomNames?: Record<string, string>;
   /** The look they chose, as the office shows it (JSON text); "" or absent: none yet. */
   look?: string;
 }

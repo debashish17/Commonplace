@@ -97,7 +97,7 @@ export function zoneAt(x: number, z: number): Zone | null {
   return ZONES.find((zone) => x >= zone.x && x <= zone.x + zone.w && z >= zone.z && z <= zone.z + zone.d) ?? null;
 }
 
-/** A zone's name for people ("Acme room"); the id only for a zone the layout does not have. */
+/** A zone's own name for people; the id only for a zone the layout does not have. A client's room is called after the client (RoomPass.roomNames). */
 export function zoneDisplayName(zoneId: string): string {
   return ZONES.find((zone) => zone.id === zoneId)?.name ?? zoneId;
 }

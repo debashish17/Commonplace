@@ -5,6 +5,7 @@ import {
   Role,
   dayIn,
   shortDate,
+  zoneDisplayName,
   type ChangeAction,
   type ChangeKind,
   type ChangeStatus,
@@ -15,7 +16,7 @@ import {
   type TaskStatus,
 } from '@office/shared'
 import { supabase, useAuth } from '../auth/store'
-import { recordListeners, send, useNet } from '../net/room'
+import { recordListeners, roomName, send, useNet } from '../net/room'
 import { sentence } from '../net/server'
 import { lastAnswer, sharedAnswer, watchAnswers } from './kept'
 
@@ -36,7 +37,7 @@ export type ClientRow = {
 export type PersonRow = { id: string; name: string; email: string | null; role: Role; isOwner: boolean; isDemo: boolean }
 export type InviteRow = { email: string; role: Role }
 export type GuestRoom = { personId: string; zoneId: string }
-export type RoomRecord = { zoneId: string; clientId: string | null; projectId: string | null }
+export type RoomRecord = { zoneId: string; clientId: string | null; projectId: string | null; since: string }
 
 export type Milestone = { id: string; projectId: string; name: string; dueDate: string | null; status: MilestoneStatus }
 export type Task = { id: string; projectId: string; title: string; ownerId: string | null; dueDate: string | null; status: TaskStatus; note: string | null }
@@ -120,8 +121,8 @@ export async function loadGuestRooms(): Promise<GuestRoom[]> {
 
 export async function loadRooms(): Promise<RoomRecord[]> {
   if (!supabase) return []
-  const rows = must(await supabase.from('room_records').select('zone_id, client_id, project_id')) as Raw[]
-  return rows.map((r) => ({ zoneId: String(r.zone_id), clientId: s(r.client_id), projectId: s(r.project_id) }))
+  const rows = must(await supabase.from('room_records').select('zone_id, client_id, project_id, since')) as Raw[]
+  return rows.map((r) => ({ zoneId: String(r.zone_id), clientId: s(r.client_id), projectId: s(r.project_id), since: String(r.since) }))
 }
 
 const toChange = (r: Raw): Change => ({
@@ -185,6 +186,16 @@ export async function loadMeetingChanges(meetingId: string): Promise<Change[]> {
 export type Topic = { id: string; meetingId: string; clientId: string | null; title: string; summary: string; lines: number[]; proposals: number }
 /** `summary` is of the whole meeting; null when part of it was about a client you may not see. */
 export type Meeting = { id: string; zoneId: string | null; startedAt: string; endedAt: string; attendees: string[]; summary: string | null; extractor: string; topics: Topic[] }
+
+/** A meeting's room, or who was on the call. A room that was given to a client only later goes by its own name. */
+export function meetingTitle(m: Pick<Meeting, 'zoneId' | 'startedAt' | 'attendees'>, rooms: RoomRecord[], nameOf: (id: string) => string): string {
+  if (m.zoneId) {
+    const later = rooms.some((r) => r.zoneId === m.zoneId && Date.parse(r.since) > Date.parse(m.startedAt))
+    return later ? zoneDisplayName(m.zoneId) : roomName(m.zoneId)
+  }
+  const names = m.attendees.map(nameOf).filter((n) => n !== 'Someone')
+  return names.length ? `Call: ${names.join(', ')}` : 'Call'
+}
 
 /** Meetings you may see (M5), with the topics you may see; transcripts load separately (stricter). */
 export async function loadMeetings(): Promise<Meeting[]> {

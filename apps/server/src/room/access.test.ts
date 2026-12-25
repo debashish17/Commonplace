@@ -100,6 +100,18 @@ describe("who may be where (REVIEW.md)", () => {
     await waitFor(() => me.role === "guest" && me.name === "Priya S", "her new role and name");
   });
 
+  it("calls a room after the client it belongs to, and says so to those who are here when that changes", async () => {
+    people.get(THEO)!.roomNames = { acme_room: "Acme room" };
+    const server = await boot({}, access);
+    const theo = await enter(server, THEO);
+    await waitFor(() => theo.passes.length === 1, "his pass");
+    expect(theo.passes[0].roomNames).toEqual({ acme_room: "Acme room" });
+    people.get(THEO)!.roomNames = { focus_1: "Acme room" };
+    OfficeRoom.accessChanged();
+    await waitFor(() => theo.passes.length === 2, "his new pass");
+    expect(theo.passes[1].roomNames).toEqual({ focus_1: "Acme room" });
+  });
+
   it("S10: someone an admin removed is shown out at once, with no way back", async () => {
     const server = await boot({}, access);
     const theo = await enter(server, THEO);

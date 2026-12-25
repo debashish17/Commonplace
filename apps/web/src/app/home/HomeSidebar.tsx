@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { OFFICE_CHANNEL, ROOM_ZONES, roomChannel } from '@office/shared'
 import { loadPeople, useRecords } from '../../access/data'
-import { browserUserId, myCall, othersHere, send, useNet } from '../../net/room'
+import { browserUserId, myCall, othersHere, roomName, send, useNet } from '../../net/room'
 import { useApp } from '../store'
 import { channelLabel, dmEntries, openTo, useMayEnter } from './channels'
 
@@ -44,7 +44,7 @@ function Rooms({ guest }: { guest: boolean }) {
           <div className={`room-row${inside.length ? ' busy' : ''}${here ? ' here' : ''}`} key={zone.id}>
             <span className={`room-dot${inside.length ? ' on' : ''}`} aria-hidden="true" />
             <div className="it-text">
-              {zone.name}{closed && <span className="mut"> · {closed}</span>}
+              {roomName(zone.id)}{closed && <span className="mut"> · {closed}</span>}
               {inside.length > 0 && <div className="mut small">{inside.join(', ')}</div>}
             </div>
             {here ? <span className="mut small">You're in</span> : action && <button className="mini reveal" onClick={() => send.joinRoom(zone.id)}>{action}</button>}

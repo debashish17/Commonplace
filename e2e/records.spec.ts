@@ -80,6 +80,35 @@ test("a Member's everyday change saves; their important one waits for the Lead, 
   });
 });
 
+test("an admin adds a client and gives it a room, which is then called after it", async ({ browser }) => {
+  const maya = await signInAs(browser, /Maya Patel/);
+  await maya.getByRole("tab", { name: "Workspace" }).click();
+  const rooms = maya.locator(".sidebar .room-row");
+  await expect(rooms.filter({ hasText: "Focus room 1" })).toBeVisible();
+
+  await rail(maya).getByRole("button", { name: "Clients" }).click();
+  await maya.getByRole("button", { name: "+ Add client" }).click();
+  await maya.getByLabel("Name", { exact: true }).fill("Harbor Café Ltd");
+  await maya.getByRole("button", { name: "Add client", exact: true }).click();
+  await expect(maya.getByRole("heading", { name: "Harbor Café Ltd", exact: true })).toBeVisible();
+
+  await rail(maya).getByRole("button", { name: "Admin" }).click();
+  await maya.locator(".sidebar").getByRole("button", { name: "Rooms for clients" }).click();
+  await maya.getByRole("combobox", { name: "Focus room 1 belongs to" }).selectOption({ label: "Harbor Café Ltd (client)" });
+  await rail(maya).getByRole("button", { name: "Home" }).click();
+  await expect(rooms.filter({ hasText: "Harbor Café room" })).toBeVisible();
+  await expect(rooms.filter({ hasText: "Focus room 1" })).toHaveCount(0);
+
+  // Without its client the room has its own name again.
+  await rail(maya).getByRole("button", { name: "Clients" }).click();
+  await maya.locator(".sidebar").getByRole("button", { name: /Harbor Café/ }).click();
+  await maya.getByRole("button", { name: "Change team" }).click();
+  await maya.getByRole("button", { name: "Remove Harbor Café Ltd" }).click();
+  await maya.getByRole("group", { name: "Remove Harbor Café Ltd?" }).getByRole("button", { name: "Remove" }).click();
+  await rail(maya).getByRole("button", { name: "Home" }).click();
+  await expect(rooms.filter({ hasText: "Focus room 1" })).toBeVisible();
+});
+
 test("a Member off Initech's team proposes; Initech's team approves; guests see private screens", async ({ browser }) => {
   const priya = await signInAs(browser, /Priya Shah/);
   await priya.getByRole("tab", { name: "Workspace" }).click();

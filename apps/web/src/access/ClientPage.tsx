@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { CLIENT_STATUS_LABEL, ClientStatus, ROLE_LABEL, abilitiesFor, canChangeEveryday, canChangeImportant, roomChannel, zoneDisplayName } from '@office/shared'
+import { CLIENT_STATUS_LABEL, ClientStatus, ROLE_LABEL, abilitiesFor, canChangeEveryday, canChangeImportant, roomChannel } from '@office/shared'
 import { useApp } from '../app/store'
 import { useMayEnter } from '../app/home/channels'
 import type { Me } from '../auth/store'
+import { roomName } from '../net/room'
 import Standing from '../brain/Standing'
 import ChangeCard from './ChangeCard'
 import Contact from './client/Contact'
@@ -46,7 +47,7 @@ export default function ClientPage({ client, me }: { client: ClientRow; me: Me }
         <span>Lead: {nameOf(client.team.find((t) => t.isLead)?.personId ?? null)}
           {' · '}Team: {client.team.filter((t) => !t.isLead).map((t) => nameOf(t.personId)).join(', ') || 'nobody else'}
           {leads && <> <button className="linkish" aria-expanded={team} onClick={() => setTeam(!team)}>{team ? 'Done' : 'Change team'}</button></>}</span>
-        <span>{room ? <>Room: <strong>{zoneDisplayName(room.zoneId)}</strong> {mayEnter(room.zoneId) && <button className="linkish" onClick={() => openChannel(roomChannel(room.zoneId))}>Open room chat</button>}</>
+        <span>{room ? <>Room: <strong>{roomName(room.zoneId)}</strong> {mayEnter(room.zoneId) && <button className="linkish" onClick={() => openChannel(roomChannel(room.zoneId))}>Open room chat</button>}</>
           : `No room yet${me.role === 'admin' ? ': give it one under Admin, Rooms for clients' : ''}.`}</span>
       </p>
       {team && leads && <TeamEditor client={client} staff={staff} me={me.id} />}

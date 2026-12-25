@@ -1,5 +1,4 @@
-import { zoneDisplayName } from '@office/shared'
-import { send, useNet } from '../net/room'
+import { roomName, send, useNet } from '../net/room'
 
 /** Rings, knocks and notices: top right, in both modes. */
 export default function Alerts() {
@@ -19,7 +18,7 @@ export default function Alerts() {
       ))}
       {knocks.map((k) => (
         <div className="alert" role="alertdialog" aria-label={`${k.name} is knocking`} key={`${k.zoneId}:${k.sessionId}`}>
-          <b>{k.name} is knocking</b> <span className="mut">{zoneDisplayName(k.zoneId)}</span>
+          <b>{k.name} is knocking</b> <span className="mut">{roomName(k.zoneId)}</span>
           <div className="alert-btns">
             <button className="accept" onClick={() => send.admit(k.zoneId, k.sessionId, true)}>Let in</button>
             <button onClick={() => send.admit(k.zoneId, k.sessionId, false)}>Not now</button>

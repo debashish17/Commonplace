@@ -38,7 +38,11 @@ end $$;
 
 -- What was unique in the one office is unique in each.
 alter table public.invites drop constraint invites_pkey, add constraint invites_pkey primary key (office_id, email);
-alter table public.room_records drop constraint room_records_pkey, add constraint room_records_pkey primary key (office_id, zone_id);
+alter table public.room_records drop constraint room_records_pkey, add constraint room_records_pkey primary key (office_id, zone_id),
+  -- A room is called after its client. A meeting that was held there before is not.
+  add column since timestamptz not null default now();
+drop trigger clients_tell on public.clients; -- a new name is news as well
+create trigger clients_tell after update of name, is_private on public.clients for each statement execute function public.tell_access_changed();
 alter table public.office_settings drop constraint office_settings_pkey, drop column id, add constraint office_settings_pkey primary key (office_id);
 alter table public.data_versions drop constraint data_versions_pkey, add constraint data_versions_pkey primary key (office_id, name);
 alter table public.sync_marks drop constraint sync_marks_pkey, add constraint sync_marks_pkey primary key (office_id, name);
@@ -248,7 +252,8 @@ begin
     delete from public.room_records where office_id = public.my_office() and zone_id = zone;
   else
     insert into public.room_records (office_id, zone_id, client_id, project_id) values (public.my_office(), zone, client, project)
-      on conflict (office_id, zone_id) do update set client_id = excluded.client_id, project_id = excluded.project_id;
+      on conflict (office_id, zone_id) do update set client_id = excluded.client_id, project_id = excluded.project_id, since = now()
+      where (room_records.client_id, room_records.project_id) is distinct from (excluded.client_id, excluded.project_id);
   end if;
 end $$;
 

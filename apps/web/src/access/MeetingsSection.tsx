@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { zoneDisplayName } from '@office/shared'
 import { create } from 'zustand'
 import { openAda } from '../ada/store'
 import { useAuth, type Me } from '../auth/store'
 import ChangeCard from './ChangeCard'
-import { act, dayOf, loadClients, loadMeetingChanges, loadMeetings, loadPeople, loadTranscript, useRecords, type ClientRow, type Meeting, type Topic } from './data'
+import { act, dayOf, loadClients, loadMeetingChanges, loadMeetings, loadPeople, loadRooms, loadTranscript, meetingTitle, useRecords, type ClientRow, type Meeting, type Topic } from './data'
 
 /**
  * Meetings (M5): business meetings you may see, newest first. Each shows its summary (to those who
@@ -18,17 +17,12 @@ const when = (m: Meeting) => `${dayOf(m.endedAt)} · ${clock(m.startedAt)}–${c
 const lineRange = (lines: number[]) => !lines.length ? '' : lines.length === 1 ? `line ${lines[0] + 1}` : `lines ${lines[0] + 1}–${lines[lines.length - 1] + 1}`
 /** "Ann", "Ann and Bo", "Ann, Bo and Cy". */
 const listed = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
-/** A room's name, or who was on the call. */
-function titleOf(m: Meeting, nameOf: (id: string) => string): string {
-  if (m.zoneId) return zoneDisplayName(m.zoneId)
-  const names = m.attendees.map(nameOf).filter((n) => n !== 'Someone')
-  return names.length ? `Call: ${names.join(', ')}` : 'Call'
-}
 
 export function MeetingsSidebar() {
   const me = useAuth((s) => s.me)
   const meetings = useRecords(loadMeetings).data
   const people = useRecords(loadPeople).data ?? []
+  const rooms = useRecords(loadRooms).data ?? []
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? 'Someone'
   const picked = useMeetingPick((s) => s.id)
   const pick = useMeetingPick((s) => s.pick)
@@ -38,7 +32,7 @@ export function MeetingsSidebar() {
     <div className="meeting-list">
       {meetings.map((m, i) => (
         <button key={m.id} className={(picked ?? meetings[0].id) === m.id || (!picked && i === 0) ? 'it on' : 'it'} onClick={() => pick(m.id)}>
-          <span className="it-text">{titleOf(m, nameOf)}</span>
+          <span className="it-text">{meetingTitle(m, rooms, nameOf)}</span>
           <span className="mut">{when(m)}</span>
         </button>
       ))}
@@ -82,6 +76,7 @@ function GuestsThere({ names, about, day }: { names: string[]; about: string[]; 
 function MeetingPage({ meeting, me }: { meeting: Meeting; me: Me }) {
   const clients = useRecords(loadClients).data ?? []
   const people = useRecords(loadPeople).data ?? []
+  const rooms = useRecords(loadRooms).data ?? []
   const changes = useRecords(() => loadMeetingChanges(meeting.id), meeting.id).data ?? []
   const transcript = useRecords(async () => ({ lines: await loadTranscript(meeting.id) }), meeting.id).data
   const [focus, setFocus] = useState<number[]>([])
@@ -92,7 +87,7 @@ function MeetingPage({ meeting, me }: { meeting: Meeting; me: Me }) {
   const firstFor = (t: Topic) => meeting.topics.find((x) => x.clientId === t.clientId) === t
   return (
     <div className="placeholder meeting-page">
-      <h2>{titleOf(meeting, nameOf)}</h2>
+      <h2>{meetingTitle(meeting, rooms, nameOf)}</h2>
       <p className="mut">{when(meeting)} · {meeting.attendees.map(nameOf).join(', ') || 'no signed-in attendees'} · notes by {meeting.extractor === 'fixture' ? 'the offline note-taker' : meeting.extractor.replace(/^[^:]*:/, '')}</p>
       {meeting.summary ? <p>{meeting.summary}</p> : <p className="mut">You see the parts about clients open to you. The summary of the whole meeting stays with those who were there.</p>}
       <GuestsThere names={people.filter((p) => p.role === 'guest' && meeting.attendees.includes(p.id)).map((p) => p.name)}

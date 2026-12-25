@@ -129,7 +129,7 @@ const ROOMS: Room[] = [
     ] },
   { id: "pod_1", name: "Phone pod 1", type: "meeting_room", x: 8.8, z: 0, w: 1.2, d: 2, fill: booth },
   { id: "pod_2", name: "Phone pod 2", type: "meeting_room", x: 10.0, z: 0, w: 1.2, d: 2, fill: booth },
-  { id: "acme_room", name: "Acme room", type: "customer_room", x: 11.5, z: 0, w: 7, d: 6.5,
+  { id: "acme_room", name: "Client room", type: "customer_room", x: 11.5, z: 0, w: 7, d: 6.5,
     door: { side: "south", at: 0.6 }, fill: customerRoom,
     props: (r) => [sprite("decor.laptop-open", r.x + 2.2, r.z + 3.6, isoWidth(0.32, 0.22), TABLE_TOP)] },
   // north wall, between the ideas wall, the print hub and the tea point

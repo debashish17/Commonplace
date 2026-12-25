@@ -10,7 +10,9 @@ import {
   demoEmail,
   demoKeyOf,
   inDemoCopy,
+  roomNamesFor,
   type ClientAccess,
+  type RoomPass,
 } from "./index";
 
 const open: ClientAccess = { isPrivate: false, mine: null };
@@ -57,6 +59,16 @@ describe("access rules (PRODUCT.md, Q44–Q48)", () => {
     expect(canCallPerson(guest, "acme_room")).toBe(true);
     expect(canCallPerson(guest, null)).toBe(false);
     expect(canCallPerson(member, null)).toBe(true);
+  });
+
+  it("calls a client's room after the client, for whoever may go in", () => {
+    const given = [{ zoneId: "acme_room", client: "Acme Co" }, { zoneId: "focus_1", client: "Globex" }, { zoneId: "focus_2", client: "Acme Co" }];
+    const names = (pass: Partial<RoomPass>) => roomNamesFor({ role: "member", guestRooms: [], closedRooms: [], ...pass }, given);
+    expect(names({})).toEqual({ acme_room: "Acme room", focus_1: "Globex room", focus_2: "Acme room 2" });
+    expect(names({ closedRooms: ["focus_1"] })).toEqual({ acme_room: "Acme room", focus_2: "Acme room 2" }); // a private client's name stays private
+    expect(names({ role: "guest", guestRooms: ["focus_2"] })).toEqual({ focus_2: "Acme room 2" });
+    const one = (client: string) => roomNamesFor({ role: "admin", guestRooms: [], closedRooms: [] }, [{ zoneId: "a", client }]).a;
+    expect([one("Harbor Café"), one("Hooli, Inc."), one("Co"), one("The Royal Society of Very Long Names")]).toEqual(["Harbor Café room", "Hooli room", "Co room", "The Royal Society of Very L… room"]);
   });
 
   it("lists what you can do with a client", () => {

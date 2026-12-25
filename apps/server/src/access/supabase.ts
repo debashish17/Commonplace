@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import postgres from "postgres";
-import { DEMO_PEOPLE, Role, demoEmail, type DemoKey, type DemoSession } from "@office/shared";
+import { DEMO_PEOPLE, Role, demoEmail, roomNamesFor, type DemoKey, type DemoSession } from "@office/shared";
 import type { AccessConfig, PersonLookup } from "./identity.js";
 import { homeOffice } from "./offices.js";
 
@@ -55,11 +55,13 @@ export function tokenVerifier(url: string): (token: string) => Promise<{ userId:
 export function personLookup(sql: postgres.Sql): PersonLookup {
   return async (userId) => {
     const [row] = await sql`
-      select p.office_id, o.kind, p.name, p.role, p.look, public.closed_rooms(p.id) as closed, array(select g.zone_id from public.guest_rooms g where g.person_id = p.id order by g.zone_id) as invited
+      select p.office_id, o.kind, p.name, p.role, p.look, public.closed_rooms(p.id) as closed, array(select g.zone_id from public.guest_rooms g where g.person_id = p.id order by g.zone_id) as invited,
+        (select json_agg(json_build_object('zoneId', r.zone_id, 'client', c.name) order by r.zone_id) from public.room_records r join public.clients c on c.id = r.client_id where r.office_id = p.office_id) as given
       from public.people p join public.offices o on o.id = p.office_id where p.id = ${userId} and (o.ends_at is null or o.ends_at > now())`;
     if (!row) return null;
     const role = Role.parse(row.role);
-    return { office: row.office_id as string, demo: row.kind === "demo", name: row.name as string, role, guestRooms: role === "guest" ? (row.invited as string[]) : [], closedRooms: row.closed as string[], look: row.look ? JSON.stringify(row.look) : "" };
+    const pass = { role, guestRooms: role === "guest" ? (row.invited as string[]) : [], closedRooms: row.closed as string[] };
+    return { office: row.office_id as string, demo: row.kind === "demo", name: row.name as string, ...pass, roomNames: roomNamesFor(pass, row.given ?? []), look: row.look ? JSON.stringify(row.look) : "" };
   };
 }
 
