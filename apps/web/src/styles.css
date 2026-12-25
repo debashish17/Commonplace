@@ -25,6 +25,10 @@ button:disabled { cursor: default; opacity: .5; }
 .join-card label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 13px; }
 .join-card input { height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font: inherit; }
 .btn-dark { height: 40px; border: 0; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 600; }
+.btn-plain { height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); color: var(--ink); font-weight: 600; }
+.btn-plain:hover:enabled { border-color: #a9a59a; }
+.join-card .btn-dark, .join-card .btn-plain { padding: 0 18px; }
+.join-card .entry-go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 
 /* top bar */
 /* M11: same box in both modes, so the Office | Workspace toggle never moves */
@@ -122,6 +126,8 @@ button:disabled { cursor: default; opacity: .5; }
 
 .alerts { position: fixed; top: 64px; right: 12px; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: 300px; pointer-events: none; }
 .topbar.office ~ .alerts { top: 116px; }
+/* beside the faces of the people in your meeting, not over them */
+.overlay:has(.meeting-panel) ~ .alerts { right: 380px; }
 .alert { pointer-events: auto; background: var(--white); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.14); }
 .alert.ring { border-color: var(--oak); }
 .alert.notice { background: #fbf3e8; border-color: #e7cfae; font-size: 13px; }
