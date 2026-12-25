@@ -1,11 +1,12 @@
 import { useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { BODIES, CORE_MOVES, IDLE_VARIANTS, PEOPLE, SEATED, clipFor, hipsScale, meshesFor, type BodyInfo, type Look, type LookPart } from '@office/shared'
 import { accessoryFor, cupFor } from './accessories'
 import { peopleStats } from './peopleStats'
+import { usePrepared } from './programs'
 
 /**
  * A person's body: one of the baked Mixamo characters (roadmap M2), playing the move that
@@ -72,7 +73,8 @@ const frustum = new THREE.Frustum()
 const projection = new THREE.Matrix4()
 const sphere = new THREE.Sphere()
 
-export default function Body({ bodyId, look, motion }: { bodyId: string; look?: Look; motion: () => Motion }) {
+/** `waiting` shows in the body's place until it can be drawn without stopping the page. */
+export default function Body({ bodyId, look, motion, waiting }: { bodyId: string; look?: Look; motion: () => Motion; waiting?: ReactNode }) {
   const body = BODIES.find((b) => b.id === (look?.body ?? bodyId)) ?? BODIES[0]
   const { scene } = useGLTF(body.url, false, true)
   const core = useGLTF(CORE_MOVES.url, false, true)
@@ -102,6 +104,7 @@ export default function Body({ bodyId, look, motion }: { bodyId: string; look?: 
     if (hand && held) { held.visible = false; hand.add(held) }
     return { model: m, cup: held }
   }, [scene, body, colours, accessory])
+  const prepared = usePrepared(model)
   const mixer = useMemo(() => new THREE.AnimationMixer(model), [model])
   const clips = useMemo(() => clipsFor(body, [...core.animations, ...extra.animations]), [body, core.animations, extra.animations])
   const playing = useRef<{ name: string; action: THREE.AnimationAction } | null>(null)
@@ -164,7 +167,7 @@ export default function Body({ bodyId, look, motion }: { bodyId: string; look?: 
     sphere.radius = REACH
     projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(projection)
-    const visible = frustum.intersectsSphere(sphere)
+    const visible = prepared && frustum.intersectsSphere(sphere)
     model.visible = visible
     if (visible) {
       mixer.update(Math.min(pending.current, 1))
@@ -173,7 +176,7 @@ export default function Body({ bodyId, look, motion }: { bodyId: string; look?: 
     peopleStats.count(visible, performance.now() - t0)
   })
 
-  return <primitive object={model} />
+  return <>{!prepared && waiting}<primitive object={model} visible={false} /></>
 }
 
 // bodies load as people appear (about 1 MB each); the moves every body shares load with the office

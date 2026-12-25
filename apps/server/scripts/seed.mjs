@@ -22,10 +22,10 @@ if (!['127.0.0.1', 'localhost'].includes(host)) throw new Error('seed: refusing 
 
 // Keep in step with DEMO_PEOPLE in packages/shared/src/access.
 const PEOPLE = [
-  { key: 'admin', name: 'Maya Patel', role: 'admin' },
-  { key: 'lead', name: 'Theo Grant', role: 'member' },
-  { key: 'member', name: 'Priya Shah', role: 'member' },
-  { key: 'guest', name: 'Sam Rivera', role: 'guest' },
+  { key: 'admin', name: 'Maya Patel', role: 'admin', body: 'elizabeth' },
+  { key: 'lead', name: 'Theo Grant', role: 'member', body: 'lewis' },
+  { key: 'member', name: 'Priya Shah', role: 'member', body: 'jody' },
+  { key: 'guest', name: 'Sam Rivera', role: 'guest', body: 'josh' },
 ]
 const emailOf = (key) => `${key}@demo.commonplace.test`
 
@@ -98,7 +98,12 @@ try {
   // The brain too (M7): the writer rebuilds it from the records; people's edits and room notes go.
   await sql`delete from public.brain_pages`
   await sql`delete from public.documents`
+  // Four looks that can be told apart; anybody else starts over with the one from their id.
   await sql`update public.people set look = null`
+  for (const p of PEOPLE) {
+    const look = { body: p.body, top: null, bottom: null, shoes: null, hair: null, accessory: 'none' }
+    await sql`update public.people set look = ${sql.json(look)} where id = ${ids[p.key]}`
+  }
   await sql`update public.office_settings set layout = ${"clusters"}, theme = ${"daylight"}, updated_by = null`
   await sql`delete from public.room_notes`
   await sql`delete from public.chat_messages`

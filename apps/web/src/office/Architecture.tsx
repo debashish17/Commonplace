@@ -4,8 +4,10 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { WORLD, wallPieces, type Finish, type Obstacle, type Wall } from '@office/shared'
 import { PALETTE, VIEW_DIR } from './palette'
-import { avatar, OVERVIEW } from './state'
+import { seeded } from './random'
+import { avatar } from './state'
 import { useTheme } from './theme'
+import { OVERVIEW } from '../view'
 
 /**
  * Floor, walls, glass partitions and the window wall. Solid walls fade while they hide the avatar
@@ -118,8 +120,7 @@ function useFloorTexture() {
     canvas.width = w
     canvas.height = d
     const g = canvas.getContext('2d')!
-    let seed = 7
-    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+    const rand = seeded(7)
     // polished concrete: a faint mottle and 2 m slabs
     g.fillStyle = PALETTE.floor
     g.fillRect(0, 0, w, d)
@@ -143,11 +144,12 @@ function useFloorTexture() {
     }
     // fine grain over every finish, so nothing reads as flat paint
     const image = g.getImageData(0, 0, w, d)
-    for (let i = 0; i < image.data.length; i += 4) {
+    const px = image.data
+    for (let i = 0; i < px.length; i += 4) {
       const n = (rand() - 0.5) * 9
-      image.data[i] += n
-      image.data[i + 1] += n
-      image.data[i + 2] += n
+      px[i] += n
+      px[i + 1] += n
+      px[i + 2] += n
     }
     g.putImageData(image, 0, 0)
     for (let x = 2; x < WORLD.width; x += 4) for (let z = 2; z < WORLD.depth; z += 4) {   // pools under the ceiling downlights
@@ -176,8 +178,7 @@ function useTerrazzoTile() {
     const g = canvas.getContext('2d')!
     g.fillStyle = FINISH.terrazzo
     g.fillRect(0, 0, s, s)
-    let seed = 41
-    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+    const rand = seeded(41)
     const chips: [string, number][] = [['#8e8981', 0.3], ['#b5aea2', 0.3], ['#f5f2ed', 0.2], ['#6f6a63', 0.12], ['#c9a98a', 0.08]]
     for (let i = 0; i < 5200; i++) {
       let pick = rand(), colour = chips[0][0]

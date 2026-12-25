@@ -1,9 +1,10 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
+    // Never from the cache: it does not notice a changed .env.local or new people, and would ship the old ones.
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
+      "cache": false
     },
     "dev": {
       "cache": false,

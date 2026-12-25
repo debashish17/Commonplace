@@ -38,11 +38,11 @@ export function tokenVerifier(url: string): (token: string) => Promise<{ userId:
 export function personLookup(sql: postgres.Sql): PersonLookup {
   return async (userId) => {
     const [row] = await sql`
-      select p.name, p.role, public.closed_rooms(p.id) as closed, array(select g.zone_id from public.guest_rooms g where g.person_id = p.id order by g.zone_id) as invited
+      select p.name, p.role, p.look, public.closed_rooms(p.id) as closed, array(select g.zone_id from public.guest_rooms g where g.person_id = p.id order by g.zone_id) as invited
       from public.people p where p.id = ${userId}`;
     if (!row) return null;
     const role = Role.parse(row.role);
-    return { name: row.name as string, role, guestRooms: role === "guest" ? (row.invited as string[]) : [], closedRooms: row.closed as string[] };
+    return { name: row.name as string, role, guestRooms: role === "guest" ? (row.invited as string[]) : [], closedRooms: row.closed as string[], look: row.look ? JSON.stringify(row.look) : "" };
   };
 }
 

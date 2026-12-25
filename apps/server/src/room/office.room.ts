@@ -261,15 +261,10 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     player.userId = who.userId;
     player.name = who.name;
     player.role = who.role;
+    player.look = who.look ?? "";
     player.x = at.x;
     player.z = at.z;
     this.state.players.set(client.sessionId, player);
-    if (sql && UUID.test(who.userId)) {
-      sql`select look from public.people where id = ${who.userId}`.then(
-        ([row]) => { if (row?.look && this.state.players.get(client.sessionId) === player) player.look = JSON.stringify(row.look); },
-        () => undefined,
-      );
-    }
     this.sessions.set(client.sessionId, { guestRooms: who.guestRooms, closedRooms: who.closedRooms ?? [], route: [], inputs: new InputQueue<SimPlayer>(), moveHits: [] });
   }
 

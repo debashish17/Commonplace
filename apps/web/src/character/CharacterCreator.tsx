@@ -1,10 +1,11 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import type * as THREE from 'three'
-import { ACCESSORIES, ACCESSORY_LABEL, BODIES, DISPLAY_NAME_MAX, EMOTES, EMOTE_LABEL, LOOK_SWATCHES, canRecolour, readLook, type Look, type LookPart } from '@office/shared'
+import { ACCESSORIES, ACCESSORY_LABEL, BODIES, DISPLAY_NAME_MAX, EMOTES, EMOTE_LABEL, LOOK_SWATCHES, canRecolour, type Look, type LookPart } from '@office/shared'
 import { saveName, useAuth } from '../auth/store'
-import { send, useNet } from '../net/room'
+import { browserUserId, send, useNet } from '../net/room'
 import Body, { type Motion } from '../office/Body'
+import { lookOf } from '../office/look'
 import { closeCreator, useCreator } from './store'
 
 /**
@@ -53,8 +54,8 @@ export default function CharacterCreator() {
   useEffect(() => {
     if (!open) return setLook(null)
     // The saved name and look are read once, when the creator opens.
-    const id = useNet.getState().selfId ?? 'me'
-    setLook(readLook(useNet.getState().players[id]?.look, id))
+    const { selfId: id, players } = useNet.getState()
+    setLook(lookOf((id && players[id]) || { id: '', userId: browserUserId(), look: '' }))
     setName(useAuth.getState().me?.name ?? '')
     setError(null)
   }, [open])

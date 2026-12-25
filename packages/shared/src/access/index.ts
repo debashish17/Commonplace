@@ -6,6 +6,10 @@ import { z } from "zod";
  * which has no database call on its hot path, and for the UI, which labels what you can do.
  */
 
+/** How long the name people call you may be. */
+export const DISPLAY_NAME_MIN = 1;
+export const DISPLAY_NAME_MAX = 40;
+
 /** The office role. Being a Lead is per client or project, not a role. */
 export const Role = z.enum(["admin", "member", "guest"]);
 export type Role = z.infer<typeof Role>;

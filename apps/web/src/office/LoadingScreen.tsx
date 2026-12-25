@@ -1,6 +1,7 @@
 import { useProgress } from '@react-three/drei'
 import { useEffect, useRef } from 'react'
 import { LOADING_FADE_MS, loadingCopy, useLoading } from './loading'
+import LoadingCard from './LoadingCard'
 
 /**
  * What a visitor sees while the office loads, instead of a blank floor: the name, a real
@@ -24,26 +25,5 @@ export default function LoadingScreen() {
   }, [shown])
 
   if (gone) return null
-  const { step, pct } = loadingCopy(peak.current, total, shown)
-  return (
-    <div className={shown ? 'office-loading leaving' : 'office-loading'} data-testid="office-loading">
-      <div className="office-loading-body">
-        <p className="office-loading-name">Commonplace</p>
-        <div
-          className="office-loading-track"
-          role="progressbar"
-          aria-label="Loading the office"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={pct}
-        >
-          <span style={{ transform: `scaleX(${pct / 100})` }} />
-        </div>
-        <p className="office-loading-step" role="status" aria-live="polite">
-          <span>{step}</span>
-          <span className="office-loading-pct">{pct}%</span>
-        </p>
-      </div>
-    </div>
-  )
+  return <LoadingCard {...loadingCopy(peak.current, total, shown)} leaving={shown} />
 }

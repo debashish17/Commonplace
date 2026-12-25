@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import Video from '../calls/Video'
 import type { Look } from '@office/shared'
 import Body, { type Motion } from './Body'
-import { bodiesLoading } from './loading'
+import { awaited } from './loading'
 
 /**
  * A person in the office: their body (a baked Mixamo character, roadmap M2) with a name pill,
@@ -51,10 +51,7 @@ export function StandIn({ name }: { name: string }) {
 /** While a body loads: a pulsing ring on the floor in the person's colour; counted as loading. */
 function Arriving({ name }: { name: string }) {
   const ring = useRef<THREE.Mesh>(null)
-  useEffect(() => {
-    bodiesLoading.add()
-    return () => bodiesLoading.done()
-  }, [])
+  useEffect(() => awaited.add(), [])
   useFrame(({ clock }) => {
     const m = ring.current
     if (!m) return
@@ -74,7 +71,7 @@ const Person = forwardRef<THREE.Group, Props>(function Person({ name, bodyId, lo
   return (
     <group ref={ref}>
       <Suspense fallback={<Arriving name={name} />}>
-        <Body bodyId={bodyId} look={look} motion={motion} />
+        <Body bodyId={bodyId} look={look} motion={motion} waiting={<Arriving name={name} />} />
       </Suspense>
       {onSelect && (
         // an unseen column to click (raycasts ignore `visible`; skinned meshes are not picked where they are drawn)

@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect } from 'react'
 import * as THREE from 'three'
 import { WORLD } from '@office/shared'
 import { VIEW_DIR } from './palette'
-import { avatar, OVERVIEW, view } from './state'
+import { avatar, view } from './state'
+import { OVERVIEW } from '../view'
 
 /**
  * The camera never turns: true isometric from the south-west (DESIGN_SPEC 2). In the walking view

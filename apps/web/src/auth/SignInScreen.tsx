@@ -34,8 +34,8 @@ export default function SignInScreen() {
   const [busy, setBusy] = useState<string | null>(null)
 
   if (phase === 'naming') return <YourName />
-  if (phase === 'checking' || phase === 'loading') {
-    return <main className="join"><div className="join-card"><h1>Commonplace</h1><p className="mut">Signing you in…</p></div></main>
+  if (phase === 'checking' || phase === 'loading' || phase === 'waiting') {
+    return <main className="join"><div className="join-card"><h1>Commonplace</h1><p className="mut" role="status">{phase === 'waiting' ? 'The office does not answer yet. Trying again…' : 'Signing you in…'}</p></div></main>
   }
   if (phase === 'refused') {
     return (

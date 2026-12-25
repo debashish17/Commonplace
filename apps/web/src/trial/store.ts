@@ -1,8 +1,5 @@
 import { create } from 'zustand'
 
-/** `?trial` shows the M2 character trial instead of the normal office (docs/rethink/CHARACTER_TRIAL.md). */
-export const TRIAL = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('trial')
-
 export type SlotId = 'free' | 'own' | 'mixamo' | 'paid'
 export const SLOTS: { id: SlotId; label: string; note: string }[] = [
   { id: 'free', label: 'Free pack', note: 'Quaternius · CC0' },
