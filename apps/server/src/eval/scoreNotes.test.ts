@@ -28,6 +28,15 @@ describe("scoring meeting notes", () => {
     expect(scoreNotes(c, [topic("delta", made("Write the checklist"), made("Write the checklist", "ben"))], 1, "model")).toMatchObject({ found: 1, wrong: 1 });
   });
 
+  it("asks for the reason somebody gave, in the topic of its client", () => {
+    const c = meeting({ why: ["auditor", "can't come"] });
+    const say = (clientId: string, summary: string) => ({ ...topic(clientId, proposal({})), summary });
+    expect(scoreNotes(c, [say("delta", "The beta moves: the auditors are busy that week.")], 1, "model").whyKept).toBe(true);
+    expect(scoreNotes(c, [say("delta", "The beta moves to 12 March.")], 1, "model").whyKept).toBe(false);
+    expect(scoreNotes(c, [say("delta", "The beta moves."), say("labs", "The auditors are busy.")], 1, "model").whyKept).toBe(false);
+    expect(scoreNotes(meeting({}), [topic("delta", proposal({}))], 1, "model").whyKept).toBeNull();
+  });
+
   it("leaves unplaced topics out: nobody has to decide on them until they are placed", () => {
     const quiet = scoreNotes(meeting({ expected: [], clients: [] }), [topic(null, proposal({}))], 1, "model");
     expect(quiet).toMatchObject({ proposed: 0, exact: true });
