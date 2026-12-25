@@ -73,7 +73,7 @@ function Answer({ answer, busy, onPick }: { answer: AskResponse; busy: boolean; 
  * the top bar, the office's Ada bar, or Ctrl K.
  */
 export default function AskPanel() {
-  const { open, busy, answer, error } = useAsk()
+  const { open, asked, busy, answer, error } = useAsk()
   const [question, setQuestion] = useState('')
   const input = useRef<HTMLInputElement>(null)
 
@@ -92,6 +92,7 @@ export default function AskPanel() {
   useEffect(() => {
     if (open) input.current?.focus()
   }, [open])
+  useEffect(() => setQuestion(asked), [asked])
   if (!open) return null
 
   const submit = (q: string) => {

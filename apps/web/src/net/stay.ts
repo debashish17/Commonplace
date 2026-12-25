@@ -1,4 +1,5 @@
-import { connect, useNet, type JoinAs } from "./room";
+import { beforeLeaving } from "../auth/store";
+import { connect, leaveOffice, useNet, type JoinAs } from "./room";
 
 /**
  * Keeps you in the office (docs/rethink/REVIEW.md R20). A short drop comes back by itself to the
@@ -47,6 +48,14 @@ useNet.subscribe((s, before) => {
   if (onlineSince && Date.now() - onlineSince > SETTLED_MS) attempt = 0;
   onlineSince = 0;
   again();
+});
+
+// Signing out, or becoming somebody else: leave, and do not come back as whoever you were.
+beforeLeaving.add(() => {
+  who = null;
+  if (timer) clearTimeout(timer);
+  timer = null;
+  return leaveOffice();
 });
 
 /** Try now instead of waiting. */

@@ -1,4 +1,6 @@
-export type Caption = { callId: string; speaker: string; text: string }
+import type { Said } from '@office/shared'
+
+export type Caption = Pick<Said, 'speaker' | 'text'>
 
 /** What one person says in a row, in one piece: speech arrives cut at every small pause. */
 export function turns(lines: readonly Caption[]): Caption[] {

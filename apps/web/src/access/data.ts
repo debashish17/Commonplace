@@ -16,6 +16,7 @@ import {
 } from '@office/shared'
 import { supabase, useAuth } from '../auth/store'
 import { recordListeners, send, useNet } from '../net/room'
+import { sentence } from '../net/server'
 import { lastAnswer, sharedAnswer, watchAnswers } from './kept'
 
 /**
@@ -293,9 +294,6 @@ export function useRecords<T>(load: () => Promise<T>, key = ''): Loaded<T> {
   useEffect(() => () => setFailing(view, false), [view])
   return state
 }
-
-/** "nobody else is here" -> "Nobody else is here." */
-export const sentence = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}${/[.!?]$/.test(text) ? '' : '.'}`
 
 /** The database's refusal in plain words. */
 export const explain = (message: string): string =>

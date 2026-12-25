@@ -12,7 +12,7 @@ const opened: BrowserContext[] = [];
 async function demoOn(): Promise<boolean> {
   for (let i = 0; i < 60; i += 1) {
     const res = await fetch(`${serverUrl}/auth/config`).catch(() => null);
-    if (res?.ok) return ((await res.json()) as { demo: boolean }).demo;
+    if (res?.ok) return ((await res.json()) as { people: boolean }).people;
     await new Promise((r) => setTimeout(r, 500));
   }
   return false;
@@ -22,7 +22,7 @@ async function signInAs(browser: Browser, who: RegExp): Promise<Page> {
   const context = await browser.newContext();
   opened.push(context);
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/login");
   await page.getByRole("region", { name: "Try the demo" }).getByRole("button", { name: who }).click();
   await page.waitForFunction(() => (window as unknown as { __officeReady?: boolean }).__officeReady === true, null, { timeout: 60_000 });
   return page;

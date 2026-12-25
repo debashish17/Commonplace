@@ -516,8 +516,10 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   /** A business meeting ended: its notes are written in the queue, which outlives this room. */
   private finishMeeting(rec: Recording): void {
     const { meetings } = OfficeRoom.services;
-    if (meetings) meetings.add(rec);
-    else this.tellAttendees(rec, SERVER_MESSAGE.notice, { text: "The meeting ended. Notes need the database (sign-in), so nothing was kept." });
+    meetings?.add(rec);
+    this.tellAttendees(rec, SERVER_MESSAGE.notice, {
+      text: meetings ? "The meeting ended. Its notes are being written." : "The meeting ended. Notes need the database (sign-in), so nothing was kept.",
+    });
   }
 
   private notesReady(event: QueueEvent): void {

@@ -10,6 +10,8 @@ import { useAuth, useGuest } from '../auth/store'
 import { BrainMain, BrainSidebar } from '../brain/BrainSection'
 import CallControls from '../calls/CallControls'
 import MeetingGrid from '../calls/MeetingGrid'
+import { useInCopy } from '../demo/door'
+import TryThis from '../demo/TryThis'
 import { myCall, useNet } from '../net/room'
 import FirstSteps from './FirstSteps'
 import ChatView from './home/ChatView'
@@ -31,7 +33,9 @@ function Stage() {
 }
 
 function HomeMain() {
-  return useApp((s) => s.stage) ? <Stage /> : <><FirstSteps /><ChatView /></>
+  const stage = useApp((s) => s.stage)
+  const inCopy = useInCopy()
+  return stage ? <Stage /> : <>{inCopy ? <TryThis /> : <FirstSteps />}<ChatView /></>
 }
 
 /** Workspace mode (Q53): each section's sidebar and main area. */

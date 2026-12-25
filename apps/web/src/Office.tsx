@@ -12,7 +12,9 @@ import Attention from './calls/Attention'
 import { MediaBridge } from './calls/media'
 import Transcriber from './calls/Transcriber'
 import CharacterCreator from './character/CharacterCreator'
+import { send, useNet } from './net/room'
 import { stayIn } from './net/stay'
+import { useLoading } from './office/loading'
 import OfficeScene from './office/OfficeScene'
 import { OVERVIEW, TRIAL } from './view'
 
@@ -34,6 +36,11 @@ function SignedIn() {
   useEffect(() => {
     if (phase === 'name' && name) return stayIn(async () => ({ displayName: name }))
   }, [phase, name])
+  const shown = useLoading((s) => s.gone)
+  const online = useNet((s) => s.status === 'online')
+  useEffect(() => {
+    if (shown && online) send.onScreen()
+  }, [shown, online])
   const myId = me?.id
   const myName = me?.name
   useEffect(() => {

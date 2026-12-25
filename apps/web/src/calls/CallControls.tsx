@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { PRESENCE_LABEL, canSetPrivacy, type RoomAccess } from '@office/shared'
+import { PRESENCE_LABEL, canSetPrivacy, isScripted, type RoomAccess } from '@office/shared'
 import { useApp } from '../app/store'
 import { myCall, othersHere, send, useNet } from '../net/room'
-import { toggleCamera, toggleMic, useMedia } from './media'
+import { talkAnyway, toggleCamera, toggleMic, useMedia } from './media'
 import { callTitle, presence } from './people'
-import { CaptionStrip } from './Transcriber'
+import { CaptionStrip, SayLine } from './Transcriber'
 
 /** When this browser first saw each call, so every view of it shows the same running time. */
 const startedAt = new Map<string, number>()
@@ -28,7 +28,8 @@ const MEDIA_NOTE: Record<string, string> = {
 
 /**
  * The controls of the call you are in. `pill`: Office's top-centre pill (Q56); `panel`: pinned at
- * the bottom of Workspace's sidebar. A business call says it is being transcribed.
+ * the bottom of Workspace's sidebar. A business call says it is being transcribed, and shows what is
+ * said: in Office mode as subtitles, low in the view. The demo's scripted meeting has fewer controls.
  */
 export default function CallControls({ variant }: { variant: 'pill' | 'panel' }) {
   const call = useNet((s) => myCall(s))
@@ -46,7 +47,11 @@ export default function CallControls({ variant }: { variant: 'pill' | 'panel' })
   const starter = call.startedBy === selfId
   const nextPrivacy = call.privacy === 'business' ? 'personal' : 'business'
   const candidates = othersHere({ people, selfId }).filter((p) => !call.members.includes(p.id))
-  const note = MEDIA_NOTE[media.state] ?? media.error ?? (media.state === 'failed' ? 'Audio could not connect' : null)
+  const quiet = media.state === 'quiet'
+  const scripted = call.members.filter(isScripted).map((id) => people[id]?.name.split(' ')[0]).join(' and ')
+  const note = quiet
+    ? scripted ? `${scripted} are scripted: read along, and type your answer.` : 'They are done. When you leave too, Ada writes the notes.'
+    : MEDIA_NOTE[media.state] ?? media.error ?? (media.state === 'failed' ? 'Audio could not connect' : null)
   return (
     <section className={`call-ctl ${variant}`} aria-label="Call">
       <div className="call-head">
@@ -58,18 +63,22 @@ export default function CallControls({ variant }: { variant: 'pill' | 'panel' })
         <span className="mut">{call.members.length} · {time}</span>
       </div>
       {note && <div className="mut call-note">{note}</div>}
-      {call.privacy === 'business' && <CaptionStrip />}
+      {call.privacy === 'business' && <div className="said"><CaptionStrip /><SayLine /></div>}
       <div className="call-btns">
-        <button onClick={() => void toggleMic()} aria-pressed={!media.micOn}>{media.micOn ? 'Mute' : 'Unmute'}</button>
-        <button onClick={() => void toggleCamera()} aria-pressed={media.camOn}>{media.camOn ? 'Camera off' : 'Camera'}</button>
-        <button onClick={() => setAdding((a) => !a)} aria-expanded={adding}>Add</button>
-        {canSetPrivacy(starter, nextPrivacy) && (
+        {quiet ? <button onClick={talkAnyway}>Use microphone</button> : (
+          <>
+            <button onClick={() => void toggleMic()} aria-pressed={!media.micOn}>{media.micOn ? 'Mute' : 'Unmute'}</button>
+            <button onClick={() => void toggleCamera()} aria-pressed={media.camOn}>{media.camOn ? 'Camera off' : 'Camera'}</button>
+          </>
+        )}
+        {!quiet && <button onClick={() => setAdding((a) => !a)} aria-expanded={adding}>Add</button>}
+        {!quiet && canSetPrivacy(starter, nextPrivacy) && (
           <button onClick={() => send.privacy(call.id, nextPrivacy)}>{nextPrivacy === 'personal' ? 'Make personal' : 'Make business'}</button>
         )}
         {variant === 'panel' && <button onClick={() => setStage(!stage)}>{stage ? 'Hide stage' : 'Stage'}</button>}
         <button className="danger" onClick={() => send.leave()}>Leave</button>
       </div>
-      {call.place && access && (
+      {!quiet && call.place && access && (
         <label className="door mut">Door
           <select value={access} onChange={(e) => send.access(call.place, e.target.value as RoomAccess)}>
             <option value="open">Open</option>

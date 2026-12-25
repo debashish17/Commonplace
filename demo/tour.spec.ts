@@ -18,7 +18,7 @@ async function signInAs(browser: Browser, who: RegExp): Promise<Page> {
   const context = await browser.newContext({ recordVideo: { dir: `test-results/demo/${who.source.replace(/\W+/g, "-").toLowerCase()}`, size: { width: 1440, height: 810 } } });
   opened.push(context);
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/login");
   await pause(page);
   await page.getByRole("region", { name: "Try the demo" }).getByRole("button", { name: who }).click();
   await page.waitForFunction(() => (window as unknown as { __officeReady?: boolean }).__officeReady === true, null, { timeout: 90_000 });

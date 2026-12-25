@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { create } from 'zustand'
-import { LINE_MAX, SERVER_MESSAGE } from '@office/shared'
+import { LINE_MAX, SERVER_MESSAGE, isScripted, type Said as Heard } from '@office/shared'
 import { changed } from '../access/data'
+import { useApp } from '../app/store'
 import { messageListeners, myCall, notify, send, useNet } from '../net/room'
 import { turns, type Caption } from './captions'
 import { useMedia } from './media'
@@ -25,15 +26,25 @@ const PROBLEM: Record<string, string> = {
   'no-audio-track': 'Captions start when your microphone is on.',
 }
 
+/** A scripted colleague has no voice to go by: while their line is read, they are the one speaking. */
+let reading: ReturnType<typeof setTimeout> | undefined
+function speaks(id: string, text: string) {
+  clearTimeout(reading)
+  useMedia.setState({ speaking: [id] })
+  reading = setTimeout(() => useMedia.setState((s) => ({ speaking: s.speaking.filter((other) => other !== id) })), 1000 + 45 * text.length)
+}
+
 messageListeners.add((type, message) => {
   if (type === SERVER_MESSAGE.caption) {
-    const m = message as Caption
+    const m = message as Heard
     useCaptions.setState((s) => ({ lines: [...s.lines, m].slice(-8) }))
+    if (isScripted(m.from)) speaks(m.from, m.text)
   } else if (type === SERVER_MESSAGE.brainChanged) {
     changed()
   } else if (type === SERVER_MESSAGE.meetingSaved) {
     const m = message as { topics: number; unplaced: number; proposals: number }
-    notify(`Meeting notes saved: ${m.topics} topic${m.topics === 1 ? '' : 's'}, ${m.proposals} proposed change${m.proposals === 1 ? '' : 's'}${m.unplaced ? `, ${m.unplaced} to place` : ''}. See Meetings.`)
+    notify(`Meeting notes saved: ${m.topics} topic${m.topics === 1 ? '' : 's'}, ${m.proposals} proposed change${m.proposals === 1 ? '' : 's'}${m.unplaced ? `, ${m.unplaced} to place` : ''}.`, 15,
+      m.proposals ? { label: 'Open approvals', go: () => useApp.getState().setSection('approvals') } : { label: 'Open meetings', go: () => useApp.getState().setSection('meetings') })
     changed()
   }
 })
@@ -53,14 +64,15 @@ export default function Transcriber() {
   const business = call?.privacy === 'business'
   const callId = call?.id ?? null
   const live = useMedia((s) => s.state === 'live')
+  const heard = useNet((s) => s.token?.callId === callId && !s.token?.quiet)
   const track = useMedia((s) => (s.micOn ? s.mic : null))
   useEffect(() => {
     useCaptions.setState({ lines: [], interim: '', problem: null })
   }, [callId])
   useEffect(() => {
     // Said to everyone as they enter such a call, and when a call becomes one.
-    if (business) notify('This is a business call. Chrome sends what is said to an online service that turns it into text, and the team gets notes from it.', 12)
-  }, [business, callId])
+    if (business && heard) notify('This is a business call. Chrome sends what is said to an online service that turns it into text, and the team gets notes from it.', 12)
+  }, [business, heard, callId])
   useEffect(() => {
     if (!business || !live || !callId) return
     if (!track) {
@@ -82,6 +94,17 @@ export default function Transcriber() {
     if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__officeSay = (text: string) => sendLine(text)
   }, [])
   return null
+}
+
+/** Say something without a microphone: it is a line of the call like any other. */
+export function SayLine() {
+  const [text, setText] = useState('')
+  return (
+    <form className="say" onSubmit={(e) => { e.preventDefault(); sendLine(text); setText('') }}>
+      <input aria-label="Say something" placeholder="Type to say something…" maxLength={LINE_MAX} value={text} onChange={(e) => setText(e.target.value)} />
+      <button type="submit" disabled={!text.trim()}>Say</button>
+    </form>
+  )
 }
 
 /** The last things said in your business call, the newest always in view, and why captions are off when they are. */

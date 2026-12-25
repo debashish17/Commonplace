@@ -7,7 +7,7 @@ type Debug = {
 };
 
 async function enter(page: Page, name: string): Promise<void> {
-  await page.goto(`/?name=${name}`);
+  await page.goto(`/office?name=${name}`);
   await page.waitForFunction(() => (window as unknown as { __officeReady?: boolean }).__officeReady === true, null, { timeout: 60_000 });
 }
 

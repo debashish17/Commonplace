@@ -7,7 +7,8 @@ import type { CallRequest, CallRing, CallToken, CallView, ChatMessage, Knock, No
 export type NetStatus = "idle" | "connecting" | "online" | "reconnecting" | "offline";
 /** Why you are out when joining again by itself will not help. */
 export type Ended = "removed" | "updated";
-export type NoticeItem = Notice & { id: number };
+/** `action`: where the notice leads, as a button in it. */
+export type NoticeItem = Notice & { id: number; action?: { label: string; go: () => void } };
 /** Someone here, without where they stand: lists and menus need not redraw as people walk. */
 export type Person = Pick<PlayerView, "id" | "userId" | "name" | "status" | "role" | "callId">;
 
@@ -80,10 +81,12 @@ export function mergeMessages(kept: readonly ChatMessage[], live: readonly ChatM
 }
 
 let noticeSeq = 0;
-export function notify(text: string, seconds = 6): void {
+const putAway = (id: number) => useNet.setState((s) => ({ notices: s.notices.filter((n) => n.id !== id) }));
+export function notify(text: string, seconds = 6, action?: { label: string; go: () => void }): void {
   const id = (noticeSeq += 1);
-  useNet.setState((s) => ({ notices: [...s.notices, { id, text }].slice(-4) }));
-  setTimeout(() => useNet.setState((s) => ({ notices: s.notices.filter((n) => n.id !== id) })), seconds * 1000);
+  const item: NoticeItem = { id, text, ...(action && { action: { label: action.label, go: () => { putAway(id); action.go(); } } }) };
+  useNet.setState((s) => ({ notices: [...s.notices, item].slice(-4) }));
+  setTimeout(() => putAway(id), seconds * 1000);
 }
 
 /** You as the others see you, or undefined before joining. */

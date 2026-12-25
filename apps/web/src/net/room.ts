@@ -128,6 +128,11 @@ export function connect(as: JoinAs): Promise<void> {
   return joining;
 }
 
+/** Out of the office at once: it does not hold your place, as it does when a connection drops. */
+export async function leaveOffice(): Promise<void> {
+  await room?.leave();
+}
+
 /** What the server's refusal means for trying again. */
 function endedBy(message: string): Ended | null {
   if (message.includes("protocol_mismatch")) return "updated";
@@ -332,6 +337,9 @@ export const send = {
   dismissRequest: (fromUserId: string) => out(CLIENT_MESSAGE.requestDismiss, { fromUserId }),
   /** Listening now: send call requests, the rooms open to you, and what was said while you were away. */
   arrived: () => out(CLIENT_MESSAGE.requestsGet),
+  onScreen: () => out(CLIENT_MESSAGE.onScreen),
+  /** Sound for a call where everybody else is scripted. */
+  media: (callId: string) => out(CLIENT_MESSAGE.callMedia, { callId }),
   recordsChanged: (clientId: string) => out(CLIENT_MESSAGE.recordsChanged, { clientId }),
   transcriptLine: (line: TranscriptLineOut) => out(CLIENT_MESSAGE.transcriptLine, line),
   /** M9 */
