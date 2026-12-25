@@ -46,18 +46,15 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:start
-      - name: Point the server at it
-        run: |
-          npx supabase status -o env --override-name api.url=SUPABASE_URL --override-name auth.anon_key=SUPABASE_ANON_KEY --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY --override-name db.url=DATABASE_URL | grep -E '^(SUPABASE_|DATABASE_URL)' > .env.local
-          echo "DEMO_PASSWORD=$(openssl rand -hex 16)" >> .env.local
       - run: pnpm db:seed
       - run: pnpm --filter @office/server test
         env:
           DB_TESTS: required
 
+  # In a real Chrome, but drawn without a graphics card, and with simple figures: the characters are not in git.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -65,4 +62,6 @@ jobs:
           node-version: 22
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
+      - run: pnpm db:start
+      - run: pnpm db:seed
       - run: pnpm test:e2e
