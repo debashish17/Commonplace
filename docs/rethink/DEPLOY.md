@@ -1,82 +1,126 @@
 # Putting Commonplace on the internet
 
-**Nothing is deployed yet, and no host is chosen.** This list was written from the code and from running the
-production build on one computer. Steps marked ○ have never been tried on a real host.
+**Nothing is online yet.** On 25 December 2026 the way there was rehearsed on one computer, against a second,
+empty Supabase project: the database, the owner's first visit, a client, an invitation, a stranger, and the demo
+with the live AI. The server ran as its finished image on Linux, limited to the 512 MB of a small machine; it used
+70. Steps marked ○ have not been tried, because they need the real hosts.
 
-## Decide first
+## Where each part goes
 
-1. **Which host** (see "What has to run").
-2. **Who may come in.** By invitation, it is ready. "Try the demo" is not: anybody on the internet would be
-   Maya, the admin, and could delete clients, invite people and use up the day's AI budget. So
-   `pnpm db:seed` refuses any database that is not on this computer. A public demo needs its own office, reset
-   every night, where the demo people cannot invite or remove anybody. That is not built.
-
-## What has to run
-
-| Part | What it is | It needs |
+| Part | Where | Why there |
 |---|---|---|
-| The page | `apps/web/dist`, 39 MB of static files | HTTPS, or browsers give no microphone. A host that takes a finished folder: the people are not in git, so a host that builds from git would ship an empty office |
-| The office server | One Node 22 process, `apps/server/dist/index.js`, about 100 MB of memory with three people in a call | Always on, with WebSockets. **Never two copies:** each would be an office of its own. Plans that sleep when idle end calls |
-| Database, sign-in, files | A Supabase project | Free projects pause after a quiet week |
-| Sound and video of calls | A LiveKit Cloud project | Without it, calls connect in silence |
-| Email | Any SMTP service, connected to Supabase | Supabase's own mail writes only to your project's team, twice an hour |
-| AI | Any OpenAI-compatible endpoint | Optional. Without it, simple offline rules take the notes and answer, much worse |
+| Database, sign-in, uploads | Supabase, a new project in Singapore | The server asks it many times for one page, so both belong in one place. The region of a project cannot be changed later |
+| The server: one Node process with the rooms, the API and the AI's work | Fly.io in Singapore | Always on, takes WebSockets, and builds from this folder: nothing has to be pushed to a repository first |
+| The page: 41 MB of files | Vercel | Takes a finished folder. The people are not in git, so a host that builds from git would ship an empty office |
+| Sound and video of calls | The LiveKit Cloud project in `.env.local` | Without it, calls connect in silence |
+| AI | The endpoint in `.env.local` | Without it, simple offline rules take the notes and answer, much worse |
+| Email | Any SMTP service, connected to Supabase | Needed to invite others. Supabase's own mail writes only to your project's team, twice an hour, which is enough for the owner |
 
-## Steps
+**Never two servers.** Each would be an office of its own, with its own rooms and people. `fly.toml` stops the old
+one before it starts the new one, and the first deploy needs `--ha=false`, or Fly makes two.
 
-1. **Database** ○
-   - Create the project, then `npx supabase link` and `npx supabase db push` (everything in `supabase/migrations`).
-   - Check: the storage bucket `documents` exists and is private.
-2. **Sign-in** ○
-   - Site URL and Redirect URLs: the page's address, or emailed links lead nowhere.
-   - Email confirmations on. They are off in `supabase/config.toml`, which is for this computer only.
-   - Connect the SMTP service, and turn off its link tracking: it breaks sign-in links.
-   - Check: `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` lists a key. When it is empty, switch the project to
-     asymmetric JWT signing keys. Otherwise nobody can enter the office.
-3. **Server**
-   - Build: `pnpm install --frozen-lockfile`, then `pnpm --filter @office/server build`.
-   - Start, from `apps/server`: `NODE_ENV=production node dist/index.js`, with the settings below.
-   - Check: `/health` answers `{"ok":true,"ai":"model"}` (`"fixture"` means that the AI settings are not complete).
-4. **Page**
-   - Build on a computer that has `apps/web/public/assets/people`, with the three `VITE_` settings:
-     `pnpm --filter @office/web build`. They become part of the files, so a changed setting needs a new build.
-   - Upload `apps/web/dist`. ○
-   - Never cache `index.html`. `assets/index-*`, `assets/Office-*` and `assets/ear.worklet-*` can be cached for good,
-     because their names change with every build. The rest of `assets/` keeps its names: a day at most.
-5. **First visit** ○
-   - The owner opens the page, signs in with the `OWNER_EMAIL` address and opens the emailed link.
-   - Then Workspace → Admin: add a client, invite people. The invitation text is copied and sent by hand.
+The old app lives on Fly and Vercel already, so both accounts exist. Render has a server in Singapore too ($7 a
+month), but takes its code from a repository or an image registry, not from a folder.
+
+## Before the first time
+
+1. **Supabase:** create a project in Singapore, and save the database password while you do: it is never shown
+   again, only reset.
+2. **Two tools**, each with a sign-in: ○
+   ```
+   powershell -Command "iwr https://fly.io/install.ps1 -useb | iex"     # then open a new terminal
+   fly auth login
+   pnpm i -g vercel
+   vercel login
+   ```
+   Fly stops a server after five minutes until the account has a card.
+3. **The values**, in `.env.hosted.local` beside `.env.local`. Git ignores it. The settings for calls and the AI are
+   taken from `.env.local`, unless a line here says otherwise.
+
+| Name | Where to find it |
+|---|---|
+| `SUPABASE_URL` | Supabase → Connect. `https://<letters>.supabase.co` |
+| `SUPABASE_ANON_KEY` | Supabase → Settings → API Keys: the publishable key, `sb_publishable_…`. Not the secret one: the office does not need it, and it opens everything |
+| `DATABASE_URL` | Supabase → Connect → Session pooler, port 5432, with your password where it says `[YOUR-PASSWORD]`. Not the transaction pooler (6543): the server listens there for changed rights |
+| `OWNER_EMAIL` | Your own address. Whoever opens the sign-in link sent there owns the office |
+| `SERVER_URL` | `https://<app>.fly.dev`, with the name of the app in `fly.toml` |
+| `PAGE_URL` | `https://<project>.vercel.app` |
+| `DEMO_PASSWORD` | 16 random characters or more open the demo to visitors. Left out: no demo |
+
+## Going online
+
+```
+pnpm hosted                      # what is missing or wrong, by name and never by value
+pnpm hosted database --push      # the tables, the rules and the place for uploads
+```
+In the Supabase dashboard, under Authentication → URL Configuration: the page's address as **Site URL**, and the same
+with `/office` at the end as a **Redirect URL**. Without them, emailed links lead nowhere. "Confirm email" stays on. ○
+
+```
+fly apps create commonplace-office      # ○ if the name is taken, pick another, also in fly.toml and SERVER_URL
+pnpm hosted secrets                     # ○ hands the settings to Fly
+fly deploy --ha=false                   # ○ then <SERVER_URL>/health says {"ok":true,"ai":"model"}
+pnpm hosted page                        # builds the page for these addresses
+cd apps/web
+vercel deploy --prebuilt --prod         # ○ asks once for the project; its name makes the page's address
+```
+If Vercel gives the page another address than `PAGE_URL`, correct that line and Supabase's two, then repeat these steps
+from `pnpm hosted secrets`.
+
+Now open the page and sign in with the `OWNER_EMAIL` address. "Set up your office", under Workspace → Home, leads
+through the first client, the first invitation and the first room. The text of an invitation is copied and sent by hand.
+
+**Later:** `pnpm hosted database --push` if there are new migrations, then `fly deploy`, then `pnpm hosted page` and
+`vercel deploy` as above. After a changed value: `pnpm hosted secrets` and `fly deploy`. The page keeps its addresses
+in its files, so for it a changed value means a new build.
+
+## The demo, once it is public
+
+- Each visitor gets an office of their own, with Maya, Theo, Priya and Sam. Nobody can see into the team's office or
+  into another copy. A copy lasts an hour at most, and is deleted with its accounts.
+- At most 30 are open at once, and one address can start five in ten minutes.
+- **What it uses:** a whole run, with the meeting and three questions, took 9,500 AI tokens. All demos together stop at
+  500,000 a day (about 50 runs) and one copy at 80,000; after that the offline rules answer. In the meeting a visitor
+  counts as one person on LiveKit, for a minute or two.
+- To close it: `fly secrets unset DEMO_PASSWORD`. The front page then offers only the sign-in.
+
+There is no "create your own office" for strangers: they would spend your AI and LiveKit allowance.
 
 ## Settings of the server
 
+`pnpm hosted secrets` sends all of these but the last three.
+
 | Name | Needed | Without it |
 |---|---|---|
-| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | yes | The server does not start |
-| `DATABASE_URL` | yes | The server does not start. Use the direct connection or the session pooler (port 5432), not the transaction pooler (6543): the office listens there for changed rights |
-| `ALLOWED_ORIGINS` | yes: the page's address, without a slash at the end | The page stays at "The office does not answer yet", because browsers block it from the server |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `DATABASE_URL` | yes | The server does not start |
+| `ALLOWED_ORIGINS`: made from `PAGE_URL` | yes | Browsers keep the page from the server: "The office does not answer yet" |
 | `OWNER_EMAIL` | until there is an owner | The server does not start: the first visitor would own the office |
-| `OFFICE_TZ` | yes | "Today" and "overdue" follow the host's clock, usually UTC. In India that is the wrong day until 05:30 |
-| `TRUST_PROXY` | behind a proxy (most hosts): `1` | Everybody shares one visitor's limits |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | for sound | Calls connect in silence |
 | `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | for good AI | The offline rules |
 | `AI_TOKENS_PER_DAY`, `AI_REQUESTS_PER_PERSON` | no | 1,000,000 tokens a day for the office, 200 requests for each person |
+| `DEMO_PASSWORD`, `AI_DEMO_TOKENS_PER_DAY`, `AI_DEMO_TOKENS_PER_COPY` | for the demo | No demo; 500,000 and 80,000 tokens |
 | `LLM_PRICE_INPUT`, `LLM_PRICE_OUTPUT` | no | The usage page shows tokens, not dollars |
 | `EMBED_*` | no | Search finds words, not meanings |
-| `DEMO_PASSWORD` | leave it out | Out: "Try the demo" is hidden |
+| `OFFICE_TZ`: in `fly.toml` | yes | "Today" and "overdue" follow the host's clock, usually UTC. In India that is the wrong day until 05:30 |
+| `TRUST_PROXY`: in `fly.toml` | yes | How many addresses the host adds behind the visitor's: Fly two, most hosts one. Too low, and all visitors share one visitor's limits; too high, and a visitor can invent addresses |
+| `NODE_ENV`, `PORT`: in the image | yes | Development shortcuts would be open, such as signing in as one of the demo people |
 
-For the page, at build time: `VITE_SERVER_URL` (the server, with `https://`; without it the page looks for the office on
-the visitor's own computer), `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+The secrets among them are `DATABASE_URL`, `LIVEKIT_API_SECRET`, `LLM_API_KEY` and `DEMO_PASSWORD`: never in git, and never
+in a `VITE_` name. The server does not use the Supabase service role key; do not give it one. It speaks to a database on
+another machine only encrypted.
 
-Secrets are `DATABASE_URL`, `LIVEKIT_API_SECRET` and `LLM_API_KEY`: only in the host's settings, never in git or in a
-`VITE_` name. The server does not use the Supabase service role key; do not give it one.
+**On other hosts.** The server: any that keeps one container running (`apps/server/Dockerfile`), or Node 22 with
+`pnpm --filter @office/server build` and `node dist/index.js`. The page: `apps/web/dist`, over HTTPS, or browsers give no
+microphone. Every unknown address shows `index.html`; what a browser may keep is in `ROUTES` in
+`apps/server/scripts/hosted.mjs`.
 
 ## Check after every deploy
 
-1. `/health` says ok.
-2. Two people in two Chromes see each other walk.
-3. They hold a short business call in a client room: they hear each other, captions appear, and after both leave
+1. `/health` says ok, and `pnpm hosted` finds nothing wrong.
+2. In a private window: "Try the demo", hold the meeting, approve a change, ask why it was made.
+3. Two people in two Chromes see each other walk.
+4. They hold a short business call in a client's room: they hear each other, captions appear, and after both leave
    the notes are in Meetings. Do this one with your own voices: only computer voices have been tried.
-4. Approve one change, and ask about it.
 5. Restart the server during a call: both pages come back by themselves, and the notes of what was said are saved.
 
 ## What to tell the people who use it
@@ -95,15 +139,21 @@ Secrets are `DATABASE_URL`, `LIVEKIT_API_SECRET` and `LLM_API_KEY`: only in the 
 
 ## What it may cost each month
 
-Prices found on 25 December 2026; check them before you sign up. This assumes one small office.
+Prices found on 25 December 2026; check them before you sign up. This assumes one small office and a few demo visitors.
 
 | Part | Free | Paid |
 |---|---|---|
-| Supabase | Pauses after a week without use | $25, never pauses |
+| Supabase | Two projects, which pause after a week without use. While the demo is on, the server asks the database every minute | $25, never pauses |
+| Fly.io | $5 of use a month for a personal account with a card | $3.69 for 512 MB in the cheapest region. Singapore costs more, about a quarter by the page's own example, so it should fit into the free $5 |
+| Vercel | Uploads of up to 100 MB | |
 | LiveKit Cloud | 5,000 minutes, counted per person: about 27 hours of three people talking | by use |
-| A server like Render | Sleeps after 15 quiet minutes | $7: 512 MB, always on |
-| Page | Free on most static hosts | |
 
-Sources: [Supabase pricing](https://supabase.com/pricing), [LiveKit quotas](https://docs.livekit.io/deploy/admin/quotas-and-limits/),
-[Render free plan](https://docs.render.com/free), [Supabase and email](https://supabase.com/docs/guides/auth/auth-smtp),
-[Supabase signing keys](https://supabase.com/docs/guides/auth/jwts), [Supabase connections](https://supabase.com/docs/reference/postgres/connection-strings).
+Sources: [Supabase pricing](https://supabase.com/pricing), [regions](https://supabase.com/docs/guides/platform/regions),
+[connections](https://supabase.com/docs/guides/database/connecting-to-postgres), [keys](https://supabase.com/docs/guides/getting-started/api-keys),
+[signing keys](https://supabase.com/docs/guides/auth/jwts) and [email](https://supabase.com/docs/guides/auth/auth-smtp);
+Fly's [pricing](https://docs.fly.io/about/pricing), [free plan](https://docs.fly.io/about/free-plan.md),
+[visitors' addresses](https://docs.fly.io/networking/request-headers), [deploys](https://docs.fly.io/flyctl/deploy) and
+[installation](https://docs.fly.io/flyctl/install); Vercel's [tool](https://vercel.com/docs/cli),
+[finished folders](https://vercel.com/docs/build-output-api/configuration) and [limits](https://vercel.com/docs/limits);
+[LiveKit quotas](https://docs.livekit.io/deploy/admin/quotas-and-limits/);
+Render's [pricing](https://render.com/pricing) and [sources of code](https://render.com/docs/web-services).

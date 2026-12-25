@@ -109,7 +109,9 @@ Status key: [ ] not started, [>] in progress, [x] done
 - Two reviews, 46 findings fixed, an evaluation of the AI with 243 cases (2026-12-25): `REVIEW.md`, `PRODUCT_REVIEW.md`, `eval/README.md`.
 - Real spoken meetings over LiveKit, a faster first visit, guests see only what is theirs, and a deployment list (2026-12-25): `DEPLOY.md`.
 - No made-up reasons: a fault that such a meeting showed, with 22 new cases to measure it (2026-12-25): `eval/README.md`.
-- **Open:** deployment (a host, and your yes); speech to text better than Chrome's; pasting a transcript from another call tool (the next feature PRODUCT_REVIEW.md recommends). Parked by the owner: the open studio with islands and bridges.
+- The way in (2026-12-25): a front page, `/login`, and `/demo`, where each visitor gets an office of their own with a scripted meeting. Several offices share one database, kept apart. "Set up your office" sits in Workspace → Home, and a client's room is called after the client.
+- Getting online is prepared and rehearsed, not done (2026-12-25): `DEPLOY.md`, `pnpm hosted`.
+- **Open:** deployment (the hosted values, and your yes); a mail service, to invite others; speech to text better than Chrome's; pasting a transcript from another call tool (the next feature PRODUCT_REVIEW.md recommends). Parked by the owner: the open studio with islands and bridges.
 
 ---
 

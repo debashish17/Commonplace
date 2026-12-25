@@ -105,14 +105,21 @@ Found along the way and also fixed: load errors that were never shown, "Loadingâ
 the brief failed, unread messages marked as read in a hidden tab, lists that redrew up to 20 times a second
 while anyone walked, and offline drafts to a client that quoted an internal note.
 
+## Found and not fixed
+
+- **The chat of a room that changes hands** stays in the room. What was written there while a private client had it can
+  be read by everyone who may enter afterwards. (Guests are safe: they read a room's chat from when they were given it.)
+  It could go with the client instead. That changes what people see in a room, so it is the owner's decision. Until
+  then: do not give a private client's room to anybody else.
+
 ## Not proven
 
 - **CI.** It started no database, so the access tests skipped there without a word. A job for them is
   written and has never run: nothing has been pushed. The browser tests are not in CI.
 - **Speech with real people.** Only computer voices were tried, one at a time and without noise. Chrome sends the sound
   of a business call to an online service to turn it into text (MDN), and the office says so.
-- **A real host.** The production build was run on one computer only, with real calls. `DEPLOY.md` lists what
-  has never been tried.
+- **A real host.** The finished server, a second Supabase project and the finished page were tried on one computer
+  only. `DEPLOY.md` marks what needs the real hosts and has never been tried.
 - **Load.** 15 people were measured for frame rate. Nobody has measured the server with 15 people
   talking, or two offices.
 - **One process.** The office, its calls and the AI run in one Node process. A second copy would be a

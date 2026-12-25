@@ -67,7 +67,8 @@ Clients are records only; they never log in.
 | Calls | anyone, subject to status | same | same | only people in rooms they're invited to |
 
 Sign-in: a "Try the demo" button with ready-made people and a role switcher, plus Supabase
-email magic links (Q50).
+email magic links (Q50). Each visitor to the demo gets a copy of the demo office of their own, which
+ends by itself (2026-12-25).
 
 ## Tech decisions
 

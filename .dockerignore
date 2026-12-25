@@ -1,0 +1,12 @@
+# The server's image takes only this. Nothing else leaves the computer: no secrets, no people models.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps/server
+!packages/shared
+**/node_modules
+**/dist
+**/.turbo
+**/.env*
