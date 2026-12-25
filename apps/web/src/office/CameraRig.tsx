@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { WORLD } from '@office/shared'
 import { VIEW_DIR } from './palette'
 import { avatar, view } from './state'
-import { OVERVIEW } from '../view'
+import { OVERVIEW, PICTURE } from '../view'
 
 /**
  * The camera never turns: true isometric from the south-west (DESIGN_SPEC 2). In the walking view
@@ -18,7 +18,7 @@ const FOLLOW = 5                                   // 1/s, how quickly the view 
 // inside the north and east walls), so walking along an edge does not fill the screen with void.
 const KEEP_IN = { west: 6, east: 2.5, north: 2, south: 6 }
 
-function place(camera: THREE.OrthographicCamera, x: number, z: number) {
+export function place(camera: THREE.OrthographicCamera, x: number, z: number) {
   camera.position.set(x, 0, z).addScaledVector(VIEW_DIR, 80)
   camera.lookAt(x, 0, z)
 }
@@ -45,6 +45,7 @@ export default function CameraRig() {
   const dom = useThree((s) => s.gl.domElement)
 
   useLayoutEffect(() => {
+    if (PICTURE) return
     camera.near = 0.1
     camera.far = 300
     if (OVERVIEW) fitFloor(camera, size)

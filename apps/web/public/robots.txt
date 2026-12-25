@@ -1,0 +1,5 @@
+# The front page is for everybody. The demo makes an office for whoever opens its door, so machines stay out.
+User-agent: *
+Disallow: /demo
+Disallow: /login
+Disallow: /office

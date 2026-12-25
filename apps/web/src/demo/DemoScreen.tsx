@@ -33,6 +33,17 @@ function Problem({ children }: { children: ReactNode }) {
   return children ? <p className="error" role="alert">{children}</p> : null
 }
 
+/** On a small screen: this is the wrong place for it, and how to take the page to the right one. */
+function OnAPhone() {
+  const [copied, setCopied] = useState(false)
+  return (
+    <div className="on-phone">
+      <p>The office is made for a laptop, with keys to walk and room for the chat. Take this page there, or look around here first.</p>
+      <button className="btn-plain" onClick={() => void navigator.clipboard?.writeText(window.location.href).then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy the link'}</button>
+    </div>
+  )
+}
+
 /** What the demo is, and the button that starts it. */
 function Start({ way: { going, problem, come }, again = false }: { way: WayIn; again?: boolean }) {
   const own = useAuth((s) => (s.phase === 'signedIn' ? s.me : null))
@@ -41,13 +52,14 @@ function Start({ way: { going, problem, come }, again = false }: { way: WayIn; a
       <h1>Theo and Priya are waiting for you</h1>
       <p>You are Maya Patel, who runs this office. A few seconds after you walk in, Theo calls you into the Acme room. The meeting takes about a minute, and its last question is for you.</p>
       <p>You need no microphone: read along, and type your answer.</p>
-      {own && !again && <p className="door-note">You are signed in as {own.name}. The demo signs you out here; your own office stays as it is.</p>}
-      <div className="door-go">
+      {own && !again && <p className="entry-note">You are signed in as {own.name}. The demo signs you out here; your own office stays as it is.</p>}
+      <div className="entry-go">
         <button className="btn-dark" disabled={going !== null} onClick={() => void come('new', startDemo)}>{going ? 'Opening your office…' : again ? 'Start over in a new one' : 'Walk in'}</button>
         {own && !again && <a className="btn-plain" {...link('/office')}>Back to my office</a>}
       </div>
       <Problem>{problem}</Problem>
-      <p className="door-small">Theo and Priya are scripted. The notes, the proposed changes and every answer are written by the AI while you watch. The office is yours alone, and is deleted after an hour.</p>
+      <OnAPhone />
+      <p className="small">Theo and Priya are scripted. The notes, the proposed changes and every answer are written by the AI while you watch. The office is yours alone, and is deleted after an hour.</p>
     </>
   )
 }
@@ -59,7 +71,7 @@ function Running({ way }: { way: WayIn }) {
     <>
       <h1>Your demo office is still open</h1>
       <p>You are in it as {me?.name}. A new one starts from the beginning, with the meeting.</p>
-      <div className="door-go">
+      <div className="entry-go">
         <button className="btn-dark" disabled={way.going !== null} onClick={enterOffice}>Go back in</button>
         <button className="btn-plain" disabled={way.going !== null} onClick={() => void way.come('new', startDemo)}>{way.going ? 'Opening your office…' : 'Start over'}</button>
       </div>
@@ -84,7 +96,7 @@ function Friend({ code, way }: { code: string; way: WayIn }) {
       <>
         <h1>This demo office is not open any more</h1>
         <p>{closed} Demo offices last an hour. You can have one of your own.</p>
-        <div className="door-go"><button className="btn-dark" disabled={way.going !== null} onClick={() => void way.come('new', startDemo)}>{way.going ? 'Opening your office…' : 'Start my own'}</button></div>
+        <div className="entry-go"><button className="btn-dark" disabled={way.going !== null} onClick={() => void way.come('new', startDemo)}>{way.going ? 'Opening your office…' : 'Start my own'}</button></div>
         <Problem>{way.problem}</Problem>
       </>
     )
@@ -105,6 +117,7 @@ function Friend({ code, way }: { code: string; way: WayIn }) {
         {!friends && <p className="mut" role="status">Looking who is there…</p>}
       </div>
       <Problem>{way.problem}</Problem>
+      <OnAPhone />
     </>
   )
 }
@@ -119,13 +132,13 @@ export default function DemoScreen() {
   useEffect(prepareOffice, [])
   const running = phase === 'signedIn' && inCopy
   return (
-    <Door place="acme">
+    <Door place="acme" title="Try the demo">
       {phase === 'loading' || phase === 'waiting' ? <p className="mut" role="status">{phase === 'waiting' ? 'The office does not answer yet. Trying again…' : ''}</p>
         : !demo ? (
           <>
             <h1>The demo is closed</h1>
             <p>This server does not open demo offices. If you have an office here, sign in.</p>
-            <div className="door-go"><a className="btn-dark" {...link('/login')}>Sign in</a></div>
+            <div className="entry-go"><a className="btn-dark" {...link('/login')}>Sign in</a></div>
           </>
         )
         : code ? <Friend code={code} way={way} />
@@ -140,9 +153,11 @@ export function DemoOver() {
   return (
     <>
       <h1 id="ended-title">This demo office has closed</h1>
-      <p className="mut">Demo offices last an hour, and are then deleted with everything in them. You can start a new one.</p>
-      <button className="btn-dark" autoFocus onClick={() => void signOut('/demo')}>Start a new one</button>
-      <button className="btn-plain" onClick={() => void signOut('/')}>To the front page</button>
+      <p>Demo offices last an hour, and are then deleted with everything in them. You can start a new one.</p>
+      <div className="entry-go">
+        <button className="btn-dark" autoFocus onClick={() => void signOut('/demo')}>Start a new one</button>
+        <button className="btn-plain" onClick={() => void signOut('/')}>To the front page</button>
+      </div>
     </>
   )
 }

@@ -17,7 +17,7 @@ function YourName() {
         What should people call you?
         <input autoFocus maxLength={DISPLAY_NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
       </label>
-      <p className="mut">It shows above your character and next to what you say. You can change it later.</p>
+      <p className="small">It shows above your character and next to what you say. You can change it later.</p>
       <button type="submit" className="btn-dark" disabled={!name.trim()}>Enter the office</button>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
@@ -31,7 +31,7 @@ function Refused() {
     <>
       <h1>{again ? 'Could not sign you in' : 'Not in this office yet'}</h1>
       <p role="alert">{error}</p>
-      <div className="door-go">
+      <div className="entry-go">
         {again && <button className="btn-dark" onClick={claimAgain}>Try again</button>}
         <button className={again ? 'btn-plain' : 'btn-dark'} onClick={() => void signOut('/login')}>Use another email</button>
       </div>
@@ -67,8 +67,8 @@ function ByEmail() {
       <>
         <h1>Check your inbox</h1>
         <p role="status">We sent a sign-in link to {sent}. Open it on this computer; it works once.</p>
-        {import.meta.env.DEV && <p className="mut">Here in development, the mail is at <a href="http://127.0.0.1:54324" target="_blank" rel="noreferrer">127.0.0.1:54324</a>.</p>}
-        <button className="btn-plain" onClick={() => setSent(null)}>Use another email</button>
+        {import.meta.env.DEV && <p className="small">Here in development, the mail is at <a href="http://127.0.0.1:54324" target="_blank" rel="noreferrer">127.0.0.1:54324</a>.</p>}
+        <div className="entry-go"><button className="btn-plain" onClick={() => setSent(null)}>Use another email</button></div>
       </>
     )
   }
@@ -82,7 +82,7 @@ function ByEmail() {
         </label>
         <button type="submit" className="btn-dark" disabled={!email.trim()}>Email me a sign-in link</button>
       </form>
-      <p className="mut">There is no password. An office is by invitation: an admin adds your address first.</p>
+      <p className="small">There is no password. An office is by invitation: an admin adds your address first.</p>
       {demo && <p>Only looking? <a {...link('/demo')}>Try the demo</a>, without signing in.</p>}
       {people && <SeededPeople />}
     </>
@@ -94,7 +94,7 @@ export default function SignInScreen() {
   const phase = useAuth((s) => s.phase)
   const error = useAuth((s) => s.error)
   return (
-    <Door place="entrance">
+    <Door place="entrance" title="Sign in">
       {phase === 'naming' ? <YourName />
         : phase === 'refused' ? <Refused />
         : phase === 'signedOut' ? <><ByEmail />{error && <p className="error" role="alert">{error}</p>}</>

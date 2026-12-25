@@ -17,7 +17,7 @@ import { dayOf, loadClientRecords, loadClients, loadRooms, useClientPick, useRec
  * who may not see the record (guests, members off a private client) see only that it is private.
  * Drawn to a canvas texture, so it sits in the scene (people walk in front of it). Click to open.
  */
-type Screen = {
+export type Screen = {
   zoneId: string
   title: string
   subtitle: string
@@ -125,7 +125,7 @@ function draw(screen: Screen, w: number, h: number): THREE.CanvasTexture {
   return texture
 }
 
-function WallScreen({ screen }: { screen: Screen }) {
+export function WallScreen({ screen }: { screen: Screen }) {
   const face = roomScreen(screen.zoneId)
   const texture = useMemo(() => (face ? draw(screen, face.w, face.h) : null), [screen, face])
   useEffect(() => () => texture?.dispose(), [texture])
