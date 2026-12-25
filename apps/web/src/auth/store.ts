@@ -1,6 +1,6 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import { create } from 'zustand'
-import { DISPLAY_NAME_MAX, DemoSession, Role, type DemoKey } from '@office/shared'
+import { DISPLAY_NAME_MAX, DemoSession, Role, inDemoCopy, type AuthConfig, type DemoKey } from '@office/shared'
 import type { JoinAs } from '../net/room'
 import { serverUrl } from '../net/server'
 import { useNet } from '../net/state'
@@ -22,14 +22,16 @@ type AuthState = {
   phase: Phase
   /** Refused only because the question failed: asking again may do. */
   again: boolean
-  /** "Try the demo" is on (the server has the seeded demo people). */
+  /** Visitors can try the demo here, in a copy of their own. */
   demo: boolean
+  /** The four seeded people can be entered as they are (development). */
+  people: boolean
   session: Session | null
   me: Me | null
   error: string | null
 }
 
-export const useAuth = create<AuthState>(() => ({ phase: 'loading', again: false, demo: false, session: null, me: null, error: null }))
+export const useAuth = create<AuthState>(() => ({ phase: 'loading', again: false, demo: false, people: false, session: null, me: null, error: null }))
 
 /** Guests have rooms, calls and chat. Records, meeting notes, the brain and Ada are the team's (Q44, Q49). */
 export const useGuest = () => useAuth((s) => s.me?.role === 'guest')
@@ -37,7 +39,7 @@ export const useGuest = () => useAuth((s) => s.me?.role === 'guest')
 const devName = import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('name')
 
 /** How this office signs people in. While its server starts or is updated nobody answers, and a visitor waits. */
-async function officeConfig(): Promise<{ signIn: boolean; demo: boolean }> {
+async function officeConfig(): Promise<AuthConfig> {
   for (;;) {
     try {
       return await (await fetch(`${serverUrl()}/auth/config`)).json()
@@ -55,7 +57,7 @@ export async function startAuth(): Promise<void> {
     useAuth.setState({ phase: 'name' })
     return
   }
-  useAuth.setState({ demo: config.demo })
+  useAuth.setState({ demo: config.demo, people: config.people })
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT' || !session) {
       useAuth.setState({ phase: 'signedOut', session: null, me: null })
@@ -67,8 +69,12 @@ export async function startAuth(): Promise<void> {
     if (!known || !useAuth.getState().me) void claim(session)
   })
   const { data } = await supabase.auth.getSession()
-  if (!data.session) useAuth.setState({ phase: 'signedOut' })
+  if (!data.session) useAuth.setState({ phase: 'signedOut', error: linkError })
 }
+
+/** An emailed link that no longer works comes back with the reason in the address. */
+const linkError = typeof window !== 'undefined' && window.location.hash.includes('error_description=')
+  ? 'That sign-in link has expired, or was used before. Ask for a new one.' : null
 
 /** Who to join the office as, with a sign-in that is still good; null when signed out. */
 export async function credentials(): Promise<JoinAs | null> {
@@ -120,12 +126,16 @@ async function claim(session: Session): Promise<void> {
 /** Ask again after a lookup that failed. */
 export const claimAgain = () => { const { session } = useAuth.getState(); if (session) void claim(session) }
 
+/** Why somebody whose demo has ended is not let in. */
+export const demoOver = 'This demo office has closed.'
+
 async function lookUp(session: Session): Promise<void> {
   useAuth.setState({ phase: 'checking', error: null })
   const name = (session.user.user_metadata?.name as string | undefined) ?? null
   const { data, error } = await supabase!.rpc('claim_membership', { display_name: name })
   if (error || !data) {
-    const refused = /not invited/.test(error?.message ?? '') ? 'This email has not been invited to the office yet. Ask an admin for an invite.'
+    const refused = inDemoCopy(session.user.email) && /has ended|not invited/.test(error?.message ?? '') ? demoOver
+      : /not invited/.test(error?.message ?? '') ? 'This email has not been invited to the office yet. Ask an admin for an invite.'
       : /email link/.test(error?.message ?? '') ? 'To join, open the sign-in link we email you: it shows that the address is yours.'
       : null
     useAuth.setState({ phase: 'refused', again: !refused, error: refused ?? 'The office did not answer. Try again in a moment.' })
@@ -158,18 +168,27 @@ export async function signInDemo(person: DemoKey): Promise<void> {
 /** A sign-in link by email (magic link). Locally the mail lands in the inbox at :54324. */
 export async function sendLink(email: string): Promise<boolean> {
   useAuth.setState({ error: null })
-  const { error } = await supabase!.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } })
+  const { error } = await supabase!.auth.signInWithOtp({ email, options: { emailRedirectTo: `${window.location.origin}/office` } })
   if (error) useAuth.setState({ error: error.message })
   return !error
 }
 
-/** Switch person (demo) or sign out: the office connection belongs to one person, so reload. */
-export async function signOut(): Promise<void> {
-  await supabase?.auth.signOut()
-  window.location.reload()
+/** What to do before this page becomes somebody else's: the office registers here how to leave it. */
+export const beforeLeaving = new Set<() => Promise<unknown>>()
+export const leaveFirst = async (): Promise<void> => {
+  await Promise.race([Promise.all([...beforeLeaving].map((leave) => leave().catch(() => {}))), new Promise((enough) => setTimeout(enough, 1000))])
 }
 
+/** Out, to the front page. The office connection belongs to one person, so the page starts anew. */
+export async function signOut(to = '/'): Promise<void> {
+  await leaveFirst()
+  await supabase?.auth.signOut()
+  window.location.assign(to)
+}
+
+/** Another of the four seeded people (development). */
 export async function switchDemo(person: DemoKey): Promise<void> {
+  await leaveFirst()
   await supabase?.auth.signOut()
   await signInDemo(person)
   window.location.reload()

@@ -26,7 +26,12 @@ export default function Alerts() {
           </div>
         </div>
       ))}
-      {notices.map((n) => <div className="alert notice" role="status" key={n.id}>{n.text}</div>)}
+      {notices.map((n) => (
+        <div className="alert notice" role="status" key={n.id}>
+          {n.text}
+          {n.action && <div className="alert-btns"><button onClick={n.action.go}>{n.action.label}</button></div>}
+        </div>
+      ))}
     </div>
   )
 }

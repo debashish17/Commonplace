@@ -1,10 +1,12 @@
 import { openAsk } from '../ask/store'
 import { useGuest } from '../auth/store'
-import { PRESENCE_LABEL, dmChannel, isRoomZone, ringDecision, zoneDisplayName } from '@office/shared'
+import { PRESENCE_LABEL, dmChannel, isRoomZone, isScripted, ringDecision, zoneDisplayName } from '@office/shared'
 import CallControls from '../calls/CallControls'
 import ActionBar from '../office/ActionBar'
 import MeetingGrid from '../calls/MeetingGrid'
+import { useMedia } from '../calls/media'
 import { presence, useMayCall } from '../calls/people'
+import { useWalkIn } from '../demo/useWalkIn'
 import { useOfficeUi } from '../office/state'
 import { browserUserId, myCall, send, useNet } from '../net/room'
 import { useMayEnter } from './home/channels'
@@ -36,13 +38,13 @@ function PersonMenu() {
   return (
     <div className="person-menu" role="dialog" aria-label={person.name}>
       <div className="person-head"><b>{person.name}</b><button aria-label="Close" onClick={() => select(null)}>×</button></div>
-      <span className="mut">{PRESENCE_LABEL[state]}</span>
+      <span className="mut">{PRESENCE_LABEL[state]}{isScripted(person.id) && ' · scripted for this demo'}</span>
       {!together && decision !== 'message_only' && mayCall(person.id) && (
         <button onClick={() => { send.call(person.id); select(null) }}>
           {mine ? (decision === 'ring' ? 'Add to this call' : RING_LABEL[decision]) : RING_LABEL[decision]}
         </button>
       )}
-      {decision === 'message_only' && <span className="mut">{RING_LABEL.message_only}</span>}
+      {decision === 'message_only' && !isScripted(person.id) && <span className="mut">{RING_LABEL.message_only}</span>}
       <button onClick={() => openChannel(dmChannel(browserUserId(), person.userId))}>Message</button>
     </div>
   )
@@ -78,6 +80,8 @@ export default function OfficeOverlay() {
   const count = useNet((s) => Object.keys(s.people).length)
   const unread = useNet((s) => Object.values(s.unread).reduce((a, b) => a + b, 0))
   const meeting = useNet((s) => myCall(s)?.kind === 'meeting')
+  const quiet = useMedia((s) => s.state === 'quiet')
+  useWalkIn()
   const setSection = useApp((s) => s.setSection)
   const openChannel = useApp((s) => s.openChannel)
   const guest = useGuest()
@@ -90,7 +94,7 @@ export default function OfficeOverlay() {
         <button className="bubble has-badge" onClick={() => openChannel('office')}>Messages{unread > 0 && <span className="corner-badge">{unread > 99 ? '99+' : unread}</span>}</button>
       </div>
       <PersonMenu />
-      {meeting && <aside className="meeting-panel" aria-label="Meeting"><MeetingGrid /></aside>}
+      {meeting && !quiet && <aside className="meeting-panel" aria-label="Meeting"><MeetingGrid /></aside>}
       {/* M11: the door and the action buttons share one row, so they never overlap */}
       <div className="dock"><RoomDoor /><ActionBar /></div>
       {!guest && <button className="ai-bar" onClick={openAsk}><span className="ada">Ada</span>Ask the office… <span className="mut">Ctrl K</span></button>}

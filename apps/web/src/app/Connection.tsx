@@ -1,4 +1,6 @@
 import { signOut } from '../auth/store'
+import { DemoOver } from '../demo/DemoScreen'
+import { useInCopy } from '../demo/door'
 import { useNet } from '../net/room'
 import { tryNow } from '../net/stay'
 
@@ -7,6 +9,10 @@ export default function Connection() {
   const status = useNet((s) => s.status)
   const lost = useNet((s) => s.lost)
   const ended = useNet((s) => s.ended)
+  const inCopy = useInCopy()
+  if (ended === 'removed' && inCopy) {
+    return <div className="modal-back"><section className="join-card" role="alertdialog" aria-modal="true" aria-labelledby="ended-title"><DemoOver /></section></div>
+  }
   if (ended) {
     return (
       <div className="modal-back">

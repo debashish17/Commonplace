@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest'
+import { detour } from './route'
+
+describe('the page’s addresses', () => {
+  it('stay where they are', () => {
+    for (const path of ['/', '/demo', '/login', '/office']) expect(detour(path, '')).toBeNull()
+    expect(detour('/demo', '#with=abcdefgh23456789')).toBeNull()
+    expect(detour('/', '#measured')).toBeNull()
+  })
+  it('take an emailed link in, wherever the mail service sent it', () => {
+    expect(detour('/', '#access_token=a.b.c&refresh_token=d&type=magiclink')).toBe('/office')
+    expect(detour('/', '#error=access_denied&error_description=Email+link+is+invalid')).toBe('/login')
+  })
+  it('that nobody knows show the front page', () => {
+    expect(detour('/old/page', '')).toBe('/')
+  })
+})

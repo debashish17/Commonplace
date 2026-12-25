@@ -1,7 +1,7 @@
 import { Room, RoomEvent, Track, TrackEvent, type LocalTrackPublication, type Participant, type RemoteTrack, type RemoteTrackPublication, type RemoteParticipant, type TrackPublication } from 'livekit-client'
 import { useEffect, useRef } from 'react'
 import { create } from 'zustand'
-import { myCall, selfView, useNet } from '../net/room'
+import { myCall, selfView, send, useNet } from '../net/room'
 
 /**
  * Call media over LiveKit Cloud. The office room decides who is in which call and hands each
@@ -9,9 +9,10 @@ import { myCall, selfView, useNet } from '../net/room'
  * (camera off by default, Q8), plays everyone's audio and keeps each person's camera track by
  * their session id (the LiveKit identity). No token or key is ever logged.
  */
-export type MediaState = 'off' | 'connecting' | 'live' | 'unavailable' | 'failed'
+export type MediaState = 'off' | 'quiet' | 'connecting' | 'live' | 'unavailable' | 'failed'
 
 type Media = {
+  /** "quiet": everybody else in the call is scripted, so nothing is connected until you want to talk. */
   state: MediaState
   micOn: boolean
   camOn: boolean
@@ -130,6 +131,14 @@ async function connectTo(callId: string, url: string, token: string) {
   }
 }
 
+/** In a quiet call: connect after all, microphone and captions with it. */
+export function talkAnyway() {
+  const callId = selfView()?.callId
+  if (!callId) return
+  useMedia.setState({ micOn: true })
+  send.media(callId)
+}
+
 export async function toggleMic() {
   const on = !useMedia.getState().micOn
   useMedia.setState({ micOn: on, error: null })
@@ -163,11 +172,11 @@ export function MediaBridge() {
       return
     }
     if (!token || token.callId !== callId) return
-    const key = `${callId}:${token.token ?? ''}`
+    const key = `${callId}:${token.token ?? ''}:${token.quiet ?? ''}`
     if (last.current === key) return
     last.current = key
     if (!token.url || !token.token) {
-      void disconnect().then(() => useMedia.setState({ state: 'unavailable' }))
+      void disconnect().then(() => useMedia.setState({ state: token.quiet ? 'quiet' : 'unavailable' }))
       return
     }
     void connectTo(callId, token.url, token.token)

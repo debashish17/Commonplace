@@ -9,7 +9,7 @@ async function enter(browser: Browser, name: string): Promise<Page> {
   const context = await browser.newContext();
   opened.push(context);
   const page = await context.newPage();
-  await page.goto(`/?name=${name}`);
+  await page.goto(`/office?name=${name}`);
   await page.waitForFunction(() => (window as unknown as { __officeReady?: boolean }).__officeReady === true, null, { timeout: 60_000 });
   return page;
 }

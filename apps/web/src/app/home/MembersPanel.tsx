@@ -1,4 +1,4 @@
-import { PRESENCE_LABEL, dmChannel, ringDecision } from '@office/shared'
+import { PRESENCE_LABEL, dmChannel, isScripted, ringDecision } from '@office/shared'
 import { loadPeople, useRecords } from '../../access/data'
 import { presence, useMayCall } from '../../calls/people'
 import { browserUserId, myCall, send, useNet } from '../../net/room'
@@ -29,7 +29,7 @@ export default function MembersPanel() {
         return (
           <div className="member" key={p.id}>
             <span className={`dot ${state}`} />
-            <div className="it-text">{p.name}{self ? ' (you)' : ''}<div className="mut">{PRESENCE_LABEL[state]}</div></div>
+            <div className="it-text">{p.name}{self ? ' (you)' : ''}<div className="mut">{PRESENCE_LABEL[state]}{isScripted(p.id) && ' · scripted'}</div></div>
             {!self && !together && decision !== 'message_only' && mayCall(p.id) && (
               <button className="mini" onClick={() => send.call(p.id)}>{decision === 'ring' ? 'Call' : 'Request'}</button>
             )}

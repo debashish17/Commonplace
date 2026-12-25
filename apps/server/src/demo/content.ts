@@ -199,7 +199,7 @@ async function writePast(sql: Sql, { office, ids, days, acme, globex, relaunch, 
 
   const minutes = (n: number) => new Date(Date.now() - n * 60_000);
   await sql`insert into public.chat_messages ${sql([
-    { office_id: office, channel: "office", from_id: ids.member, from_name: "Priya Shah", text: "Morning! Half of Acme's product pages are over, the rest this week.", at: minutes(95) },
+    { office_id: office, channel: "office", from_id: ids.member, from_name: "Priya Shah", text: "Half of Acme's product pages are over, the rest this week.", at: minutes(95) },
     { office_id: office, channel: "office", from_id: ids.lead, from_name: "Theo Grant", text: "Nice. Their payment provider finally answered, I'll look at the redirect with you.", at: minutes(88) },
     { office_id: office, channel: "office", from_id: ids.guest, from_name: "Sam Rivera", text: "I'm around for the icons if somebody lets me into the Acme room.", at: minutes(41) },
   ])}`;

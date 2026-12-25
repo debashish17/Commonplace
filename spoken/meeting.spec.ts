@@ -80,7 +80,7 @@ async function enter(who: Who): Promise<Page> {
   browsers.push(browser);
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 810 }, permissions: ["microphone", "camera"] })).newPage();
   await page.addInitScript(watch);
-  await page.goto(test.info().project.use.baseURL!);
+  await page.goto(`${test.info().project.use.baseURL}/login`);
   await page.getByRole("region", { name: "Try the demo" }).getByRole("button", { name: PEOPLE[who] }).click();
   await page.waitForFunction(() => (window as unknown as { __officeReady?: boolean }).__officeReady === true, null, { timeout: 90_000 });
   await page.getByRole("tab", { name: "Workspace" }).click();
