@@ -210,7 +210,7 @@ async function project(wanted) {
   if (!made) {
     const orgs = supabase('orgs', 'list')
     const org = orgs.length === 1 ? orgs[0] : orgs.find((o) => o.slug === wanted)
-    if (!org) stop(`You have ${orgs.length} organizations at Supabase. Run this again with the one for the office at the end:\n${orgs.map((o) => `  ${o.slug}   (${o.name})`).join('\n')}`)
+    if (!org) stop(`You have ${orgs.length} organizations at Supabase. Which one is the office for? Run its line:\n${orgs.map((o) => `\n  ${o.name}:\n    node ${file('apps/server/scripts/hosted.mjs')} setup ${o.slug}`).join('\n')}`)
     // First into the file: Supabase never shows a password again.
     if (!hosted.DATABASE_PASSWORD) keep({ DATABASE_PASSWORD: randomBytes(20).toString('hex') })
     made = supabase('projects', 'create', app, '--org-id', org.slug, '--db-password', hosted.DATABASE_PASSWORD, '--region', region)
