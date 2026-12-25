@@ -7,6 +7,8 @@ import {
   canEnterRoom,
   canRunOffice,
   canSeeClient,
+  demoEmail,
+  demoKeyOf,
   type ClientAccess,
 } from "./index";
 
@@ -61,5 +63,13 @@ describe("access rules (PRODUCT.md, Q44–Q48)", () => {
     expect(abilitiesFor("member", open)).toHaveLength(1);
     expect(abilitiesFor("member", onTeam)).toHaveLength(2);
     expect(abilitiesFor("member", leading)).toHaveLength(3);
+  });
+});
+
+describe("the demo's ready-made people", () => {
+  it("are known by their address, in the seeded office and in any copy; nobody else is", () => {
+    expect([demoEmail("lead"), demoEmail("lead", "8e038cca-9b2d")]).toEqual(["lead@demo.commonplace.test", "lead.8e038cca-9b2d@demo.commonplace.test"]);
+    expect([demoKeyOf(demoEmail("lead")), demoKeyOf(demoEmail("guest", "8e038cca-9b2d"))]).toEqual(["lead", "guest"]);
+    expect(["lead@acme.example", "boss@demo.commonplace.test", "lead", "", null, undefined].map(demoKeyOf)).toEqual([null, null, null, null, null, null]);
   });
 });

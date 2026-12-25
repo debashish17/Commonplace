@@ -35,10 +35,10 @@ export const BRAIN_WALL = { zoneId: "library", x: 5.6, z: 22.8, y: 1.35, w: 2.3,
 
 /** Everything an avatar cannot walk through: wall runs minus door gaps, the window wall, and
  * the footprint of every floor-standing part (things on furniture or walls add nothing). */
-const obstacles = (): Obstacle[] => [
-  ...WORLD.walls.flatMap(wallPieces),
-  { id: "window", x: WORLD.window.x, z: WORLD.window.from, w: WINDOW_T, d: WORLD.window.to - WORLD.window.from },
-  ...FURNITURE.filter((p) => p.y === 0 && !WALKABLE.test(p.part) && SIZES[p.part]).map((p) => footprint(p, SIZES[p.part])),
+const obstacles = (of: World = WORLD): Obstacle[] => [
+  ...of.walls.flatMap(wallPieces),
+  { id: "window", x: of.window.x, z: of.window.from, w: WINDOW_T, d: of.window.to - of.window.from },
+  ...of.furniture.filter((p) => p.y === 0 && !WALKABLE.test(p.part) && SIZES[p.part]).map((p) => footprint(p, SIZES[p.part])),
   { id: "brain-wall", x: BRAIN_WALL.x - BRAIN_WALL.w / 2, z: BRAIN_WALL.z - BRAIN_WALL.depth / 2, w: BRAIN_WALL.w, d: BRAIN_WALL.depth },
 ];
 export const OBSTACLES: readonly Obstacle[] = obstacles();
@@ -54,6 +54,21 @@ let version = 0;
 /** The current layout preset, and a counter bumped on every change (caches key on it). */
 export const officeLayout = (): LayoutId => layout;
 export const layoutVersion = (): number => version;
+
+const presets = new Map<LayoutId, { world: World; walk: WalkMap }>();
+/**
+ * One layout by itself, whatever the current one is. A browser shows one office and uses the
+ * current layout; the server runs several offices at once, each in a layout of its own.
+ */
+export function layoutOf(id: LayoutId): { world: World; walk: WalkMap } {
+  let preset = presets.get(id);
+  if (!preset) {
+    const world = World.parse(buildOffice(id));
+    preset = { world, walk: new WalkMap(obstacles(world), world) };
+    presets.set(id, preset);
+  }
+  return preset;
+}
 
 function replace<T>(into: T[], from: readonly T[]): void {
   into.splice(0, into.length, ...from);

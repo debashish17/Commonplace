@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CLIENT_MESSAGE, CLOSE_REMOVED, PROTOCOL_VERSION, SERVER_MESSAGE, roomChannel, type ChatMessage, type RoomPass } from "@office/shared";
-import type { AccessConfig, Identity } from "../access/identity.js";
+import { LOCAL_OFFICE, type AccessConfig, type Identity } from "../access/identity.js";
 import { roomCallId } from "../calls/callBook.js";
 import { memoryChat } from "../chat/store.js";
 import type { MeetingResult } from "../meetings/pipeline.js";
@@ -20,8 +20,8 @@ const access: AccessConfig = { verify: async (t) => ({ userId: t }), person: asy
 
 beforeEach(() => {
   people.clear();
-  people.set(THEO, { name: "Theo", role: "member", guestRooms: [], closedRooms: [] });
-  people.set(PRIYA, { name: "Priya", role: "member", guestRooms: [], closedRooms: [] });
+  people.set(THEO, { office: LOCAL_OFFICE, name: "Theo", role: "member", guestRooms: [], closedRooms: [] });
+  people.set(PRIYA, { office: LOCAL_OFFICE, name: "Priya", role: "member", guestRooms: [], closedRooms: [] });
 });
 afterEach(shutdown);
 
@@ -94,7 +94,7 @@ describe("who may be where (REVIEW.md)", () => {
     await waitFor(() => priya.passes.at(-1)?.closedRooms.length === 1, "her new pass");
     expect(priya.notices.at(-1)).toMatch(/no longer have access/);
     expect(theo.passes).toHaveLength(1); // nothing changed for him
-    people.set(PRIYA, { name: "Priya S", role: "guest", guestRooms: [], closedRooms: [] });
+    people.set(PRIYA, { office: LOCAL_OFFICE, name: "Priya S", role: "guest", guestRooms: [], closedRooms: [] });
     OfficeRoom.accessChanged();
     const me = serverRoom(server, priya.room).state.players.get(priya.room.sessionId)!;
     await waitFor(() => me.role === "guest" && me.name === "Priya S", "her new role and name");
@@ -118,7 +118,7 @@ describe("who may be where (REVIEW.md)", () => {
     const server = await boot({}, access);
     const theo = await enter(server, THEO);
     const priya = await enter(server, PRIYA);
-    OfficeRoom.recordsChanged();
+    OfficeRoom.recordsChanged(LOCAL_OFFICE);
     await waitFor(() => theo.reloads === 1, "Theo's records to reload");
     await settle();
     expect(priya.reloads).toBe(0);
@@ -153,7 +153,8 @@ describe("who may be where (REVIEW.md)", () => {
 
 describe("what people say is kept (REVIEW.md R3, R4)", () => {
   it("R4: chat outlives an empty office, and waits for those who were away", async () => {
-    const server = await boot({ chat: memoryChat() }, access);
+    const kept = memoryChat();
+    const server = await boot({ chat: () => kept }, access);
     const theo = await enter(server, THEO);
     theo.room.send(CLIENT_MESSAGE.chatSend, { channel: "office", text: "the review moved to 3" });
     await waitFor(() => theo.chat.length === 1, "his message");

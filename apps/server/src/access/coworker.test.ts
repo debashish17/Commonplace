@@ -7,7 +7,7 @@ import { ingestDocument } from "../documents/ingest.js";
 import { AskError } from "../ask/http.js";
 import { FIXTURE } from "../llm/llm.js";
 import { scripted } from "../llm/scripted.js";
-import { as, clientId, demo, seeded, sql } from "./testDb.js";
+import { as, clientId, demo, office, seeded, sql } from "./testDb.js";
 
 /**
  * M8 against the local database, with the offline agent: the brief, a follow-up draft, record
@@ -151,7 +151,7 @@ describe.runIf(seeded)("Ada with a model (scripted), REVIEW.md R5 to R8", () => 
   });
 
   it("R7: does not guess between two clients: she is told there are two, and can offer them", async () => {
-    await sql!`insert into public.clients (name) values ('Acme Labs')`;
+    await sql!`insert into public.clients (office_id, name) values (${office}, 'Acme Labs')`;
     try {
       const llm = scripted(tool("client_context", { client: "Acme" }), { type: "reply", reply: "Which Acme do you mean?", options: ["Acme Co", "Acme Labs"] });
       const out = await ada(llm, "admin", "Maya Patel", [{ role: "user", text: "How is Acme doing?" }]);

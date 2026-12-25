@@ -1,6 +1,7 @@
 import type postgres from "postgres";
 import { asOf, searchWords, type AskAbout, type AskResponse } from "@office/shared";
 import { asPerson } from "../access/asPerson.js";
+import { officeOf } from "../access/offices.js";
 import { syncBrain } from "../brain/writer.js";
 import { officeToday } from "../clock.js";
 import type { LlmClient } from "../llm/llm.js";
@@ -21,12 +22,13 @@ export type AskDeps = {
 };
 
 /**
- * Bring the brain and the search index up to date. A fault in either never stops an answer
+ * Bring an office's brain and search index up to date. A fault in either never stops an answer
  * (REVIEW.md R1): the question is then answered from the index as it last was.
  */
-export async function refreshSearch(deps: Pick<AskDeps, "sql" | "embedder">): Promise<void> {
-  await syncBrain(deps.sql).catch((e: unknown) => console.warn("[brain] could not update the brain:", faultOf(e)));
-  await syncIndex(deps.sql, deps.embedder).catch((e: unknown) => console.warn("[ask] could not update the index:", faultOf(e)));
+export async function refreshSearch(deps: Pick<AskDeps, "sql" | "embedder">, office: string | null): Promise<void> {
+  if (!office) return;
+  await syncBrain(deps.sql, office).catch((e: unknown) => console.warn("[brain] could not update the brain:", faultOf(e)));
+  await syncIndex(deps.sql, deps.embedder, office).catch((e: unknown) => console.warn("[ask] could not update the index:", faultOf(e)));
 }
 
 /** What went wrong, for the log: never a database error's message, which can quote a record. */
@@ -53,7 +55,7 @@ export async function search(deps: Pick<AskDeps, "sql" | "embedder">, personId: 
 
 /** The fixed question pipeline: refresh the index, retrieve as the asker, answer, check citations. */
 export async function askOffice(deps: AskDeps, personId: string, question: string, about?: AskAbout): Promise<AskResponse> {
-  await refreshSearch(deps);
+  await refreshSearch(deps, await officeOf(deps.sql, personId));
   const today = deps.today?.() ?? officeToday();
   const past = asOf(question, today);
   const text = past?.rest ?? searchWords(question, today);

@@ -3,7 +3,7 @@ import type { MeetingResult } from "./pipeline.js";
 import { MeetingQueue, type QueueEvent } from "./queue.js";
 import type { Recording } from "./recorder.js";
 
-const rec = (id = "m1"): Recording => ({ id, callId: "c", zoneId: null, startedAt: 0, attendees: new Set(["u"]), lines: [{ speakerId: "u", speaker: "U", text: "hi", at: 0 }] });
+const rec = (id = "m1"): Recording => ({ id, office: "o", callId: "c", zoneId: null, startedAt: 0, attendees: new Set(["u"]), lines: [{ speakerId: "u", speaker: "U", text: "hi", at: 0 }] });
 const result: MeetingResult = { id: "saved", clients: [], topics: 1, unplaced: 0, proposals: 0, by: "model" };
 
 beforeEach(() => vi.useFakeTimers());

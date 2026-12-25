@@ -8,7 +8,7 @@ const config = (over: Partial<AccessConfig> = {}): AccessConfig => ({
     if (t !== token) throw new Error("bad");
     return { userId: "user-1" };
   },
-  person: async (id) => (id === "user-1" ? { name: "Sam Rivera", role: "guest", guestRooms: ["acme_room"] } : null),
+  person: async (id) => (id === "user-1" ? { office: "office-1", name: "Sam Rivera", role: "guest", guestRooms: ["acme_room"] } : null),
   allowNameJoin: false,
   ...over,
 });
@@ -16,7 +16,7 @@ const config = (over: Partial<AccessConfig> = {}): AccessConfig => ({
 describe("identify (M3 sign-in)", () => {
   it("reads who you are and your role from a verified token", async () => {
     await expect(identify({ protocol: PROTOCOL_VERSION, accessToken: token }, config())).resolves.toEqual({
-      userId: "user-1", name: "Sam Rivera", role: "guest", guestRooms: ["acme_room"],
+      userId: "user-1", office: "office-1", name: "Sam Rivera", role: "guest", guestRooms: ["acme_room"],
     });
   });
 

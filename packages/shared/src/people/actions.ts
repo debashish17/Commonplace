@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { FURNITURE, OFFICE_WALK, WORLD, layoutVersion, zoneAt, type Point } from "../world/index.js";
+import { OFFICE_WALK, WORLD, layoutOf, layoutVersion, zoneAt, type LayoutId, type Point, type WalkMap, type World } from "../world/index.js";
 import { PEOPLE, type BodyInfo } from "./index.js";
 
 /**
@@ -56,10 +56,10 @@ const SEAT_PARTS: Record<string, { kind: Seat["kind"]; places?: number[]; lift?:
   "lounge.3-seater-sofa": { kind: "chair", places: [-0.68, 0, 0.68], lift: -0.04 },
 };
 
-function buildSeats(): Seat[] {
+function buildSeats(world: World, walk: WalkMap): Seat[] {
   const seats: Seat[] = [];
-  const reached = OFFICE_WALK.reachableFrom(WORLD.spawn);
-  for (const f of FURNITURE) {
+  const reached = walk.reachableFrom(world.spawn);
+  for (const f of world.furniture) {
     const spec = SEAT_PARTS[f.part];
     if (!spec || f.y !== 0) continue;
     // A chair's rotY turns its front; at 0 it faces +z, which is where a person faces too.
@@ -77,7 +77,7 @@ function buildSeats(): Seat[] {
     const tries = [0.75, 1.0, 1.3].flatMap((d) => angles.map((a) => off(a, d)));
     let out: Point | null = null;
     for (const t of tries) {
-      const p = OFFICE_WALK.nearestWalkable(t, 0.5);
+      const p = walk.nearestWalkable(t, 0.5);
       // within reach, or clicking the chair would walk you there and then refuse to sit
       if (p && reached(p) && Math.hypot(p.x - px, p.z - pz) < SIT_REACH - 0.05) { out = p; break; }
     }
@@ -92,7 +92,7 @@ function buildSeats(): Seat[] {
 let seatList: { version: number; seats: Seat[] } | null = null;
 /** Every seat in the office (built on first use, again after a layout change). */
 export function seats(): readonly Seat[] {
-  if (!seatList || seatList.version !== layoutVersion()) seatList = { version: layoutVersion(), seats: buildSeats() };
+  if (!seatList || seatList.version !== layoutVersion()) seatList = { version: layoutVersion(), seats: buildSeats(WORLD, OFFICE_WALK) };
   return seatList.seats;
 }
 let seatIndex: { list: readonly Seat[]; byId: Map<string, Seat> } | null = null;
@@ -100,6 +100,21 @@ export function seatById(id: string): Seat | undefined {
   const list = seats();
   if (seatIndex?.list !== list) seatIndex = { list, byId: new Map(list.map((s) => [s.id, s])) };
   return seatIndex.byId.get(id);
+}
+/** What moving about in one layout needs: where you can walk and sit, and where you come in. */
+export type Floor = { walk: WalkMap; spawn: Point; seats: readonly Seat[]; seat: (id: string) => Seat | undefined };
+const floors = new Map<LayoutId, Floor>();
+/** A layout's floor, apart from the current one (see `layoutOf`): the server has one per office. */
+export function floorOf(id: LayoutId): Floor {
+  let floor = floors.get(id);
+  if (!floor) {
+    const { world, walk } = layoutOf(id);
+    const seats = buildSeats(world, walk);
+    const byId = new Map(seats.map((s) => [s.id, s]));
+    floor = { walk, spawn: { x: world.spawn.x, z: world.spawn.z }, seats, seat: (seatId) => byId.get(seatId) };
+    floors.set(id, floor);
+  }
+  return floor;
 }
 /** How high a seated body is raised on this seat (0 for none or unknown). */
 export const seatLift = (id: string | null | undefined): number => (id ? seatById(id)?.lift ?? 0 : 0);

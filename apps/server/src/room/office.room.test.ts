@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { CLIENT_MESSAGE, OFFICE_WALK, PROTOCOL_VERSION, SERVER_MESSAGE, WORLD, ZONES, dmChannel, officeLayout, readLook, seats, setOfficeLayout, type CallToken, type ChatMessage } from "@office/shared";
+import { CLIENT_MESSAGE, PROTOCOL_VERSION, SERVER_MESSAGE, WORLD, ZONES, dmChannel, floorOf, officeLayout, readLook, seats, type CallToken, type ChatMessage } from "@office/shared";
 import { boot, join, serverRoom, shutdown, waitFor } from "./testRoom.js";
 
 afterEach(shutdown);
@@ -175,8 +175,6 @@ describe("OfficeRoom: sitting, drinks, emotes and looks (M9)", () => {
 });
 
 describe("OfficeRoom: layouts and themes (M10)", () => {
-  afterEach(() => { setOfficeLayout("clusters"); });
-
   it("lets only an admin change the layout and theme; everyone stands up on open floor", async () => {
     const server = await boot();
     const a = await join(server, "Maya");
@@ -196,9 +194,15 @@ describe("OfficeRoom: layouts and themes (M10)", () => {
     pa.role = "admin";
     a.send(CLIENT_MESSAGE.officeSet, { layout: "focus", theme: "evening" });
     await waitFor(() => room.state.layout === "focus" && room.state.theme === "evening", "changed");
-    expect(officeLayout()).toBe("focus");
     expect(pa.seat).toBe("");
-    expect(OFFICE_WALK.isWalkable(pa.x, pa.z)).toBe(true);
+    expect(floorOf("focus").walk.isWalkable(pa.x, pa.z)).toBe(true);
+    // Its own floor, not the process's: another office here may stand in another layout.
+    expect(officeLayout()).toBe("clusters");
+    const desk = [...seats()].find((s) => !floorOf("focus").seat(s.id))!;
+    Object.assign(pa, { x: desk.out.x, z: desk.out.z });
+    a.send(CLIENT_MESSAGE.sit, { seatId: desk.id }); // a chair that only the old layout has
+    await new Promise((r) => setTimeout(r, 150));
+    expect(pa.seat).toBe("");
     await waitFor(() => notices.some((n) => /changed the office to Focus/.test(n)), "notice");
     a.send(CLIENT_MESSAGE.officeSet, { layout: "nope", theme: "nope" });
     await new Promise((r) => setTimeout(r, 150));

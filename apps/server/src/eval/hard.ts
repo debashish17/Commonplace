@@ -1,4 +1,5 @@
 import type postgres from "postgres";
+import { homeOffice } from "../access/offices.js";
 import { evalId, human, type Client, type Corpus } from "./corpus.js";
 import type { Split } from "./cases.js";
 
@@ -110,10 +111,11 @@ export async function loadHard(sql: postgres.Sql, corpus: Corpus, more: HardClie
   const pid = (k: string) => corpus.people.find((p) => p.key === k)!.id;
   const nine = (day: string) => `${day}T09:00:00Z`;
   const real = (values: Record<string, string | null>) => ("owner_id" in values ? { ...values, owner_id: values.owner_id && pid(values.owner_id) } : values);
+  const office = await homeOffice(sql);
   await sql.begin(async (tx) => {
     for (const c of more) {
       const [cid, project] = [hid(c.key), hid(c.key, "project")];
-      await tx`insert into public.clients (id, name, status, contact_name, contact_role, created_at) values (${cid}, ${c.name}, ${c.status ?? "active"}, ${c.contact[0]}, ${c.contact[1]}, ${nine("2026-12-01")})`;
+      await tx`insert into public.clients (id, office_id, name, status, contact_name, contact_role, created_at) values (${cid}, ${office}, ${c.name}, ${c.status ?? "active"}, ${c.contact[0]}, ${c.contact[1]}, ${nine("2026-12-01")})`;
       for (const [i, k] of c.team.entries()) await tx`insert into public.client_team (client_id, person_id, is_lead) values (${cid}, ${pid(k)}, ${i === 0})`;
       await tx`insert into public.projects (id, client_id, name, created_at) values (${project}, ${cid}, ${c.project}, ${nine("2026-12-01")})`;
       for (const m of c.milestones) await tx`insert into public.milestones (id, project_id, name, due_date, status, created_at) values (${hid(c.key, m.key)}, ${project}, ${m.name}, ${m.due}, ${m.status}, ${nine("2026-12-01")})`;
@@ -122,7 +124,7 @@ export async function loadHard(sql: postgres.Sql, corpus: Corpus, more: HardClie
       for (const l of c.lines ?? []) await tx`insert into public.timeline (client_id, project_id, kind, text, actor_id, at) values (${cid}, ${project}, 'note', ${l.text}, ${pid(l.by)}, ${nine(l.day)})`;
       for (const { day, notes } of c.meetings ?? []) {
         const id = hid(c.key, `meeting.${day}`);
-        await tx`insert into public.meetings (id, call_id, started_at, ended_at, attendees) values (${id}, ${`eval-${c.key}-${day}`}, ${`${day}T08:00:00Z`}, ${`${day}T08:30:00Z`}, ${c.team.map(pid)}::uuid[])`;
+        await tx`insert into public.meetings (id, office_id, call_id, started_at, ended_at, attendees) values (${id}, ${office}, ${`eval-${c.key}-${day}`}, ${`${day}T08:00:00Z`}, ${`${day}T08:30:00Z`}, ${c.team.map(pid)}::uuid[])`;
         await tx`insert into public.meeting_summaries (meeting_id, text) values (${id}, ${notes})`;
         await tx`insert into public.meeting_topics (id, meeting_id, client_id, project_id, title, summary) values (${hid(c.key, `topic.${day}`)}, ${id}, ${cid}, ${project}, ${c.project}, ${notes})`;
         await tx`insert into public.timeline (client_id, project_id, kind, text, meeting_id, at) values (${cid}, ${project}, 'meeting', ${`Meeting: ${notes}`.slice(0, 300)}, ${id}, ${`${day}T08:30:00Z`})`;

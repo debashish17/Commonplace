@@ -11,6 +11,7 @@ const { createServer } = await import("./server.js");
 const { OfficeRoom } = await import("./room/office.room.js");
 const { liveKitFromEnv } = await import("./calls/livekit.js");
 const { accessFromEnv, demoSignIn, nameOwner, tokenVerifier } = await import("./access/supabase.js");
+const { homeOffice, isDemo } = await import("./access/offices.js");
 const { databaseChat } = await import("./chat/store.js");
 const { officeZone } = await import("./clock.js");
 const { llmFromEnv } = await import("./llm/openai.js");
@@ -39,6 +40,10 @@ const owner = sql ? await nameOwner(sql, process.env.OWNER_EMAIL).catch((e: unkn
   if (!dev) throw e;
   console.warn("[access] the database does not answer:", faultOf(e));
 }) : "owned";
+const home = sql ? await homeOffice(sql).catch((e: unknown) => {
+  if (!dev) throw e;
+  return undefined;
+}) : undefined;
 if (owner === "nobody" && !dev) {
   throw new Error("This office has no owner yet, and the first visitor would become it: set OWNER_EMAIL to the address of the person who will own it");
 }
@@ -48,16 +53,19 @@ const embedder = embedderFromEnv();
 const meter = new AiMeter(sql, llm);
 const drafts = sql ? new Drafts(sql) : null;
 const meetings = sql
-  ? new MeetingQueue(async (rec, last) => (await meter.use(null, "meeting", (model) => processMeeting(rec, { sql, llm: model }, undefined, last), (r) => r.by)).out, drafts)
+  ? new MeetingQueue(async (rec, last) => {
+      const office = { id: rec.office, demo: await isDemo(sql, rec.office) };
+      return (await meter.use(null, "meeting", (model) => processMeeting(rec, { sql, llm: model }, undefined, last), (r) => r.by, office)).out;
+    }, drafts)
   : null;
 OfficeRoom.liveKit = liveKitFromEnv();
-OfficeRoom.access = access.config;
-OfficeRoom.services = { sql, chat: sql ? databaseChat(sql) : null, meetings, journal: drafts };
+OfficeRoom.access = { ...access.config, home };
+OfficeRoom.services = { sql, chat: sql ? (office) => databaseChat(sql, office) : null, meetings, journal: drafts };
 
 const gameServer = createServer({
   origins,
   ai: isFixture(llm) ? "fixture" : "model",
-  api: sql && supabase ? officeApi({ sql, embedder }, meter, tokenVerifier(supabase.url), supabase, () => OfficeRoom.recordsChanged()) : null,
+  api: sql && supabase ? officeApi({ sql, embedder }, meter, tokenVerifier(supabase.url), supabase, (office) => OfficeRoom.recordsChanged(office)) : null,
   signIn: Boolean(supabase),
   demo: supabase ? demoSignIn(supabase) : null,
   proxies: Number(process.env.TRUST_PROXY ?? 0) || 0,
@@ -69,7 +77,7 @@ if (unfinished) console.log(`[meetings] writing the notes of ${unfinished} meeti
 
 await gameServer.listen(port);
 if (sql) {
-  void refreshSearch({ sql, embedder });
+  if (home) void refreshSearch({ sql, embedder }, home);
   // The database says when somebody's role, team or rooms change; the timer covers a missed word.
   sql.listen("office_access", () => OfficeRoom.accessChanged()).catch(() => console.warn("[access] changes to people reach the office within a minute, not at once"));
   setInterval(() => OfficeRoom.accessChanged(), 60_000).unref();

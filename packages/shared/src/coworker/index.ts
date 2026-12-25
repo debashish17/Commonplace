@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { BODIES } from "../people/index.js";
 import { WALK_SPEED } from "../sim/index.js";
-import { ZONES, findPath, isWalkable } from "../world/index.js";
+import { OFFICE_WALK, ZONES, type WalkMap } from "../world/index.js";
 import { isRoomZone } from "../net/calls.js";
 import type { AskSource } from "../ask/index.js";
 
@@ -19,32 +19,32 @@ type Point = { x: number; z: number };
 export type AdaActivity = "desk" | "walking" | "meeting";
 
 /** The nearest walkable point to (x, z), searched outwards on a 0.25 m ring grid. */
-export function nearestWalkable(x: number, z: number): Point {
-  if (isWalkable(x, z)) return { x, z };
+export function nearestWalkable(x: number, z: number, walk: WalkMap = OFFICE_WALK): Point {
+  if (walk.isWalkable(x, z)) return { x, z };
   for (let r = 0.25; r <= 4; r += 0.25) {
     for (let a = 0; a < 16; a += 1) {
       const px = x + Math.cos((a / 16) * Math.PI * 2) * r;
       const pz = z + Math.sin((a / 16) * Math.PI * 2) * r;
-      if (isWalkable(px, pz)) return { x: px, z: pz };
+      if (walk.isWalkable(px, pz)) return { x: px, z: pz };
     }
   }
   return { x, z };
 }
 
 /** Where Ada should be: the room of the first business call held in a room, else her desk. */
-export function adaGoal(calls: readonly { privacy: string; place: string }[]): { zoneId: string | null; point: Point } {
+export function adaGoal(calls: readonly { privacy: string; place: string }[], walk: WalkMap = OFFICE_WALK): { zoneId: string | null; point: Point } {
   const call = calls.find((c) => c.privacy === "business" && c.place && isRoomZone(c.place));
   const zone = call ? ZONES.find((z) => z.id === call.place) : undefined;
   if (!zone) return { zoneId: null, point: ADA_DESK };
   // Stand inside, a little in from the door side: the zone's centre, nudged to a free spot.
-  return { zoneId: zone.id, point: nearestWalkable(zone.x + zone.w * 0.7, zone.z + zone.d * 0.7) };
+  return { zoneId: zone.id, point: nearestWalkable(zone.x + zone.w * 0.7, zone.z + zone.d * 0.7, walk) };
 }
 
 export type AdaWalk = { x: number; z: number; facing: number; speed: number; path: Point[] };
 
 /** Plan a walk from where she is to `to` (straight there when no path is found). */
-export function planWalk(from: Point, to: Point): Point[] {
-  const path = findPath(from, to);
+export function planWalk(from: Point, to: Point, walk: WalkMap = OFFICE_WALK): Point[] {
+  const path = walk.findPath(from, to);
   return path.length ? path.slice(1) : [to];
 }
 

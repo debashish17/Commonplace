@@ -16,7 +16,10 @@ export type Role = z.infer<typeof Role>;
 
 export const ROLE_LABEL: Record<Role, string> = { admin: "Admin", member: "Member", guest: "Guest" };
 
-/** The ready-made people behind "Try the demo" (seeded by apps/server/scripts/seed.mjs). */
+/**
+ * The ready-made people behind "Try the demo": seeded into the local database, and four new ones
+ * for each visitor's own copy of the demo office (apps/server/src/demo).
+ */
 export const DemoKey = z.enum(["admin", "lead", "member", "guest"]);
 export type DemoKey = z.infer<typeof DemoKey>;
 export const DEMO_PEOPLE: readonly { key: DemoKey; name: string; role: Role; blurb: string }[] = [
@@ -26,10 +29,34 @@ export const DEMO_PEOPLE: readonly { key: DemoKey; name: string; role: Role; blu
   { key: "guest", name: "Sam Rivera", role: "guest", blurb: "A freelancer invited to the Acme room. Sees no records." },
 ];
 
+const DEMO_DOMAIN = "demo.commonplace.test";
+/** Their address, which nothing is ever sent to: "lead@…" as seeded, "lead.<copy>@…" in a copy. */
+export const demoEmail = (key: DemoKey, copy = ""): string => `${key}${copy && `.${copy}`}@${DEMO_DOMAIN}`;
+/** Which of the four somebody is, or null for everybody else. */
+export function demoKeyOf(email: string | null | undefined): DemoKey | null {
+  const [local, domain] = String(email ?? "").split("@");
+  return domain === DEMO_DOMAIN ? DemoKey.safeParse(local.split(".")[0]).data ?? null : null;
+}
+
 export const DemoSessionRequest = z.object({ person: DemoKey }).strict();
 export type DemoSessionRequest = z.infer<typeof DemoSessionRequest>;
 export const DemoSession = z.object({ access_token: z.string(), refresh_token: z.string() });
 export type DemoSession = z.infer<typeof DemoSession>;
+
+/**
+ * A visitor's way into a copy: an account of its own, made a moment ago and gone with the copy.
+ * The browser signs in with it, so that the sign-in limits count visitors and not this server.
+ */
+export const DemoEntry = z.object({ email: z.string(), password: z.string() });
+export type DemoEntry = z.infer<typeof DemoEntry>;
+/** What opens a copy to a friend, from the link its visitor sends them. */
+export const DemoCode = z.string().regex(/^[a-z0-9]{16}$/);
+export const DemoFriendsRequest = z.object({ code: DemoCode }).strict();
+export const DemoFriends = z.object({ endsAt: z.string(), people: z.array(z.object({ key: DemoKey, name: z.string(), here: z.boolean() })) });
+export type DemoFriends = z.infer<typeof DemoFriends>;
+export const DemoJoinRequest = z.object({ code: DemoCode, person: DemoKey }).strict();
+/** How long a copy lasts, in minutes: in all, before its visitor arrives, and after everybody left. */
+export const DEMO_MINUTES = { whole: 60, idle: 20 } as const;
 
 /** One client as the rules need it: privacy and your place on its team. */
 export interface ClientAccess {

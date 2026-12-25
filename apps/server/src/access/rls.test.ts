@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
-import { as, clientId, demo, seeded, sql, type Tx } from "./testDb.js";
+import { as, clientId, demo, office, seeded, sql, type Tx } from "./testDb.js";
 
 /** Row-level security for people, clients and teams (M3). Skipped without the local database. */
 
@@ -39,7 +39,7 @@ describe.runIf(seeded)("row-level security (seeded demo office)", () => {
 
   it("refuses direct writes; changes go through the checked functions", async () => {
     await expect(as(demo.admin, (tx) => tx`update public.clients set name = 'x'`)).rejects.toThrow(/permission denied/);
-    await expect(as(demo.admin, (tx) => tx`insert into public.invites (email, role) values ('a@b.c', 'member')`)).rejects.toThrow(/permission denied/);
+    await expect(as(demo.admin, (tx) => tx`insert into public.invites (office_id, email, role) values (${office}, 'a@b.c', 'member')`)).rejects.toThrow(/permission denied/);
   });
 
   it("only admins change roles and invite (Q44)", async () => {
@@ -72,7 +72,7 @@ describe.runIf(seeded)("row-level security (seeded demo office)", () => {
     const email = `invited-${id.slice(0, 8)}@x.test`;
     const role = await as(null, async (tx) => {
       await tx`insert into auth.users (id, email, aud, role) values (${id}, ${email}, 'authenticated', 'authenticated')`;
-      await tx`insert into public.invites (email, role) values (${email}, 'guest')`;
+      await tx`insert into public.invites (office_id, email, role) values (${office}, ${email}, 'guest')`;
       await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: id, role: "authenticated", email, amr: BY_LINK })}, true)`;
       await tx`set local role authenticated`;
       return (await tx`select role from public.claim_membership('Kim')`)[0].role;
@@ -103,7 +103,7 @@ describe.runIf(seeded)("row-level security (seeded demo office)", () => {
     const id = randomUUID();
     const email = `twice-${id.slice(0, 8)}@x.test`;
     await sql!`insert into auth.users (id, email, aud, role) values (${id}, ${email}, 'authenticated', 'authenticated')`;
-    await sql!`insert into public.invites (email, role) values (${email}, 'guest')`;
+    await sql!`insert into public.invites (office_id, email, role) values (${office}, ${email}, 'guest')`;
     const claim = () => sql!.begin(async (tx) => {
       await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: id, role: "authenticated", email, amr: BY_LINK })}, true)`;
       await tx`set local role authenticated`;

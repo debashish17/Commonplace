@@ -6,7 +6,7 @@ import { hashEmbedder } from "../ask/embed.js";
 import { syncBrain } from "../brain/writer.js";
 import { FIXTURE, type LlmClient } from "../llm/llm.js";
 import { scripted } from "../llm/scripted.js";
-import { clientId, demo, seeded, sql } from "./testDb.js";
+import { clientId, demo, office, seeded, sql } from "./testDb.js";
 
 /**
  * M6 against the local database: answers come only from records the asker may see, every claim
@@ -117,26 +117,26 @@ describe.runIf(seeded)("asking about changes and the past (REVIEW.md, AI gaps 1 
 describe.runIf(seeded)("keeping the index in step (REVIEW.md R1, R2)", () => {
   it("does nothing when nothing changed, and only what changed when something did", async () => {
     const embedder = hashEmbedder();
-    await syncBrain(sql!);
-    await syncIndex(sql!, embedder);
+    await syncBrain(sql!, office);
+    await syncIndex(sql!, embedder, office);
     const [{ at }] = await sql!`select max(updated_at) as at from public.search_docs`;
-    await syncBrain(sql!);
-    expect(await syncIndex(sql!, embedder)).toBe(0);
+    await syncBrain(sql!, office);
+    expect(await syncIndex(sql!, embedder, office)).toBe(0);
     expect((await sql!`select max(updated_at) as at from public.search_docs`)[0].at).toEqual(at);
     await sql!`update public.tasks set note = 'Ask for the logo' where title = 'Write the launch checklist'`;
     try {
-      await syncBrain(sql!);
-      expect(await syncIndex(sql!, embedder)).toBe(1);
+      await syncBrain(sql!, office);
+      expect(await syncIndex(sql!, embedder, office)).toBe(1);
     } finally {
       await sql!`update public.tasks set note = null where title = 'Write the launch checklist'`;
-      await syncBrain(sql!);
-      await syncIndex(sql!, embedder);
+      await syncBrain(sql!, office);
+      await syncIndex(sql!, embedder, office);
     }
   });
 
   it("copes with a very long meeting topic, which used to stop every answer", async () => {
     const acme = await clientId("Acme Co");
-    const [m] = await sql!`insert into public.meetings (call_id, started_at, attendees) values ('long', now(), '{}') returning id`;
+    const [m] = await sql!`insert into public.meetings (office_id, call_id, started_at, attendees) values (${office}, 'long', now(), '{}') returning id`;
     await sql!`insert into public.meeting_topics (meeting_id, client_id, title, summary) values (${m.id}, ${acme}, 'Long', ${"They talked about the zebra crossing. ".repeat(50).slice(0, 1000)})`;
     try {
       const out = await askOffice(deps(), demo.lead.id, "zebra crossing");

@@ -8,7 +8,7 @@ import { FIXTURE, type LlmClient } from "../llm/llm.js";
 import { scripted } from "../llm/scripted.js";
 import { AiMeter, usageReport } from "../llm/usage.js";
 import { nameJoinAllowed, nameOwner, personLookup } from "./supabase.js";
-import { clientId, demo, seeded, sql } from "./testDb.js";
+import { clientId, demo, office as home, seeded, sql } from "./testDb.js";
 
 /** Joining, rooms, limits and usage against the local database (docs/rethink/REVIEW.md S2, S9, S12 to S14, AI gap 7). */
 afterAll(async () => {
@@ -32,7 +32,7 @@ describe.runIf(seeded)("who may enter which room", () => {
     const person = personLookup(sql!);
     let told = 0;
     const listening = await sql!.listen("office_access", () => { told += 1; });
-    await sql!`insert into public.room_records (zone_id, client_id) values (${zone.id}, ${globex}) on conflict (zone_id) do update set client_id = excluded.client_id, project_id = null`;
+    await sql!`insert into public.room_records (office_id, zone_id, client_id) values (${home}, ${zone.id}, ${globex}) on conflict (office_id, zone_id) do update set client_id = excluded.client_id, project_id = null`;
     try {
       expect(await person(demo.admin.id)).toMatchObject({ role: "admin", closedRooms: [] });
       expect(await person(demo.member.id)).toMatchObject({ role: "member", closedRooms: [zone.id] });
@@ -201,7 +201,7 @@ describe.runIf(seeded)("the HTTP API (REVIEW.md S14, AI gap 7)", () => {
       expect(third).toMatchObject({ by: "fixture", limited: true, none: false });
       const report = await office.usage(as("admin"));
       expect(report).toMatchObject({ model: "scripted", total: { requests: 3, calls: 2, inputTokens: 200, outputTokens: 20, limited: 1, cost: null }, byFeature: [{ name: "ask", requests: 3, tokens: 220 }], byPerson: [{ name: "Theo Grant" }] });
-      expect((await usageReport(sql!, FIXTURE, { officeTokensPerDay: 1, personRequestsPerDay: 1 }, { input: 1, output: 10 })).total.cost).toBeCloseTo(0.0004);
+      expect((await usageReport(sql!, home, FIXTURE, { officeTokensPerDay: 1, personRequestsPerDay: 1 }, { input: 1, output: 10 })).total.cost).toBeCloseTo(0.0004);
       // After a restart the day's use still counts.
       expect(await api(scripted(yes), { officeTokensPerDay: 100, personRequestsPerDay: 9 }).ask(as("member"), "When is Go-live?")).toMatchObject({ limited: true });
       expect((await sql!`select column_name from information_schema.columns where table_name = 'ai_usage'`).map((c) => c.column_name)).not.toEqual(expect.arrayContaining(["question"]));

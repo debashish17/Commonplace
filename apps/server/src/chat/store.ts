@@ -41,17 +41,20 @@ export function memoryChat(): ChatStore {
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-/** A guest reads a room's chat from when they were given the room (REVIEW.md S20); others have no such date. */
-export function databaseChat(sql: postgres.Sql): ChatStore {
+/**
+ * One office's chat in the database: "office" and "room:…" name a channel in each of them. A guest
+ * reads a room's chat from when they were given the room (REVIEW.md S20); others have no such date.
+ */
+export function databaseChat(sql: postgres.Sql, office: string): ChatStore {
   return {
     async add(m) {
-      await sql`insert into public.chat_messages (id, channel, from_id, from_name, text, at)
-        values (${m.id}, ${m.channel}, ${m.fromUserId}, ${m.fromName}, ${m.text}, to_timestamp(${m.at / 1000}))`;
+      await sql`insert into public.chat_messages (id, office_id, channel, from_id, from_name, text, at)
+        values (${m.id}, ${office}, ${m.channel}, ${m.fromUserId}, ${m.fromName}, ${m.text}, to_timestamp(${m.at / 1000}))`;
     },
     async history(channel, personId) {
       const rows = await sql`
         select id, channel, from_id, from_name, text, at from public.chat_messages
-        where channel = ${channel} and at >= coalesce((
+        where office_id = ${office} and channel = ${channel} and at >= coalesce((
           select g.since from public.guest_rooms g join public.people p on p.id = g.person_id and p.role = 'guest'
           where g.person_id::text = ${personId} and 'room:' || g.zone_id = ${channel}), '-infinity')
         order by at desc limit ${CHAT_KEEP}`;
@@ -62,16 +65,16 @@ export function databaseChat(sql: postgres.Sql): ChatStore {
       const rows = await sql`
         select m.channel, count(*)::int as n
         from public.people p
-        join public.chat_messages m on m.from_id <> p.id::text and (not starts_with(m.channel, 'dm:') or strpos(m.channel, p.id::text) > 0)
+        join public.chat_messages m on m.office_id = p.office_id and m.from_id <> p.id::text and (not starts_with(m.channel, 'dm:') or strpos(m.channel, p.id::text) > 0)
         left join public.chat_reads r on r.person_id = p.id and r.channel = m.channel
         left join public.guest_rooms g on p.role = 'guest' and g.person_id = p.id and m.channel = 'room:' || g.zone_id
-        where p.id = ${personId} and m.at > greatest(r.read_at, g.since, p.created_at)
+        where p.id = ${personId} and p.office_id = ${office} and m.at > greatest(r.read_at, g.since, p.created_at)
         group by m.channel`;
       return Object.fromEntries(rows.map((r) => [r.channel as string, r.n as number]));
     },
     async read(personId, channel) {
       if (!UUID.test(personId)) return;
-      await sql`insert into public.chat_reads (person_id, channel) select id, ${channel} from public.people where id = ${personId}
+      await sql`insert into public.chat_reads (person_id, channel) select id, ${channel} from public.people where id = ${personId} and office_id = ${office}
         on conflict (person_id, channel) do update set read_at = now()`;
     },
   };

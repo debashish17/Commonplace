@@ -1,4 +1,4 @@
-import { Server } from "@colyseus/core";
+import { matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import express from "express";
 import { AgentRequest, AskRequest, DemoSessionRequest, IngestRequest, SummaryRequest, type DemoKey, type DemoSession } from "@office/shared";
@@ -86,6 +86,12 @@ export function createServer(options: ServerOptions): Server {
       });
     },
   });
-  gameServer.define("office", OfficeRoom);
+  return defineOffice(gameServer);
+}
+
+/** One room for each office. A browser joins its own office's or comes back to it, and opens no others. */
+export function defineOffice(gameServer: Server): Server {
+  gameServer.define("office", OfficeRoom).filterBy(["office"]);
+  matchMaker.controller.exposedMethods = ["joinOrCreate", "reconnect"];
   return gameServer;
 }

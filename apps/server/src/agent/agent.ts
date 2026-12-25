@@ -1,4 +1,6 @@
 import { AgentStep, CHOICES_MAX, type AgentReply } from "@office/shared";
+import { officeOf } from "../access/offices.js";
+import { AskError } from "../ask/http.js";
 import { refreshSearch, type AskDeps } from "../ask/pipeline.js";
 import { officeToday } from "../clock.js";
 import { isFixture, structured } from "../llm/llm.js";
@@ -45,8 +47,10 @@ Every answer is ONE JSON object and nothing else: no words before or after it, n
 export async function runAgent(deps: AgentDeps, personId: string, name: string, messages: Message[]): Promise<AgentReply> {
   const today = deps.today?.() ?? officeToday();
   const asked = [...messages].reverse().find((m) => m.role === "user")?.text ?? "";
-  const ctx: Ctx = { deps, personId, name, today, asked, retrieved: [], proposed: [], filed: new Set(), steps: [] };
-  await refreshSearch(deps);
+  const office = await officeOf(deps.sql, personId);
+  if (!office) throw new AskError(403, "not a member of this office");
+  const ctx: Ctx = { deps, office, personId, name, today, asked, retrieved: [], proposed: [], filed: new Set(), steps: [] };
+  await refreshSearch(deps, office);
   return withClients(ctx, messages, await answer(ctx, messages));
 }
 
