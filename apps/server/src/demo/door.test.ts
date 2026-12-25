@@ -23,9 +23,9 @@ const copies = {
 
 let server: Server;
 let base = "";
-const start = async (demo: boolean): Promise<Server> => {
+const start = async (demo: boolean, proxies = 1): Promise<Server> => {
   const verify = async (token: string) => { if (token === "bad") throw new Error("no"); return { userId: token }; };
-  const s = createServer({ origins: ["http://office.test", "https://office.example"], proxies: 1, demo: demo ? demoDoor(copies, verify, () => state.here) : null });
+  const s = createServer({ origins: ["http://office.test", "https://office.example"], proxies, demo: demo ? demoDoor(copies, verify, () => state.here) : null });
   await s.listen(0);
   base = `http://127.0.0.1:${(s.transport as unknown as { server: { address(): { port: number } } }).server.address().port}`;
   return s;
@@ -92,6 +92,19 @@ describe("the demo's door", () => {
     state.full = true;
     expect(await ask("POST", "/demo")).toMatchObject({ status: 503, body: { error: expect.stringMatching(/taken right now/) } });
     state.full = false;
+  });
+
+  it("counts visitors behind Fly, which puts the app's own address after theirs (TRUST_PROXY=2 in fly.toml)", async () => {
+    const [open, address] = [server, base];
+    const fly = await start(true, 2);
+    /** The first address is whatever the visitor says it is. */
+    const from = async (own: string, said: string) => (await ask("POST", "/demo", { from: `${said}, ${own}, 66.241.124.9` })).status;
+    const tries = [];
+    for (let i = 0; i < 6; i += 1) tries.push(await from("10.2.2.2", `1.2.3.${i}`));
+    expect(tries).toEqual([200, 200, 200, 200, 200, 429]);
+    expect(await from("10.2.2.3", "1.2.3.0")).toBe(200);
+    await fly.gracefullyShutdown(false);
+    [server, base] = [open, address];
   });
 
   it("is shut on a server without it", async () => {

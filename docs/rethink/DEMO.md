@@ -4,6 +4,11 @@ About 13 minutes, two people at two laptops (or two Chrome windows side by side)
 office as a place (walk, sit, call), the CRM side (records, approvals), meetings that write the
 records, the company brain, Ada the AI coworker, characters and the office's layouts and themes.
 
+**Alone, in three minutes:** open `/demo` and walk in as Maya. Theo calls you into a meeting that takes about a minute
+and ends with a question for you; type your answer, leave, approve what the AI proposes, and ask why it changed. "Try
+this" in the corner lists the rest, and lets you see the same office as Theo, Priya or Sam. Nothing below is needed for it
+but steps 1 and 3.
+
 ## Before the demo
 
 1. Start Docker, then the local database: `pnpm db:start` (first time: `pnpm db:reset`).
@@ -14,7 +19,7 @@ records, the company brain, Ada the AI coworker, characters and the office's lay
      extractor and Ada. With a key in `.env.local`, Ada and the meeting notes use the real model.
    - Calls need LiveKit (`LIVEKIT_*` in `.env.local`); captions need Chrome, a microphone each and the
      internet. Use headphones, or two rooms: a laptop that hears the other one writes its words down too.
-4. Open `http://localhost:5173/` in two Chrome windows. In the first pick **Maya Patel** (admin),
+4. Open `http://localhost:5173/login` in two Chrome windows. In the first pick **Maya Patel** (admin),
    in the second **Theo Grant** (Lead of Acme) under "Try the demo".
 5. Check: `http://localhost:2567/health` says `ok`.
 

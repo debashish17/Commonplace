@@ -11,6 +11,7 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "test:e2e": "playwright test",
+    "test:rules": "node apps/server/scripts/break-rules.mjs",
     "test:spoken": "playwright test -c playwright.spoken.config.ts",
     "screenshot": "node scripts/screenshot.mjs",
     "db:start": "supabase start",
@@ -18,7 +19,8 @@
     "db:reset": "supabase db reset && pnpm db:seed",
     "db:seed": "node apps/server/scripts/seed.mjs",
     "demo:seed": "node apps/server/scripts/seed.mjs --history",
-    "demo:record": "playwright test -c playwright.demo.config.ts"
+    "demo:record": "playwright test -c playwright.demo.config.ts",
+    "hosted": "node apps/server/scripts/hosted.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.24.0",

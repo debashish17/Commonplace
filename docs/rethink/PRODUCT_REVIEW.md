@@ -32,7 +32,8 @@ a small team could try it. The biggest gap left is that most talks with clients 
 
 ## Still in the way, most important first
 
-1. **There is no link to open.** For a portfolio piece this matters more than any feature.
+1. **There is no link to open.** For a portfolio piece this matters more than any feature. The front page, a demo
+   without an account and the way onto the internet are ready (`DEPLOY.md`); it waits for the owner's yes.
 2. **Client calls happen elsewhere.** Clients never sign in, so what is promised on Zoom or Meet never arrives.
    Next feature to build: paste a transcript from another tool into the same notes and approvals.
 3. **Notes hang on Chrome's free speech recognition.** It gets more than one word in five wrong (`eval/README.md`).
@@ -40,7 +41,8 @@ a small team could try it. The biggest gap left is that most talks with clients 
    they are told. A paid speech service would fix both.
 4. **Invitations are not sent.** The admin copies the text and sends it. Sending needs a mail service.
 5. **Search by meaning is a stand-in** until there is an `EMBED_*` key.
-6. A new client has no Lead until somebody sets one, one deployment is one office, and there is no phone version.
+6. A new client has no Lead until somebody sets one, one deployment is one team (and the copies of its demo), and only
+   the front page, the sign-in and the demo's door work on a phone.
 
 ## Where it differs from the approved design (Q53)
 

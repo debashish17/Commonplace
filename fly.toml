@@ -1,0 +1,39 @@
+# The office's server on Fly.io. How to deploy it: docs/rethink/DEPLOY.md.
+# What differs from office to office, secrets among it, comes from `pnpm hosted secrets`.
+app = "commonplace-office"
+# Singapore. The database belongs in the same place: one page asks it many times.
+primary_region = "sin"
+# Notes being written get a moment before the server stops (Fly's own limit is 5 seconds).
+kill_signal = "SIGTERM"
+kill_timeout = "20s"
+
+[build]
+  dockerfile = "apps/server/Dockerfile"
+
+[deploy]
+  # The old server stops before the new one starts: each keeps the office's rooms in its memory,
+  # so there must never be two. For the same reason the first deploy needs `--ha=false`.
+  strategy = "rolling"
+
+[env]
+  OFFICE_TZ = "Asia/Kolkata"
+  # Fly lists the visitor's address and, after it, the app's own. With 1 here all visitors would
+  # count as one, and share its limits.
+  TRUST_PROXY = "2"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Always on: the rooms live in its memory, and nobody should have to wait for it to wake.
+  auto_stop_machines = "off"
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

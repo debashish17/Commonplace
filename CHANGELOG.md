@@ -3,7 +3,7 @@
 ## After M11 · The way in (2026-12-25)
 
 - "Set up your office" is in Workspace → Home, above the chat, not over the 3D view.
-- One database holds several offices: the team's own, and a private copy of the demo office for each visitor (`apps/server/src/demo`). People, records, rooms, chat, files, search, the brain, notes and AI use of one are closed to the others: checked for every table and every function, and by breaking 25 of the rules on purpose. Each office has a room and a layout of its own.
+- One database holds several offices: the team's own, and a private copy of the demo office for each visitor (`apps/server/src/demo`). People, records, rooms, chat, files, search, the brain, notes and AI use of one are closed to the others: checked for every table and every function, and by breaking 25 of the rules on purpose (`pnpm test:rules`). Each office has a room and a layout of its own.
 - Theo and Priya hold a scripted meeting with whoever tries the demo alone (`apps/server/src/demo/cast.ts`): about a minute on Acme and Initech, with a question for the visitor. The notes and the proposals that follow are the real ones. Whoever plays one of them, a friend or the visitor, takes that one's place.
 - The front page follows one sentence of a meeting to the changed record, shows all 313 checks of the last evaluation with the 7 that failed, and draws how the parts fit together. `/login` and `/demo` have the same look. All three work on a phone, and the front page is 350 KB.
 - The pictures of the office on these pages are taken by the app itself (`apps/web/scripts/pictures.mjs`), cut out of their background. `VITE_SITE_URL` gives a shared link its picture.
@@ -13,6 +13,10 @@
 - A proposed change quotes the line that names its new date, and a question together with its answer. Before, it could show only "Agreed".
 - Reading stays quick with 30 copies open: 47 ms for a round of 14 queries, where it took 1,073. What you may see is worked out once for a query.
 - A database on another machine is only spoken to encrypted. Admins could always see their own team's uploads; now a test says so.
+- The way onto the internet is prepared and was rehearsed against a second, empty Supabase project; nothing is deployed. `pnpm hosted` checks the values without showing them, adds the tables, hands the settings to Fly and builds the page for Vercel. `docs/rethink/DEPLOY.md` has the steps.
+- A room given to a client is called after it. Before, every new office had an "Acme room"; now it is a "Client room" until somebody gets it. A meeting held there earlier keeps the room's own name.
+- The front page's styles stay on the front page. They had reached into the office and broken the form for a new client and the rows of milestones.
+- In a meeting, notices sit beside the faces instead of over them. The message that a demo has closed has proper buttons.
 
 ## After M11 · Real meetings, a quicker first visit (2026-12-25)
 
