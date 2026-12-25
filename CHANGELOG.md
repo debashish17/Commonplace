@@ -13,7 +13,7 @@
 - A proposed change quotes the line that names its new date, and a question together with its answer. Before, it could show only "Agreed".
 - Reading stays quick with 30 copies open: 47 ms for a round of 14 queries, where it took 1,073. What you may see is worked out once for a query.
 - A database on another machine is only spoken to encrypted. Admins could always see their own team's uploads; now a test says so.
-- The way onto the internet is prepared and was rehearsed against a second, empty Supabase project; nothing is deployed. `pnpm hosted` checks the values without showing them, adds the tables, hands the settings to Fly and builds the page for Vercel. `docs/rethink/DEPLOY.md` has the steps.
+- The way onto the internet is prepared and was rehearsed against a second, empty Supabase project; nothing is deployed. `pnpm hosted` checks the values without showing them, adds the tables, hands the settings to Fly and builds the page for Vercel. `pnpm hosted setup` is the owner's part in one go: three sign-ins, a project at Supabase, its values, and the settings for Fly. `docs/rethink/DEPLOY.md` has the steps.
 - A room given to a client is called after it. Before, every new office had an "Acme room"; now it is a "Client room" until somebody gets it. A meeting held there earlier keeps the room's own name.
 - The front page's styles stay on the front page. They had reached into the office and broken the form for a new client and the rows of milestones.
 - In a meeting, notices sit beside the faces instead of over them. The message that a demo has closed has proper buttons.
