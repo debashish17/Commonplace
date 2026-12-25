@@ -21,7 +21,8 @@ export class Drafts implements Journal {
   said(rec: Recording, n: number): void {
     const l = rec.lines[n];
     this.queue(rec.id, () => this.sql`insert into public.meeting_draft_lines (draft_id, n, speaker_id, speaker, text, at)
-      values (${rec.id}, ${n}, ${l.speakerId}, ${l.speaker}, ${l.text}, to_timestamp(${l.at / 1000})) on conflict do nothing`);
+      values (${rec.id}, ${n}, ${l.speakerId}, ${l.speaker}, ${l.text}, to_timestamp(${l.at / 1000}))
+      on conflict (draft_id, n) do update set text = excluded.text`);
   }
 
   attended(rec: Recording): void {
@@ -40,7 +41,7 @@ export class Drafts implements Journal {
     const drafts = await this.sql`select id, call_id, zone_id, started_at, attendees from public.meeting_drafts order by started_at`;
     const out: Recording[] = [];
     for (const d of drafts) {
-      const lines = await this.sql`select speaker_id, speaker, text, at from public.meeting_draft_lines where draft_id = ${d.id} order by n`;
+      const lines = await this.sql`select speaker_id, speaker, text, at from public.meeting_draft_lines where draft_id = ${d.id} order by at, n`;
       if (!lines.length) {
         await this.sql`delete from public.meeting_drafts where id = ${d.id}`;
         continue;

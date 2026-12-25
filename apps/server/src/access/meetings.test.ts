@@ -96,8 +96,8 @@ describe.runIf(seeded)("meetings are not lost, and stay with who was there (REVI
     const recorder = new MeetingRecorder(() => undefined, drafts);
     const call = { id: "room-acme_room", place: "acme_room", privacy: "business", members: [{ sessionId: "s1", userId: demo.lead.id }] };
     const theo = { sessionId: "s1", userId: demo.lead.id, name: "Theo Grant" };
-    recorder.line(call, theo, "Let's start with Acme.");
-    recorder.line({ ...call, members: [...call.members, { sessionId: "s2", userId: demo.member.id }] }, theo, "The checkout redirect is done now.");
+    recorder.line(call, theo, { text: "Let's start with Acme." });
+    recorder.line({ ...call, members: [...call.members, { sessionId: "s2", userId: demo.member.id }] }, theo, { text: "The checkout redirect is done now." });
     // The process dies here: nobody ends the call. Give its writes a moment, as time would.
     await new Promise((r) => setTimeout(r, 200));
 
@@ -134,6 +134,18 @@ describe.runIf(seeded)("meetings are not lost, and stay with who was there (REVI
     expect(await names("lead", "member")).toEqual(["Acme Co", "Initech"]);
     expect(await names("lead", "admin")).toEqual(["Acme Co", "Globex", "Initech"]);
     expect(await names("guest")).toEqual([]);
+  });
+
+  it("knows whose room it was in, unless nobody there may know that client", async () => {
+    const roomOf = async (zone: string | null, ...who: string[]) => {
+      const { roomOf: id, clients } = await loadContext(sql!, "2026-12-24", who.map((w) => demo[w].id), zone);
+      return clients.find((c) => c.id === id)?.name ?? id;
+    };
+    expect(await roomOf("acme_room", "lead", "member")).toBe("Acme Co");
+    expect(await roomOf("project_room", "lead", "member")).toBe("Initech"); // the room of one of its projects
+    expect(await roomOf("meeting_a", "lead")).toBeNull();
+    expect(await roomOf(null, "lead")).toBeNull();
+    expect(await roomOf("acme_room", "guest")).toBeNull();
   });
 });
 

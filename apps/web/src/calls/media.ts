@@ -1,4 +1,4 @@
-import { Room, RoomEvent, Track, type RemoteTrack, type RemoteTrackPublication, type RemoteParticipant } from 'livekit-client'
+import { Room, RoomEvent, Track, TrackEvent, type LocalTrackPublication, type Participant, type RemoteTrack, type RemoteTrackPublication, type RemoteParticipant, type TrackPublication } from 'livekit-client'
 import { useEffect, useRef } from 'react'
 import { create } from 'zustand'
 import { myCall, selfView, useNet } from '../net/room'
@@ -65,6 +65,22 @@ function onUnsubscribed(track: RemoteTrack, _pub: RemoteTrackPublication, who: R
   refreshVideos()
 }
 
+/** Yours can move to another device in the middle of a call (headphones unplugged): captions and your own picture follow. */
+function onPublished(pub: LocalTrackPublication) {
+  pub.track?.on(TrackEvent.Restarted, refreshVideos)
+  refreshVideos()
+}
+
+/** Your camera or microphone can stop by itself (unplugged, taken by another program): the button must not say it is on. */
+function onMuted(pub: TrackPublication, who: Participant) {
+  if (who === lk?.localParticipant) {
+    const { camOn, micOn } = useMedia.getState()
+    if (pub.source === Track.Source.Camera && camOn) useMedia.setState({ camOn: false, error: 'Your camera stopped. Turn it on again to show video.' })
+    if (pub.source === Track.Source.Microphone && micOn) useMedia.setState({ micOn: false, error: 'Your microphone stopped. Unmute to talk again.' })
+  }
+  refreshVideos()
+}
+
 async function disconnect() {
   const room = lk
   lk = null
@@ -91,9 +107,9 @@ async function connectTo(callId: string, url: string, token: string) {
   room
     .on(RoomEvent.TrackSubscribed, onSubscribed)
     .on(RoomEvent.TrackUnsubscribed, onUnsubscribed)
-    .on(RoomEvent.TrackMuted, refreshVideos)
+    .on(RoomEvent.TrackMuted, onMuted)
     .on(RoomEvent.TrackUnmuted, refreshVideos)
-    .on(RoomEvent.LocalTrackPublished, refreshVideos)
+    .on(RoomEvent.LocalTrackPublished, onPublished)
     .on(RoomEvent.LocalTrackUnpublished, refreshVideos)
     .on(RoomEvent.TrackPublished, refreshVideos)
     .on(RoomEvent.TrackUnpublished, refreshVideos)
@@ -116,7 +132,7 @@ async function connectTo(callId: string, url: string, token: string) {
 
 export async function toggleMic() {
   const on = !useMedia.getState().micOn
-  useMedia.setState({ micOn: on })
+  useMedia.setState({ micOn: on, error: null })
   try {
     await lk?.localParticipant.setMicrophoneEnabled(on)
   } catch {
@@ -126,7 +142,7 @@ export async function toggleMic() {
 
 export async function toggleCamera() {
   const on = !useMedia.getState().camOn
-  useMedia.setState({ camOn: on })
+  useMedia.setState({ camOn: on, error: null })
   try {
     await lk?.localParticipant.setCameraEnabled(on)
     refreshVideos()

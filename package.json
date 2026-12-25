@@ -11,6 +11,7 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "test:e2e": "playwright test",
+    "test:spoken": "playwright test -c playwright.spoken.config.ts",
     "screenshot": "node scripts/screenshot.mjs",
     "db:start": "supabase start",
     "db:stop": "supabase stop",

@@ -24,8 +24,10 @@ import {
   type RoomAccess,
   type RoomPass,
   type Status,
+  type TranscriptLineOut,
 } from "@office/shared";
 import { ArrivalPacer, SnapshotBuffer } from "./interp";
+import { serverUrl } from "./server";
 import { mergeMessages, notify, useNet, withPerson, type Ended } from "./state";
 
 export * from "./state";
@@ -46,9 +48,6 @@ let joining: Promise<void> | null = null;
 let viewing: string | null = null;
 /** Channels whose past was asked for on this connection. */
 const loaded = new Set<string>();
-
-export const serverUrl = (): string =>
-  (import.meta.env.VITE_SERVER_URL as string | undefined) ?? "http://localhost:2567";
 
 const USER_KEY = "commonplace.userId";
 
@@ -334,7 +333,7 @@ export const send = {
   /** Listening now: send call requests, the rooms open to you, and what was said while you were away. */
   arrived: () => out(CLIENT_MESSAGE.requestsGet),
   recordsChanged: (clientId: string) => out(CLIENT_MESSAGE.recordsChanged, { clientId }),
-  transcriptLine: (callId: string, text: string) => out(CLIENT_MESSAGE.transcriptLine, { callId, text }),
+  transcriptLine: (line: TranscriptLineOut) => out(CLIENT_MESSAGE.transcriptLine, line),
   /** M9 */
   sit: (seatId: string) => out(CLIENT_MESSAGE.sit, { seatId }),
   stand: () => out(CLIENT_MESSAGE.stand),

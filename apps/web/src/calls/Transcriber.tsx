@@ -1,17 +1,17 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
-import { SERVER_MESSAGE } from '@office/shared'
+import { LINE_MAX, SERVER_MESSAGE } from '@office/shared'
 import { changed } from '../access/data'
 import { messageListeners, myCall, notify, send, useNet } from '../net/room'
+import { turns, type Caption } from './captions'
 import { useMedia } from './media'
-import { chromeSpeech, type SpeechSource } from './speech'
+import { chromeSpeech, type Said, type SpeechSource } from './speech'
 
 /**
  * Captions for business calls (M5). While your call is business and your microphone is live,
  * your own speech is captioned and each final line goes to the office room, which keeps it for
  * the meeting notes and shows it to the call. Personal calls are never captioned.
  */
-export type Caption = { callId: string; speaker: string; text: string }
 type Captions = { lines: Caption[]; interim: string; problem: string | null }
 export const useCaptions = create<Captions>(() => ({ lines: [], interim: '', problem: null }))
 
@@ -38,10 +38,14 @@ messageListeners.add((type, message) => {
   }
 })
 
-/** Send one final line of your own speech (also used by the dev "say" hook). */
-export function sendLine(text: string): void {
+/**
+ * Send one final line of your own speech (also used by the dev "say" hook). What was said just
+ * before leaving `callId` still goes to it: the server takes last words for a moment.
+ */
+export function sendLine(text: string, callId = myCall(useNet.getState())?.id, said?: Said): void {
   const call = myCall(useNet.getState())
-  if (call?.privacy === 'business' && text.trim()) send.transcriptLine(call.id, text.trim().slice(0, 500))
+  if (!callId || !text.trim() || (call?.id === callId && call.privacy !== 'business')) return
+  send.transcriptLine({ callId, text: text.trim().slice(0, LINE_MAX), ...(said && { agoMs: Math.min(120_000, Date.now() - said.began), lastedMs: said.lastedMs }) })
 }
 
 export default function Transcriber() {
@@ -55,40 +59,39 @@ export default function Transcriber() {
   }, [callId])
   useEffect(() => {
     // Said to everyone as they enter such a call, and when a call becomes one.
-    if (business) notify('This is a business call: what is said is transcribed, and becomes notes for the people in it and the client’s team.', 12)
+    if (business) notify('This is a business call. Chrome sends what is said to an online service that turns it into text, and the team gets notes from it.', 12)
   }, [business, callId])
   useEffect(() => {
-    if (!business || !live) return
+    if (!business || !live || !callId) return
     if (!track) {
       useCaptions.setState({ problem: PROBLEM['no-audio-track'] })
       return
     }
     useCaptions.setState({ problem: null })
     source.start(track, (text, final) => {
-      if (final) {
-        useCaptions.setState({ interim: '' })
-        sendLine(text)
-      } else {
-        useCaptions.setState({ interim: text })
-      }
-    }, (code) => useCaptions.setState({ problem: PROBLEM[code] ?? 'Captions stopped. Your call continues.' }))
-    return () => source.stop()
+      useCaptions.setState({ interim: final ? '' : text, problem: null })
+      if (final) sendLine(text, callId, final)
+    }, (code) => useCaptions.setState({ problem: PROBLEM[code] ?? 'Captions are not coming through. Your call continues.' }))
+    return () => {
+      source.stop()
+      useCaptions.setState({ interim: '' })
+    }
   }, [business, live, track, callId])
   useEffect(() => {
-    // Development and e2e: say a line as if it was captioned (headless Chrome has no speech engine).
-    if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__officeSay = sendLine
+    // Development and e2e: say a line as if it was captioned, so tests need no voices and no network.
+    if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__officeSay = (text: string) => sendLine(text)
   }, [])
   return null
 }
 
-/** The last lines said in your business call, and why captions are off when they are. */
+/** The last things said in your business call, the newest always in view, and why captions are off when they are. */
 export function CaptionStrip() {
   const lines = useCaptions((s) => s.lines)
   const interim = useCaptions((s) => s.interim)
   const problem = useCaptions((s) => s.problem)
   return (
     <div className="captions" aria-label="Captions" aria-live="polite">
-      {lines.slice(-3).map((l, i) => <div key={i}><b>{l.speaker}:</b> {l.text}</div>)}
+      {turns(lines).slice(-3).map((l, i) => <div key={i}><b>{l.speaker}:</b> {l.text}</div>)}
       {interim && <div className="mut">{interim}…</div>}
       {problem && <div className="mut">{problem}</div>}
       {!lines.length && !interim && !problem && <div className="mut">Listening. Notes and proposals come after the call ends.</div>}

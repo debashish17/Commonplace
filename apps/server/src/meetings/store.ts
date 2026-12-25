@@ -23,7 +23,7 @@ const openAndRecent = <T,>(rows: readonly T[], open: (row: T) => boolean): T[] =
  * row-level security says, so notes never name a private client nobody in the room works for.
  * With no signed-in person (a development name join) that is the clients open to the team.
  */
-export async function loadContext(sql: postgres.Sql, today: string, personIds: readonly string[]): Promise<MeetingContext> {
+export async function loadContext(sql: postgres.Sql, today: string, personIds: readonly string[], zoneId: string | null = null): Promise<MeetingContext> {
   const people = await peopleAmong(sql, personIds);
   const seenClients = new Set<string>();
   const seenProjects = new Set<string>();
@@ -41,8 +41,12 @@ export async function loadContext(sql: postgres.Sql, today: string, personIds: r
   const tasks = await sql`select id, project_id, title, status from public.tasks order by created_at`;
   const promises = await sql`select id, client_id, text, status from public.promises order by created_at`;
   const team = await sql`select id, name from public.people where role <> 'guest' order by name`;
+  const [room] = await sql`
+    select coalesce(r.client_id, p.client_id) as client from public.room_records r left join public.projects p on p.id = r.project_id
+    where r.zone_id = ${zoneId}`;
   return {
     today,
+    roomOf: clients.find((c) => c.id === room?.client)?.id ?? null,
     people: team.map((p) => ({ id: p.id, name: p.name })),
     clients: clients.map((c) => ({
       id: c.id,

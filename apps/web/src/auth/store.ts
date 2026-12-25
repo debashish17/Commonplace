@@ -1,7 +1,9 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import { create } from 'zustand'
 import { DISPLAY_NAME_MAX, DemoSession, Role, type DemoKey } from '@office/shared'
-import { serverUrl, useNet, type JoinAs } from '../net/room'
+import type { JoinAs } from '../net/room'
+import { serverUrl } from '../net/server'
+import { useNet } from '../net/state'
 
 /**
  * Sign-in (M3). The browser holds only the public anon key; the database's row-level security

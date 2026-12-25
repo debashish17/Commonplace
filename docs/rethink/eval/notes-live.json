@@ -4,7 +4,7 @@
   "cases": 26,
   "mode": "live",
   "model": "openai-compatible:muse-ember-1.1",
-  "ranAt": "2026-12-24T21:43:22.755Z"
+  "ranAt": "2026-12-25T08:56:47.299Z"
  },
  "bySplit": {
   "dev": {
@@ -54,7 +54,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 3500,
+   "ms": 3225,
    "by": "model"
   },
   {
@@ -70,7 +70,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 2255,
+   "ms": 3271,
    "by": "model"
   },
   {
@@ -86,7 +86,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 3187,
+   "ms": 3143,
    "by": "model"
   },
   {
@@ -102,7 +102,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 2701,
+   "ms": 2591,
    "by": "model"
   },
   {
@@ -118,7 +118,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 2053,
+   "ms": 4732,
    "by": "model"
   },
   {
@@ -134,7 +134,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 3538,
+   "ms": 3587,
    "by": "model"
   },
   {
@@ -150,7 +150,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 3395,
+   "ms": 2347,
    "by": "model"
   },
   {
@@ -166,7 +166,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 3221,
+   "ms": 2989,
    "by": "model"
   },
   {
@@ -182,7 +182,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 1417,
+   "ms": 1649,
    "by": "model"
   },
   {
@@ -198,7 +198,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 3809,
+   "ms": 3730,
    "by": "model"
   },
   {
@@ -214,7 +214,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 2726,
+   "ms": 1900,
    "by": "model"
   },
   {
@@ -230,7 +230,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 3642,
+   "ms": 3616,
    "by": "model"
   },
   {
@@ -246,7 +246,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 2400,
+   "ms": 2110,
    "by": "model"
   },
   {
@@ -262,7 +262,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 2510,
+   "ms": 2317,
    "by": "model"
   },
   {
@@ -278,7 +278,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 3451,
+   "ms": 5048,
    "by": "model"
   },
   {
@@ -294,7 +294,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 4333,
+   "ms": 5259,
    "by": "model"
   },
   {
@@ -310,7 +310,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 1965,
+   "ms": 2604,
    "by": "model"
   },
   {
@@ -326,7 +326,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 1823,
+   "ms": 2645,
    "by": "model"
   },
   {
@@ -342,7 +342,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 2654,
+   "ms": 3190,
    "by": "model"
   },
   {
@@ -358,7 +358,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 2828,
+   "ms": 2824,
    "by": "model"
   },
   {
@@ -374,7 +374,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 2913,
+   "ms": 3528,
    "by": "model"
   },
   {
@@ -390,7 +390,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 3079,
+   "ms": 3908,
    "by": "model"
   },
   {
@@ -406,7 +406,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 2145,
+   "ms": 3163,
    "by": "model"
   },
   {
@@ -422,7 +422,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 2003,
+   "ms": 1660,
    "by": "model"
   },
   {
@@ -438,7 +438,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 3194,
+   "ms": 3224,
    "by": "model"
   },
   {
@@ -454,7 +454,7 @@
    "clientsWrong": 0,
    "exact": true,
    "notes": [],
-   "ms": 3315,
+   "ms": 3145,
    "by": "model"
   }
  ]

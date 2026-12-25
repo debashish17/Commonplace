@@ -3,8 +3,8 @@ import { expect, test, type Browser, type BrowserContext, type Page } from "@pla
 
 /**
  * M5: a business call that touches Acme and Globex. Each part lands on its own client's
- * timeline with proposals; the part about no client waits in Unassigned topics. Headless Chrome
- * has no speech engine, so lines are "said" through the dev hook that stands in for captions.
+ * timeline with proposals; the part about no client waits in Unassigned topics. No voices and no
+ * network needed: lines are "said" through the dev hook (spoken/meeting.spec.ts really talks).
  * Needs the local database; the demo office is re-seeded first.
  */
 const serverUrl = process.env.VITE_SERVER_URL ?? `http://localhost:${process.env.PORT ?? 2567}`;

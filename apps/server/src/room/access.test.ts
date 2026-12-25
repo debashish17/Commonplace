@@ -139,6 +139,31 @@ describe("what people say is kept (REVIEW.md R3, R4)", () => {
     expect(priya.unread[0]).toEqual({ office: 1 });
   });
 
+  it("keeps what somebody said just before they left, in the notes and in the others' captions", async () => {
+    const done: Recording[] = [];
+    const queue = new MeetingQueue(async (rec) => { done.push(rec); return { id: "m1", clients: [], topics: 1, unplaced: 0, proposals: 0, by: "fixture" }; });
+    const server = await boot({ meetings: queue }, access);
+    OfficeRoom.lastWordsMs = 600;
+    const theo = await enter(server, THEO);
+    const priya = await enter(server, PRIYA);
+    await meet(server, theo, priya);
+    const say = (p: typeof theo, text: string) => p.room.send(CLIENT_MESSAGE.transcriptLine, { callId: roomCallId("acme_room"), text });
+    say(theo, "Shall we stop here?");
+    await settle();
+    priya.room.send(CLIENT_MESSAGE.callLeave, {});
+    await waitFor(() => callOf(server, theo)?.members.length === 1, "Priya to be out");
+    say(priya, "I will send the plan by Friday.");
+    await settle();
+    theo.room.send(CLIENT_MESSAGE.callLeave, {});
+    await settle();
+    say(theo, "Thanks, bye.");
+    await waitFor(() => done.length === 1, "the notes");
+    expect(done[0].lines.map((l) => l.text)).toEqual(["Shall we stop here?", "I will send the plan by Friday.", "Thanks, bye."]);
+    say(theo, "Talking to myself.");
+    await settle();
+    expect(done).toHaveLength(1);
+  });
+
   it("R3: when everyone leaves, the meeting goes to the queue, and those still here hear when its notes are ready", async () => {
     const done: Recording[] = [];
     const result: MeetingResult = { id: "m1", clients: [], topics: 1, unplaced: 0, proposals: 0, by: "fixture" };

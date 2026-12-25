@@ -108,7 +108,8 @@ export default function AskPanel() {
           <button type="submit" disabled={busy || question.trim().length < 2}>{busy ? 'Thinking…' : 'Ask'}</button>
         </form>
         {error && <p className="error" role="alert">{error}</p>}
-        {!answer && !error && <Examples onPick={submit} />}
+        {busy && !answer && <p className="mut" role="status">Looking through the records you may see…</p>}
+        {!busy && !answer && !error && <Examples onPick={submit} />}
         {answer && <Answer answer={answer} busy={busy} onPick={(about) => void ask(answer.question, about)} />}
       </section>
     </div>
