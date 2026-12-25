@@ -62,8 +62,8 @@ Clients are records only; they never log in.
 | Approve dates, client status and team, deletions | ✅ | ✅ (own clients/projects) | | |
 | Approve everyday changes | ✅ | ✅ | ✅ (clients/projects they're on) | |
 | See clients and projects | all | all + private ones they lead | all except private ones they're not on | none |
-| Read summaries and brain pages | ✅ | ✅ | ✅ (wherever they can see the client) | summaries of meetings they attended (to confirm) |
-| Read full transcripts | ✅ | ✅ (own clients/projects) | meetings they attended | |
+| Read summaries and brain pages | ✅ | ✅ | ✅ (wherever they can see the client) | none: the team sends them a follow-up |
+| Read full transcripts | ✅ | ✅ (own clients/projects) | meetings they attended | none |
 | Calls | anyone, subject to status | same | same | only people in rooms they're invited to |
 
 Sign-in: a "Try the demo" button with ready-made people and a role switcher, plus Supabase

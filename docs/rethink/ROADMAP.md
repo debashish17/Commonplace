@@ -90,7 +90,7 @@ Status key: [ ] not started, [>] in progress, [x] done
 - Interaction with objects: sitting properly, typing at desks, holding a cup, no sliding feet.
 - Emotes (wave, thumbs up, laugh, clap) and varied idles.
 - **Done 2026-12-24:** owner chose pick + recolour (2026-12-24): a Character dialog (account menu) with a turning live preview: one of the 12 Mixamo bodies (it sets face, skin and hairstyle), top, trousers, shoes and hair recoloured by a shader that keeps the fabric shading (swatches or any colour), and glasses, a headset or a cap made procedurally and hung on the head bone. Looks sync to everyone and are kept in `people.look`. Click any desk or meeting chair (or E beside one) to walk up and sit: desk chairs type, meeting chairs sit, talking in a call while seated plays the seated talk; any move stands you up beside the chair. E at the tea point or café has a drink with a cup in the lifting hand. Emotes (wave, clap, laugh, nod, shrug, agree) from a menu or keys 1 to 6; seated, the ones with a seated move. People standing still now and then shift, look around or think. Walking speed still drives the walk rate, so feet do not slide. Screens: `screens/m9-*.png`.
-- **Not done, still open:** there is no thumbs-up move in the baked set, so the sixth emote is "agree". Sitting cross-fades into the seated pose; the baked sit-down and stand-up moves are not played as transitions. Sofas and bar stools are not seats. One body (Lewis) is a single mesh and keeps its colours; ties and shirts under jackets keep theirs. Frame cost with the extra moves was not re-measured in a normal browser (headless Chrome renders in software).
+- **Not done, still open:** there is no thumbs-up move in the baked set, so the sixth emote is "agree". Sitting down as a move, sofas and stools came after M11. One body (Lewis) is a single mesh and keeps its colours; ties and shirts under jackets keep theirs. Frame cost with the extra moves was not re-measured in a normal browser (headless Chrome renders in software).
 
 ## M10. Layouts and themes [x]
 **You can try:** switching the office between 2–3 layouts and applying a theme.
@@ -102,7 +102,13 @@ Status key: [ ] not started, [>] in progress, [x] done
 **You can try:** the full demo script from start to finish, recorded.
 - Demo script, seed data, performance pass, deployment (deployment needs your approval).
 - **Done 2026-12-24:** `docs/rethink/DEMO.md`: a 14-step, two-person script (setup, what to point out, fallbacks). `pnpm demo:seed` adds last week's Acme and Globex check-in (transcript, topics, timeline lines) to the seed; tests seed without it. `pnpm demo:record` plays the script with two scripted people in headed Chrome and keeps a video per person (copies in the git-ignored `recordings/`). Performance: SMAA instead of the composer's 4x MSAA took the office from 42 to 60 fps (vsync) at DPR 1.5, and 15 people from 35 to 45 fps; numbers in DEMO.md. Owner's remarks (2026-12-24): the room door and the action buttons share one row (no overlap); a pulsing ring instead of a capsule while a body loads, and the loading screen waits for the bodies of everyone already in; sit-down and stand-up moves play between standing and seated; the hint line is gone; the Office | Workspace toggle no longer moves between modes; the rail has a brand mark, icons, groups and a red count in each item's corner (also on the bell and Messages); the account controls are compact icon buttons; people ease round to their heading and walking blends in and out instead of snapping. Screens: `screens/m11-*.png`.
-- **Not done, still open:** deployment (needs your approval and a host). The sit-down move plays in place, so the body does not slide from beside the chair into it. The video files are not in git (size; Mixamo licence). A wider decluttering pass of the inner pages (sidebars, client page, admin tables) is still to do.
+- **Not done, still open:** deployment (needs your approval and a host). The sit-down move plays in place, so the body does not slide from beside the chair into it. The video files are not in git (size; Mixamo licence). Quieter inner pages came after M11.
+
+## After M11 [x]
+- Quieter inner pages and a seat on every chair (2026-12-24).
+- Two reviews, 46 findings fixed, an evaluation of the AI with 243 cases (2026-12-25): `REVIEW.md`, `PRODUCT_REVIEW.md`, `eval/README.md`.
+- Real spoken meetings over LiveKit, a faster first visit, guests see only what is theirs, and a deployment list (2026-12-25): `DEPLOY.md`.
+- **Open:** deployment (a host, and your yes); speech to text better than Chrome's; pasting a transcript from another call tool (the next feature PRODUCT_REVIEW.md recommends). Parked by the owner: the open studio with islands and bridges.
 
 ---
 

@@ -27,18 +27,20 @@ a small team could try it. The biggest gap left is that most talks with clients 
 | P7 | Mistakes could not be corrected | Rename and remove clients, edit promises and notes |
 | P8 | Calls were silent | They ring, and the tab says who is calling |
 | P9 | What Ada drafted was lost on a reload | Kept in My day, with tasks to tick off and what to do first |
+| P10 | Even the sign-in screen waited for one 3 MB script | It shows after 0.4 s on a 20 Mbit/s line (was 0.9 s), and the office 5.3 s after you choose who to be (was 7.0 s) |
+| P11 | Guests saw six sections, and five said "not for you" | They see Home: rooms, calls and chat. Notes, records, the brain and Ada are the team's |
 
 ## Still in the way, most important first
 
 1. **There is no link to open.** For a portfolio piece this matters more than any feature.
 2. **Client calls happen elsewhere.** Clients never sign in, so what is promised on Zoom or Meet never arrives.
    Next feature to build: paste a transcript from another tool into the same notes and approvals.
-3. **Notes need Chrome.** Anybody in another browser is not captured, and only they are told.
-4. **Slow first visit.** Even the sign-in screen waits for one 3 MB script (945 kB zipped). From the demo button
-   to the office took 12.4 s in the development build; the production build is not measured.
-5. **Invitations are not sent.** The admin copies the text and sends it. Sending needs a mail service.
-6. **Search by meaning is a stand-in** until there is an `EMBED_*` key.
-7. A new client has no Lead until somebody sets one, one deployment is one office, and there is no phone version.
+3. **Notes hang on Chrome's free speech recognition.** It gets more than one word in five wrong (`eval/README.md`).
+   The notes cope with that, but the transcript reads badly. Anybody in another browser is not captured, and only
+   they are told. A paid speech service would fix both.
+4. **Invitations are not sent.** The admin copies the text and sends it. Sending needs a mail service.
+5. **Search by meaning is a stand-in** until there is an `EMBED_*` key.
+6. A new client has no Lead until somebody sets one, one deployment is one office, and there is no phone version.
 
 ## Where it differs from the approved design (Q53)
 
@@ -55,8 +57,7 @@ a small team could try it. The biggest gap left is that most talks with clients 
 - Proposed changes decided within a day, and how many needed an edit.
 - Questions answered with a source, against "I don't have a record of that".
 
-## For the owner to decide
+## Decided by the owner on 25 December
 
-- Guests see six sections, and five say "not for you". Hide them?
-- Q49 lets guests read the notes of meetings they attended, "to confirm". Better: nothing by default, and the
-  Lead sends them Ada's follow-up.
+- Guests see only the sections that are for them.
+- Guests read nothing of a meeting. The meeting's page says so and offers Ada's draft of a follow-up to send them.

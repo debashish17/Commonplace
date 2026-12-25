@@ -4,8 +4,17 @@ A shared 3D office for client-services teams: walk up to people and call them, m
 rooms, and let meetings update the team's records and company brain, with an AI coworker that
 cites its sources.
 
-Status: **M11** (demo polish) on top of M0 to M10: the office scene, multiplayer movement,
-Mixamo people, calls and chat, sign-in with roles, records and approvals, business meetings, ask the office, the company brain, Ada the AI coworker, characters, office layouts and themes. Demo: `docs/rethink/DEMO.md`. See `docs/rethink/ROADMAP.md` and `CHANGELOG.md`.
+Status: all milestones (M0 to M11) are done and reviewed; it runs on one computer and is not deployed yet.
+The office scene, multiplayer movement, Mixamo people, calls and chat, sign-in with roles, records and approvals,
+business meetings, ask the office, the company brain, Ada the AI coworker, characters, office layouts and themes.
+
+| To read | |
+|---|---|
+| `docs/rethink/DEMO.md` | The demo, step by step |
+| `docs/rethink/eval/README.md` | How well the AI does, in numbers |
+| `docs/rethink/REVIEW.md`, `PRODUCT_REVIEW.md` | What two critical reviews found |
+| `docs/rethink/DEPLOY.md` | What it takes to put it on the internet |
+| `docs/rethink/ROADMAP.md`, `CHANGELOG.md` | How it came to be |
 
 ```
 pnpm install
@@ -17,5 +26,11 @@ pnpm dev        # http://localhost:5173: Try the demo as Admin, Lead, Member or 
 
 Without Supabase settings the office falls back to a name join (development only). In development
 `?name=Maya` also skips sign-in.
+
+```
+pnpm typecheck && pnpm lint && pnpm test   # the database tests need pnpm db:start and a fresh pnpm db:seed
+pnpm test:e2e      # the browser tests: lines are typed, not spoken, and the AI is the offline one
+pnpm test:spoken   # one real meeting: three Chromes talk over LiveKit (Windows voices, keys in .env.local); not run yet
+```
 
 Private repository (the Mixamo people in `apps/web/public/assets/people/` must not be redistributed). The furniture kit is built from `/reference` by `blender-asset-pipeline/`.

@@ -1,6 +1,6 @@
-# Demo script (M11)
+# Demo script
 
-About 12 minutes, two people at two laptops (or two Chrome windows side by side). It shows the
+About 13 minutes, two people at two laptops (or two Chrome windows side by side). It shows the
 office as a place (walk, sit, call), the CRM side (records, approvals), meetings that write the
 records, the company brain, Ada the AI coworker, characters and the office's layouts and themes.
 
@@ -12,7 +12,8 @@ records, the company brain, Ada the AI coworker, characters and the office's lay
 3. Start the app: `pnpm dev`. The server rebuilds the brain when it starts, so seed first.
    - With `LLM_PROVIDER` unset (or `fixture`) everything runs offline with the deterministic
      extractor and Ada. With a key in `.env.local`, Ada and the meeting notes use the real model.
-   - Calls need LiveKit (`LIVEKIT_*` in `.env.local`); captions need Chrome and a microphone.
+   - Calls need LiveKit (`LIVEKIT_*` in `.env.local`); captions need Chrome, a microphone each and the
+     internet. Use headphones, or two rooms: a laptop that hears the other one writes its words down too.
 4. Open `http://localhost:5173/` in two Chrome windows. In the first pick **Maya Patel** (admin),
    in the second **Theo Grant** (Lead of Acme) under "Try the demo".
 5. Check: `http://localhost:2567/health` says `ok`.
@@ -23,24 +24,25 @@ records, the company brain, Ada the AI coworker, characters and the office's lay
 |---|---|---|---|
 | 1 | Maya | Walk with WASD or click the floor; scroll to zoom. Walk past the team desks into the Acme room, press **Join Acme room**, then click a chair at the table to sit. | One shared office; the camera follows you; everyone sees you walk. |
 | 2 | Theo | Walk to the Acme room door and **Knock**; Maya clicks **Let in**. Watch Ada get up from her desk and walk in. | An occupied room asks before you enter. A call in a client room is a business meeting from the start; Ada attends business meetings. Elsewhere, click a person (or the Members list) to call them; those calls start personal. |
-| 3 | Both | Talk: "The checkout redirect is done now", "Let us move Go-live to 12 Feb", then Globex: "Mapping the legacy fields is finished". Then **Leave**. | Captions show for everyone in the call. On leaving: "Meeting notes saved: topics, proposed changes". |
+| 3 | Both | Talk in whole sentences: "The checkout redirect is done now", "Let us move Go-live to 12 Feb", then Globex: "Mapping the legacy fields is finished". Wait for the last caption, then **Leave**. | Captions show for everyone in the call, a second or two after the words. They are not perfect, and the notes allow for that. On leaving: "Meeting notes saved: topics, proposed changes". |
 | 4 | Maya | Workspace → **Meetings**: open the meeting just held, then last week's check-in. | A topic per client, proposals per topic, the transcript for attendees only. |
-| 5 | Theo | Workspace → **Approvals**: approve "Move Go-live to 2027-02-12". Then **Clients → Acme Co**. | AI never writes records; the Lead approves. The timeline shows the meeting and the change. |
+| 5 | Theo | Workspace → **Approvals**: "Move Go-live to 2027-02-12" shows the old and the new date and what was said. **Edit first** if a word was misheard, then approve. Then **Clients → Acme Co**. | AI never writes records; the Lead approves. The timeline shows the meeting and the change. |
 | 6 | Theo | Press **Ctrl K** and ask "What's going on with Acme?" | Answers cite records; ask about something unknown and it says it has no record. |
 | 7 | Maya | Workspace → **Brain**: open Acme Co, follow a [[link]], open the graph. Then walk to the Library: the same graph is on the wall. | The brain is written from records, meetings and approved decisions; every line has a source. |
-| 8 | Theo | Workspace → **My day**: the brief, tasks, promises due. **Ask Ada for a follow-up draft**, then Copy. | Ada works as the person asking, cites sources, drafts for you to send yourself. |
+| 8 | Theo | Workspace → **My day**: what to do first, the brief, promises due. Tick a task off. **Ask Ada for a follow-up draft**, then Copy. | Ada works as the person asking, cites sources, and drafts for you to send yourself. Drafts are kept. |
 | 9 | Theo | In the Ada dialog: "Mark the checkout redirect done for Acme". | Ada proposes the change; it waits in Approvals. |
 | 10 | Maya | Upload a PDF or Word file under My day → Documents. Ask Ada about it. | Documents feed the brain and Ada's search. |
 | 11 | Maya | Account menu → **Character**: pick a body, colours and glasses; Save. | Everyone sees the new look; it is kept. |
 | 12 | Theo | Click a desk chair to sit (typing), press 1 to wave, walk to the tea point and press E for a drink. | Interactions and emotes sync to everyone. |
 | 13 | Maya | Workspace → Admin → **Office layout & theme**: choose Focus, then Evening. Switch to the office tab. | One click refurnishes the team floors for everyone; rooms and records stay where they are. |
 | 14 | Maya | Put it back: Team clusters, Daylight. | |
+| 15 | Theo | Top right, switch from **Theo · Lead** to **Sam · Guest**. | A guest has rooms, calls and chat. Records, meeting notes, the brain and Ada are not there at all. |
 
 ## If something goes wrong
 
 - No captions: the call is still business; check the microphone permission, or demo with typed
   room chat instead (decisions said in room chat feed the brain).
-- A stale office after a server restart: reload the page.
+- The server restarts: both pages come back by themselves, and the notes of what was said are kept.
 - Start over: `pnpm demo:seed` (with the app running, then reload both windows; the brain refills
   on the next question or meeting, or restart `pnpm dev`).
 

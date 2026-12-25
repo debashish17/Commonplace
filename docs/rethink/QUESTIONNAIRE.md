@@ -218,7 +218,7 @@ Today: Supabase sign-in, workspace roles owner/member; anyone can approve anythi
     **Answer:** Members see all clients/projects by default. A Lead or Admin can mark one private: only its team sees it, its room is locked to them, and the AI and brain hide it from everyone else. Guests see no records.
 
 49. [x] **Who can read transcripts and the brain?** Everyone / people who were in the meeting / people on that client or project.
-    **Answer:** Summaries open, transcripts limited. Anyone who can see the client/project reads its meeting summaries and brain pages. Full word-for-word transcripts: only attendees, that client/project's Lead, and Admins. (Assumed, to confirm: Guests see only summaries of meetings they attended.)
+    **Answer:** Summaries open, transcripts limited. Anyone who can see the client/project reads its meeting summaries and brain pages. Full word-for-word transcripts: only attendees, that client/project's Lead, and Admins. Guests read nothing of a meeting, also not of one they attended; somebody on the team sends them a follow-up (settled by the owner on 2026-12-25).
 
 50. [x] **How do people sign in for the demo?** Demo accounts with a role switcher / email magic link / Google sign-in.
     **Answer:** A "Try the demo" button with ready-made people (Admin, Lead, Member, Guest) and a role switcher to show the access rules, plus Supabase email magic-link sign-in for real use. No Google sign-in for now.

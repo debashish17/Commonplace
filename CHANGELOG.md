@@ -1,5 +1,16 @@
 # Changelog
 
+## After M11 · Real meetings, a quicker first visit (2026-12-25)
+
+- Meetings were held for real: three people with spoken microphones, over LiveKit, with Chrome's captions and the live model (`docs/rethink/REVIEW.md` R27 to R32). `pnpm test:spoken` is written to repeat one, and has not been run yet.
+- Captions: each utterance is heard by itself, so 22% of the words are wrong or lost instead of 38%. The last words before leaving count. What one person says in a row is one caption.
+- Notes: the note-taker knows that speech recognition mishears, whose room it was, and the calendar. From speech, 27 of 29 record changes were found (before: 18); from the exact words, all.
+- Guests see only Home, and read nothing of a meeting. Its page says who was there as a guest and offers Ada's follow-up.
+- First visit: the sign-in card after 0.4 s instead of 0.9 s, the office 5.3 s later instead of 7.0 s (20 Mbit/s). The build is 39 MB instead of 88.
+- Business calls say that Chrome sends the sound to an online service.
+- Your look no longer changes on every visit. A camera or microphone that stops says so. A page that finds the server restarting waits for it.
+- `docs/rethink/DEPLOY.md`: what it takes to put the office on the internet. `pnpm build` never reuses an old build.
+
 ## After M11 · Independent review and fixes (2026-12-25)
 
 - Engineering review with 46 findings: `docs/rethink/REVIEW.md`. Product review: `docs/rethink/PRODUCT_REVIEW.md`.
