@@ -1,5 +1,5 @@
-import { canCallPerson, presenceOf, zoneAt, zoneDisplayName, type CallView, type Presence } from '@office/shared'
-import { useNet, type Person } from '../net/room'
+import { canCallPerson, presenceOf, zoneAt, type CallView, type Presence } from '@office/shared'
+import { roomName, useNet, type Person } from '../net/room'
 
 /** What others see of a person: their status, or "in a call / meeting" while they are in one. */
 export function presence(p: Pick<Person, 'status' | 'callId'>, calls = useNet.getState().calls): Presence {
@@ -9,7 +9,7 @@ export function presence(p: Pick<Person, 'status' | 'callId'>, calls = useNet.ge
 
 /** A call's title: the room's name, or the other people in it. */
 export function callTitle(call: CallView, people: Record<string, Person>, selfId: string | null): string {
-  if (call.place) return zoneDisplayName(call.place)
+  if (call.place) return roomName(call.place)
   const others = call.members.filter((id) => id !== selfId).map((id) => people[id]?.name ?? 'someone')
   if (!others.length) return 'Calling…'
   return `${call.kind === 'meeting' ? 'Meeting' : 'Call'} with ${others.join(', ')}`

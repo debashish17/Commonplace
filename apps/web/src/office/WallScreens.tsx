@@ -3,12 +3,12 @@ import * as THREE from 'three'
 import {
   CLIENT_STATUS_LABEL,
   ClientStatus,
-  ZONES,
   roomScreen,
   shortDate,
   type ClientStatus as Status,
 } from '@office/shared'
 import { useApp } from '../app/store'
+import { roomName } from '../net/room'
 import { dayOf, loadClientRecords, loadClients, loadRooms, useClientPick, useRecords, type ClientRow, type RoomRecord } from '../access/data'
 
 /**
@@ -28,13 +28,12 @@ export type Screen = {
 }
 
 const STATUS_COLOUR: Record<Status, string> = { active: '#5fb878', at_risk: '#e0a03a', paused: '#9aa3ad', closed: '#6b7380' }
-const zoneName = (id: string) => ZONES.find((z) => z.id === id)?.name ?? id
 
 async function loadScreens(rooms: RoomRecord[], clients: ClientRow[]): Promise<Screen[]> {
   return Promise.all(rooms.map(async (room): Promise<Screen> => {
     const client = clients.find((c) => c.id === room.clientId || c.projects.some((p) => p.id === room.projectId))
     if (!client) {
-      return { zoneId: room.zoneId, title: zoneName(room.zoneId), subtitle: 'Private to the team', status: null, lines: [], timeline: [], clientId: null }
+      return { zoneId: room.zoneId, title: roomName(room.zoneId), subtitle: 'Private to the team', status: null, lines: [], timeline: [], clientId: null }
     }
     const project = client.projects.find((p) => p.id === room.projectId) ?? null
     const ids = project ? [project.id] : client.projects.map((p) => p.id)

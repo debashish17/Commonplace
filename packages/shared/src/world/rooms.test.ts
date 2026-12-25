@@ -47,7 +47,7 @@ describe("bookable rooms", () => {
 
 describe("zone display names", () => {
   it("names a room for people, never by its id", () => {
-    expect(zoneDisplayName("acme_room")).toBe("Acme room");
+    expect(zoneDisplayName("acme_room")).toBe("Client room"); // "Acme room" only while it is Acme's (access.test.ts)
     expect(zoneDisplayName("project_room")).not.toContain("_");
   });
 

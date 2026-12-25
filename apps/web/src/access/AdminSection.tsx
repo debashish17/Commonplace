@@ -2,6 +2,7 @@ import { useState, type ComponentType } from 'react'
 import { ROLE_LABEL, ROOM_ZONES, type Role } from '@office/shared'
 import { create } from 'zustand'
 import { useAuth } from '../auth/store'
+import { roomName } from '../net/room'
 import AiUsage from './AiUsage'
 import OfficeSettings from './OfficeSettings'
 import { LeadSelect, PrivateBox, TeamChips } from './client/Team'
@@ -127,7 +128,7 @@ function RoomRecords() {
   return (
     <section>
       <h3>Rooms for clients and projects</h3>
-      <p className="mut">A room given to a client or project is its channel and its record: the wall screen shows status, the next milestone, open tasks and promises, and the timeline.</p>
+      <p className="mut">A room given to a client is called after it. A client's or project's room is its channel and its record: the wall screen shows status, the next milestone, open tasks and promises, and the timeline.</p>
       <table className="admin-table">
         <thead><tr><th>Room</th><th>Belongs to</th></tr></thead>
         <tbody>
@@ -176,7 +177,7 @@ function Rooms() {
               return (
                 <label key={z.id} className={on ? 'chip on' : 'chip'}>
                   <input type="checkbox" checked={on} onChange={() => run(act('set_guest_room', { person: g.id, zone: z.id, allowed: !on }))} />
-                  {z.name}
+                  {roomName(z.id)}
                 </label>
               )
             })}

@@ -108,6 +108,8 @@ export interface RoomPass {
   guestRooms: readonly string[];
   /** Rooms of a private client this member may not see (Q48); empty for admins. */
   closedRooms: readonly string[];
+  /** What the rooms given to a client are called, for whoever may go in. */
+  roomNames?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -116,6 +118,19 @@ export interface RoomPass {
  */
 export function canEnterRoom(pass: RoomPass, zoneId: string): boolean {
   return pass.role === "guest" ? pass.guestRooms.includes(zoneId) : !pass.closedRooms.includes(zoneId);
+}
+
+/** A room given to a client is called after it: "Acme Co" has the "Acme room", and in a second one the "Acme room 2". */
+export function roomNamesFor(pass: RoomPass, given: readonly { zoneId: string; client: string }[]): Record<string, string> {
+  const names: Record<string, string> = {};
+  const times: Record<string, number> = {};
+  for (const { zoneId, client } of given) {
+    const short = client.trim().replace(/[\s,]+(co|company|corp|inc|llc|ltd|limited|gmbh|plc)\.?$/i, "");
+    const name = `${short.length > 28 ? `${short.slice(0, 27).trimEnd()}…` : short} room`;
+    times[name] = (times[name] ?? 0) + 1;
+    if (canEnterRoom(pass, zoneId)) names[zoneId] = times[name] > 1 ? `${name} ${times[name]}` : name;
+  }
+  return names;
 }
 
 /** Q47: guests call only people inside a room they are invited to; everyone else calls anyone. */

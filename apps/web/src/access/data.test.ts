@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} })
-const { explain, ownClient, shownClients } = await import('./data')
+const { explain, meetingTitle, ownClient, shownClients } = await import('./data')
+const { useNet } = await import('../net/state')
 type Row = Parameters<typeof shownClients>[0][number]
 
 const client = (name: string, more: Partial<Row> = {}): Row => ({
@@ -30,6 +31,23 @@ describe('the client list', () => {
     expect(ownClient(clients.slice(2), 'theo')?.name).toBe('Initech')
     expect(ownClient(clients.slice(2), 'maya')?.name).toBe('Beta')
     expect(ownClient([clients[0]], 'maya')).toBeUndefined()
+  })
+})
+
+describe("a past meeting's title", () => {
+  const nameOf = (id: string) => ({ maya: 'Maya Patel', theo: 'Theo Grant' })[id] ?? 'Someone'
+  const meeting = { zoneId: 'acme_room', startedAt: '2026-12-10T10:00:00+00:00', attendees: ['maya', 'theo', 'gone'] }
+  const given = (since: string) => [{ zoneId: 'acme_room', clientId: 'globex', projectId: null, since }]
+  it('is its room, called after the client only if the room was the client’s by then', () => {
+    useNet.setState({ pass: { role: 'member', guestRooms: [], closedRooms: [], roomNames: { acme_room: 'Globex room' } } })
+    expect(meetingTitle(meeting, given('2026-12-01T09:00:00+00:00'), nameOf)).toBe('Globex room')
+    expect(meetingTitle(meeting, given('2026-12-20T09:00:00+00:00'), nameOf)).toBe('Client room')
+    useNet.setState({ pass: null })
+    expect(meetingTitle(meeting, [], nameOf)).toBe('Client room')
+  })
+  it('is who was there, for a call outside the rooms', () => {
+    expect(meetingTitle({ ...meeting, zoneId: null }, [], nameOf)).toBe('Call: Maya Patel, Theo Grant')
+    expect(meetingTitle({ ...meeting, zoneId: null, attendees: [] }, [], nameOf)).toBe('Call')
   })
 })
 

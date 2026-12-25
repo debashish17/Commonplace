@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { CallRequest, CallRing, CallToken, CallView, ChatMessage, Knock, Notice, PlayerView, RoomAccess, RoomPass } from "@office/shared";
+import { zoneDisplayName, type CallRequest, type CallRing, type CallToken, type CallView, type ChatMessage, type Knock, type Notice, type PlayerView, type RoomAccess, type RoomPass } from "@office/shared";
 
 /** What this browser knows of the office room. `net/room.ts` keeps it in step; views only read it. */
 
@@ -63,6 +63,9 @@ export const useNet = create<NetState>(() => ({
   chat: {},
   unread: {},
 }));
+
+/** What a room is called: after the client it was given to, if you may go in, else its own name. */
+export const roomName = (zoneId: string): string => useNet.getState().pass?.roomNames?.[zoneId] ?? zoneDisplayName(zoneId);
 
 const PERSON: readonly (keyof Person)[] = ["id", "userId", "name", "status", "role", "callId"];
 

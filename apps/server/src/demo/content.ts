@@ -155,8 +155,8 @@ export async function writeDemo(sql: Sql, { office, ids, days, lived = false, go
   // Rooms: the Acme room is Acme's, the project room is Initech's onboarding. Sam, a freelancer,
   // is invited to the Acme room only.
   await sql`insert into public.room_records ${sql([
-    { office_id: office, zone_id: "acme_room", client_id: acme, project_id: null },
-    { office_id: office, zone_id: "project_room", client_id: null, project_id: onboarding },
+    { office_id: office, zone_id: "acme_room", client_id: acme, project_id: null, since: ago(30) },
+    { office_id: office, zone_id: "project_room", client_id: null, project_id: onboarding, since: ago(30) },
   ])}`;
   await sql`insert into public.guest_rooms (person_id, zone_id) values (${ids.guest}, 'acme_room')`;
 

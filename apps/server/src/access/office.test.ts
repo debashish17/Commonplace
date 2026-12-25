@@ -37,6 +37,9 @@ describe.runIf(seeded)("who may enter which room", () => {
       expect(await person(demo.admin.id)).toMatchObject({ role: "admin", closedRooms: [] });
       expect(await person(demo.member.id)).toMatchObject({ role: "member", closedRooms: [zone.id] });
       expect(await person(demo.guest.id)).toMatchObject({ role: "guest", guestRooms: ["acme_room"], closedRooms: [] });
+      // A client's room is called after it, but a private client's name is not told to those off it.
+      expect((await person(demo.admin.id))!.roomNames).toEqual({ acme_room: "Acme room", [zone.id]: "Globex room" });
+      for (const id of [demo.member.id, demo.guest.id]) expect((await person(id))!.roomNames).toEqual({ acme_room: "Acme room" });
       await sql!`insert into public.client_team (client_id, person_id) values (${globex}, ${demo.member.id})`;
       expect((await person(demo.member.id))!.closedRooms).toEqual([]);
       await sql!`delete from public.client_team where client_id = ${globex} and person_id = ${demo.member.id}`;
@@ -47,6 +50,18 @@ describe.runIf(seeded)("who may enter which room", () => {
       await sql!`delete from public.room_records where zone_id = ${zone.id}`;
     }
     expect(await person(randomUUID())).toBeNull();
+  });
+
+  it("tells the office when a client gets another name: its room is called after it", async () => {
+    let told = 0;
+    const listening = await sql!.listen("office_access", () => { told += 1; });
+    try {
+      await sql!`update public.clients set name = name where office_id = ${home} and name = 'Acme Co'`;
+      for (let i = 0; i < 40 && !told; i += 1) await new Promise((r) => setTimeout(r, 25));
+      expect(told).toBe(1);
+    } finally {
+      await listening.unlisten();
+    }
   });
 
   it("brings the look somebody chose along with who they are", async () => {

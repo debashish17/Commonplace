@@ -94,6 +94,18 @@ describe.runIf(seeded)("records and approvals (seeded demo office)", () => {
     expect(await as(demo.lead, (tx) => refused(tx`select public.assign_room('boardroom', ${acme})`))).toMatch(/forbidden/);
     expect(await as(demo.admin, (tx) => refused(tx`select public.assign_room('boardroom', ${acme})`))).toBe("allowed");
   });
+
+  it("knows since when a room is its client's: giving it to the same one again changes nothing", async () => {
+    const [acme, initech] = [await clientId("Acme Co"), await clientId("Initech")];
+    const days = await as(demo.admin, async (tx) => {
+      const held = async () => (await tx`select round(extract(epoch from now() - since) / 86400)::int as days from public.room_records where zone_id = 'acme_room'`)[0].days;
+      await tx`select public.assign_room('acme_room', ${acme})`;
+      const same = await held();
+      await tx`select public.assign_room('acme_room', ${initech})`;
+      return [same, await held()];
+    });
+    expect(days).toEqual([30, 0]);
+  });
 });
 
 describe.skipIf(seeded)("records and approvals", () => {

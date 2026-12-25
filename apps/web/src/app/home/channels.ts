@@ -1,6 +1,6 @@
-import { OFFICE_CHANNEL, ROOM_ZONES, canEnterRoom, canUseChannel, dmChannel, dmPeer, roomChannel, zoneDisplayName, type RoomPass } from '@office/shared'
+import { OFFICE_CHANNEL, ROOM_ZONES, canEnterRoom, canUseChannel, dmChannel, dmPeer, roomChannel, type RoomPass } from '@office/shared'
 import { loadPeople, useRecords } from '../../access/data'
-import { browserUserId, useNet, type Person } from '../../net/room'
+import { browserUserId, roomName, useNet, type Person } from '../../net/room'
 
 type NameOf = (userId: string) => string | undefined
 
@@ -16,7 +16,7 @@ const slug = (name: string) => `# ${name.toLowerCase().replace(/\s+/g, '-')}`
 /** A channel's name for people: # office, # acme-room, or the other person's name. */
 export function channelLabel(channel: string, nameOf: NameOf): string {
   if (channel === OFFICE_CHANNEL) return '# office'
-  if (channel.startsWith('room:')) return slug(zoneDisplayName(channel.slice(5)))
+  if (channel.startsWith('room:')) return slug(roomName(channel.slice(5)))
   return nameOf(dmPeer(channel, browserUserId()) ?? '') ?? 'Direct message'
 }
 

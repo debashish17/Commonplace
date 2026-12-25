@@ -102,6 +102,7 @@ type Session = {
   /** The rooms this person may enter (see canEnterRoom); their role is on their player. */
   guestRooms: readonly string[];
   closedRooms: readonly string[];
+  roomNames?: RoomPass["roomNames"];
   route: Point[];
   inputs: InputQueue<SimPlayer>;
   moveHits: number[];
@@ -315,7 +316,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     player.x = at.x;
     player.z = at.z;
     this.state.players.set(sessionId, player);
-    this.sessions.set(sessionId, { guestRooms: who.guestRooms, closedRooms: who.closedRooms ?? [], route: [], inputs: new InputQueue<SimPlayer>(), moveHits: [] });
+    this.sessions.set(sessionId, { guestRooms: who.guestRooms, closedRooms: who.closedRooms ?? [], roomNames: who.roomNames, route: [], inputs: new InputQueue<SimPlayer>(), moveHits: [] });
   }
 
   private exit(sessionId: string): void {
@@ -403,7 +404,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   private passOf(sessionId: string): RoomPass | null {
     const player = this.state.players.get(sessionId);
     const session = this.sessions.get(sessionId);
-    return player && session ? { role: player.role, guestRooms: session.guestRooms, closedRooms: session.closedRooms } : null;
+    return player && session ? { role: player.role, guestRooms: session.guestRooms, closedRooms: session.closedRooms, roomNames: session.roomNames } : null;
   }
 
   private chatPerson(sessionId: string): ChatPerson | null {
@@ -438,11 +439,12 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
         continue;
       }
       if (player.name !== now.name) player.name = now.name;
-      const after: RoomPass = { role: now.role, guestRooms: now.guestRooms, closedRooms: now.closedRooms ?? [] };
+      const after: RoomPass = { role: now.role, guestRooms: now.guestRooms, closedRooms: now.closedRooms ?? [], roomNames: now.roomNames };
       if (JSON.stringify(before) === JSON.stringify(after)) continue;
       player.role = after.role;
       session.guestRooms = after.guestRooms;
       session.closedRooms = after.closedRooms;
+      session.roomNames = after.roomNames;
       this.calls.lostRooms(sessionId, ROOM_ZONES.filter((z) => canEnterRoom(before, z.id) && !canEnterRoom(after, z.id)).map((z) => z.id));
       this.clients.getById(sessionId)?.send(SERVER_MESSAGE.pass, after);
     }
