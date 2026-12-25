@@ -108,6 +108,7 @@ Status key: [ ] not started, [>] in progress, [x] done
 - Quieter inner pages and a seat on every chair (2026-12-24).
 - Two reviews, 46 findings fixed, an evaluation of the AI with 243 cases (2026-12-25): `REVIEW.md`, `PRODUCT_REVIEW.md`, `eval/README.md`.
 - Real spoken meetings over LiveKit, a faster first visit, guests see only what is theirs, and a deployment list (2026-12-25): `DEPLOY.md`.
+- No made-up reasons: a fault that such a meeting showed, with 22 new cases to measure it (2026-12-25): `eval/README.md`.
 - **Open:** deployment (a host, and your yes); speech to text better than Chrome's; pasting a transcript from another call tool (the next feature PRODUCT_REVIEW.md recommends). Parked by the owner: the open studio with islands and bridges.
 
 ---

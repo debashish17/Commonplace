@@ -86,6 +86,10 @@ should still read the access rules.
 Three people, each in a Chrome of their own with a spoken microphone, met in the Acme room over LiveKit Cloud. The
 earlier tests had typed the words in, so nobody had noticed the first two.
 
+After the fixes the meeting was held three more times (`pnpm test:spoken`). Each time 11 or 12% of the words were wrong or
+lost, every proposed change was right, and the approved one changed the record. The first of the three showed R33. Since
+that fix, "why did that change?" gets the reason that somebody had given.
+
 | Id | What happened | Now | Checked by |
 |---|---|---|---|
 | R27 | Chrome lost much of what people said after their first sentence, without an error: 38% of all words. | Each utterance is heard by itself: 22%. | `ear.test.ts`, `speech.test.ts`, `eval/README.md` |
@@ -94,6 +98,8 @@ earlier tests had typed the words in, so nobody had noticed the first two.
 | R30 | A camera or microphone that stopped by itself still showed as on, and long captions hid the newest words. | The call says so, and the newest line stays in view. | seen in the app |
 | R31 | People without a chosen character looked different on every visit. | Their look follows them. | `look.test.ts`, `office.test.ts` |
 | R32 | Whoever came while the server restarted was asked for a name, and then refused. | The page says that the office does not answer yet, and goes on by itself. | seen in the app |
+| R33 | **An invented reason.** Asked why a date had moved, the office named a blocked task from the same meeting. Nobody had said that. Ada wrote the same into a draft for a client. | A reason is given only when a record gives it; otherwise the answer says that the records do not say why. Notes keep who asked for a change and why. | `reasons.test.ts`, 22 new questions in the evaluation, `spoken/meeting.spec.ts` |
+| R34 | Now and then the notes and Ada guessed "he" or "she" for a teammate, and a draft carried the numbers of our own sources ("[3]") to the client. | Both write names. The numbers are taken out of every draft. | evaluation, `tools.test.ts` |
 
 Found along the way and also fixed: load errors that were never shown, "Loading…" that never ended when
 the brief failed, unread messages marked as read in a hidden tab, lists that redrew up to 20 times a second
@@ -105,9 +111,6 @@ while anyone walked, and offline drafts to a client that quoted an internal note
   written and has never run: nothing has been pushed. The browser tests are not in CI.
 - **Speech with real people.** Only computer voices were tried, one at a time and without noise. Chrome sends the sound
   of a business call to an online service to turn it into text (MDN), and the office says so.
-- **The last version in a real call.** The two spoken meetings were held before R27 to R30 were fixed. The new listening
-  code was measured outside a call, and seen to start in one. `pnpm test:spoken` is written to hold such a
-  meeting again, and has not been run yet.
 - **A real host.** The production build was run on one computer only, with real calls. `DEPLOY.md` lists what
   has never been tried.
 - **Load.** 15 people were measured for frame rate. Nobody has measured the server with 15 people

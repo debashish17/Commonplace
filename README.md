@@ -30,7 +30,7 @@ Without Supabase settings the office falls back to a name join (development only
 ```
 pnpm typecheck && pnpm lint && pnpm test   # the database tests need pnpm db:start and a fresh pnpm db:seed
 pnpm test:e2e      # the browser tests: lines are typed, not spoken, and the AI is the offline one
-pnpm test:spoken   # one real meeting: three Chromes talk over LiveKit (Windows voices, keys in .env.local); not run yet
+pnpm test:spoken   # one real meeting: three Chromes talk over LiveKit (Windows voices, keys in .env.local; two minutes)
 ```
 
 Private repository (the Mixamo people in `apps/web/public/assets/people/` must not be redistributed). The furniture kit is built from `/reference` by `blender-asset-pipeline/`.
