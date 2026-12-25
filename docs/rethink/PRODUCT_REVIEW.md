@@ -29,19 +29,18 @@ a small team could try it. The biggest gap left is that most talks with clients 
 | P9 | What Ada drafted was lost on a reload | Kept in My day, with tasks to tick off and what to do first |
 | P10 | Even the sign-in screen waited for one 3 MB script | It shows after 0.4 s on a 20 Mbit/s line (was 0.9 s), and the office 5.3 s after you choose who to be (was 7.0 s) |
 | P11 | Guests saw six sections, and five said "not for you" | They see Home: rooms, calls and chat. Notes, records, the brain and Ada are the team's |
+| P12 | There was no link to open. For a portfolio piece that matters more than any feature | https://commonplace-office.vercel.app, with a demo that needs no account |
 
 ## Still in the way, most important first
 
-1. **There is no link to open.** For a portfolio piece this matters more than any feature. The front page, a demo
-   without an account and the way onto the internet are ready (`DEPLOY.md`); it waits for the owner's yes.
-2. **Client calls happen elsewhere.** Clients never sign in, so what is promised on Zoom or Meet never arrives.
+1. **Client calls happen elsewhere.** Clients never sign in, so what is promised on Zoom or Meet never arrives.
    Next feature to build: paste a transcript from another tool into the same notes and approvals.
-3. **Notes hang on Chrome's free speech recognition.** It gets more than one word in five wrong (`eval/README.md`).
+2. **Notes hang on Chrome's free speech recognition.** It gets more than one word in five wrong (`eval/README.md`).
    The notes cope with that, but the transcript reads badly. Anybody in another browser is not captured, and only
    they are told. A paid speech service would fix both.
-4. **Invitations are not sent.** The admin copies the text and sends it. Sending needs a mail service.
-5. **Search by meaning is a stand-in** until there is an `EMBED_*` key.
-6. A new client has no Lead until somebody sets one, one deployment is one team (and the copies of its demo), and only
+3. **Invitations are not sent.** The admin copies the text and sends it. Sending needs a mail service.
+4. **Search by meaning is a stand-in** until there is an `EMBED_*` key.
+5. A new client has no Lead until somebody sets one, one deployment is one team (and the copies of its demo), and only
    the front page, the sign-in and the demo's door work on a phone.
 
 ## Where it differs from the approved design (Q53)

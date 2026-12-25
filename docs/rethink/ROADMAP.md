@@ -102,7 +102,7 @@ Status key: [ ] not started, [>] in progress, [x] done
 **You can try:** the full demo script from start to finish, recorded.
 - Demo script, seed data, performance pass, deployment (deployment needs your approval).
 - **Done 2026-12-24:** `docs/rethink/DEMO.md`: a 14-step, two-person script (setup, what to point out, fallbacks). `pnpm demo:seed` adds last week's Acme and Globex check-in (transcript, topics, timeline lines) to the seed; tests seed without it. `pnpm demo:record` plays the script with two scripted people in headed Chrome and keeps a video per person (copies in the git-ignored `recordings/`). Performance: SMAA instead of the composer's 4x MSAA took the office from 42 to 60 fps (vsync) at DPR 1.5, and 15 people from 35 to 45 fps; numbers in DEMO.md. Owner's remarks (2026-12-24): the room door and the action buttons share one row (no overlap); a pulsing ring instead of a capsule while a body loads, and the loading screen waits for the bodies of everyone already in; sit-down and stand-up moves play between standing and seated; the hint line is gone; the Office | Workspace toggle no longer moves between modes; the rail has a brand mark, icons, groups and a red count in each item's corner (also on the bell and Messages); the account controls are compact icon buttons; people ease round to their heading and walking blends in and out instead of snapping. Screens: `screens/m11-*.png`.
-- **Not done, still open:** deployment (needs your approval and a host). The sit-down move plays in place, so the body does not slide from beside the chair into it. The video files are not in git (size; Mixamo licence). Quieter inner pages came after M11.
+- **Not done, still open:** the sit-down move plays in place, so the body does not slide from beside the chair into it. The video files are not in git (size; Mixamo licence). Quieter inner pages came after M11.
 
 ## After M11 [x]
 - Quieter inner pages and a seat on every chair (2026-12-24).
@@ -110,8 +110,9 @@ Status key: [ ] not started, [>] in progress, [x] done
 - Real spoken meetings over LiveKit, a faster first visit, guests see only what is theirs, and a deployment list (2026-12-25): `DEPLOY.md`.
 - No made-up reasons: a fault that such a meeting showed, with 22 new cases to measure it (2026-12-25): `eval/README.md`.
 - The way in (2026-12-25): a front page, `/login`, and `/demo`, where each visitor gets an office of their own with a scripted meeting. Several offices share one database, kept apart. "Set up your office" sits in Workspace → Home, and a client's room is called after the client.
-- Getting online is prepared and rehearsed, not done (2026-12-25): `DEPLOY.md`, `pnpm hosted`.
-- **Open:** deployment (the hosted values, and your yes); a mail service, to invite others; speech to text better than Chrome's; pasting a transcript from another call tool (the next feature PRODUCT_REVIEW.md recommends). Parked by the owner: the open studio with islands and bridges.
+- Online (2026-12-25): https://commonplace-office.vercel.app. `DEPLOY.md` says how; `pnpm hosted deploy` puts up a new version.
+- The repository is public and has no character files in it. A copy without them shows people as simple figures (2026-12-25).
+- **Open:** a mail service, to invite others; speech to text better than Chrome's; pasting a transcript from another call tool (the next feature PRODUCT_REVIEW.md recommends). Parked by the owner: the open studio with islands and bridges.
 
 ---
 

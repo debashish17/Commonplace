@@ -1,17 +1,32 @@
-# Putting Commonplace on the internet
+# Commonplace on the internet
 
-**Nothing is online yet.** On 25 December 2026 the way there was rehearsed on one computer, against a second,
-empty Supabase project: the database, the owner's first visit, a client, an invitation, a stranger, and the demo
-with the live AI. The server ran as its finished image on Linux, limited to the 512 MB of a small machine; it used
-70. Steps marked ○ have not been tried, because they need the real hosts.
+Online since 25 December 2026. Anybody may try the demo; the team's own office is by invitation.
+
+| | |
+|---|---|
+| The page | https://commonplace-office.vercel.app |
+| Its server | https://commonplace-office.fly.dev, which says at `/health` how it is |
+| Its database | The project `commonplace-office` at Supabase |
+
+## A new version
+
+```
+pnpm hosted deploy
+```
+It checks the values, adds new tables to the database, puts up the server, builds the page, puts that up, and looks
+whether both are there. `deploy server` and `deploy page` do one of the two. Nothing goes online by itself: a push to
+GitHub only runs the tests. (On 25 December these steps were done one by one; as one command they have not run yet.)
+
+After a changed value in `.env.hosted.local`, run `pnpm hosted secrets` first. Without pnpm on the PATH,
+`node apps/server/scripts/hosted.mjs` does the same as `pnpm hosted`.
 
 ## Where each part goes
 
 | Part | Where | Why there |
 |---|---|---|
-| Database, sign-in, uploads | Supabase, a new and empty project in Singapore | The server asks it many times for one page, so both belong in one place. The region of a project cannot be changed later. From India, Singapore answers in 82 ms and Frankfurt in 176; Fly has no place in Mumbai |
+| Database, sign-in, uploads | Supabase, a project of its own in Singapore | The server asks it many times for one page, so both belong in one place. The region of a project cannot be changed later. From India, Singapore answers in 82 ms and Frankfurt in 176; Fly has no place in Mumbai |
 | The server: one Node process with the rooms, the API and the AI's work | Fly.io in Singapore | Always on, takes WebSockets, and builds from this folder: nothing has to be pushed to a repository first |
-| The page: 41 MB of files | Vercel | Takes a finished folder. The people are not in git, so a host that builds from git would ship an empty office |
+| The page: 41 MB of files | Vercel | Takes a finished folder. The people are not in git, so a host that builds from git would ship an office of simple figures |
 | Sound and video of calls | The LiveKit Cloud project in `.env.local` | Without it, calls connect in silence |
 | AI | The endpoint in `.env.local` | Without it, simple offline rules take the notes and answer, much worse |
 | Email | Any SMTP service, connected to Supabase | Needed to invite others. Supabase's own mail writes only to your project's team, twice an hour, which is enough for the owner |
@@ -19,29 +34,29 @@ with the live AI. The server ran as its finished image on Linux, limited to the 
 **Never two servers.** Each would be an office of its own, with its own rooms and people. `fly.toml` stops the old
 one before it starts the new one, and the first deploy needs `--ha=false`, or Fly makes two.
 
-The old app lives on Fly and Vercel already, so both accounts exist. Render has a server in Singapore too ($7 a
-month), but takes its code from a repository or an image registry, not from a folder.
+Render has a server in Singapore too ($7 a month), but takes its code from a repository or an image registry, not from
+a folder.
 
-## Before the first time
+## From nothing
 
-**The owner's part is one command**, in a terminal window of its own, because the sign-ins ask for things there: ○
+For another office, or if this one is lost. **One command**, in a terminal window of its own, because the sign-ins ask
+for things there:
 ```
-node apps/server/scripts/hosted.mjs setup      # or pnpm hosted setup, if pnpm is on the PATH
+pnpm hosted setup
 ```
 1. It opens the browser for Supabase, Fly and Vercel, each only if it does not know this computer yet. Supabase shows a
    code there, which goes into the terminal.
 2. It makes the project at Supabase, next to the server, with a password made up on this computer, waits until it is
    awake, and writes its address, key and database into `.env.hosted.local`. What stood there before stays as a comment.
+   Emailed links may then lead to the page and nowhere else.
 3. It checks all of it, makes the app at Fly, and hands it the settings.
 
-Stopped halfway, it goes on from there the next time. It was rehearsed with Supabase's real tool against a stand-in for
-its API. What it needs first:
+Stopped halfway, it goes on from there the next time. After it, `pnpm hosted deploy`. What it needs first:
 
-- **The tools**, on the owner's computer since 25 December:
-  `powershell -Command "iwr https://fly.io/install.ps1 -useb | iex"` and `npm i -g vercel`.
+- **The tools:** `powershell -Command "iwr https://fly.io/install.ps1 -useb | iex"` and `npm i -g vercel`.
 - **A card at Fly:** without one it stops a server after five minutes.
-- **Room at Supabase:** a free account has two projects. The one of the old app does not do for the office: it is in
-  Frankfurt, and tables of the same names are in it.
+- **Room at Supabase:** a free account has two projects.
+- **A name nobody has:** in `fly.toml`, and in `SERVER_URL` and `PAGE_URL`.
 - **The values**, in `.env.hosted.local` beside `.env.local`. Git ignores it. The settings for calls and the AI are
   taken from `.env.local`, unless a line here says otherwise.
 
@@ -56,33 +71,12 @@ its API. What it needs first:
 | `DATABASE_URL` | Filled in. By hand: Connect → Session pooler, port 5432, with the password where it says `[YOUR-PASSWORD]`. Not the transaction pooler (6543): the server listens there for changed rights |
 | `DATABASE_PASSWORD` | Made up by the command. Nobody else has it, and Supabase never shows it again, only resets it |
 
-## Going online
-
-```
-pnpm hosted                      # what is missing or wrong, by name and never by value
-pnpm hosted database --push      # the tables, the rules and the place for uploads
-```
-In the Supabase dashboard, under Authentication → URL Configuration: the page's address as **Site URL**, and the same
-with `/office` at the end as a **Redirect URL**. Without them, emailed links lead nowhere. "Confirm email" stays on. ○
-
-```
-fly deploy --ha=false                   # ○ then <SERVER_URL>/health says {"ok":true,"ai":"model"}
-pnpm hosted page                        # builds the page for these addresses
-cd apps/web
-vercel deploy --prebuilt --prod         # ○ asks once for the project; its name makes the page's address
-```
-If the name of the app is taken at Fly, pick another, in `fly.toml` and in `SERVER_URL`. If Vercel gives the page another
-address than `PAGE_URL`, correct that line and Supabase's two, then repeat these steps from `pnpm hosted secrets`.
-Without pnpm on the PATH, `node apps/server/scripts/hosted.mjs` does the same as `pnpm hosted`.
-
 Now open the page and sign in with the `OWNER_EMAIL` address. "Set up your office", under Workspace → Home, leads
 through the first client, the first invitation and the first room. The text of an invitation is copied and sent by hand.
 
-**Later:** `pnpm hosted database --push` if there are new migrations, then `fly deploy`, then `pnpm hosted page` and
-`vercel deploy` as above. After a changed value: `pnpm hosted secrets` and `fly deploy`. The page keeps its addresses
-in its files, so for it a changed value means a new build.
+`pnpm hosted` alone says what is missing or wrong, by name and never by value.
 
-## The demo, once it is public
+## The demo
 
 - Each visitor gets an office of their own, with Maya, Theo, Priya and Sam. Nobody can see into the team's office or
   into another copy. A copy lasts an hour at most, and is deleted with its accounts.
@@ -142,8 +136,8 @@ microphone. Every unknown address shows `index.html`; what a browser may keep is
 ## Not in the build
 
 - `assets/catalogue` and `assets/trial`: the furniture review sheet and the character trial, 49 MB.
-- The people come from Mixamo. They may be part of the running office, but may not be handed out as files. Keep the
-  repository private.
+- The people come from Mixamo. They may be part of the running office, but may not be handed out as files, so they are
+  not in the repository. Only a computer that has `apps/web/public/assets/people` can put up the page.
 
 ## What it may cost each month
 
