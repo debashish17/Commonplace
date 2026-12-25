@@ -24,35 +24,43 @@ month), but takes its code from a repository or an image registry, not from a fo
 
 ## Before the first time
 
-1. **Supabase:** create a project in Singapore, and save the database password while you do: it is never shown
-   again, only reset. The project of the old app does not do: it is in Frankfurt, and tables of the same names are in it.
-2. **Two tools** (on the owner's computer since 25 December), each with a sign-in: ○
-   ```
-   powershell -Command "iwr https://fly.io/install.ps1 -useb | iex"     # then open a new terminal
-   fly auth login
-   npm i -g vercel
-   vercel login
-   ```
-   Fly stops a server after five minutes until the account has a card.
-3. **The values**, in `.env.hosted.local` beside `.env.local`. Git ignores it. The settings for calls and the AI are
-   taken from `.env.local`, unless a line here says otherwise.
+**The owner's part is one command**, in a terminal window of its own, because the sign-ins ask for things there: ○
+```
+node apps/server/scripts/hosted.mjs setup      # or pnpm hosted setup, if pnpm is on the PATH
+```
+1. It opens the browser for Supabase, Fly and Vercel, each only if it does not know this computer yet. Supabase shows a
+   code there, which goes into the terminal.
+2. It makes the project at Supabase, next to the server, with a password made up on this computer, waits until it is
+   awake, and writes its address, key and database into `.env.hosted.local`. What stood there before stays as a comment.
+3. It checks all of it, makes the app at Fly, and hands it the settings.
 
-| Name | Where to find it |
+Stopped halfway, it goes on from there the next time. It was rehearsed with Supabase's real tool against a stand-in for
+its API. What it needs first:
+
+- **The tools**, on the owner's computer since 25 December:
+  `powershell -Command "iwr https://fly.io/install.ps1 -useb | iex"` and `npm i -g vercel`.
+- **A card at Fly:** without one it stops a server after five minutes.
+- **Room at Supabase:** a free account has two projects. The one of the old app does not do for the office: it is in
+  Frankfurt, and tables of the same names are in it.
+- **The values**, in `.env.hosted.local` beside `.env.local`. Git ignores it. The settings for calls and the AI are
+  taken from `.env.local`, unless a line here says otherwise.
+
+| Name | What it is |
 |---|---|
-| `SUPABASE_URL` | Supabase → Connect. `https://<letters>.supabase.co` |
-| `SUPABASE_ANON_KEY` | Supabase → Settings → API Keys: the publishable key, `sb_publishable_…`. Not the secret one: the office does not need it, and it opens everything |
-| `DATABASE_URL` | Supabase → Connect → Session pooler, port 5432, with your password where it says `[YOUR-PASSWORD]`. Not the transaction pooler (6543): the server listens there for changed rights |
 | `OWNER_EMAIL` | Your own address. Whoever opens the sign-in link sent there owns the office |
 | `SERVER_URL` | `https://<app>.fly.dev`, with the name of the app in `fly.toml` |
 | `PAGE_URL` | `https://<project>.vercel.app` |
 | `DEMO_PASSWORD` | 16 random characters or more open the demo to visitors. Left out: no demo |
+| `SUPABASE_URL` | Filled in by the command. By hand: Supabase → Connect. `https://<letters>.supabase.co` |
+| `SUPABASE_ANON_KEY` | Filled in. By hand: Settings → API Keys, the publishable key, `sb_publishable_…`. Not the secret one: the office does not need it, and it opens everything |
+| `DATABASE_URL` | Filled in. By hand: Connect → Session pooler, port 5432, with the password where it says `[YOUR-PASSWORD]`. Not the transaction pooler (6543): the server listens there for changed rights |
+| `DATABASE_PASSWORD` | Made up by the command. Nobody else has it, and Supabase never shows it again, only resets it |
 
 ## Going online
 
 ```
 pnpm hosted                      # what is missing or wrong, by name and never by value
 pnpm hosted database --push      # the tables, the rules and the place for uploads
-pnpm hosted secrets              # ○ makes the app at Fly, if there is none, and hands it the settings
 ```
 In the Supabase dashboard, under Authentication → URL Configuration: the page's address as **Site URL**, and the same
 with `/office` at the end as a **Redirect URL**. Without them, emailed links lead nowhere. "Confirm email" stays on. ○
