@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addSources, cited, matchClients, type Ctx } from "./tools.js";
+import { addSources, cited, matchClients, unmarked, type Ctx } from "./tools.js";
 
 const clients = [{ name: "Acme Co" }, { name: "Acme Labs" }, { name: "Globex" }];
 
@@ -27,5 +27,10 @@ describe("Ada's citations", () => {
     const out = cited(ctx, "C is late [3], and so is A [1, 9]. Made up [7].");
     expect(out.reply).toBe("C is late [1], and so is A [2]. Made up.");
     expect(out.sources.map((s) => [s.n, s.refId])).toEqual([[1, "c"], [2, "a"]]);
+  });
+
+  it("stay out of what the client reads", () => {
+    const draft = { title: "Update [1]", body: "Hi Ruth,\n- Security check: due 12 Feb 2027 [3].\n- Meter data: blocked [4][5], see page [2, 7]\n[your name]" };
+    expect(unmarked(draft)).toEqual({ title: "Update", body: "Hi Ruth,\n- Security check: due 12 Feb 2027.\n- Meter data: blocked, see page\n[your name]" });
   });
 });

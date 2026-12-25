@@ -15,6 +15,8 @@ export type NotesScore = {
   clientsWanted: number; clientsFound: number; clientsWrong: number;
   /** Everything wanted, and nothing more. */
   exact: boolean;
+  /** The reason somebody gave is in the notes; null when nobody gave one. */
+  whyKept: boolean | null;
   notes: string[];
   ms: number; by: string;
 };
@@ -47,13 +49,15 @@ export function scoreNotes(c: NotesCase, topics: CheckedTopic[], ms: number, by:
     else wrong.push(`${client}: ${p.action} ${p.target} ${p.targetId ?? nameOf(p)} ${JSON.stringify(p.fields)}`);
   }
   const about = new Set(topics.map((t) => t.clientId).filter((x): x is string => Boolean(x)));
+  const written = topics.filter((t) => t.clientId && c.clients.includes(t.clientId)).map((t) => t.summary.toLowerCase()).join(" ");
+  const whyKept = c.why ? c.why.some((w) => written.includes(w)) : null;
   const clientsWrong = [...about].filter((x) => !c.clients.includes(x) && !(c.also ?? []).includes(x)).length;
   return {
     id: c.id, split: c.split, about: c.about,
     wanted: c.expected.length, found: c.expected.length - open.length,
     proposed: placed.length - fair, wrong: wrong.length,
     clientsWanted: c.clients.length, clientsFound: c.clients.filter((x) => about.has(x)).length, clientsWrong,
-    exact: open.length === 0 && wrong.length === 0,
+    exact: open.length === 0 && wrong.length === 0, whyKept,
     notes: [...open.map((e) => `missed ${e.client}: ${e.action} ${e.target} ${e.record ?? e.says?.join(" ")} ${JSON.stringify(e.fields ?? {})}`), ...wrong.map((w) => `wrong ${w}`)],
     ms, by,
   };
@@ -69,6 +73,7 @@ export function summarizeNotes(rows: NotesScore[]) {
     meetings: rows.length, exact: rows.filter((r) => r.exact).length,
     wanted, found, recall: pct(found, wanted), proposed, right: proposed - wrong, precision: pct(proposed - wrong, proposed),
     quiet: quiet.length, keptQuiet: quiet.filter((r) => r.proposed === 0).length,
+    reasons: rows.filter((r) => r.whyKept !== null).length, reasonsKept: rows.filter((r) => r.whyKept).length,
     clientsWanted: sum(rows, (r) => r.clientsWanted), clientsFound: sum(rows, (r) => r.clientsFound), clientsWrong: sum(rows, (r) => r.clientsWrong),
     fallbacks: rows.filter((r) => r.by === "fixture").length,
   };

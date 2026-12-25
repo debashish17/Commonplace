@@ -4,10 +4,10 @@ The meetings were spoken by computer voices and heard by Chrome on 2026-12-25, t
 
 Meetings rethink-notes-1, held on 2027-02-01. No model calls.
 
-| | Meetings | Exactly right | Changes found | Proposed changes that are right | Quiet meetings kept quiet | Clients placed |
-|---|---|---|---|---|---|---|
-| dev | 16 | 6 | 1/15 (6.7%) | 1/2 (50%) | 6/6 | 7/15, 0 wrong |
-| held-out | 10 | 2 | 0/14 (0%) | 0/0 (-%) | 2/2 | 6/11, 0 wrong |
+| | Meetings | Exactly right | Changes found | Proposed changes that are right | Quiet meetings kept quiet | Clients placed | Reasons written down |
+|---|---|---|---|---|---|---|---|
+| dev | 16 | 6 | 1/15 (6.7%) | 1/2 (50%) | 6/6 | 7/15, 0 wrong | 2/5 |
+| held-out | 10 | 2 | 0/14 (0%) | 0/0 (-%) | 2/2 | 6/11, 0 wrong | 2/4 |
 
 ## Not exactly right
 

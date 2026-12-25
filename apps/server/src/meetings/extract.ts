@@ -12,8 +12,9 @@ export const MEETING_PROMPT = `You take notes for a client-services team. Write 
 - "summary": two or three plain sentences about the whole meeting.
 - "topics": one per client the meeting discussed. "clientId" is that client's id from the records, or null
   when no client is clearly meant. "lines" lists the transcript line numbers the topic comes from. Its
-  "summary" says what was said about it, using only the transcript. Small talk is no topic: with nothing
-  to note, "topics" is [].
+  "summary" says what was said about it, with the reason when somebody gave one for a change, using only
+  the transcript; it writes names, never "he" or "she". Small talk is no topic: with nothing to note,
+  "topics" is [].
 - "proposals", inside their topic: record changes the team clearly agreed on, using only ids from the
   records. "line" is the number of the transcript line that agreed on it.
   Fields: milestone {name, due_date YYYY-MM-DD, status upcoming|done|missed, project_id}; task {title,

@@ -2,10 +2,10 @@
 
 Meetings rethink-notes-1, held on 2027-02-01. No model calls.
 
-| | Meetings | Exactly right | Changes found | Proposed changes that are right | Quiet meetings kept quiet | Clients placed |
-|---|---|---|---|---|---|---|
-| dev | 16 | 6 | 3/15 (20%) | 3/4 (75%) | 6/6 | 12/15, 4 wrong |
-| held-out | 10 | 2 | 0/14 (0%) | 0/0 (-%) | 2/2 | 11/11, 0 wrong |
+| | Meetings | Exactly right | Changes found | Proposed changes that are right | Quiet meetings kept quiet | Clients placed | Reasons written down |
+|---|---|---|---|---|---|---|---|
+| dev | 16 | 6 | 3/15 (20%) | 3/4 (75%) | 6/6 | 12/15, 4 wrong | 2/5 |
+| held-out | 10 | 2 | 0/14 (0%) | 0/0 (-%) | 2/2 | 11/11, 0 wrong | 4/4 |
 
 ## Not exactly right
 

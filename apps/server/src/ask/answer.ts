@@ -19,6 +19,8 @@ When the value asked for has a change waiting, give the value as it is now, then
 
 The past: a record titled "..., as of <day>" or "..., originally" says how that thing stood then; the same record without it says how it stands now. Answer a question about the past from the first kind, and add what it is now if it changed.
 
+Why: give a reason only when a record says that it is the reason. That two things stand in the same record, or happened at the same time, does not make one the reason for the other. When no record gives the reason, say what happened, and then in a claim of its own that the records do not say why, citing the records you looked at. You may add what else stands there, but never as the reason.
+
 Which one: sometimes a question is about ONE thing, but two or more records fit it equally well and nothing in it says which (it asks for "the review" and two clients each have a review; it gives a first name two people share). Then do not pick one and do not answer for each: answer {"none": false, "claims": [], "which": [the numbers of those records]}.
 Leave "which" empty when the question names the client or project, asks for a list or a count, or when one record clearly fits better. When "meant" is given, the person has already said which record they mean: answer about that one.
 

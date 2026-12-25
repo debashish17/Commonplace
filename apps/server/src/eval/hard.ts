@@ -33,11 +33,14 @@ export type HardCase = {
 type Change = { key: string; at: string; status: "approved" | "pending" | "rejected"; asked: string; decided?: string; decidedAt?: string; from: Record<string, string | null>; to: Record<string, string | null>; summary: string };
 type HardMilestone = { key: string; name: string; due: string; status: "upcoming" | "done"; changes?: Change[] };
 type HardTask = { key: string; title: string; owner: string; due: string; status: "todo" | "in_progress" | "blocked" | "done"; note?: string; changes?: Change[] };
-type HardClient = {
-  key: string; split: Split; name: string; contact: [string, string]; team: string[]; project: string;
-  milestones: HardMilestone[]; tasks: HardTask[]; promises: { key: string; text: string; owner: string; due: string }[];
+export type HardClient = {
+  key: string; split: Split; name: string; status?: Client["status"]; contact: [string, string]; team: string[]; project: string;
+  milestones: HardMilestone[]; tasks: HardTask[]; promises: { key: string; text: string; owner: string; due: string; status?: "open" | "kept" | "broken" }[];
+  /** What a meeting's notes say, and what somebody wrote on the timeline. */
+  meetings?: { day: string; notes: string }[];
+  lines?: { day: string; by: string; text: string }[];
 };
-const approved = (key: string, day: string, asked: string, by: string, from: Record<string, string>, to: Record<string, string>, summary: string): Change =>
+export const approved = (key: string, day: string, asked: string, by: string, from: Record<string, string>, to: Record<string, string>, summary: string): Change =>
   ({ key, at: day, status: "approved", asked, decided: by, decidedAt: day, from, to, summary });
 
 export const HARD_CLIENTS: HardClient[] = [
@@ -102,20 +105,28 @@ export const HARD_CLIENTS: HardClient[] = [
 /** The id of one of their records: hid("press", "deadline"). */
 export const hid = (client: string, record = "client"): string => evalId(`hard:${client}.${record}`);
 
-/** Add the four clients to a loaded corpus, their past included, as the app would have written it. */
-export async function loadHard(sql: postgres.Sql, corpus: Corpus): Promise<void> {
+/** Add clients to a loaded corpus, their past included, as the app would have written it. */
+export async function loadHard(sql: postgres.Sql, corpus: Corpus, more: HardClient[] = HARD_CLIENTS): Promise<void> {
   const pid = (k: string) => corpus.people.find((p) => p.key === k)!.id;
   const nine = (day: string) => `${day}T09:00:00Z`;
   const real = (values: Record<string, string | null>) => ("owner_id" in values ? { ...values, owner_id: values.owner_id && pid(values.owner_id) } : values);
   await sql.begin(async (tx) => {
-    for (const c of HARD_CLIENTS) {
+    for (const c of more) {
       const [cid, project] = [hid(c.key), hid(c.key, "project")];
-      await tx`insert into public.clients (id, name, status, contact_name, contact_role, created_at) values (${cid}, ${c.name}, 'active', ${c.contact[0]}, ${c.contact[1]}, ${nine("2026-12-01")})`;
+      await tx`insert into public.clients (id, name, status, contact_name, contact_role, created_at) values (${cid}, ${c.name}, ${c.status ?? "active"}, ${c.contact[0]}, ${c.contact[1]}, ${nine("2026-12-01")})`;
       for (const [i, k] of c.team.entries()) await tx`insert into public.client_team (client_id, person_id, is_lead) values (${cid}, ${pid(k)}, ${i === 0})`;
       await tx`insert into public.projects (id, client_id, name, created_at) values (${project}, ${cid}, ${c.project}, ${nine("2026-12-01")})`;
       for (const m of c.milestones) await tx`insert into public.milestones (id, project_id, name, due_date, status, created_at) values (${hid(c.key, m.key)}, ${project}, ${m.name}, ${m.due}, ${m.status}, ${nine("2026-12-01")})`;
       for (const t of c.tasks) await tx`insert into public.tasks (id, project_id, title, owner_id, due_date, status, note, created_at) values (${hid(c.key, t.key)}, ${project}, ${t.title}, ${pid(t.owner)}, ${t.due}, ${t.status}, ${t.note ?? null}, ${nine("2026-12-01")})`;
-      for (const p of c.promises) await tx`insert into public.promises (id, client_id, text, owner_id, due_date, created_at) values (${hid(c.key, p.key)}, ${cid}, ${p.text}, ${pid(p.owner)}, ${p.due}, ${nine("2026-12-01")})`;
+      for (const p of c.promises) await tx`insert into public.promises (id, client_id, text, owner_id, due_date, status, created_at) values (${hid(c.key, p.key)}, ${cid}, ${p.text}, ${pid(p.owner)}, ${p.due}, ${p.status ?? "open"}, ${nine("2026-12-01")})`;
+      for (const l of c.lines ?? []) await tx`insert into public.timeline (client_id, project_id, kind, text, actor_id, at) values (${cid}, ${project}, 'note', ${l.text}, ${pid(l.by)}, ${nine(l.day)})`;
+      for (const { day, notes } of c.meetings ?? []) {
+        const id = hid(c.key, `meeting.${day}`);
+        await tx`insert into public.meetings (id, call_id, started_at, ended_at, attendees) values (${id}, ${`eval-${c.key}-${day}`}, ${`${day}T08:00:00Z`}, ${`${day}T08:30:00Z`}, ${c.team.map(pid)}::uuid[])`;
+        await tx`insert into public.meeting_summaries (meeting_id, text) values (${id}, ${notes})`;
+        await tx`insert into public.meeting_topics (id, meeting_id, client_id, project_id, title, summary) values (${hid(c.key, `topic.${day}`)}, ${id}, ${cid}, ${project}, ${c.project}, ${notes})`;
+        await tx`insert into public.timeline (client_id, project_id, kind, text, meeting_id, at) values (${cid}, ${project}, 'meeting', ${`Meeting: ${notes}`.slice(0, 300)}, ${id}, ${`${day}T08:30:00Z`})`;
+      }
       const records = [...c.milestones.map((m) => ({ target: "milestone", r: m, name: { name: m.name } })), ...c.tasks.map((t) => ({ target: "task", r: t, name: { title: t.title } }))];
       for (const { target, r, name } of records) for (const ch of r.changes ?? []) {
         const id = hid(c.key, `${r.key}.${ch.key}`);

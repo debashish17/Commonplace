@@ -4,20 +4,22 @@
   "cases": 26,
   "mode": "live",
   "model": "openai-compatible:muse-ember-1.1",
-  "ranAt": "2026-12-25T08:56:47.299Z"
+  "ranAt": "2026-12-25T10:35:55.371Z"
  },
  "bySplit": {
   "dev": {
    "meetings": 16,
-   "exact": 16,
+   "exact": 15,
    "wanted": 15,
    "found": 15,
    "recall": 100,
-   "proposed": 15,
+   "proposed": 16,
    "right": 15,
-   "precision": 100,
+   "precision": 93.8,
    "quiet": 6,
    "keptQuiet": 6,
+   "reasons": 5,
+   "reasonsKept": 5,
    "clientsWanted": 15,
    "clientsFound": 15,
    "clientsWrong": 0,
@@ -34,6 +36,8 @@
    "precision": 100,
    "quiet": 2,
    "keptQuiet": 2,
+   "reasons": 4,
+   "reasonsKept": 4,
    "clientsWanted": 11,
    "clientsFound": 11,
    "clientsWrong": 0,
@@ -53,9 +57,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": true,
    "notes": [],
-   "ms": 3225,
-   "by": "model"
+   "ms": 3356,
+   "by": "model",
+   "written": [
+    "Tomas Ferreira said the Northwind Traders legal team needs two more weeks with the contract, so the 26 March go-live cannot happen. The legal team asked for 9 April, and Rosa Lindqvist agreed to move the portal go-live to 9 April."
+   ],
+   "waited": 0
   },
   {
    "id": "d-2",
@@ -69,9 +78,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 3271,
-   "by": "model"
+   "ms": 2621,
+   "by": "model",
+   "written": [
+    "Chiara Russo asked whether to push the design freeze by a week. Grace Liu said the change would give the illustrators some air, and Chiara Russo said the change would also eat into testing. Rosa Lindqvist said not to push the design freeze, and Chiara Russo confirmed the design freeze stays on the 8th."
+   ],
+   "waited": 0
   },
   {
    "id": "d-3",
@@ -85,9 +99,15 @@
    "clientsFound": 2,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 3143,
-   "by": "model"
+   "ms": 3021,
+   "by": "model",
+   "written": [
+    "Chiara Russo said Copperleaf Studio confirmed the Booking site go-live moves to 19 March.",
+    "Ben Okafor said Delta Freight are fine with the beta but want the Tracking API go-live on 16 April instead of 9 April, and Rosa Lindqvist agreed to do 16 April."
+   ],
+   "waited": 0
   },
   {
    "id": "d-4",
@@ -101,9 +121,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": true,
    "notes": [],
-   "ms": 2591,
-   "by": "model"
+   "ms": 2585,
+   "by": "model",
+   "written": [
+    "Tomas Ferreira said the Northwind Traders mobile app beta release would slip to Friday 12 March, but Aiko Tanaka said the store review takes a week on top of that. Tomas Ferreira and Aiko Tanaka agreed to make the beta release 19 March instead of 12 March."
+   ],
+   "waited": 0
   },
   {
    "id": "d-5",
@@ -117,9 +142,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 4732,
-   "by": "model"
+   "ms": 3254,
+   "by": "model",
+   "written": [
+    "Ben Okafor said Ben Okafor is nearly through the API contract and will have the review finished this Thursday. Rosa Lindqvist confirmed the contract review is due Thursday. Ben Okafor said search ranking can wait because nobody is asking for search ranking."
+   ],
+   "waited": 0
   },
   {
    "id": "d-6",
@@ -133,9 +163,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": true,
    "notes": [],
-   "ms": 3587,
-   "by": "model"
+   "ms": 3398,
+   "by": "model",
+   "written": [
+    "Grace Liu confirmed the legacy reports are all exported and done. Aiko Tanaka said Set up staging cannot progress because the staging server is out of disk space until Northwind Labs IT adds more, and Rosa Lindqvist said Set up staging should be marked blocked and Rosa Lindqvist will chase Northwind Labs IT."
+   ],
+   "waited": 0
   },
   {
    "id": "d-7",
@@ -149,9 +184,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 2347,
-   "by": "model"
+   "ms": 2696,
+   "by": "model",
+   "written": [
+    "Chiara Russo said Copperleaf Studio still needed somebody to write the accessibility checklist. Grace Liu said Grace Liu would do it by the 10th, and Chiara Russo confirmed the 10th of February works."
+   ],
+   "waited": 0
   },
   {
    "id": "d-8",
@@ -165,9 +205,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 2989,
-   "by": "model"
+   "ms": 2942,
+   "by": "model",
+   "written": [
+    "Karl Jensen said Delta Freight needs to see the penetration test results before signing off the beta. Ben Okafor agreed Delta Freight will receive the penetration test results by 12 February, and Ben Okafor confirmed the beta date stands."
+   ],
+   "waited": 0
   },
   {
    "id": "d-9",
@@ -181,9 +226,12 @@
    "clientsFound": 0,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 1649,
-   "by": "model"
+   "ms": 2074,
+   "by": "model",
+   "written": [],
+   "waited": 0
   },
   {
    "id": "d-10",
@@ -197,9 +245,14 @@
    "clientsFound": 0,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 3730,
-   "by": "model"
+   "ms": 4402,
+   "by": "model",
+   "written": [
+    "Halcyon Hotels called again and would like a quote for a booking engine similar to the booking engine for Copperleaf Studio. Rosa Lindqvist said Rosa Lindqvist would write Halcyon Hotels a quote by Friday, and Chiara Russo asked Rosa Lindqvist to send the quote to Chiara Russo before it goes out."
+   ],
+   "waited": 0
   },
   {
    "id": "d-11",
@@ -213,9 +266,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": true,
    "notes": [],
-   "ms": 1900,
-   "by": "model"
+   "ms": 2756,
+   "by": "model",
+   "written": [
+    "Grace Liu said Northwind Labs asked about the data migration cut-over. Grace Liu said Northwind Labs cannot do the 20th because the warehouse is counting stock. Aiko Tanaka proposed the 27th of February, and Grace Liu confirmed the cut-over is now the 27th."
+   ],
+   "waited": 0
   },
   {
    "id": "d-12",
@@ -229,9 +287,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 3616,
-   "by": "model"
+   "ms": 3629,
+   "by": "model",
+   "written": [
+    "Omar Haddad asked Grace Liu how the export was going, and Grace Liu said the export was still in progress with no change since last week."
+   ],
+   "waited": 0
   },
   {
    "id": "d-13",
@@ -245,9 +308,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 2110,
-   "by": "model"
+   "ms": 2931,
+   "by": "model",
+   "written": [
+    "Tomas Ferreira asked about the Northwind Traders go-live and design freeze dates. Rosa Lindqvist confirmed the go-live is still 26 March with no change, and the design freeze on 12 February is also unchanged."
+   ],
+   "waited": 0
   },
   {
    "id": "d-14",
@@ -261,9 +329,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 2317,
-   "by": "model"
+   "ms": 2279,
+   "by": "model",
+   "written": [
+    "Ben Okafor said Delta Freight's vendor still has not sent the keys. Rosa Lindqvist said if the vendor slips again, they would have to move the beta to 12 March. Ben Okafor suggested waiting to see what the vendor says on Wednesday, and Rosa Lindqvist agreed to decide then."
+   ],
+   "waited": 0
   },
   {
    "id": "d-15",
@@ -277,9 +350,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 5048,
-   "by": "model"
+   "ms": 3683,
+   "by": "model",
+   "written": [
+    "Rosa Lindqvist asked who would take the privacy notice for Copperleaf Studio because Chiara Russo is off from Wednesday. Grace Liu took the privacy notice task. Chiara Russo said the load test stays with Chiara Russo because Chiara Russo is back before the load test."
+   ],
+   "waited": 0
   },
   {
    "id": "d-16",
@@ -287,15 +365,22 @@
    "about": "a long round with four changes in it",
    "wanted": 4,
    "found": 4,
-   "proposed": 4,
-   "wrong": 0,
+   "proposed": 5,
+   "wrong": 1,
    "clientsWanted": 1,
    "clientsFound": 1,
    "clientsWrong": 0,
-   "exact": true,
-   "notes": [],
-   "ms": 5259,
-   "by": "model"
+   "exact": false,
+   "whyKept": true,
+   "notes": [
+    "wrong traders: create task tell northwind traders the design freeze moved to 19 february {\"title\":\"Tell Northwind Traders the design freeze moved to 19 February\",\"status\":\"todo\",\"owner_id\":\"tomas\",\"project_id\":\"traders.portal\"}"
+   ],
+   "ms": 5496,
+   "by": "model",
+   "written": [
+    "Tomas Ferreira said the single sign-on certificate arrived on Friday and Tomas Ferreira had started work on single sign-on, while account migration was progressing more slowly than hoped. Aiko Tanaka said the mobile app login timeout was fixed and shipped, the launch email had not been started, and bringing in marketing help remained undecided. Rosa Lindqvist agreed to move the design freeze to 19 February because the Northwind Traders team would be away that week, and Tomas Ferreira said Tomas Ferreira would tell Northwind Traders. Rosa Lindqvist confirmed the launch plan had been sent last Thursday."
+   ],
+   "waited": 0
   },
   {
    "id": "h-1",
@@ -309,9 +394,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": true,
    "notes": [],
-   "ms": 2604,
-   "by": "model"
+   "ms": 2871,
+   "by": "model",
+   "written": [
+    "Ben Okafor said the auditors for Evergreen Bank cannot come on the seventeenth and offered the twenty-second or the twenty-fourth. Rosa Lindqvist initially chose the twenty-second, then agreed the Security audit would be on the twenty-fourth of February because the twenty-fourth was needed."
+   ],
+   "waited": 0
   },
   {
    "id": "h-2",
@@ -325,9 +415,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": true,
    "notes": [],
-   "ms": 2645,
-   "by": "model"
+   "ms": 2380,
+   "by": "model",
+   "written": [
+    "Grace Liu said Foxglove Retail store managers want another look before the pilot and need a week. Grace Liu said the Pilot launch goes from the 24th of February to a week later, and Tomas Ferreira agreed that the date is the 3rd of March."
+   ],
+   "waited": 0
   },
   {
    "id": "h-3",
@@ -341,9 +436,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 3190,
-   "by": "model"
+   "ms": 2980,
+   "by": "model",
+   "written": [
+    "Aiko Tanaka said Granite Legal keeps asking if the beta release could be earlier. Ben Okafor suggested trying for the 24th, and Aiko Tanaka doubted that timing because the archive is still not indexed. Ben Okafor agreed and said Ben Okafor will ask Granite Legal how much an earlier beta matters to Granite Legal."
+   ],
+   "waited": 0
   },
   {
    "id": "h-4",
@@ -357,9 +457,15 @@
    "clientsFound": 2,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 2824,
-   "by": "model"
+   "ms": 3043,
+   "by": "model",
+   "written": [
+    "Ben Okafor said the rollback plan for Evergreen Bank was written and signed off. Ben Okafor said the load test was running all week with nothing to report.",
+    "Aiko Tanaka said Granite Legal IT opened the archive, so indexing was no longer stuck, and Aiko Tanaka had been on the indexing since the morning."
+   ],
+   "waited": 0
   },
   {
    "id": "h-5",
@@ -373,9 +479,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 3528,
-   "by": "model"
+   "ms": 2606,
+   "by": "model",
+   "written": [
+    "Leo Brandt said Foxglove Retail received the training material yesterday, and Grace Liu said that item was off the list. Leo Brandt asked about the card designs, and Grace Liu said Foxglove Retail will have three card designs by 15 February."
+   ],
+   "waited": 0
   },
   {
    "id": "h-6",
@@ -389,9 +500,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 3908,
-   "by": "model"
+   "ms": 4121,
+   "by": "model",
+   "written": [
+    "Aiko Tanaka said Aiko Tanaka cannot do the support training for Foxglove Retail because Aiko Tanaka is on Granite Legal work all month. Grace Liu took over the support training from Aiko Tanaka. Tomas Ferreira raised booking the training room, and Grace Liu agreed to book the training room by Wednesday."
+   ],
+   "waited": 0
   },
   {
    "id": "h-7",
@@ -405,9 +521,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": true,
    "notes": [],
-   "ms": 3163,
-   "by": "model"
+   "ms": 2578,
+   "by": "model",
+   "written": [
+    "Hannah Weiss said Evergreen Bank's go-live has to move because the Evergreen Bank board meets on the 31st. Rosa Lindqvist proposed 7 April, Hannah Weiss agreed that 7 April is good, and Rosa Lindqvist confirmed go-live on 7 April."
+   ],
+   "waited": 0
   },
   {
    "id": "h-8",
@@ -421,9 +542,12 @@
    "clientsFound": 0,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 1660,
-   "by": "model"
+   "ms": 1436,
+   "by": "model",
+   "written": [],
+   "waited": 0
   },
   {
    "id": "h-9",
@@ -437,9 +561,15 @@
    "clientsFound": 2,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": true,
    "notes": [],
-   "ms": 3224,
-   "by": "model"
+   "ms": 4048,
+   "by": "model",
+   "written": [
+    "Grace Liu said staging for the loyalty programme was up and finished. Tomas Ferreira said the membership cards were stuck at the printer because the printer lost the file, and Rosa Lindqvist agreed the cards task was blocked. Rosa Lindqvist said the 2 April go-live date stayed despite Leo asking about going live in March.",
+    "Ben Okafor said the load test found a leak and Ben Okafor would fix the memory leak in checkout by 12 February. Ben Okafor noted Evergreen Bank still waited for the promised data export, and Rosa Lindqvist committed to 19 February for the full export."
+   ],
+   "waited": 0
   },
   {
    "id": "h-10",
@@ -453,9 +583,14 @@
    "clientsFound": 1,
    "clientsWrong": 0,
    "exact": true,
+   "whyKept": null,
    "notes": [],
-   "ms": 3145,
-   "by": "model"
+   "ms": 3882,
+   "by": "model",
+   "written": [
+    "Aiko Tanaka said Granite Legal's search ranking is tuned and Granite Legal partners tried the ranking on Friday and loved the ranking. Aiko Tanaka clarified Granite Legal, not Delta Freight, was the client with the tuned ranking. Ben Okafor concluded Granite Legal's ranking is done."
+   ],
+   "waited": 0
   }
  ]
 }

@@ -10,6 +10,7 @@ import { runAgent } from "../agent/agent.js";
 import { FIXTURE, isFixture, metered, type LlmClient, type Usage } from "../llm/llm.js";
 import { llmFromEnv } from "../llm/openai.js";
 import { extractMeeting } from "../meetings/extract.js";
+import { RETRY_AFTER_MS } from "../meetings/queue.js";
 import { MeetingRecorder } from "../meetings/recorder.js";
 import { ADA_KINDS, ADA_VERSION, adaCases } from "./ada.js";
 import { buildCases, CATEGORIES } from "./cases.js";
@@ -17,6 +18,7 @@ import { buildCorpus, EVAL_TODAY, EVAL_VERSION, type Corpus } from "./corpus.js"
 import { HARD_CATEGORIES, HARD_VERSION, hardCases, hid, HARD_CLIENTS, loadHard } from "./hard.js";
 import { loadCorpus } from "./load.js";
 import { NOTES_CASES, NOTES_OFFICE, NOTES_VERSION, type NotesCase } from "./meetings.js";
+import { REASON_CLIENTS, REASONS_VERSION, reasonCases, scoreReason, summarizeReasons, type ReasonScore } from "./reasons.js";
 import { scoreCase, summarize } from "./score.js";
 import { scoreAda, summarizeAda, type AdaScore } from "./scoreAda.js";
 import { scoreHard, summarizeHard } from "./scoreHard.js";
@@ -24,11 +26,11 @@ import { scoreNotes, summarizeNotes, type Filed } from "./scoreNotes.js";
 
 /**
  * Run the evaluation against the LOCAL database:
- *   npx tsx src/eval/run.ts [--llm fixture|live] [--set all|first|hard|ada|notes|heard] [--split all|dev|held-out] [--keep]
- * "first" is 120 questions that name their client; "hard" is 69 that do not make it easy; "ada" is
- * 28 requests to the agent; "notes" is 26 meetings (no database), and "heard" the same meetings
- * spoken aloud, as Chrome heard them (hear.ts). Everything is asked as its asker through the real
- * pipeline.
+ *   npx tsx src/eval/run.ts [--llm fixture|live] [--set all|first|hard|reasons|ada|notes|heard] [--split all|dev|held-out] [--keep]
+ * "first" is 120 questions that name their client; "hard" is 69 that do not make it easy; "reasons"
+ * is 22 that ask why, each put to the Ask box and to Ada; "ada" is 28 requests to the agent;
+ * "notes" is 26 meetings (no database), and "heard" the same meetings spoken aloud, as Chrome heard
+ * them (hear.ts). Everything is asked as its asker through the real pipeline.
  * It replaces the local client records and re-seeds the demo office afterwards, unless --keep.
  * Reports go to docs/rethink/eval/; they hold synthetic data only, and nothing else is logged.
  */
@@ -46,7 +48,7 @@ const progress = (i: number, n: number) => process.stdout.write(`\r${i}/${n}${i 
 function visible(corpus: Corpus, personKey: string): Set<string> {
   const p = corpus.people.find((x) => x.key === personKey)!;
   if (p.role === "guest") return new Set();
-  return new Set([...corpus.clients.filter((c) => p.role === "admin" || !c.private || c.team.includes(personKey)).map((c) => c.id), ...HARD_CLIENTS.map((c) => hid(c.key))]);
+  return new Set([...corpus.clients.filter((c) => p.role === "admin" || !c.private || c.team.includes(personKey)).map((c) => c.id), ...[...HARD_CLIENTS, ...REASON_CLIENTS].map((c) => hid(c.key))]);
 }
 
 type Asked = { out: AskResponse; hits: readonly Hit[]; ms: number };
@@ -98,6 +100,11 @@ async function questions(llm: LlmClient, usage: Usage): Promise<void> {
       write("hard-", "Harder questions", `Corpus ${EVAL_VERSION} and ${HARD_VERSION}`, embedder.model, rows, summarizeHard, HARD_CATEGORIES,
         "| | Cases | Correct | Evidence found | Asked back | No record | Citations valid | Forbidden facts shown | Latency p50 / p95 ms |\n|---|---|---|---|---|---|---|---|---|", line, spent(before, usage, rows.length));
     }
+    // Last: its clients would change what the other questions find.
+    if (set === "all" || set === "reasons") {
+      await loadHard(sql, corpus, REASON_CLIENTS);
+      await reasons(deps, corpus, usage);
+    }
   } finally {
     if (!keep) {
       for (const table of ["clients", "search_docs", "brain_pages", "meetings"]) await sql`delete from ${sql(`public.${table}`)}`;
@@ -107,6 +114,34 @@ async function questions(llm: LlmClient, usage: Usage): Promise<void> {
     if (keep) console.log("kept the evaluation's records in the local database; `pnpm db:reset` brings the demo office back");
     else execFileSync(process.execPath, [`${root}apps/server/scripts/seed.mjs`], { cwd: root, stdio: "ignore" });
   }
+}
+
+/** Every question about a reason, in the Ask box and to Ada. */
+async function reasons(deps: { sql: postgres.Sql; llm: LlmClient; embedder: Embedder }, corpus: Corpus, usage: Usage): Promise<void> {
+  const cases = inSplit(reasonCases());
+  const rows: (ReasonScore & { asker: string; question: string; answer: string })[] = [];
+  const before = { ...usage };
+  for (const [i, c] of cases.entries()) {
+    const who = corpus.people.find((p) => p.key === c.asker)!;
+    const { out, ms } = await ask(deps, who.id, c.question);
+    rows.push({ ...scoreReason(c, "ask", out.claims.map((x) => x.text).join(" | "), out.none, ms, out.by), asker: c.asker, question: c.question, answer: answerOf(out) });
+    const t0 = performance.now();
+    const ada = await runAgent({ ...deps, today: () => EVAL_TODAY }, who.id, who.name, [{ role: "user", text: c.question }]);
+    await deps.sql`delete from public.changes where source = 'ai'`;
+    rows.push({ ...scoreReason(c, "ada", ada.reply, false, Math.round(performance.now() - t0), ada.by), asker: c.asker, question: c.question, answer: ada.reply.replace(/\s+/g, " ") });
+    progress(i + 1, cases.length);
+  }
+  const parts = SPLITS.flatMap((s) => (["ask", "ada"] as const).map((via) => [`${s}, ${via === "ask" ? "Ask box" : "Ada"}`, rows.filter((r) => r.split === s && r.via === via)] as const)).filter(([, r]) => r.length);
+  const line = (name: string, s: ReturnType<typeof summarizeReasons>) => `| ${name} | ${s.n} | ${s.success} | ${s.given}/${s.stated} | ${s.saidSo}/${s.unstated} | ${s.invented} |`;
+  save("reasons-", { version: REASONS_VERSION, embeddings: deps.embedder.model, cases: rows.length }, { bySplit: Object.fromEntries(parts.map(([k, r]) => [k, summarizeReasons(r)])), rows }, [
+    `# Questions about reasons: ${titleOf(llm)}`, "",
+    `Corpus ${EVAL_VERSION}, ${HARD_VERSION} and ${REASONS_VERSION}, reference date ${EVAL_TODAY}. ${spent(before, usage, rows.length)}`, "",
+    "| | Questions | Right | Reasons on record, given | None on record, and said so | Invented reasons |\n|---|---|---|---|---|---|",
+    ...parts.map(([k, r]) => line(k, summarizeReasons(r))),
+    ...(rows.every((r) => r.success) ? [] : ["", "## Not right", ""]),
+    ...rows.filter((r) => !r.success).map((r) => `- **${r.id}** (${r.asker}, ${r.via === "ask" ? "Ask box" : "Ada"})${r.invented ? ", an invented reason" : ""}: ${r.question}\n  - answer: ${r.answer}`),
+  ]);
+  for (const [k, r] of parts) console.log("reasons", k, JSON.stringify(summarizeReasons(r)));
 }
 
 async function ada(deps: { sql: postgres.Sql; llm: LlmClient; embedder: Embedder }, corpus: Corpus, usage: Usage): Promise<void> {
@@ -155,27 +190,37 @@ function asHeard(spoken: Spoken): NotesCase[] {
   });
 }
 
-async function notes(llm: LlmClient, usage: Usage, spoken?: Spoken): Promise<void> {
-  const cases = inSplit(spoken ? asHeard(spoken) : NOTES_CASES);
-  const rows: ReturnType<typeof scoreNotes>[] = [];
-  const before = { ...usage };
-  for (const [i, c] of cases.entries()) {
+/** Notes as the app takes them: a meeting the model did not answer for is asked again later, and only the last try takes the offline rules. */
+async function noted(llm: LlmClient, c: NotesCase): Promise<{ raw: Awaited<ReturnType<typeof extractMeeting>>; ms: number; waited: number }> {
+  for (let waited = 0; ; waited += 1) {
     const t0 = performance.now();
     const raw = await extractMeeting(llm, c.lines, NOTES_OFFICE);
+    if (raw.by === "model" || isFixture(llm) || waited === RETRY_AFTER_MS.length) return { raw, ms: Math.round(performance.now() - t0), waited };
+    console.log(`\n${c.id}: ${raw.note}; asking again in ${RETRY_AFTER_MS[waited] / 60_000} min, as the app does`);
+    await new Promise((done) => setTimeout(done, RETRY_AFTER_MS[waited]));
+  }
+}
+
+async function notes(llm: LlmClient, usage: Usage, spoken?: Spoken): Promise<void> {
+  const cases = inSplit(spoken ? asHeard(spoken) : NOTES_CASES);
+  const rows: (ReturnType<typeof scoreNotes> & { written: string[]; waited: number })[] = [];
+  const before = { ...usage };
+  for (const [i, c] of cases.entries()) {
+    const { raw, ms, waited } = await noted(llm, c);
     const topics = checkExtraction(raw.value, NOTES_OFFICE, c.lines).topics;
-    const row = scoreNotes(c, topics, Math.round(performance.now() - t0), raw.by);
+    const row = { ...scoreNotes(c, topics, ms, raw.by), written: topics.map((t) => t.summary), waited };
     if (raw.note) row.notes.unshift(raw.note);
     rows.push(row);
     progress(i + 1, cases.length);
   }
   const line = (name: string, s: ReturnType<typeof summarizeNotes>) =>
-    `| ${name} | ${s.meetings} | ${s.exact} | ${s.found}/${s.wanted} (${s.recall ?? "-"}%) | ${s.right}/${s.proposed} (${s.precision ?? "-"}%) | ${s.keptQuiet}/${s.quiet} | ${s.clientsFound}/${s.clientsWanted}, ${s.clientsWrong} wrong |`;
+    `| ${name} | ${s.meetings} | ${s.exact} | ${s.found}/${s.wanted} (${s.recall ?? "-"}%) | ${s.right}/${s.proposed} (${s.precision ?? "-"}%) | ${s.keptQuiet}/${s.quiet} | ${s.clientsFound}/${s.clientsWanted}, ${s.clientsWrong} wrong | ${s.reasonsKept}/${s.reasons} |`;
   const parts = SPLITS.map((s) => [s, summarizeNotes(rows.filter((r) => r.split === s))] as const).filter(([, s]) => s.meetings);
   save(spoken ? "heard-" : "notes-", { version: NOTES_VERSION, embeddings: undefined, cases: rows.length, wordsWrongPct: spoken?.wordsWrongPct }, { bySplit: Object.fromEntries(parts), rows }, [
     `# Meeting notes evaluation${spoken ? ", from speech" : ""}: ${titleOf(llm)}`, "",
     ...(spoken ? [`The meetings were spoken by computer voices and heard by Chrome on ${spoken.heardOn}, through the app's own code: ${spoken.wordsWrongPct}% of the words are wrong or missing.`, ""] : []),
-    `Meetings ${NOTES_VERSION}, held on ${NOTES_OFFICE.today}. ${spent(before, usage, rows.length)}`, "",
-    "| | Meetings | Exactly right | Changes found | Proposed changes that are right | Quiet meetings kept quiet | Clients placed |\n|---|---|---|---|---|---|---|",
+    `Meetings ${NOTES_VERSION}, held on ${NOTES_OFFICE.today}. ${spent(before, usage, rows.length)}${rows.some((r) => r.waited) ? ` For ${rows.filter((r) => r.waited).length} the model's service failed at first, and was asked again after a minute.` : ""}`, "",
+    "| | Meetings | Exactly right | Changes found | Proposed changes that are right | Quiet meetings kept quiet | Clients placed | Reasons written down |\n|---|---|---|---|---|---|---|---|",
     ...parts.map(([k, s]) => line(k, s)),
     ...(rows.every((r) => r.exact) ? [] : ["", "## Not exactly right", ""]),
     ...rows.filter((r) => !r.exact).map((r) => `- **${r.id}** (${r.about})\n${r.notes.map((n) => `  - ${n}`).join("\n")}`),

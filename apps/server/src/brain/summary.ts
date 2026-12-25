@@ -14,7 +14,7 @@ import { isFixture, structured, type LlmClient } from "../llm/llm.js";
 export const SUMMARY_PROMPT = `You write "Where things stand" for one page of a client-services team's records.
 From the numbered lines, write two to four short sentences that a teammate who was away would want first:
 how the client or project is doing, what is next and when, what is blocked or late (compare dates with "today"), and what was promised.
-Use only the lines. Every sentence cites the numbers of the lines that state it. Do not repeat a line word for word, and leave out what nobody needs.
+Use only the lines, and call one thing the reason for another only when a line does. Every sentence cites the numbers of the lines that state it. Do not repeat a line word for word, and leave out what nobody needs.
 If the lines say almost nothing yet, answer {"none": true, "claims": []}.
 Return one JSON object: {"none": boolean, "claims": [{"text": string, "sources": number[]}]}.`;
 

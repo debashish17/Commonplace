@@ -54,6 +54,12 @@ export function cited(ctx: Ctx, reply: string): { reply: string; sources: AskSou
   };
 }
 
+/** A draft is for the client to read: the numbers of our records stay out of it, also when the model writes them in. */
+export function unmarked<T extends { title: string; body: string }>(draft: T): T {
+  const clean = (s: string) => s.replace(/[ \t]*\[\d+(?:\s*,\s*\d+)*\]/g, "");
+  return { ...draft, title: clean(draft.title), body: clean(draft.body) };
+}
+
 export type ClientRow = { id: string; name: string; status: string; contact_name: string | null; contact_role: string | null; contact_email: string | null };
 
 export const visibleClients = (ctx: Ctx): Promise<ClientRow[]> =>

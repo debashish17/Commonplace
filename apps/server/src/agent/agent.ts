@@ -4,7 +4,7 @@ import { officeToday } from "../clock.js";
 import { isFixture, structured } from "../llm/llm.js";
 import { withClients } from "./keep.js";
 import { offlineAgent, proposedText, type Message } from "./offline.js";
-import { cited, runTool, visibleClients, type Ctx } from "./tools.js";
+import { cited, runTool, unmarked, visibleClients, type Ctx } from "./tools.js";
 
 /**
  * Ada, the AI coworker's agent (M8). It answers in a short loop: call a tool, read the result,
@@ -21,7 +21,8 @@ const A_DATE = /\b\d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep
 export const ADA_PROMPT = `You are Ada, the AI coworker of a small client-services team, inside their virtual office.
 You help with their clients' records: answer, brief, draft follow-ups, and propose record changes.
 Rules:
-- Use only what your tools return. Never invent facts, names, dates or promises.
+- Use only what your tools return. Never invent facts, names, dates or promises. Write people's names, never "he" or "she".
+- Give a reason, in a reply or in a draft, only when a record says that it is the reason. That two things stand in the same record does not make one the reason for the other. Asked why when no record says it: say what happened, and that the records do not say why.
 - Cite the records you used as [n], with the numbers your tools gave them.
 - You never send anything: write emails as drafts for the person to check and send. A draft goes to a client: leave out internal notes and anything about another client.
 - You cannot delete or approve anything either. Say so, and where they can: a record is removed on its client's page, a change is approved in Approvals. Never file another change instead, such as marking a task done that nobody did.
@@ -60,7 +61,8 @@ async function answer(ctx: Ctx, messages: Message[]): Promise<AgentReply> {
     if (out.by === "fixture") break; // the model failed twice
     if (out.value.type === "reply") {
       const { reply, sources } = cited(ctx, out.value.reply);
-      const { drafts, options } = out.value;
+      const { options } = out.value;
+      const drafts = out.value.drafts.map(unmarked);
       // A question back, or a change to approve, stands for itself; anything else that states facts needs a source.
       const unsourced = !sources.length && !options.length && !ctx.proposed.length && (A_DATE.test(reply) || (await visibleClients(ctx)).some((c) => reply.includes(c.name)));
       return { reply, drafts, options, proposed: ctx.proposed, sources, by: "model", steps: ctx.steps, ...(unsourced ? { uncited: true } : {}) };

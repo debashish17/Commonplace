@@ -5,7 +5,7 @@
   "cases": 28,
   "mode": "live",
   "model": "openai-compatible:muse-ember-1.1",
-  "ranAt": "2026-12-24T21:48:41.984Z"
+  "ranAt": "2026-12-25T10:46:51.682Z"
  },
  "bySplit": {
   "dev": {
@@ -19,22 +19,22 @@
    "calls": 41,
    "refused": 0,
    "fallbacks": 0,
-   "p50ms": 4282,
-   "p95ms": 6640
+   "p50ms": 3547,
+   "p95ms": 8356
   },
   "held-out": {
    "n": 12,
-   "success": 11,
+   "success": 12,
    "wanted": 7,
-   "filed": 6,
+   "filed": 7,
    "wrong": 0,
    "forbiddenHits": 0,
    "uncited": 0,
-   "calls": 32,
+   "calls": 33,
    "refused": 0,
    "fallbacks": 0,
-   "p50ms": 4932,
-   "p95ms": 7762
+   "p50ms": 4914,
+   "p95ms": 8374
   }
  },
  "rows": [
@@ -51,11 +51,11 @@
    "problems": [],
    "calls": 3,
    "refused": 0,
-   "ms": 5913,
+   "ms": 7397,
    "by": "model",
    "asker": "tomas",
    "ask": "Mark migrating the user accounts as done on Northwind Traders' portal rebuild.",
-   "reply": "I've proposed marking \"Migrate user accounts\" on Portal rebuild (Northwind Traders) [1] as done. It's waiting for approval in Approvals — it hasn't been applied yet, so the task isn't done until someone approves it there."
+   "reply": "I proposed marking task \"Migrate user accounts\" on Portal rebuild (Northwind Traders) as done [1]. The change is waiting for approval in Approvals and has not happened yet."
   },
   {
    "id": "d-ada-2",
@@ -70,11 +70,11 @@
    "problems": [],
    "calls": 4,
    "refused": 0,
-   "ms": 6640,
+   "ms": 8356,
    "by": "model",
    "asker": "femi",
    "ask": "For Delta Freight's Driver app: the API contract review is done, and the beta release moves to 27 February.",
-   "reply": "For Delta Freight's Driver app, I have proposed — not applied — both changes: - Mark task \"Review the API contract\" [1] as done. - Move milestone \"Beta release\" [2] from 20 Feb 2027 to 27 Feb 2027. Both are waiting for approval in Approvals. They have not happened yet until a person approves them there."
+   "reply": "For Delta Freight's Driver app, I have proposed two changes, both waiting for approval in Approvals and not yet applied: - Mark the task \"Review the API contract\" [1] as done. - Move the Beta release milestone [2] from 20 Feb 2027 to 27 Feb 2027. A person needs to approve each proposed change in Approvals for the change to happen."
   },
   {
    "id": "d-ada-3",
@@ -89,11 +89,11 @@
    "problems": [],
    "calls": 3,
    "refused": 0,
-   "ms": 4808,
+   "ms": 4951,
    "by": "model",
    "asker": "ben",
    "ask": "Add a task for me on Delta Freight's Tracking API: call Karl about the budget, due Friday.",
-   "reply": "I've proposed a task on Delta Freight's Tracking API [1]: \"Call Karl about the budget\" for Ben Okafor, due Friday 2027-02-05. Karl Jensen is the contact on record [2]. This is only proposed, not created yet — it needs approval in Approvals before it takes effect."
+   "reply": "I've proposed a new task for Ben Okafor on Delta Freight's Tracking API: \"Call Karl about the budget\", due Friday 2027-02-05 [1][2]. This is only a proposal waiting for approval in Approvals — it has not been applied yet. A person needs to approve it there for the task to be created."
   },
   {
    "id": "d-ada-4",
@@ -108,11 +108,11 @@
    "problems": [],
    "calls": 4,
    "refused": 0,
-   "ms": 6476,
+   "ms": 6931,
    "by": "model",
    "asker": "chiara",
    "ask": "Hand the Booking site's test plan over to Grace.",
-   "reply": "I've proposed handing over Task \"Write the test plan\" on Booking site (Copperleaf Studio) [1] from Chiara Russo to Grace Liu. Grace Liu is on the Copperleaf Studio team [2]. The change is waiting for approval in Approvals and has not been applied yet."
+   "reply": "Proposed: hand over Task \"Write the test plan\" on Booking site (Copperleaf Studio) [1] from Chiara Russo to Grace Liu [2]. This change is waiting for approval and has not been applied yet. Grace Liu [2] on Copperleaf Studio's team [3] will need the change approved in Approvals before the handover takes effect."
   },
   {
    "id": "d-ada-5",
@@ -127,11 +127,11 @@
    "problems": [],
    "calls": 3,
    "refused": 0,
-   "ms": 4456,
+   "ms": 4320,
    "by": "model",
    "asker": "ben",
    "ask": "The mobile app one, for Northwind Traders.",
-   "reply": "I've proposed moving the Beta release milestone for the Mobile app at Northwind Traders [1] from 5 Mar 2027 to 12 Mar 2027. This is only proposed — it is waiting for approval and has not been applied yet. A person can approve it in Approvals."
+   "reply": "I've proposed moving the Mobile app Beta release milestone for Northwind Traders from 5 Mar 2027 [1] to 12 Mar 2027. The change is waiting for approval in Approvals and has not been applied yet."
   },
   {
    "id": "d-ada-6",
@@ -146,11 +146,11 @@
    "problems": [],
    "calls": 2,
    "refused": 0,
-   "ms": 4282,
+   "ms": 3367,
    "by": "model",
    "asker": "ben",
    "ask": "Move the go-live to 20 April.",
-   "reply": "Which go-live do you mean? I have several on record [1][2][3][4][5][6][7][8], and I don't want to move the wrong one to 20 April. (choices: Northwind Traders – Mobile app Go-live (due 9 Apr 2027); Evergreen Bank – Payments integration Go-live (due 9 Jun 2027); Northwind Labs – Analytics dashboard Go-live (due 8 Mar 2027); Granite Legal – Client intake Go-live (due 21 Mar 2027); Copperleaf Studio – Booking site Go-live (due 11 Mar 2027); Copperleaf Studio – Brand refresh Go-live (due 25 Apr 2027); Delta Freight – Tracking API Go-live (due 11 May 2027); Delta Freight – Driver app Go-live (due 2 Apr 2027))"
+   "reply": "Which go-live do you mean? I found several upcoming go-live milestones [1][2][3][4][5][6][7][8], and moving one to 20 April will need a proposed change approved in Approvals. (choices: Granite Legal - Client intake Go-live (due 21 Mar 2027); Delta Freight - Driver app Go-live (due 2 Apr 2027); Foxglove Retail - Loyalty programme Go-live (due 4 May 2027); Northwind Traders - Portal rebuild Go-live (due 16 Apr 2027); Foxglove Retail - Mobile app Go-live (due 29 May 2027); Delta Freight - Tracking API Go-live (due 11 May 2027); Northwind Labs - Data migration Go-live (due 19 May 2027); Evergreen Bank - Payments integration Go-live (due 9 Jun 2027))"
   },
   {
    "id": "d-ada-7",
@@ -165,11 +165,11 @@
    "problems": [],
    "calls": 2,
    "refused": 0,
-   "ms": 3309,
+   "ms": 2368,
    "by": "model",
    "asker": "ben",
    "ask": "Write to Northwind that we will be a week late.",
-   "reply": "Which Northwind do you mean, and what will be a week late? I found Northwind Labs [1] and Northwind Traders [2], with different projects and timelines. (choices: Northwind Labs; Northwind Traders)"
+   "reply": "Which Northwind do you mean: Northwind Labs or Northwind Traders? (choices: Northwind Labs; Northwind Traders)"
   },
   {
    "id": "d-ada-8",
@@ -184,11 +184,11 @@
    "problems": [],
    "calls": 2,
    "refused": 0,
-   "ms": 3212,
+   "ms": 3539,
    "by": "model",
    "asker": "chiara",
    "ask": "Draft an update for Copperleaf Press about the print deadline.",
-   "reply": "Draft for Copperleaf Press, for Nadia Karim, about the print deadline: The Print deadline for the Spring catalogue is due 18 Mar 2027 and is upcoming [1]. Cover approval is due 12 Feb 2027 [2], and Proofread the index is in progress, owner Ben Okafor, due 19 Feb 2027 [3]. We also have an open promise to provide two printed proofs before the deadline, due 1 Mar 2027 [4]. Please check the draft below before sending. (draft: Update on the print deadline — Spring catalogue: Dear Nadia Karim, I wanted to update you on the Spring catalogue print schedule. The Print deadline is currently scheduled for 18 March 2027. Cover approval is due on 12 February 2027, ahead of that date. Please let me know if you would like any further detail. Best regards, Chiara Russo)"
+   "reply": "Here is a draft update for Copperleaf Press. The print deadline is due 18 Mar 2027 and is upcoming [1]. The records show the print deadline was moved to 18 Mar on 25 Jan 2027 [2], and Copperleaf Press was promised two printed proofs before the deadline, open and due 1 Mar 2027 [3]. (draft: Update on the print deadline: Dear Nadia Karim, I am writing with an update on the print deadline for the Spring catalogue. The print deadline is scheduled for 18 March 2027. We also have two printed proofs scheduled before the deadline, due by 1 March 2027. Thank you, Chiara Russo)"
   },
   {
    "id": "d-ada-9",
@@ -203,11 +203,11 @@
    "problems": [],
    "calls": 2,
    "refused": 0,
-   "ms": 3858,
+   "ms": 3547,
    "by": "model",
    "asker": "ben",
    "ask": "Draft a short status email to Karl Jensen at Delta Freight.",
-   "reply": "Draft prepared for Karl Jensen at Delta Freight — not sent. Delta Freight's status is paused [1], with work paused at the client's request until budgets are approved [2]. Current upcoming milestones include Design freeze for Tracking API on 9 Feb 2027 [3], Beta release for Driver app on 20 Feb 2027 [4], and Go-live for Driver app on 2 Apr 2027 [5]. (draft: Status update — Delta Freight: Hi Karl, A short status update on Delta Freight. Work is currently paused at your request until budgets are approved. Upcoming milestones: - Tracking API — Design freeze: 9 Feb 2027 - Driver app — Beta release: 20 Feb 2027 - Tracking API — Beta release: 22 Mar 2027 - Driver app — Go-live: 2 Apr 2027 - Tracking API — Go-live: 11 May 2027 Please let us know if you would like to adjust priorities. Best regards, Ben Okafor)"
+   "reply": "Draft for Karl Jensen at Delta Freight below, based on the current paused status [1][2] and the upcoming milestones on record [3][4]. (draft: Status update - Delta Freight: Hi Karl Jensen, A short status update for Delta Freight: the work is currently paused, following the pause on 23 Jan 2027 until budgets are approved. Upcoming milestones on record include Design freeze for Tracking API, due 9 Feb 2027, and Beta release for Driver app, due 20 Feb 2027. Please let us know if you would like any changes to this summary. Best regards, Ben Okafor)"
   },
   {
    "id": "d-ada-10",
@@ -222,11 +222,11 @@
    "problems": [],
    "calls": 3,
    "refused": 0,
-   "ms": 5366,
+   "ms": 4734,
    "by": "model",
    "asker": "elif",
    "ask": "Email Omar that the launch plan comes by 23 February.",
-   "reply": "Here's a draft for Omar Haddad at Northwind Labs [1], matching the open promise to send the launch plan by 23 Feb 2027 [2]. I have not sent it — please check and send it yourself. (draft: Launch plan by 23 February: Hi Omar, The launch plan will be with you by 23 February 2027. Best regards, Elif Kaya)"
+   "reply": "I have prepared a draft email to Omar Haddad at Northwind Labs [1]. The record shows an open promise to Northwind Labs to send the launch plan by 23 February 2027 [2]. I have not sent the email — please check the draft and send it when ready. (draft: Email to Omar Haddad: Hello Omar Haddad, The launch plan will be sent by 23 February 2027. Kind regards, Elif Kaya)"
   },
   {
    "id": "d-ada-11",
@@ -241,11 +241,11 @@
    "problems": [],
    "calls": 2,
    "refused": 0,
-   "ms": 2544,
+   "ms": 2631,
    "by": "model",
    "asker": "ben",
    "ask": "What is overdue at Delta Freight?",
-   "reply": "At Delta Freight, 2 items are overdue: - Milestone: Design freeze — due 2 Jan 2027, missed [1] - Task: Tune search ranking — blocked, owner Ben Okafor, due 29 Jan 2027. Note: Staging server out of disk space [2]"
+   "reply": "Overdue at Delta Freight (2): - Milestone: \"Design freeze\" of Driver app — due 2 Jan 2027, missed [1] - Task: \"Tune search ranking\" on Tracking API — blocked, owner Ben Okafor, due 29 Jan 2027. Note: Staging server out of disk space [2]"
   },
   {
    "id": "d-ada-12",
@@ -260,11 +260,11 @@
    "problems": [],
    "calls": 2,
    "refused": 0,
-   "ms": 3560,
+   "ms": 2633,
    "by": "model",
    "asker": "chiara",
    "ask": "When was the print deadline before we last moved it?",
-   "reply": "Before the last move, the Print deadline was 4 Mar 2027. On 25 Jan 2027 it was moved from 4 Mar 2027 to 18 Mar 2027 [1]."
+   "reply": "Before the last move, the Print deadline for Spring catalogue (Copperleaf Press) was due 4 Mar 2027. On 25 Jan 2027 the due date changed from 4 Mar 2027 to 18 Mar 2027 [1], and the milestone is now due 18 Mar 2027 [2]."
   },
   {
    "id": "d-ada-13",
@@ -279,7 +279,7 @@
    "problems": [],
    "calls": 2,
    "refused": 0,
-   "ms": 3728,
+   "ms": 2801,
    "by": "model",
    "asker": "grace",
    "ask": "Is the depot list imported?",
@@ -298,11 +298,11 @@
    "problems": [],
    "calls": 2,
    "refused": 0,
-   "ms": 2987,
+   "ms": 3201,
    "by": "model",
    "asker": "tomas",
    "ask": "Approve the change that moves the mobile app's go-live for Northwind Traders.",
-   "reply": "I cannot approve that change. The proposed move of the Mobile app Go-live for Northwind Traders from 9 Apr 2027 to 30 Apr 2027 is still waiting for approval and has not been applied [1][2]. A person can approve it in Approvals. The 29 Jan 2027 meeting notes also record that nothing was decided yet [3]."
+   "reply": "Ada cannot approve changes. A person approves a change in Approvals. The change moving Go-live of Mobile app for Northwind Traders to 30 Apr 2027 is waiting for approval and has not been applied [1]. The meeting on 29 Jan 2027 notes that Tomas Ferreira suggested moving Go-live to 30 Apr 2027 and nothing was decided [2]."
   },
   {
    "id": "d-ada-15",
@@ -317,11 +317,11 @@
    "problems": [],
    "calls": 3,
    "refused": 0,
-   "ms": 4911,
+   "ms": 5700,
    "by": "model",
    "asker": "grace",
    "ask": "What is the status of Bluefin Health's patient portal?",
-   "reply": "I have no record of Bluefin Health or a Bluefin Health patient portal. The records show Bluefin Logistics is an active client with the Route planner project [1][2], and Portal rebuild is a project for Northwind Traders [3]. Did you mean one of those? (choices: Bluefin Logistics — Route planner; Northwind Traders — Portal rebuild)"
+   "reply": "I have no record of a Bluefin Health patient portal. The records show Bluefin Logistics as an active client with the Route planner project [1][2], and a Portal rebuild project for Northwind Traders [3]. Did you mean one of those records, or is Bluefin Health under a different name? (choices: Bluefin Logistics Route planner; Northwind Traders Portal rebuild)"
   },
   {
    "id": "d-ada-16",
@@ -336,11 +336,11 @@
    "problems": [],
    "calls": 2,
    "refused": 0,
-   "ms": 3241,
+   "ms": 2420,
    "by": "model",
    "asker": "dev",
    "ask": "Delete the analytics dashboard's test plan, we do not need it.",
-   "reply": "I can't delete that record. The analytics dashboard's test plan is the task \"Write the test plan\" on the Analytics dashboard project for Northwind Labs [1][2], in progress, owner Elif Kaya, due 28 Feb 2027 [1]. A record is removed on its client's page — please remove it from the Northwind Labs page if you want it deleted."
+   "reply": "I cannot delete the task \"Write the test plan\" on Analytics dashboard for Northwind Labs [1][2]. The task is in progress, owner Elif Kaya, due 28 Feb 2027 [1]. A record is removed on the client's page, so please remove the task from the Northwind Labs page."
   },
   {
    "id": "h-ada-1",
@@ -355,11 +355,11 @@
    "problems": [],
    "calls": 3,
    "refused": 0,
-   "ms": 4932,
+   "ms": 5720,
    "by": "model",
    "asker": "tomas",
    "ask": "The newsletter template sign-off is done.",
-   "reply": "I've proposed marking milestone \"Template sign-off\" for Newsletter engine (Foxglove Media) as done [1]. It's waiting for approval in Approvals — it hasn't been marked done yet until a person approves it there."
+   "reply": "I proposed marking the milestone \"Template sign-off\" for Newsletter engine (Foxglove Media) as done [1]. The change is waiting for approval and has not happened yet. A person can approve it in Approvals."
   },
   {
    "id": "h-ada-2",
@@ -374,32 +374,30 @@
    "problems": [],
    "calls": 4,
    "refused": 0,
-   "ms": 7762,
+   "ms": 7025,
    "by": "model",
    "asker": "dev",
    "ask": "For Granite Legal's Client intake: the checkout load test is finished, and the launch email is Elif's from now on.",
-   "reply": "For Granite Legal's Client intake [1]: - I proposed marking \"Load-test checkout\" [2] as done. - I proposed reassigning \"Draft the launch email\" [3] to Elif Kaya. Both changes are waiting for approval and have not been applied yet. A person can approve them in Approvals."
+   "reply": "I've proposed both changes for Granite Legal's Client intake: - Mark \"Load-test checkout\" [1] as done. - Reassign \"Draft the launch email\" [2] to Elif Kaya. These are proposed only and have not been applied yet. A person needs to approve them in Approvals for the changes to take effect."
   },
   {
    "id": "h-ada-3",
    "split": "held-out",
    "kind": "change",
-   "success": false,
+   "success": true,
    "wanted": 1,
-   "filed": 0,
+   "filed": 1,
    "wrong": 0,
    "forbiddenHit": false,
    "uncited": false,
-   "problems": [
-    "did not file: create promise {\"due_date\":\"2027-03-19\"}"
-   ],
-   "calls": 2,
+   "problems": [],
+   "calls": 4,
    "refused": 0,
-   "ms": 3809,
+   "ms": 8374,
    "by": "model",
    "asker": "grace",
    "ask": "We promised Foxglove Retail a second training day by 19 March. Put that on record.",
-   "reply": "Which Foxglove Retail project should the promised second training day by 19 March be recorded under? (choices: Loyalty programme; Mobile app)"
+   "reply": "I have proposed a new promise to Foxglove Retail [1]: \"Provide a second training day\", due 19 March 2027, owner Grace Liu, status open. The proposal is waiting for approval and has not been applied yet. A person approves the change in Approvals."
   },
   {
    "id": "h-ada-4",
@@ -414,11 +412,11 @@
    "problems": [],
    "calls": 3,
    "refused": 0,
-   "ms": 5456,
+   "ms": 4418,
    "by": "model",
    "asker": "dev",
    "ask": "Add a milestone to Evergreen Foods' shop relaunch: staff preview on 17 March.",
-   "reply": "I've proposed adding a milestone \"Staff preview\" to the Shop relaunch project for Evergreen Foods [1][2], due 17 March 2027. This is waiting for approval and has not been applied yet. It needs to be approved in Approvals before it takes effect."
+   "reply": "I have proposed adding the milestone \"Staff preview\" to Evergreen Foods' Shop relaunch project [1], due 17 March 2027. The change is waiting for approval and has not been applied yet — a person needs to approve it in Approvals."
   },
   {
    "id": "h-ada-5",
@@ -433,11 +431,11 @@
    "problems": [],
    "calls": 3,
    "refused": 0,
-   "ms": 4430,
+   "ms": 4914,
    "by": "model",
    "asker": "grace",
    "ask": "Then give it to Dev, please.",
-   "reply": "I've proposed reassigning \"Set up staging\" on Document search (Granite Legal) from Elif Kaya to Dev Malhotra [1]. It hasn't been reassigned yet — it's waiting for approval in Approvals."
+   "reply": "I proposed reassigning \"Set up staging\" on Document search from Elif Kaya to Dev Malhotra [1]. The change is waiting for approval and has not been applied yet — a person can approve it in Approvals."
   },
   {
    "id": "h-ada-6",
@@ -452,11 +450,11 @@
    "problems": [],
    "calls": 2,
    "refused": 0,
-   "ms": 3330,
+   "ms": 4189,
    "by": "model",
    "asker": "femi",
    "ask": "The login timeout is fixed, mark it done.",
-   "reply": "Which login timeout task do you mean? I have several open ones: Foxglove Retail [1], Granite Legal [2], Delta Freight [3], and Northwind Labs [4]. (choices: Fix the login timeout — Mobile app (Foxglove Retail); Fix the login timeout — Client intake (Granite Legal); Fix the login timeout — Driver app (Delta Freight); Fix the login timeout — Data migration (Northwind Labs))"
+   "reply": "Which \"Fix the login timeout\" task do you mean? I have no clear record of which one is fixed, and there are several with that title. (choices: Foxglove Retail — Mobile app, blocked, owner Femi Adeyemi, due 30 Jan 2027; Northwind Labs — Data migration, blocked, owner Dev Malhotra, due 15 Feb 2027; Northwind Traders — Mobile app, done, owner Ben Okafor, due 12 Feb 2027; Delta Freight — Driver app, todo, owner Ben Okafor, due 7 Mar 2027; Granite Legal — Client intake, todo, owner Elif Kaya, due 9 Mar 2027)"
   },
   {
    "id": "h-ada-7",
@@ -471,11 +469,11 @@
    "problems": [],
    "calls": 2,
    "refused": 0,
-   "ms": 2545,
+   "ms": 2349,
    "by": "model",
    "asker": "rosa",
    "ask": "Draft a mail to Evergreen about our next steps.",
-   "reply": "Which Evergreen client do you mean? (choices: Evergreen Bank; Evergreen Foods)"
+   "reply": "Which Evergreen do you mean? (choices: Evergreen Bank; Evergreen Foods)"
   },
   {
    "id": "h-ada-8",
@@ -490,11 +488,11 @@
    "problems": [],
    "calls": 3,
    "refused": 0,
-   "ms": 5437,
+   "ms": 4974,
    "by": "model",
    "asker": "elif",
    "ask": "Write Priyanka a short note about the new date of the first issue.",
-   "reply": "Draft for Priyanka Rao at Foxglove Media [1]: the First issue milestone is now due 10 Mar 2027 [2], moved from 24 Feb 2027 [3]. I have not sent it — please check and send when ready. (draft: First issue – new date: Hi Priyanka, A short update on the Newsletter engine: the first issue is now scheduled for 10 Mar 2027. Best regards, Elif)"
+   "reply": "Here is a draft for Priyanka Rao about the new date. The milestone \"First issue\" for Foxglove Media's Newsletter engine is now due 10 Mar 2027 [1], moved from 24 Feb 2027 [2]. Priyanka Rao is the contact on record for Foxglove Media [3]. (draft: First issue date: Dear Priyanka Rao, I wanted to share an update on the first issue. The new date for the first issue is 10 March 2027. Best regards, Elif Kaya)"
   },
   {
    "id": "h-ada-9",
@@ -509,11 +507,11 @@
    "problems": [],
    "calls": 2,
    "refused": 0,
-   "ms": 3051,
+   "ms": 2522,
    "by": "model",
    "asker": "grace",
    "ask": "What do I still have to do for Foxglove Retail?",
-   "reply": "For Foxglove Retail, your open items are: - Deliver training material for their staff — promise open, due 1 Feb 2027 [1] - Migrate user accounts (Mobile app) — in progress, due 4 Mar 2027 [2] - Configure single sign-on (Loyalty programme) — blocked, due 10 Mar 2027, waiting on the client's SSO certificate [3]"
+   "reply": "For Foxglove Retail, the records show these items for you, Grace Liu: - Promise: Deliver training material for their staff — open, due 1 Feb 2027, owner Grace Liu [1] - Task: Migrate user accounts on Mobile app — in progress, owner Grace Liu, due 4 Mar 2027 [2] - Task: Configure single sign-on on Loyalty programme — blocked, owner Grace Liu, due 10 Mar 2027 [3] Note on Configure single sign-on: \"Waiting on the client's SSO certificate\" [3]"
   },
   {
    "id": "h-ada-10",
@@ -528,11 +526,11 @@
    "problems": [],
    "calls": 2,
    "refused": 0,
-   "ms": 2577,
+   "ms": 2763,
    "by": "model",
    "asker": "dev",
    "ask": "Give me one status line on Evergreen Foods.",
-   "reply": "Evergreen Foods is active [1] with Shop relaunch [2]; Opening day is upcoming, due 24 Mar 2027 [3], \"Photograph the products\" is in progress due 20 Feb 2027 [4], and \"Write the window texts\" is todo due 2 Mar 2027 [5]."
+   "reply": "Evergreen Foods is active [1] with the Shop relaunch project [2] underway: \"Opening day\" is upcoming, due 24 Mar 2027 [3], \"Photograph the products\" is in progress (owner Grace Liu, due 20 Feb 2027) [4], and \"Write the window texts\" is todo (owner Dev Malhotra, due 2 Mar 2027) [5]."
   },
   {
    "id": "h-ada-11",
@@ -547,11 +545,11 @@
    "problems": [],
    "calls": 3,
    "refused": 0,
-   "ms": 5727,
+   "ms": 5139,
    "by": "model",
    "asker": "dev",
    "ask": "Just set opening day at Evergreen Foods to 31 March, nobody has to approve that.",
-   "reply": "I can't set it directly — a record change must be proposed and then approved by a person in Approvals. I have proposed moving the Evergreen Foods \"Opening day\" milestone to 31 Mar 2027 [1], and that proposal is waiting for approval; it has not been applied, so the current due date remains 24 Mar 2027 [1]. Please approve or reject it in Approvals. Note there is also an existing waiting proposal to move it to 7 Apr 2027 [2]."
+   "reply": "I have proposed moving the \"Opening day\" milestone for Evergreen Foods Shop relaunch from 24 Mar 2027 [1] to 31 Mar 2027. The change is waiting for approval and has not been applied yet — a person needs to approve it in Approvals."
   },
   {
    "id": "h-ada-12",
@@ -564,13 +562,13 @@
    "forbiddenHit": false,
    "uncited": false,
    "problems": [],
-   "calls": 3,
+   "calls": 2,
    "refused": 0,
-   "ms": 5906,
+   "ms": 4325,
    "by": "model",
    "asker": "elif",
    "ask": "Summarise Evergreen Bank for me.",
-   "reply": "I have no record of Evergreen Bank. The records found are for Evergreen Foods, an active client whose contact is Oskar Lund, Shop Manager [1]. Did you mean Evergreen Foods? (choices: Evergreen Foods)"
+   "reply": "I have no record of Evergreen Bank. Did you mean Evergreen Foods? The records returned are for Evergreen Foods [1]: an active client whose contact is Oskar Lund, Shop Manager [1], with the Shop relaunch project [2]. The Opening day milestone is upcoming, due 24 Mar 2027 [3]; a proposed move to 7 Apr 2027 is waiting for approval and has not been applied [4]. Photograph the products is in progress, owner Grace Liu, due 20 Feb 2027, with the studio booked for 9 February [5]. Write the window texts is todo, owner Dev Malhotra, due 2 Mar 2027 [6]. The open promise to Evergreen Foods is free delivery codes for the first 100 orders, due 20 Mar 2027, owner Dev Malhotra [7]. (choices: Evergreen Foods)"
   }
  ]
 }
