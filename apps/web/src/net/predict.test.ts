@@ -3,6 +3,7 @@ import {
   OFFICE_WALK,
   SNAP_DISTANCE,
   TICK_DT,
+  WALK_SPEED,
   WORLD,
   spawnPlayer,
   stepPlayer,
@@ -10,7 +11,7 @@ import {
 } from "@office/shared";
 import { Predictor, followSnapshot } from "./predict";
 
-const INTENT: StepInput = { kind: "intent", dx: 1, dz: 0, run: false };
+const INTENT: StepInput = { kind: "intent", dx: 1, dz: 0 };
 
 describe("Predictor", () => {
   it("applies no correction when the simulations agree (fake server lags 3 ticks)", () => {
@@ -19,7 +20,7 @@ describe("Predictor", () => {
     const server = spawnPlayer(spawn);
     // The server retains the latest input it has received and re-applies it every tick,
     // exactly like the room; delivery lags 3 ticks behind the client.
-    let retained: StepInput = { kind: "intent", dx: 0, dz: 0, run: false };
+    let retained: StepInput = { kind: "intent", dx: 0, dz: 0 };
     let serverLastSeq = 0;
     const inFlight: { seq: number; input: StepInput; deliverAt: number }[] = [];
     // The join snapshot plants the predictor on the spawn before any input flows.
@@ -201,6 +202,65 @@ describe("Predictor drawing", () => {
     p.reset(5, 6, 0);
     expect(p.draw(0)).toEqual({ x: 5, z: 6 });
     expect(p.draw(1)).toEqual({ x: 5, z: 6 });
+  });
+});
+
+describe("Predictor on a route, held against where the server has us", () => {
+  const spawn = { x: WORLD.spawn.x, z: WORLD.spawn.z };
+  const goal = OFFICE_WALK.nearestWalkable({ x: spawn.x, z: spawn.z - 6 }, 2)!;
+  /** On the way to `goal`, some ticks after the click. */
+  const walking = (ticks: number): { p: Predictor; way: { x: number; z: number }[] } => {
+    const p = new Predictor(spawn);
+    p.reconcile({ x: spawn.x, z: spawn.z, facing: 0, lastSeq: 0 }); // join snapshot
+    p.tick({ kind: "target", ...goal }, p.nextSeq());
+    const way = [p.pos()];
+    for (let i = 1; i < ticks; i += 1) {
+      p.tick(null);
+      way.push(p.pos());
+    }
+    return { p, way };
+  };
+
+  it("goes on undisturbed while the server is a few steps behind on the same way", () => {
+    const { p, way } = walking(20);
+    const before = p.pos();
+    p.follow(way[14]);
+    expect(p.pos()).toEqual(before);
+    p.tick(null);
+    expect(Math.hypot(p.sim.x - before.x, p.sim.z - before.z)).toBeCloseTo(WALK_SPEED * TICK_DT, 6);
+  });
+
+  it("goes on from where the server has us when somebody there pushed us aside", () => {
+    const { p, way } = walking(20);
+    const aside = { x: way[17].x + 0.5, z: way[17].z };
+    const drawn = p.draw();
+    p.follow(aside);
+    expect(p.pos()).toEqual(aside);
+    expect(p.draw().x).toBeCloseTo(drawn.x, 9); // the drawn avatar eases over, it does not jump
+    for (let i = 0; i < 200 && p.sim.route.length; i += 1) p.tick(null);
+    expect(Math.hypot(p.sim.x - goal.x, p.sim.z - goal.z)).toBeLessThan(0.05); // and still arrives
+  });
+
+  it("waits for a server that is held up far behind, and goes on when it comes", () => {
+    const { p, way } = walking(30);
+    p.follow(way[5]);
+    const here = p.pos();
+    p.tick(null);
+    expect(p.pos()).toEqual(here);
+    expect(p.sim).toMatchObject({ pose: "stand", speed: 0 });
+    p.follow(way[25]);
+    p.tick(null);
+    expect(p.pos()).not.toEqual(here);
+  });
+
+  it("ends up where the server has stopped", () => {
+    const { p } = walking(400);
+    expect(p.sim.route).toEqual([]);
+    const stopped = { x: goal.x + 0.2, z: goal.z };
+    for (let i = 0; i < 20; i += 1) p.follow(stopped);
+    expect(Math.hypot(p.sim.x - goal.x, p.sim.z - goal.z)).toBeLessThan(0.05); // it may only be late
+    for (let i = 0; i < 20; i += 1) p.follow(stopped);
+    expect(p.pos()).toEqual(stopped);
   });
 });
 

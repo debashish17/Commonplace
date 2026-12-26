@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "slug": "yellow-taxi",
+  "name": "Yellow Taxi Cab",
+  "category": "vehicles",
+  "tags": [
+    "vehicle",
+    "car",
+    "taxi",
+    "cab",
+    "sedan",
+    "traffic",
+    "city",
+    "downtown",
+    "urban"
+  ],
+  "description": "Generic full-size four-door sedan taxi, 5.05 m long and 1.87 m wide, in taxi yellow. A black checker band along the doors, a blank light box on the roof and a plain door panel for a fleet number. Wheels and the left-hand-drive steering wheel turn.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-10-27",
+  "updated": "2026-10-27",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 2.13,
+    "y": 1.665,
+    "z": 5.05
+  },
+  "parts": [
+    "wheel_FL",
+    "wheel_FR",
+    "wheel_RL",
+    "wheel_RR",
+    "steering_wheel"
+  ],
+  "animations": [],
+  "wind": false,
+  "preview": "/models/yellow-taxi/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/yellow-taxi/v1/lod0.glb",
+      "bytes": 695120,
+      "sha256": "6d114a2a0ea32bd8334336012c6f436a3b4f88665f4112779049166172c28377",
+      "triangles": 39690
+    },
+    {
+      "lod": 1,
+      "path": "/models/yellow-taxi/v1/lod1.glb",
+      "bytes": 231024,
+      "sha256": "23518a861cc6f2ca6e69aa1cff0141061f2eca29b64f09aa9383b2b7f73b07ad",
+      "triangles": 10092
+    },
+    {
+      "lod": 2,
+      "path": "/models/yellow-taxi/v1/lod2.glb",
+      "bytes": 77060,
+      "sha256": "8bed0ac4b1d3abd1da21c00209e054b09a383a70c6af15bc44b82fd9263d6dfb",
+      "triangles": 3408
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-10-27",
+      "changes": "First release.",
+      "preview": "/models/yellow-taxi/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/yellow-taxi/v1/lod0.glb",
+          "bytes": 695120,
+          "sha256": "6d114a2a0ea32bd8334336012c6f436a3b4f88665f4112779049166172c28377",
+          "triangles": 39690
+        },
+        {
+          "lod": 1,
+          "path": "/models/yellow-taxi/v1/lod1.glb",
+          "bytes": 231024,
+          "sha256": "23518a861cc6f2ca6e69aa1cff0141061f2eca29b64f09aa9383b2b7f73b07ad",
+          "triangles": 10092
+        },
+        {
+          "lod": 2,
+          "path": "/models/yellow-taxi/v1/lod2.glb",
+          "bytes": 77060,
+          "sha256": "8bed0ac4b1d3abd1da21c00209e054b09a383a70c6af15bc44b82fd9263d6dfb",
+          "triangles": 3408
+        }
+      ]
+    }
+  ]
+}

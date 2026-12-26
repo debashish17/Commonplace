@@ -125,6 +125,16 @@ export async function loadRooms(): Promise<RoomRecord[]> {
   return rows.map((r) => ({ zoneId: String(r.zone_id), clientId: s(r.client_id), projectId: s(r.project_id), since: String(r.since) }))
 }
 
+/** Whose room it is, as far as you may see: `client` is missing for one that is private to others. */
+export function useRoomRecord(zoneId: string | null): { client?: ClientRow; project?: { id: string; name: string } } | null {
+  const rooms = useRecords(loadRooms).data
+  const clients = useRecords(loadClients).data
+  const room = rooms?.find((r) => r.zoneId === zoneId)
+  if (!room) return null
+  const client = clients?.find((c) => c.id === room.clientId || c.projects.some((p) => p.id === room.projectId))
+  return { client, project: client?.projects.find((p) => p.id === room.projectId) }
+}
+
 const toChange = (r: Raw): Change => ({
   id: String(r.id),
   clientId: String(r.client_id),

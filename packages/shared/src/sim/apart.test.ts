@@ -77,7 +77,7 @@ describe("stepPlayer with other people", () => {
   it("does not walk through someone, and stands when pressed against them", () => {
     const p = spawnPlayer(at);
     const other = { x: at.x + 0.6, z: at.z };
-    const walk = { kind: "intent" as const, dx: 1, dz: 0, run: false };
+    const walk = { kind: "intent" as const, dx: 1, dz: 0 };
     for (let i = 0; i < 4; i += 1) stepPlayer(p, walk, TICK_DT, OFFICE_WALK, [other]);
     expect(dist(p, other)).toBeGreaterThanOrEqual(PERSON_GAP - 1e-9);
   });
@@ -85,7 +85,7 @@ describe("stepPlayer with other people", () => {
   it("is unchanged with nobody about", () => {
     const a = spawnPlayer(at);
     const b = spawnPlayer(at);
-    const walk = { kind: "intent" as const, dx: 1, dz: 0, run: false };
+    const walk = { kind: "intent" as const, dx: 1, dz: 0 };
     stepPlayer(a, walk, TICK_DT);
     stepPlayer(b, walk, TICK_DT, OFFICE_WALK, []);
     expect(b).toEqual(a);
@@ -95,7 +95,7 @@ describe("stepPlayer with other people", () => {
 
 describe("inTheWay", () => {
   it("counts standing and walking people, not those in a chair", () => {
-    for (const pose of ["stand", "walk", "jog", "talk", "phone", "interact"]) expect(inTheWay(pose)).toBe(true);
+    for (const pose of ["stand", "walk", "talk", "phone", "interact"]) expect(inTheWay(pose)).toBe(true);
     for (const pose of ["sit_down", "seated", "type", "sit_talk", "stand_up"]) expect(inTheWay(pose)).toBe(false);
   });
 });

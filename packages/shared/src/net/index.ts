@@ -14,7 +14,7 @@ export * from "./chat.js";
  */
 
 /** Bumped whenever a message shape changes; the room refuses other versions. */
-export const PROTOCOL_VERSION = 10;
+export const PROTOCOL_VERSION = 11;
 
 /** The fixed simulation rate the server (authority) and the client (prediction) both step at. */
 export const TICK_HZ = 20;
@@ -65,7 +65,6 @@ export const MoveIntent = z
     seq: Seq,
     dx: Axis,
     dz: Axis,
-    run: z.boolean(),
   })
   .strict();
 export type MoveIntent = z.infer<typeof MoveIntent>;
@@ -81,7 +80,7 @@ export const MoveTarget = z
 export type MoveTarget = z.infer<typeof MoveTarget>;
 
 /** Poses the M0 movement can produce (sitting and other activities come with M9). */
-export const Pose = z.enum(["stand", "walk", "jog"]);
+export const Pose = z.enum(["stand", "walk"]);
 export type Pose = z.infer<typeof Pose>;
 
 /** One person as synced; the server's Colyseus schema mirrors these fields. */
@@ -101,7 +100,7 @@ export const PlayerView = z
     role: Role,
     /** The call they are in, or "" (the schema cannot hold null). */
     callId: z.string(),
-    /** M9: "" | sit | type | drink, the seat they are in ("" if none), an emote playing ("" if none). */
+    /** M9: "" | sit | type, the seat they are in ("" if none), an emote playing ("" if none). */
     action: z.string(),
     seat: z.string(),
     emote: z.string(),
@@ -190,10 +189,9 @@ export const CLIENT_MESSAGE = {
   recordsChanged: "records_changed",
   /** M5: a final caption line of your own speech, in a business call. */
   transcriptLine: "transcript_line",
-  /** M9: sit in a seat; stand up; have a drink (in a kitchen); play an emote; change your look. */
+  /** M9: sit in a seat; stand up; play an emote; change your look. */
   sit: "sit",
   stand: "stand",
-  drink: "drink",
   emote: "emote",
   lookSet: "look_set",
   /** M10: an admin changes the layout preset or theme. */

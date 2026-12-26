@@ -124,7 +124,7 @@ Status key: [ ] open, [x] answered, [~] parked (decide later)
     **Answer:** Mid-depth: body type, skin tone, face, hairstyle + colour, outfit + colours, a few accessories (glasses, headphones, hat).
 
 27. [x] **Which "alive" behaviours matter most?** Rank: head turning to people, talking gestures and mouth movement, waving on approach, sitting and typing properly, emotes (wave, thumbs up, laugh), idle variety.
-    **Answer:** Top priorities: (1) real interaction with things: sitting properly, typing at desks, holding a cup, no sliding feet; (2) emotes (wave, thumbs up, laugh, clap) + varied idles. Talking body language and looking at people are lower priority (nice to have).
+    **Answer:** Top priorities: (1) real interaction with things: sitting properly, typing at desks, holding a cup, no sliding feet; (2) emotes (wave, thumbs up, laugh, clap) + varied idles. Talking body language and looking at people are lower priority (nice to have). Changed by the owner on 2026-12-26: no drink with a cup, sitting and greeting are enough; nobody may go through a table or a chair, and nobody types in a meeting.
 
 ## F. Environment
 
@@ -187,7 +187,7 @@ live transcription uses Chrome's built-in speech recognition (Chrome only).
 ## I. Company brain (Obsidian-like)
 
 40. [x] **Do we build a company brain?** Every business meeting adds to linked pages: one per client, project, person, decision and topic, with backlinks and a graph view.
-    **Answer:** Yes, in the demo: pages per client/project/person/decision/topic, backlinks, every line cited to its source, a simple graph view; the AI also searches it. About a week of work, so the roadmap must shrink something else.
+    **Answer:** Yes, in the demo: pages per client/project/person/decision/topic, backlinks, every line cited to its source, a simple graph view; the AI also searches it. About a week of work, so the roadmap must shrink something else. Changed by the owner on 2026-12-26: the graph can be dragged about, and a page opens as a Markdown note, as in Obsidian.
 
 41. [x] **Who writes the brain?** The AI writes and updates pages, people can edit / people write, the AI suggests / the AI only, read-only.
     **Answer:** The AI writes and updates pages (no approval: pages aren't records); people can edit, add notes and pin lines. The AI never overwrites a person's edit; it suggests instead.

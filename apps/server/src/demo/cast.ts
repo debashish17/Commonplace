@@ -1,4 +1,4 @@
-import { DEFAULT_ROOM_ACCESS, SIT_REACH, ZONES, dmPeer, scriptedId, zoneAt, type ChatMessage, type Floor, type Point, type Seat } from "@office/shared";
+import { DEFAULT_ROOM_ACCESS, SIT_FROM, ZONES, dmPeer, scriptedId, zoneAt, type ChatMessage, type Floor, type Point, type Seat } from "@office/shared";
 import type { Identity, PersonLookup } from "../access/identity.js";
 import { faultOf } from "../ask/pipeline.js";
 import { roomCallId, type CallBook } from "../calls/callBook.js";
@@ -208,8 +208,11 @@ export class Cast {
     if (!seat) return;
     this.io.walk(id, seat.out);
     const still = () => this.place.get(id) === to;
-    const walked = Date.now() + 30_000; // from anywhere on the floor; somebody may stand in the way
-    await this.until(() => { const p = this.state.players.get(id)!; return Date.now() > walked || Math.hypot(p.x - seat.out.x, p.z - seat.out.z) < SIT_REACH / 2; }, still);
+    const walked = Date.now() + 30_000; // from anywhere on the floor
+    await this.until(() => {
+      const p = this.state.players.get(id)!, left = Math.hypot(p.x - seat.out.x, p.z - seat.out.z);
+      return Date.now() > walked || left < 0.1 || (p.speed === 0 && left < SIT_FROM); // somebody may stand in the way
+    }, still);
     if (still() && !this.closed) this.io.sit(id, seat.id);
   }
 
@@ -223,6 +226,8 @@ export class Cast {
   private seatFor(id: string): Seat | undefined {
     const taken = new Set([...this.seat].filter(([who]) => who !== id).map(([, seat]) => seat)); // or on their way there
     for (const p of this.state.players.values()) if (p.id !== id) taken.add(p.seat);
+    taken.add(this.state.ada.seat);
+    for (const extra of this.state.extras.values()) taken.add(extra.seat); // the demo's colleagues (room/extras.ts)
     const free = (zone: string, kind: Seat["kind"]) => this.io.floor().seats.filter((s) => s.kind === kind && zoneAt(s.x, s.z)?.id === zone && !taken.has(s.id));
     // The far side of the table first: from there they face the camera.
     const [seat] = this.place.get(id) === "table" ? free(MEETING_ROOM, "chair").sort((a, b) => a.x + a.z - b.x - b.z) : free("team_success", "desk");

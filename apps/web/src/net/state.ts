@@ -27,6 +27,8 @@ export type NetState = {
   pass: RoomPass | null;
   /** M8: what Ada is doing: desk | walking | meeting. */
   adaActivity: string;
+  /** The demo office's computer-run colleagues: who they are (where they are: extrasSnap, net/room.ts). */
+  extras: { id: string; name: string; body: string }[];
   /** M10: the office's layout preset and theme. */
   layout: string;
   theme: string;
@@ -52,6 +54,7 @@ export const useNet = create<NetState>(() => ({
   calls: {},
   pass: null,
   adaActivity: "desk",
+  extras: [],
   layout: "clusters",
   theme: "daylight",
   access: {},

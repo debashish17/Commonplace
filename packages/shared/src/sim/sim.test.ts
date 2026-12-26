@@ -27,19 +27,17 @@ function probes() {
 }
 
 describe("stepPlayer", () => {
-  it("walks, jogs, stops and stands still", () => {
+  it("walks, stops and stands still", () => {
     const p = spawnPlayer(WORLD.spawn);
-    step(p, { kind: "intent", dx: 1, dz: 0, run: false });
+    step(p, { kind: "intent", dx: 1, dz: 0 });
     expect(p.pose).toBe("walk");
     expect(p.speed).toBeGreaterThan(0);
     expect(p.speed).toBeLessThanOrEqual(WALK_SPEED + 1e-9);
     expect(p.facing).toBeCloseTo(Math.PI / 2, 6);
-    step(p, { kind: "intent", dx: 1, dz: 0, run: true });
-    expect(p.pose).toBe("jog");
     step(p, { kind: "stop" });
     expect(p).toMatchObject({ pose: "stand", speed: 0, route: [] });
     const at = { x: p.x, z: p.z };
-    step(p, { kind: "intent", dx: 0, dz: 0, run: false });
+    step(p, { kind: "intent", dx: 0, dz: 0 });
     expect(p.pose).toBe("stand");
     expect({ x: p.x, z: p.z }).toEqual(at);
   });
@@ -55,9 +53,9 @@ describe("stepPlayer", () => {
           const p = spawnPlayer(s);
           let prev = { x: p.x, z: p.z };
           for (let t = 0; t < 8; t += DT) {
-            step(p, { kind: "intent", dx, dz, run: (dx + dz) % 2 === 0 });
+            step(p, { kind: "intent", dx, dz });
             expect(OFFICE_WALK.isWalkable(p.x, p.z), `(${p.x}, ${p.z})`).toBe(true);
-            // no tunneling either: each tick moves at most one jog step
+            // no tunneling either: each tick moves at most one walking step
             expect(Math.hypot(p.x - prev.x, p.z - prev.z)).toBeLessThanOrEqual(WalkMap.MAX_SPEED * DT + 1e-9);
             prev = { x: p.x, z: p.z };
           }
@@ -69,35 +67,32 @@ describe("stepPlayer", () => {
   it("never exceeds the maximum speed, whatever the input", () => {
     for (let dx = -1; dx <= 1; dx++) {
       for (let dz = -1; dz <= 1; dz++) {
-        for (const run of [false, true]) {
-          const p = spawnPlayer(WORLD.spawn);
-          const max = run ? WalkMap.MAX_SPEED : WALK_SPEED;
-          for (let t = 0; t < 3; t += DT) {
-            const before = { x: p.x, z: p.z };
-            step(p, { kind: "intent", dx, dz, run });
-            expect(p.speed).toBeLessThanOrEqual(max + 1e-9);
-            expect(Math.hypot(p.x - before.x, p.z - before.z)).toBeLessThanOrEqual(max * DT + 1e-9);
-          }
-          // out-of-range and NaN-ish inputs are clamped, not trusted
-          step(spawnPlayer(WORLD.spawn), { kind: "intent", dx: dx * 99, dz: dz * 99, run });
+        const p = spawnPlayer(WORLD.spawn);
+        for (let t = 0; t < 3; t += DT) {
+          const before = { x: p.x, z: p.z };
+          step(p, { kind: "intent", dx, dz });
+          expect(p.speed).toBeLessThanOrEqual(WALK_SPEED + 1e-9);
+          expect(Math.hypot(p.x - before.x, p.z - before.z)).toBeLessThanOrEqual(WALK_SPEED * DT + 1e-9);
         }
+        // out-of-range and NaN-ish inputs are clamped, not trusted
+        step(spawnPlayer(WORLD.spawn), { kind: "intent", dx: dx * 99, dz: dz * 99 });
       }
     }
     // diagonal intent is normalised, not faster
     const p = spawnPlayer(WORLD.spawn);
-    step(p, { kind: "intent", dx: 1, dz: 1, run: false });
+    step(p, { kind: "intent", dx: 1, dz: 1 });
     expect(p.speed).toBeLessThanOrEqual(WALK_SPEED + 1e-9);
   });
 
   it("is deterministic: the same inputs always give the same result", () => {
     const inputs: (StepInput | null)[] = [
-      { kind: "intent", dx: 1, dz: 0, run: false },
-      { kind: "intent", dx: 1, dz: -1, run: true },
+      { kind: "intent", dx: 1, dz: 0 },
+      { kind: "intent", dx: 1, dz: -1 },
       null,
       { kind: "target", x: 30, z: 20 },
       null, null, null,
       { kind: "stop" },
-      { kind: "intent", dx: 0, dz: 1, run: false },
+      { kind: "intent", dx: 0, dz: 1 },
     ];
     const run = () => {
       const p = spawnPlayer(WORLD.spawn, 1);
@@ -143,7 +138,7 @@ describe("stepPlayer", () => {
       for (let dz = -1; dz <= 1; dz++) {
         const p = spawnPlayer(WORLD.spawn);
         for (let t = 0; t < 5; t += DT) {
-          step(p, { kind: "intent", dx, dz, run: true });
+          step(p, { kind: "intent", dx, dz });
           expect(p.x).toBeGreaterThanOrEqual(0);
           expect(p.z).toBeGreaterThanOrEqual(0);
           expect(p.x).toBeLessThanOrEqual(WORLD.width);

@@ -6,6 +6,7 @@
 //
 //   node apps/web/scripts/people/bake.mjs --src <folder> [--probe]
 //   node apps/web/scripts/people/bake.mjs --preview <out folder> [--bodies kate,joe] [--clips nod,shrug]   (check sheets of the baked files)
+//   node apps/web/scripts/people/bake.mjs --measure   (only how high each baked body sits and types: measure.html)
 //
 // <folder> holds characters/ ("Kate (Ch21_nonPBR).fbx", ...) and animations/ (the move files
 // listed in bake.html). The work runs in headless Chrome (bake.html), so the files are read by
@@ -29,8 +30,10 @@ const argv = process.argv.slice(2)
 const args = Object.fromEntries(argv.reduce((pairs, a, i, all) =>
   a.startsWith('--') ? [...pairs, [a.slice(2), all[i + 1]?.startsWith('--') ? true : (all[i + 1] ?? true)]] : pairs, []))
 const preview = typeof args.preview === 'string' ? path.resolve(args.preview) : null
-if (!preview && (!args.src || args.src === true)) throw new Error('usage: node bake.mjs --src <folder with characters/ and animations/> [--probe] | --preview <out folder>')
-const src = preview ? null : path.resolve(args.src)
+const measure = Boolean(args.measure)
+const baked = preview || measure   // works from the files an earlier bake made
+if (!baked && (!args.src || args.src === true)) throw new Error('usage: node bake.mjs --src <folder with characters/ and animations/> [--probe] | --preview <out folder> | --measure')
+const src = baked ? null : path.resolve(args.src)
 const probe = Boolean(args.probe)
 const outAssets = path.join(repo, 'apps/web/public/assets/people')
 const outManifest = path.join(repo, 'packages/shared/src/people/bodies.generated.json')
@@ -40,13 +43,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const kb = (bytes) => `${(bytes / 1024).toFixed(0)} KB`
 
 const sizeOf = (dir) => fs.readdirSync(dir).reduce((n, f) => n + fs.statSync(path.join(dir, f)).size, 0)
-const inputs = preview ? null : {
+const inputs = baked ? null : {
   characters: fs.readdirSync(path.join(src, 'characters')).filter((f) => f.endsWith('.fbx')),
   animations: fs.readdirSync(path.join(src, 'animations')).filter((f) => f.endsWith('.fbx')),
 }
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.fbx': 'application/octet-stream', '.glb': 'model/gltf-binary' }
-if (!probe && !preview) {
+if (!probe && !baked) {
   fs.rmSync(outAssets, { recursive: true, force: true })   // nothing else lives here; drop files from earlier bakes
   fs.mkdirSync(outAssets, { recursive: true })
 }
@@ -63,7 +66,7 @@ const server = http.createServer((req, res) => {
   if (url === '/manifest.json' && preview) { res.writeHead(200, { 'Content-Type': 'application/json' }); fs.createReadStream(outManifest).pipe(res); return }
   if (url === '/inputs.json') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(inputs)); return }
   const file = url === '/' ? path.join(here, 'bake.html')
-    : url === '/preview.html' ? path.join(here, 'preview.html')
+    : url === '/preview.html' || url === '/measure.html' ? path.join(here, url)
     : url.startsWith('/people/') ? path.join(outAssets, url.slice(8))
     : url.startsWith('/three/') ? path.join(three, url.slice(7))
       : url.startsWith('/in/') ? path.join(src, url.slice(4)) : null
@@ -112,10 +115,23 @@ try {
     if (msg.method === 'Runtime.consoleAPICalled') console.log('  ' + msg.params.args.map((a) => a.value ?? a.description).join(' '))
   })
   await send('Runtime.enable')
-  const open = async () => {   // a fresh page: a long run in one page starves the decoding of large images
+  const open = async (name = '') => {   // a fresh page: a long run in one page starves the decoding of large images
     await evaluate('window.__ready = false').catch(() => {})
-    await send('Page.navigate', { url: `http://127.0.0.1:${pagePort}/` })
+    await send('Page.navigate', { url: `http://127.0.0.1:${pagePort}/${name}` })
     for (let i = 0; i < 100 && !(await evaluate('Boolean(window.__ready)').catch(() => false)); i++) await sleep(200)
+  }
+  const measured = async (manifest) => {   // how high each of the baked bodies sits and types, and how stout it is
+    const moves = { url: manifest.moves.find((m) => m.set === 'core').url, hipsHeight: manifest.movesHipsHeight }
+    for (const b of manifest.bodies) {
+      await open('measure.html')
+      Object.assign(b, await evaluate(`window.measure(${JSON.stringify({ url: b.url, hipsHeight: b.hipsHeight })}, ${JSON.stringify(moves)})`))
+      console.log(`${b.id.padEnd(10)} sits at ${b.seat} m, types at ${b.keys} m, trunk ${b.trunk.map((t) => t.join(' x ')).join(', ')}`)
+    }
+    return manifest
+  }
+  const write = (manifest) => {
+    fs.writeFileSync(outManifest, JSON.stringify(manifest, null, 1) + '\n')
+    console.log(`manifest -> ${path.relative(repo, outManifest)}`)
   }
 
   if (preview) {
@@ -132,6 +148,8 @@ try {
       fs.writeFileSync(path.join(preview, `${name}.png`), Buffer.from(shot.data, 'base64'))
       console.log(`${name}.png`)
     }
+  } else if (measure) {
+    write(await measured(JSON.parse(fs.readFileSync(outManifest, 'utf8'))))
   } else if (probe) {
     await open()
     console.log('PROBE ' + JSON.stringify(await evaluate('window.probe()')))
@@ -147,7 +165,7 @@ try {
     const { report: moveReport, files: moveFiles, ...moves } = await evaluate('window.bakeMoves()')
     report.push(...moveReport)
     files.push(...moveFiles)
-    const result = { files, report, manifest: { schemaVersion: 4, bodies, ...moves } }
+    const result = { files, report, manifest: { schemaVersion: 5, bodies, ...moves } }
     for (const line of result.report) console.log(line)
     // drop keyframes that add nothing, then meshopt-compress geometry and animation (the app's
     // GLTFLoader decodes it with MeshoptDecoder)
@@ -181,8 +199,7 @@ try {
     for (const b of result.manifest.bodies) b.bytes = sizes[`${b.id}.glb`][1]
     for (const set of result.manifest.moves) set.bytes = sizes[path.basename(set.url)][1]
     fs.mkdirSync(path.dirname(outManifest), { recursive: true })
-    fs.writeFileSync(outManifest, JSON.stringify(result.manifest, null, 1) + '\n')
-    console.log(`manifest -> ${path.relative(repo, outManifest)}`)
+    write(await measured(result.manifest))
   }
   ws.close()
 } finally {

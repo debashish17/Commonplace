@@ -10,8 +10,8 @@ describe("net contract", () => {
   });
 
   it("limits intents to unit axes and targets to finite numbers", () => {
-    expect(MoveIntent.safeParse({ seq: 1, dx: 1, dz: -1, run: false }).success).toBe(true);
-    expect(MoveIntent.safeParse({ seq: 1, dx: 2, dz: 0, run: false }).success).toBe(false);
+    expect(MoveIntent.safeParse({ seq: 1, dx: 1, dz: -1 }).success).toBe(true);
+    expect(MoveIntent.safeParse({ seq: 1, dx: 2, dz: 0 }).success).toBe(false);
     expect(MoveTarget.safeParse({ seq: 1, x: Number.NaN, z: 0 }).success).toBe(false);
   });
 

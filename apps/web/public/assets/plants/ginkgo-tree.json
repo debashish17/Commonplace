@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "slug": "ginkgo-tree",
+  "name": "Ginkgo Tree",
+  "category": "trees",
+  "tags": [
+    "tree",
+    "ginkgo",
+    "maidenhair tree",
+    "broadleaf",
+    "deciduous",
+    "autumn",
+    "street tree",
+    "tree grate",
+    "sidewalk",
+    "city",
+    "east asia"
+  ],
+  "description": "Street ginkgo tree in autumn, about 13 m tall, in a cast iron tree grate. A straight, furrowed grey trunk carries a tall, narrow crown of fan-shaped leaves turned bright butter yellow, with fallen leaves on the soil under the grate.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-10-28",
+  "updated": "2026-10-28",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 7.261,
+    "y": 13.614,
+    "z": 7.461
+  },
+  "parts": [],
+  "animations": [],
+  "wind": true,
+  "preview": "/models/ginkgo-tree/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/ginkgo-tree/v1/lod0.glb",
+      "bytes": 2488500,
+      "sha256": "90e12309f917844ca7b1ee3bdf9866527396650b5dd5baf963c8f88daa6114cd",
+      "triangles": 25802
+    },
+    {
+      "lod": 1,
+      "path": "/models/ginkgo-tree/v1/lod1.glb",
+      "bytes": 783380,
+      "sha256": "cda666280a68a9e03f37853608349bd74a1849e7e17100a4f5a9f4dce466c487",
+      "triangles": 7548
+    },
+    {
+      "lod": 2,
+      "path": "/models/ginkgo-tree/v1/lod2.glb",
+      "bytes": 253508,
+      "sha256": "fb6e114612190062add7cb7c4fb8fd3ae6826acfc1693a7d5e520e412944a024",
+      "triangles": 3114
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-10-28",
+      "changes": "First release.",
+      "preview": "/models/ginkgo-tree/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/ginkgo-tree/v1/lod0.glb",
+          "bytes": 2488500,
+          "sha256": "90e12309f917844ca7b1ee3bdf9866527396650b5dd5baf963c8f88daa6114cd",
+          "triangles": 25802
+        },
+        {
+          "lod": 1,
+          "path": "/models/ginkgo-tree/v1/lod1.glb",
+          "bytes": 783380,
+          "sha256": "cda666280a68a9e03f37853608349bd74a1849e7e17100a4f5a9f4dce466c487",
+          "triangles": 7548
+        },
+        {
+          "lod": 2,
+          "path": "/models/ginkgo-tree/v1/lod2.glb",
+          "bytes": 253508,
+          "sha256": "fb6e114612190062add7cb7c4fb8fd3ae6826acfc1693a7d5e520e412944a024",
+          "triangles": 3114
+        }
+      ]
+    }
+  ]
+}

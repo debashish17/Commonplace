@@ -3,8 +3,9 @@ import { useGuest } from '../auth/store'
 import { PRESENCE_LABEL, dmChannel, isRoomZone, isScripted, ringDecision } from '@office/shared'
 import CallControls from '../calls/CallControls'
 import ActionBar from '../office/ActionBar'
-import MeetingGrid from '../calls/MeetingGrid'
-import { useMedia } from '../calls/media'
+import CallIcon from '../calls/CallIcon'
+import { enterFull } from '../calls/fullScreen'
+import MeetingGrid, { useFaces } from '../calls/MeetingGrid'
 import { presence, useMayCall } from '../calls/people'
 import { useWalkIn } from '../demo/useWalkIn'
 import { useOfficeUi } from '../office/state'
@@ -80,8 +81,7 @@ export default function OfficeOverlay() {
   useNet((s) => s.pass?.roomNames) // the room you stand in may be given to another client
   const count = useNet((s) => Object.keys(s.people).length)
   const unread = useNet((s) => Object.values(s.unread).reduce((a, b) => a + b, 0))
-  const meeting = useNet((s) => myCall(s)?.kind === 'meeting')
-  const quiet = useMedia((s) => s.state === 'quiet')
+  const faces = useFaces()
   useWalkIn()
   const setSection = useApp((s) => s.setSection)
   const openChannel = useApp((s) => s.openChannel)
@@ -95,7 +95,15 @@ export default function OfficeOverlay() {
         <button className="bubble has-badge" onClick={() => openChannel('office')}>Messages{unread > 0 && <span className="corner-badge">{unread > 99 ? '99+' : unread}</span>}</button>
       </div>
       <PersonMenu />
-      {meeting && !quiet && <aside className="meeting-panel" aria-label="Meeting"><MeetingGrid /></aside>}
+      {faces === 'shown' && (
+        <aside className="meeting-panel" aria-label="Meeting">
+          <header>
+            <button onClick={enterFull}><CallIcon id="expand" size={16} />Full screen</button>
+            <button aria-label="Hide the faces" title="Hide the faces" onClick={() => useApp.setState({ folded: true })}><CallIcon id="fold" size={16} /></button>
+          </header>
+          <MeetingGrid />
+        </aside>
+      )}
       {/* M11: the door and the action buttons share one row, so they never overlap */}
       <div className="dock"><RoomDoor /><ActionBar /></div>
       {!guest && <button className="ai-bar" onClick={openAsk}><span className="ada">Ada</span>Ask the office… <span className="mut">Ctrl K</span></button>}

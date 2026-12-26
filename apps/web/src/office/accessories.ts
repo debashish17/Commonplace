@@ -2,15 +2,12 @@ import * as THREE from 'three'
 import type { Accessory } from '@office/shared'
 
 /**
- * Small worn and held things for people (M9): glasses, a headset or a cap on the head, and a
- * cup in the hand while having a drink. Simple procedural shapes in the office's flat style.
- * Each is made in metres in the body's bind-pose frame (upright, facing +z), then hung on the
- * bone, so it follows the moves.
+ * What people wear on the head (M9): glasses, a headset or a cap. Simple procedural shapes in the
+ * office's flat style. Each is made in metres in the body's bind-pose frame (upright, facing +z),
+ * then hung on the bone, so it follows the moves.
  */
 const DARK = new THREE.MeshStandardMaterial({ color: '#232323', roughness: 0.55, metalness: 0.2 })
 const CAP = new THREE.MeshStandardMaterial({ color: '#33475b', roughness: 0.85 })
-const CUP = new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.6 })
-const TEA = new THREE.MeshStandardMaterial({ color: '#7a4a2a', roughness: 0.3 })
 
 const q = new THREE.Quaternion()
 const s = new THREE.Vector3()
@@ -80,16 +77,5 @@ export function accessoryFor(kind: Accessory, head: THREE.Object3D): THREE.Objec
     brim.rotation.x = 0.12
     g.add(crown, brim)
   }
-  return g
-}
-
-/** A tea cup in the left hand (the hand the drink move lifts), shown while having a drink. */
-export function cupFor(hand: THREE.Object3D): THREE.Object3D {
-  const g = hangOn(hand)
-  const body = mesh(new THREE.CylinderGeometry(0.035, 0.028, 0.08, 16), CUP, 0.07, -0.03, 0.04)
-  const tea = mesh(new THREE.CircleGeometry(0.032, 16), TEA, 0.07, 0.009, 0.04)
-  tea.rotation.x = -Math.PI / 2
-  const handle = mesh(new THREE.TorusGeometry(0.018, 0.005, 6, 12), CUP, 0.11, -0.03, 0.04)
-  g.add(body, tea, handle)
   return g
 }

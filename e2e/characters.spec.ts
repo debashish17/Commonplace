@@ -3,8 +3,8 @@ import { expect, test, type Browser, type BrowserContext, type Page } from "@pla
 
 /**
  * M9: characters. A person picks a body and colours and puts on glasses; everyone sees it and it
- * is kept. They sit at a desk (typing), stand up, wave (others see it), and have a drink in the
- * tea point. Needs the local database; re-seeded first.
+ * is kept. They sit at a desk (typing), stand up and wave (others see it). Needs the local
+ * database; re-seeded first.
  */
 const serverUrl = process.env.VITE_SERVER_URL ?? `http://localhost:${process.env.PORT ?? 2567}`;
 const opened: BrowserContext[] = [];
@@ -71,7 +71,7 @@ test("a saved look shows to everyone and is kept", async ({ browser }) => {
   await expect(maya.getByRole("radiogroup", { name: "Body" }).getByRole("radio", { name: "Kate" })).toHaveAttribute("aria-checked", "true");
 });
 
-test("sitting at a desk, standing up, waving and a drink", async ({ browser }) => {
+test("sitting at a desk, standing up and waving", async ({ browser }) => {
   test.setTimeout(150_000);
   const priya = await signInAs(browser, /Priya Shah/);
   const sam = await signInAs(browser, /Sam Rivera/);
@@ -97,12 +97,4 @@ test("sitting at a desk, standing up, waving and a drink", async ({ browser }) =
   await expect.poll(() => debug(priya, (d) => d.avatar.action)).toBe("");
   await priya.keyboard.press("Digit1");
   await expect.poll(async () => (await playerNamed(sam, "Priya Shah"))?.emote).toBe("wave");
-
-  // At the tea point, E has a drink; walking off puts it down.
-  await debug(priya, (d) => d.walkTo({ x: 50.6, z: 3.6 }));
-  await expect(priya.getByRole("button", { name: /Have a drink/ })).toBeVisible({ timeout: 60_000 });
-  await priya.getByRole("button", { name: /Have a drink/ }).click();
-  await expect.poll(async () => (await playerNamed(sam, "Priya Shah"))?.action).toBe("drink");
-  await debug(priya, (d) => d.walkTo({ x: 48.5, z: 2.5 }));
-  await expect.poll(() => debug(priya, (d) => d.avatar.action)).toBe("");
 });

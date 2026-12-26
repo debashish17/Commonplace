@@ -15,7 +15,7 @@ const SIDESTEP = 0.7;
 /**
  * Keep a move clear of other people. `to` is where a step from `from` would end, already cleared
  * of walls (`WalkMap.step`). The part of the move that would bring the mover nearer than
- * `PERSON_GAP` to anyone is dropped, so people slide past each other instead of through. When
+ * `gap` to anyone is dropped, so people slide past each other instead of through. When
  * that blocks the move (someone right in the way), the mover sidesteps to its right: someone
  * standing still is walked round, and two people meeting head on both keep right and pass.
  * Moving away from someone already too close is always allowed, so an overlap (a spawn, a
@@ -26,26 +26,27 @@ export function keepApart(
   to: Point,
   others: readonly Point[],
   walk: WalkMap = OFFICE_WALK,
+  gap = PERSON_GAP,
 ): Point {
   const mx = to.x - from.x;
   const mz = to.z - from.z;
   const len = Math.hypot(mx, mz);
   if (others.length === 0 || len < 1e-9) return to;
-  const kept = clear(from, mx, mz, others);
+  const kept = clear(from, mx, mz, others, gap);
   if (Math.hypot(kept.x, kept.z) >= len * BLOCKED) return landing(from, kept, walk);
   // Blocked: step to the right of the way we wanted to go, then clear that too.
-  const side = clear(from, kept.x + (mz / len) * len * SIDESTEP, kept.z - (mx / len) * len * SIDESTEP, others);
+  const side = clear(from, kept.x + (mz / len) * len * SIDESTEP, kept.z - (mx / len) * len * SIDESTEP, others, gap);
   const around = landing(from, side, walk);
   return around.x !== from.x || around.z !== from.z ? around : landing(from, kept, walk);
 }
 
 /** The move `(vx, vz)` from `from`, with its part towards anyone it would bring too close dropped. */
-function clear(from: Point, vx: number, vz: number, others: readonly Point[]): Point {
+function clear(from: Point, vx: number, vz: number, others: readonly Point[], gap: number): Point {
   for (let pass = 0; pass < 2; pass += 1) {
     for (const o of others) {
       const ex = from.x + vx - o.x;
       const ez = from.z + vz - o.z;
-      if (ex * ex + ez * ez >= PERSON_GAP * PERSON_GAP) continue;
+      if (ex * ex + ez * ez >= gap * gap) continue;
       const nx0 = from.x - o.x;
       const nz0 = from.z - o.z;
       const d = Math.hypot(nx0, nz0);
@@ -53,7 +54,7 @@ function clear(from: Point, vx: number, vz: number, others: readonly Point[]): P
       const nx = nx0 / d;
       const nz = nz0 / d;
       const vn = vx * nx + vz * nz; // negative: towards o
-      const allowed = -Math.max(0, d - PERSON_GAP); // how far towards o is still fine
+      const allowed = -Math.max(0, d - gap); // how far towards o is still fine
       if (vn < allowed) {
         vx += (allowed - vn) * nx;
         vz += (allowed - vn) * nz;

@@ -10,9 +10,10 @@ import { credentials, useAuth, useGuest } from './auth/store'
 import Alerts from './calls/Alerts'
 import Attention from './calls/Attention'
 import { MediaBridge } from './calls/media'
+import MeetingView from './calls/MeetingView'
 import Transcriber from './calls/Transcriber'
 import CharacterCreator from './character/CharacterCreator'
-import { send, useNet } from './net/room'
+import { myCall, send, useNet } from './net/room'
 import { stayIn } from './net/stay'
 import { useLoading } from './office/loading'
 import OfficeScene from './office/OfficeScene'
@@ -30,6 +31,7 @@ export default function Office() {
 function SignedIn() {
   const name = useApp((s) => s.name)
   const mode = useApp((s) => s.mode)
+  const full = useApp((s) => s.full)
   const phase = useAuth((s) => s.phase)
   const me = useAuth((s) => s.me)
   const guest = useGuest()
@@ -41,6 +43,10 @@ function SignedIn() {
   useEffect(() => {
     if (shown && online) send.onScreen()
   }, [shown, online])
+  const inCall = useNet((s) => Boolean(myCall(s)))
+  useEffect(() => {
+    if (!inCall) useApp.setState({ stage: false, full: false, folded: false })
+  }, [inCall])
   const myId = me?.id
   const myName = me?.name
   useEffect(() => {
@@ -53,8 +59,7 @@ function SignedIn() {
   return (
     <>
       <OfficeScene />
-      {mode === 'office' ? <OfficeOverlay /> : <Workspace />}
-      <TopBar />
+      {full ? <MeetingView /> : <>{mode === 'office' ? <OfficeOverlay /> : <Workspace />}<TopBar /></>}
       <Connection />
       <Alerts />
       <Attention />

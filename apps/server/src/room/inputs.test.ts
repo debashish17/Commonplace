@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { TICK_DT, WORLD, spawnPlayer, stepPlayer, type StepInput } from "@office/shared";
 import { InputQueue, MAX_BORROWED_STEPS, MAX_QUEUED_INPUTS, type QueuedInput } from "./inputs.js";
 
-const WALK: StepInput = { kind: "intent", dx: 1, dz: 0, run: false };
-const STOP: StepInput = { kind: "intent", dx: 0, dz: 0, run: false };
+const WALK: StepInput = { kind: "intent", dx: 1, dz: 0 };
+const STOP: StepInput = { kind: "intent", dx: 0, dz: 0 };
 
 describe("InputQueue", () => {
   it("applies queued inputs in order, one per tick", () => {

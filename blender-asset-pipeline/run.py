@@ -185,7 +185,9 @@ def run_catalog() -> int:
     write_review_page(paths.REVIEW_PAGE, catalogue, report)
     shutil.rmtree(paths.SPRITES, ignore_errors=True)
     sprites = write_sprites(items, paths.REPO / "apps" / "web" / "public", paths.SPRITES, paths.SPRITES_URL,
-                            paths.SHARED_SPRITES, frozenset(load_toml("sprites.toml").get("open_holes", [])))
+                            paths.SHARED_SPRITES, frozenset(load_toml("sprites.toml").get("open_holes", [])),
+                            frozenset(load_toml("sprites.toml").get("soft_shadows", [])),
+                            frozenset(load_toml("sprites.toml").get("dark", [])))
     print(f"{len(items)} items: {dict(kinds)} -> {paths.SHARED_CATALOGUE.relative_to(paths.REPO)}")
     print(f"{sprites} reference sprites -> {paths.SPRITES.relative_to(paths.REPO)}")
     print(f"review page: {paths.REVIEW_PAGE.relative_to(paths.REPO)}")

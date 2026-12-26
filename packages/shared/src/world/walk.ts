@@ -134,7 +134,7 @@ export class WalkMap {
 
   /** Closest walkable point within `maxDistance` (searched on the grid), or null. */
   nearestWalkable(p: Point, maxDistance = 1): Point | null {
-    if (this.isWalkable(p.x, p.z)) return { ...p };
+    if (this.isWalkable(p.x, p.z)) return { x: p.x, z: p.z };
     let best: Point | null = null;
     let bestD = maxDistance;
     const reach = Math.ceil(maxDistance / this.cell);
@@ -164,20 +164,21 @@ export class WalkMap {
 
   /** Shortest walkable route from `from` to `to` as waypoints, both ends included; [] when the
    * target is blocked or unreachable (the server rejects such moves). */
-  findPath(from: Point, to: Point): Point[] {
+  findPath(start: Point, to: Point): Point[] {
+    const from = { x: start.x, z: start.z };   // a player's record on the server cannot be copied with a spread
     if (!this.isWalkable(to.x, to.z)) return [];
-    if (this.segmentClear(from, to)) return [{ ...from }, { ...to }];
+    if (this.segmentClear(from, to)) return [from, { x: to.x, z: to.z }];
     // a start inside an obstacle's margin (e.g. after a correction) leaves by the nearest open point
     const exit = this.isWalkable(from.x, from.z) ? from : this.nearestWalkable(from, 1.5);
     if (!exit) return [];
-    const start = this.nearestCell(exit);
+    const first = this.nearestCell(exit);
     const goal = this.nearestCell(to);
-    if (start === null || goal === null) return [];
-    const cells = this.astar(start, goal);
+    if (first === null || goal === null) return [];
+    const cells = this.astar(first, goal);
     if (!cells) return [];
     const centres = cells.map((c) => this.centre(c % this.cols, Math.floor(c / this.cols)));
-    const path = this.smooth([{ ...exit }, ...centres, { ...to }]);
-    return exit === from ? path : [{ ...from }, ...path];
+    const path = this.smooth([exit, ...centres, { x: to.x, z: to.z }]);
+    return exit === from ? path : [from, ...path];
   }
 
   /**
@@ -281,7 +282,7 @@ export class WalkMap {
    * along obstacles. Never returns a blocked position when starting from a walkable one. */
   step(pos: Point, dir: Point, dt: number, speed: number): Point {
     const len = Math.hypot(dir.x, dir.z);
-    if (len < 1e-9 || dt <= 0) return { ...pos };
+    if (len < 1e-9 || dt <= 0) return { x: pos.x, z: pos.z };
     const distance = Math.min(speed, WalkMap.MAX_SPEED) * dt;   // callers clamp long frames
     const [ux, uz] = [dir.x / len, dir.z / len];
     let { x, z } = pos;

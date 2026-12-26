@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 /**
@@ -78,4 +79,76 @@ test("the brain: room decisions land on the client's page, people edit and link 
   // Back on Acme: the edited line is still hers (the writer leaving it alone is tested in brain.test.ts).
   await priya.getByRole("region", { name: "Backlinks" }).getByRole("button", { name: "Acme Co" }).click();
   await expect(lines).toContainText("Alex Morgan prefers a call on Fridays.");
+});
+
+/** Where the graph draws a page, in the window. */
+type Spot = { x: number; y: number };
+const spot = async (page: Page, title: string): Promise<Spot> =>
+  (await page.evaluate((t) => (window as unknown as { __brainGraph?: { spot: (t: string) => Spot | null } }).__brainGraph?.spot(t) ?? null, title)) ?? { x: Number.NaN, y: Number.NaN };
+const apart = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Where it is once the pages have stopped moving. */
+async function settled(page: Page, title: string): Promise<Spot> {
+  let last = await spot(page, title);
+  await expect.poll(async () => {
+    const before = last;
+    await page.waitForTimeout(400);
+    last = await spot(page, title);
+    return apart(before, last);
+  }, { timeout: 20_000 }).toBeLessThan(0.5);
+  return last;
+}
+
+/** Point at a page in the graph, see the hand, click. */
+async function open(page: Page, title: string): Promise<void> {
+  const at = await settled(page, title);
+  await page.mouse.move(at.x, at.y);
+  await expect(page.locator(".brain-graph canvas.clickable")).toBeVisible();
+  await page.mouse.click(at.x, at.y);
+  await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+}
+
+test("the graph moves under the mouse, and its pages open as Markdown notes", async ({ browser }) => {
+  const maya = await signInAs(browser, /Maya Patel/);
+  await maya.getByRole("tab", { name: "Workspace" }).click();
+  await rail(maya).getByRole("button", { name: "Brain" }).click();
+  const theo = await settled(maya, "Theo Grant");
+  const acme = await spot(maya, "Acme Co");
+
+  // Drag Theo's page away: it stays under the mouse and pulls Acme along. Letting go is not a click.
+  await maya.mouse.move(theo.x, theo.y);
+  await maya.mouse.down();
+  await maya.mouse.move(theo.x + 200, theo.y - 40, { steps: 10 });
+  await expect.poll(async () => apart(await spot(maya, "Theo Grant"), { x: theo.x + 200, y: theo.y - 40 })).toBeLessThan(3);
+  await expect.poll(async () => apart(await spot(maya, "Acme Co"), acme)).toBeGreaterThan(10);
+  await maya.mouse.up();
+  await expect(maya.getByRole("img", { name: /Graph of \d+ pages/ })).toBeVisible();
+  await expect(maya.getByRole("list", { name: "Lines" })).toHaveCount(0);
+
+  // Scrolling comes closer.
+  await settled(maya, "Theo Grant");
+  const wide = apart(await spot(maya, "Theo Grant"), await spot(maya, "Acme Co"));
+  await maya.mouse.wheel(0, -300);
+  await expect.poll(async () => apart(await spot(maya, "Theo Grant"), await spot(maya, "Acme Co"))).toBeGreaterThan(wide * 1.2);
+  await maya.mouse.wheel(0, 300);
+
+  // A click opens the page as a note, with its own neighbourhood beside it.
+  await open(maya, "Acme Co");
+  const note = maya.getByRole("article");
+  await expect(note).toContainText("Acme Co.md");
+
+  // The same page as the file it is, on the screen and as a download.
+  await note.getByRole("button", { name: "Markdown" }).click();
+  const file = note.getByLabel("Acme Co.md");
+  await expect(file).toContainText("# Acme Co");
+  await expect(file).toContainText("[[Theo Grant]]");
+  const [download] = await Promise.all([maya.waitForEvent("download"), note.getByRole("button", { name: "Download" }).click()]);
+  expect(download.suggestedFilename()).toBe("Acme Co.md");
+  expect(readFileSync(await download.path(), "utf8")).toBe(await file.textContent());
+
+  // A link in the note opens that note; so does a page in the small graph beside it.
+  await note.getByRole("button", { name: "Page", exact: true }).click();
+  await maya.getByRole("list", { name: "Lines" }).getByRole("button", { name: "Theo Grant" }).first().click();
+  await expect(maya.getByRole("heading", { name: "Theo Grant", exact: true })).toBeVisible();
+  await open(maya, "Acme Co");
 });

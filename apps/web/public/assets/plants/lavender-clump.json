@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "slug": "lavender-clump",
+  "name": "Lavender Clump",
+  "category": "plants",
+  "tags": [
+    "plant",
+    "flower",
+    "garden",
+    "flower bed",
+    "park",
+    "lavender",
+    "herb",
+    "purple",
+    "mediterranean"
+  ],
+  "description": "A lavender clump about 80 cm tall and 1 m across. Slender purple flower spikes fan out on long stems above a cushion of grey-green shoots.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-11-07",
+  "updated": "2026-11-07",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 1.035,
+    "y": 0.797,
+    "z": 1.005
+  },
+  "parts": [],
+  "animations": [],
+  "wind": true,
+  "preview": "/models/lavender-clump/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/lavender-clump/v1/lod0.glb",
+      "bytes": 184004,
+      "sha256": "488c37de06ca62cf60d2ae332247769d9985098cbb4656ca17a6e8870f26d9f8",
+      "triangles": 2520
+    },
+    {
+      "lod": 1,
+      "path": "/models/lavender-clump/v1/lod1.glb",
+      "bytes": 83908,
+      "sha256": "e0d6f593b7daca271de8bd3708ec93c2a6d5feafb1ecda3774a1c9046965963b",
+      "triangles": 1360
+    },
+    {
+      "lod": 2,
+      "path": "/models/lavender-clump/v1/lod2.glb",
+      "bytes": 37856,
+      "sha256": "e104010a4a16cc3e7ee8898bbcf7db7e32c35045fca801cb14d0f147e3db682b",
+      "triangles": 624
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-11-07",
+      "changes": "First release.",
+      "preview": "/models/lavender-clump/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/lavender-clump/v1/lod0.glb",
+          "bytes": 184004,
+          "sha256": "488c37de06ca62cf60d2ae332247769d9985098cbb4656ca17a6e8870f26d9f8",
+          "triangles": 2520
+        },
+        {
+          "lod": 1,
+          "path": "/models/lavender-clump/v1/lod1.glb",
+          "bytes": 83908,
+          "sha256": "e0d6f593b7daca271de8bd3708ec93c2a6d5feafb1ecda3774a1c9046965963b",
+          "triangles": 1360
+        },
+        {
+          "lod": 2,
+          "path": "/models/lavender-clump/v1/lod2.glb",
+          "bytes": 37856,
+          "sha256": "e104010a4a16cc3e7ee8898bbcf7db7e32c35045fca801cb14d0f147e3db682b",
+          "triangles": 624
+        }
+      ]
+    }
+  ]
+}

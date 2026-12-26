@@ -1,11 +1,13 @@
 import { useFrame } from '@react-three/fiber'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { WORLD } from '@office/shared'
 import { CITY, EXTENT, ROAD_Y, ROADS, WALK_Y, type Building, type FacadeStyle, type Rect } from './city'
 import { PALETTE } from './palette'
+import Plants, { detailed } from './Plants'
+import CarModels, { carNear, driving as drivingAt } from './CarModels'
 import { seeded } from './random'
 
 /**
@@ -424,7 +426,7 @@ function useCityGeometry() {
       for (const dx of [-0.3, 0.3]) street.box({ x0: x + dx - 0.03, z0: D + 2.97, x1: x + dx + 0.03, z1: D + 3.03 }, WALK_Y, WALK_Y + 0.8, metal)
       street.box({ x0: x - 0.33, z0: D + 2.97, x1: x + 0.33, z1: D + 3.03 }, WALK_Y + 0.74, WALK_Y + 0.8, metal)
     }
-    for (const p of CITY.planters) {                                     // their shrubs are in the tree instances
+    for (const p of CITY.planters) {                                     // their plants are in Plants.tsx
       street.box(p, WALK_Y, WALK_Y + 0.55, concrete)
       street.box({ x0: p.x0 + 0.06, z0: p.z0 + 0.06, x1: p.x1 - 0.06, z1: p.z1 - 0.06 }, WALK_Y + 0.55, WALK_Y + 0.57, soil)
     }
@@ -516,12 +518,12 @@ function Trees({ material }: { material: Record<string, THREE.Material> }) {
   const crowns = useRef<THREE.InstancedMesh>(null)
   const shadows = useRef<THREE.InstancedMesh>(null)
   const data = useMemo(() => {
-    const t = CITY.trees
+    const t = CITY.trees.filter((tr) => !detailed(tr))   // the rest are models (Plants.tsx)
     return {
       trunks: t.map((tr) => at(tr.x, WALK_Y, tr.z, 1, tr.trunk + tr.crown * 0.3, 1)),
       crowns: t.map((tr, i) => at(tr.x, WALK_Y + tr.trunk + tr.crown * 0.62, tr.z, tr.crown, tr.crown, tr.crown, i * 1.7)),
       colours: t.map((tr) => new THREE.Color(tr.tint > 0.975 ? AUTUMN : LEAVES[Math.floor(tr.tint * LEAVES.length) % LEAVES.length])),
-      shadows: t.map((tr) => at(tr.x + 0.4, WALK_Y + 0.02, tr.z + 0.3, tr.crown * 3.1, 1, tr.crown * 3.1)),
+      shadows: CITY.trees.map((tr) => at(tr.x + 0.4, WALK_Y + 0.02, tr.z + 0.3, tr.crown * 3.1, 1, tr.crown * 3.1)),
     }
   }, [])
   useInstances(trunks, data.trunks)
@@ -532,10 +534,10 @@ function Trees({ material }: { material: Record<string, THREE.Material> }) {
     crown: crownGeometry(),
     shadow: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
   }), [])
-  const n = CITY.trees.length
+  const n = data.crowns.length
   return (
     <>
-      <instancedMesh ref={shadows} args={[geometry.shadow, material.blob, n]} renderOrder={1} />
+      <instancedMesh ref={shadows} args={[geometry.shadow, material.blob, CITY.trees.length]} renderOrder={1} />
       <instancedMesh ref={trunks} args={[geometry.trunk, material.trunk, n]} castShadow />
       <instancedMesh ref={crowns} args={[geometry.crown, material.crown, n]} castShadow receiveShadow />
     </>
@@ -561,19 +563,24 @@ function carGeometry() {
 /** Cars. Parked ones are static and cast sun shadows; the traffic drives along its lanes, wrapping
  * round at the edge of the city, and keeps to its soft contact shadow (the sun's shadow map is
  * only redrawn when the view moves). */
+/** A car drawn elsewhere: no size at all. */
+const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
+
 function Cars({ material, driving }: { material: Record<string, THREE.Material>; driving: boolean }) {
   const bodies = useRef<THREE.InstancedMesh>(null)
   const cabins = useRef<THREE.InstancedMesh>(null)
   const wheels = useRef<THREE.InstancedMesh>(null)
   const shadows = useRef<THREE.InstancedMesh>(null)
   const cars = useMemo(() => CITY.cars.filter((c) => (c.speed !== undefined) === driving), [driving])
-  const data = useMemo(() => ({
-    place: cars.map((car) => at(car.x, ROAD_Y, car.z, 1, 1, 1, car.along === 'x' ? 0 : Math.PI / 2)),
-    colours: cars.map((car) => new THREE.Color(car.colour)),
-  }), [cars])
-  useInstances(bodies, data.place, data.colours)
-  useInstances(cabins, data.place)
-  useInstances(wheels, data.place)
+  const data = useMemo(() => {
+    const place = cars.map((car) => at(car.x, ROAD_Y, car.z, 1, 1, 1, car.along === 'x' ? 0 : Math.PI / 2))
+    // near the office a model stands in for the car (CarModels); its contact shadow stays
+    const drawn = place.map((m, i) => (!driving && carNear(cars[i].x, cars[i].z) ? HIDDEN : m))
+    return { place, drawn, colours: cars.map((car) => new THREE.Color(car.colour)) }
+  }, [cars, driving])
+  useInstances(bodies, data.drawn, data.colours)
+  useInstances(cabins, data.drawn)
+  useInstances(wheels, data.drawn)
   useInstances(shadows, data.place)
   const geometry = useMemo(carGeometry, [])
   const moved = useMemo(() => new THREE.Matrix4(), [])
@@ -581,12 +588,12 @@ function Cars({ material, driving }: { material: Record<string, THREE.Material>;
     if (!driving) return
     const t = state.clock.elapsedTime
     cars.forEach((car, i) => {
-      const [lo, hi] = car.along === 'z' ? [EXTENT.z0, EXTENT.z1] : [EXTENT.x0, EXTENT.x1]
-      const span = hi - lo
-      const along = lo + ((((car.along === 'z' ? car.z : car.x) - lo + car.speed! * t) % span) + span) % span
+      const p = drivingAt(car, t)
       const yaw = car.along === 'x' ? (car.speed! > 0 ? 0 : Math.PI) : (car.speed! > 0 ? -Math.PI / 2 : Math.PI / 2)
-      moved.copy(car.along === 'z' ? at(car.x, ROAD_Y, along, 1, 1, 1, yaw) : at(along, ROAD_Y, car.z, 1, 1, 1, yaw))
-      for (const mesh of [bodies, cabins, wheels, shadows]) mesh.current?.setMatrixAt(i, moved)
+      moved.copy(at(p.x, ROAD_Y, p.z, 1, 1, 1, yaw))
+      shadows.current?.setMatrixAt(i, moved)
+      if (carNear(p.x, p.z)) moved.copy(HIDDEN)
+      for (const mesh of [bodies, cabins, wheels]) mesh.current?.setMatrixAt(i, moved)
     })
     for (const mesh of [bodies, cabins, wheels, shadows]) if (mesh.current) mesh.current.instanceMatrix.needsUpdate = true
   })
@@ -664,8 +671,10 @@ export default function Cityscape() {
       {(['ribbon', 'grid', 'glass'] as const).map((s) => <mesh key={s} geometry={geometry.walls[s]} material={material[s]} receiveShadow castShadow />)}
       {(['ribbon', 'grid', 'glass'] as const).map((s) => <mesh key={`tower-${s}`} geometry={geometry.towers[s]} material={material[s]} receiveShadow />)}
       <Trees material={material} />
+      <Suspense fallback={null}><Plants /></Suspense>
       <Cars material={material} driving={false} />
       <Cars material={material} driving />
+      <Suspense fallback={null}><CarModels /></Suspense>
       <Clock />
     </group>
   )

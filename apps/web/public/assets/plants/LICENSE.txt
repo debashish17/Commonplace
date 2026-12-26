@@ -1,0 +1,5 @@
+Plant models from tevy.dev (https://tevy.dev/), version 1, level of detail 1, downloaded 2026-12-26.
+Licence: CC0 1.0 Universal (public domain dedication), https://creativecommons.org/publicdomain/zero/1.0/
+Each model's .json beside it is tevy.dev's own description of it, with the file's sha256.
+
+clipped-hedge-straight  clipped-hedge-corner  lavender-clump  blue-hydrangea  grass-clump  ginkgo-tree

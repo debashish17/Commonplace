@@ -1,6 +1,8 @@
 import type { Said } from '@office/shared'
 
 export type Caption = Pick<Said, 'speaker' | 'text'>
+/** A line as this browser heard it, and when. */
+export type HeardLine = Said & { at: number }
 
 /** What one person says in a row, in one piece: speech arrives cut at every small pause. */
 export function turns(lines: readonly Caption[]): Caption[] {

@@ -3,12 +3,12 @@ import { BrightnessContrast, EffectComposer, HueSaturation, N8AO, SMAA, ToneMapp
 import { ToneMappingMode } from 'postprocessing'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import * as THREE from 'three'
-import { useApp } from '../app/store'
+import { inOffice, useApp } from '../app/store'
 import Architecture from './Architecture'
 import CameraRig from './CameraRig'
 import Cityscape from './Cityscape'
 import Desktops from './Desktops'
-import Furniture from './Furniture'
+import Furniture, { preloadFurniture } from './Furniture'
 import Lighting, { refreshShadows } from './Lighting'
 import LoadingScreen from './LoadingScreen'
 import { awaited, useLoading } from './loading'
@@ -18,6 +18,8 @@ import './office.css'
 import Others from './Others'
 import { askFor, programsMade, rehearse } from './programs'
 import Crowd, { CROWD } from './Crowd'
+import Pedestrians from './Pedestrians'
+import Extras from './Extras'
 import Sprites from './Sprites'
 import WallScreens from './WallScreens'
 import BrainWall from './BrainWall'
@@ -27,11 +29,13 @@ import { useLayout, useTheme } from './theme'
 import { OVERVIEW, PICTURE, TRIAL } from '../view'
 
 const TrialStage = TRIAL ? lazy(() => import('../trial/TrialStage')) : null
+preloadFurniture()
+
 const PictureStage = PICTURE ? lazy(() => import('../picture/Stage')) : null
 
 /**
  * The 3D office, full screen under Office mode's bubbles. The camera follows the local person;
- * `?view=overview` frames the whole floor. While Workspace mode covers it, it stops rendering.
+ * `?view=overview` frames the whole floor. While Workspace or a full-screen meeting covers it, it stops rendering.
  */
 
 /** While the loading screen is up, frames are rehearsed instead of drawn (programs.ts). */
@@ -88,7 +92,7 @@ function LayoutParts() {
 }
 
 export default function OfficeScene() {
-  const active = useApp((s) => s.mode === 'office')
+  const active = useApp(inOffice)
   const deselect = useApp((s) => s.selectPerson)
   const theme = useTheme()
   const layout = useLayout()
@@ -109,10 +113,12 @@ export default function OfficeScene() {
           {!OVERVIEW && !TRIAL && <WallScreens />}
           {!TRIAL && <BrainWall />}
           {!OVERVIEW && !TRIAL && <Ada />}
+          {!OVERVIEW && !TRIAL && <Extras />}
           {!OVERVIEW && !TRIAL && <Me />}
           {!OVERVIEW && !TRIAL && <Seats key={`seats-${layout}`} />}
           {TrialStage ? <TrialStage /> : PictureStage ? <PictureStage /> : <Others />}
           {CROWD > 0 && <Crowd />}
+          {!PictureStage && !TRIAL && <Pedestrians />}
           <ReadySignal />
         </Suspense>
         {/* M11: SMAA instead of 4x MSAA: same edges at this zoom, 24 -> 16.7 ms a frame at DPR 1.5 */}

@@ -68,12 +68,31 @@ export function browserUserId(): string {
 type RawPlayer = PlayerView;
 type RawCall = Omit<CallView, "members"> & { members: Iterable<string> };
 /** Fields are undefined until the first full state arrives. */
-type RawAda = { x: number; z: number; facing: number; speed: number; zoneId: string; activity: string };
+type RawAda = { x: number; z: number; facing: number; speed: number; zoneId: string; activity: string; seat: string };
 /** Ada's latest synced spot (M8): read every frame by the scene, not through React. */
-export const adaSnap: RawAda = { x: 0, z: 0, facing: 0, speed: 0, zoneId: "", activity: "desk" };
+export const adaSnap: RawAda = { x: 0, z: 0, facing: 0, speed: 0, zoneId: "", activity: "desk", seat: "" };
+
+/** One of the demo office's colleagues, as synced. */
+export type RawExtra = { id: string; name: string; body: string; x: number; z: number; facing: number; speed: number; activity: string; seat: string };
+/** Their latest synced spots, by id: read every frame by the scene. */
+export const extrasSnap = new Map<string, RawExtra>();
+
+function syncExtras(state: RawState): void {
+  const seen = new Set<string>();
+  state.extras?.forEach((e, id) => {
+    seen.add(id);
+    extrasSnap.set(id, { id: e.id, name: e.name, body: e.body, x: e.x, z: e.z, facing: e.facing, speed: e.speed, activity: e.activity, seat: e.seat ?? "" });
+  });
+  for (const id of extrasSnap.keys()) if (!seen.has(id)) extrasSnap.delete(id);
+  const known = useNet.getState().extras;
+  if (known.length !== extrasSnap.size || known.some((e) => !extrasSnap.has(e.id))) {
+    useNet.setState({ extras: [...extrasSnap.values()].map(({ id, name, body }) => ({ id, name, body })) });
+  }
+}
 
 type RawState = {
   ada?: RawAda;
+  extras?: Map<string, RawExtra>;
   players: Map<string, RawPlayer>;
   calls?: Map<string, RawCall>;
   access?: Map<string, string>;
@@ -203,9 +222,10 @@ function listen(joined: Room): void {
     syncCallsAndDoors(state);
     const a = state.ada;
     if (a) {
-      Object.assign(adaSnap, { x: a.x, z: a.z, facing: a.facing, speed: a.speed, zoneId: a.zoneId, activity: a.activity });
+      Object.assign(adaSnap, { x: a.x, z: a.z, facing: a.facing, speed: a.speed, zoneId: a.zoneId, activity: a.activity, seat: a.seat ?? "" });
       if (useNet.getState().adaActivity !== a.activity) useNet.setState({ adaActivity: a.activity });
     }
+    syncExtras(state);
     syncOffice(state.layout, state.theme);
   });
   syncCallsAndDoors(state);
@@ -315,7 +335,7 @@ function syncOffice(layout: string | undefined, theme: string | undefined): void
 }
 
 export const send = {
-  moveIntent: (seq: number, dx: Axis, dz: Axis, run: boolean) => out(CLIENT_MESSAGE.moveIntent, { seq, dx, dz, run }),
+  moveIntent: (seq: number, dx: Axis, dz: Axis) => out(CLIENT_MESSAGE.moveIntent, { seq, dx, dz }),
   moveTarget: (seq: number, x: number, z: number) => out(CLIENT_MESSAGE.moveTarget, { seq, x, z }),
   status: (status: Status) => out(CLIENT_MESSAGE.statusSet, { status }),
   call: (to: string) => out(CLIENT_MESSAGE.callStart, { to }),
@@ -345,7 +365,6 @@ export const send = {
   /** M9 */
   sit: (seatId: string) => out(CLIENT_MESSAGE.sit, { seatId }),
   stand: () => out(CLIENT_MESSAGE.stand),
-  drink: () => out(CLIENT_MESSAGE.drink),
   emote: (emote: Emote) => out(CLIENT_MESSAGE.emote, { emote }),
   look: (look: Look) => out(CLIENT_MESSAGE.lookSet, { look }),
   office: (m: OfficeSet) => out(CLIENT_MESSAGE.officeSet, m),

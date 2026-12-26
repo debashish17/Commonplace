@@ -2,28 +2,34 @@ import { useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { FURNITURE, type LayoutPart } from '@office/shared'
-import { Swivel, sitting } from './chairs'
+import { CHAIRS, FURNITURE, type LayoutPart } from '@office/shared'
+import { chairChanges, chairOut, tidyChairs } from './chairs'
+import { refreshShadows } from './Lighting'
+import { FIRST } from './state'
 
 /** Every placed catalogue part, drawn instanced: one draw call per mesh of each distinct part,
- * however many times it is placed. Task chairs swivel with whoever sits in them (chairs.ts). */
-
-const SWIVELS = (id: string) => id.startsWith('seating.task-chair')
-/** A part's chair turns: the angles, and a counter bumped whenever they change. */
-type Turns = { swivel: Swivel; angles: Float32Array; version: { current: number } }
+ * however many times it is placed. Chairs stand where whoever sits down on them has them (chairs.ts). */
 
 const modelUrl = (id: string) => `/assets/models/catalogue/${id}.glb`
 
-/** Placements by part, for the current layout (M10: the scene remounts on a layout change). */
-function byPart() {
+/** Part of the floor, in metres: x0, z0, x1, z1. */
+export type Region = readonly [number, number, number, number]
+export const inRegion = (within: Region | undefined, x: number, z: number): boolean =>
+  !within || (x >= within[0] && x <= within[2] && z >= within[1] && z <= within[3])
+
+/** Placements by part, for the current layout (M10: the scene remounts on a layout change), or of a part of it. */
+function byPart(within?: Region) {
   const groups = new Map<string, LayoutPart[]>()
-  for (const p of FURNITURE) groups.set(p.part, [...(groups.get(p.part) ?? []), p])
+  for (const p of FURNITURE) if (inRegion(within, p.x, p.z)) groups.set(p.part, [...(groups.get(p.part) ?? []), p])
   return groups
 }
 
-function MeshInstances({ mesh, placements, turns }: { mesh: THREE.Mesh; placements: LayoutPart[]; turns?: Turns }) {
+const seatOf = (p: LayoutPart) => `${p.part}@${p.x.toFixed(2)},${p.z.toFixed(2)}`   // as Seat.id
+
+function MeshInstances({ mesh, placements }: { mesh: THREE.Mesh; placements: LayoutPart[] }) {
   const ref = useRef<THREE.InstancedMesh>(null)
-  const applied = useRef(-1)
+  const part = placements[0].part
+  const drawn = useRef(-1)
   const transparent = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).some((m) => m.transparent)
   const write = useCallback(() => {
     const instanced = ref.current
@@ -35,20 +41,23 @@ function MeshInstances({ mesh, placements, turns }: { mesh: THREE.Mesh; placemen
     const one = new THREE.Vector3(1, 1, 1)
     const at = new THREE.Vector3()
     placements.forEach((p, i) => {
-      turn.setFromAxisAngle(up, turns ? turns.angles[i] : (p.rotY * Math.PI) / 180)
-      place.compose(at.set(p.x, p.y, p.z), turn, one)
+      const facing = (p.rotY * Math.PI) / 180, moved = chairOut(seatOf(p))
+      const ahead = moved?.z ?? 0
+      turn.setFromAxisAngle(up, facing + (moved?.turn ?? 0))
+      place.compose(at.set(p.x + Math.sin(facing) * ahead, p.y, p.z + Math.cos(facing) * ahead), turn, one)
       instanced.setMatrixAt(i, out.multiplyMatrices(place, mesh.matrixWorld))
     })
     instanced.instanceMatrix.needsUpdate = true
-  }, [mesh, placements, turns])
+  }, [mesh, placements])
   useLayoutEffect(() => {
     write()
     ref.current?.computeBoundingSphere()
   }, [write])
   useFrame(() => {
-    if (!turns || turns.version.current === applied.current) return
-    applied.current = turns.version.current
-    write()
+    const changes = chairChanges(part)
+    if (changes === drawn.current) return
+    if (drawn.current >= 0) write()
+    drawn.current = changes
   })
   return (
     <instancedMesh ref={ref} args={[mesh.geometry, mesh.material, placements.length]}
@@ -64,20 +73,27 @@ function PartInstances({ id, placements }: { id: string; placements: LayoutPart[
     scene.traverse((o) => { if (o instanceof THREE.Mesh) found.push(o) })
     return found
   }, [scene])
-  const turns = useMemo<Turns | undefined>(() => {
-    if (!SWIVELS(id)) return undefined
-    const swivel = new Swivel(placements)
-    return { swivel, angles: swivel.angles, version: { current: 0 } }
-  }, [id, placements])
-  useFrame((_, dt) => {
-    if (turns?.swivel.update(Math.min(dt, 0.1), sitting.values())) turns.version.current += 1
-  })
-  return <>{meshes.map((m, i) => <MeshInstances key={i} mesh={m} placements={placements} turns={turns} />)}</>
+  return <>{meshes.map((m, i) => <MeshInstances key={i} mesh={m} placements={placements} />)}</>
 }
 
-export default function Furniture() {
-  const groups = useMemo(byPart, [])
+const CHAIR_PARTS = Object.keys(CHAIRS).filter((id) => CHAIRS[id].moves)
+
+/** `within`: only what stands in this part of the floor (the front page's office, entry/Hero). */
+export default function Furniture({ within }: { within?: Region }) {
+  const groups = useMemo(() => byPart(within), [within])
+  const seen = useRef({ changes: 0, still: true })
+  useFrame((_, dt) => {
+    tidyChairs(Math.min(dt, 0.1))
+    // the sun's shadows are drawn once: again when a chair has come to rest somewhere else (Lighting)
+    const changes = CHAIR_PARTS.reduce((n, id) => n + chairChanges(id), 0)
+    const still = changes === seen.current.changes
+    if (still && !seen.current.still) refreshShadows()
+    seen.current = { changes, still }
+  }, FIRST)
   return <group>{[...groups].map(([id, placements]) => <PartInstances key={id} id={id} placements={placements} />)}</group>
 }
 
-for (const id of byPart().keys()) useGLTF.preload(modelUrl(id))
+/** Start loading every part of the office, before it is drawn. */
+export function preloadFurniture(): void {
+  for (const id of byPart().keys()) useGLTF.preload(modelUrl(id))
+}

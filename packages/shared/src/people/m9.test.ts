@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BODIES, OFFICE_WALK, canDrinkAt, canRecolour, clipFor, defaultLook, emoteClip, emoteSeconds, meshesFor, readLook, seatById, seatNear, seats, ZONES } from "../index.js";
+import { BODIES, OFFICE_WALK, canRecolour, clipFor, defaultLook, emoteClip, emoteSeconds, meshesFor, readLook, seatById, seatNear, seats } from "../index.js";
 
 describe("seats", () => {
   it("finds the office's chairs, each with a walkable spot to stand up to", () => {
@@ -19,13 +19,6 @@ describe("seats", () => {
     expect(seatNear(s.out, 1.6, new Set(seats().map((x) => x.id)))).toBeNull();
     expect(seatNear({ x: -50, z: -50 })).toBeNull();
     expect(seatById(s.id)).toEqual(s);
-  });
-
-  it("serves drinks only in kitchens", () => {
-    const tea = ZONES.find((z) => z.id === "tea_point")!;
-    expect(canDrinkAt({ x: tea.x + tea.w / 2, z: tea.z + tea.d / 2 })).toBe(true);
-    const room = ZONES.find((z) => z.id === "acme_room")!;
-    expect(canDrinkAt({ x: room.x + 1, z: room.z + 1 })).toBe(false);
   });
 });
 
@@ -53,12 +46,11 @@ describe("looks", () => {
 
 describe("moves for actions", () => {
   const body = BODIES.find((b) => b.build === "f")!;
-  it("plays emotes first, then seated and drink moves, then walking at speed", () => {
+  it("plays emotes first, then seated moves, then walking at speed", () => {
     expect(clipFor(body, "stand", 0, "", "wave").clip).toBe("wave");
     expect(clipFor(body, "stand", 0, "type", "clap").clip).toBe("sit_clap");
     expect(clipFor(body, "stand", 0, "type", "shrug").clip).toBe("type");
     expect(clipFor(body, "stand", 0, "sit", "", true).clip).toBe("sit_talk");
-    expect(clipFor(body, "stand", 0, "drink", "").clip).toBe("drink");
     expect(clipFor(body, "walk", 1.23, "", "")).toEqual({ clip: "walk_f", rate: 1 });
     expect(clipFor(body, "stand", 0, "", "").clip).toBe("idle");
   });

@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "slug": "blue-hydrangea",
+  "name": "Blue Hydrangea",
+  "category": "plants",
+  "tags": [
+    "plant",
+    "flower",
+    "garden",
+    "flower bed",
+    "park",
+    "hydrangea",
+    "shrub",
+    "blue"
+  ],
+  "description": "A blue mophead hydrangea shrub about 90 cm tall. Round flower heads made of hundreds of single florets sit above broad, serrated leaves.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-11-07",
+  "updated": "2026-11-07",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 1.049,
+    "y": 0.907,
+    "z": 1.118
+  },
+  "parts": [],
+  "animations": [],
+  "wind": true,
+  "preview": "/models/blue-hydrangea/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/blue-hydrangea/v1/lod0.glb",
+      "bytes": 371724,
+      "sha256": "b9d2899e3907b27fa12dec6811ea043d0ffd6a6b829dd35ef98c520fc9b94073",
+      "triangles": 5772
+    },
+    {
+      "lod": 1,
+      "path": "/models/blue-hydrangea/v1/lod1.glb",
+      "bytes": 157972,
+      "sha256": "c7b35c857e1dea5a0a499f0a7b6e9b933c7af2ddab8e4b8497816f6c7c2b8100",
+      "triangles": 2756
+    },
+    {
+      "lod": 2,
+      "path": "/models/blue-hydrangea/v1/lod2.glb",
+      "bytes": 47104,
+      "sha256": "59aec02b5850453dd8dab4b49fe3772826c942b4ee49799c0fd818b6629ac7e3",
+      "triangles": 572
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-11-07",
+      "changes": "First release.",
+      "preview": "/models/blue-hydrangea/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/blue-hydrangea/v1/lod0.glb",
+          "bytes": 371724,
+          "sha256": "b9d2899e3907b27fa12dec6811ea043d0ffd6a6b829dd35ef98c520fc9b94073",
+          "triangles": 5772
+        },
+        {
+          "lod": 1,
+          "path": "/models/blue-hydrangea/v1/lod1.glb",
+          "bytes": 157972,
+          "sha256": "c7b35c857e1dea5a0a499f0a7b6e9b933c7af2ddab8e4b8497816f6c7c2b8100",
+          "triangles": 2756
+        },
+        {
+          "lod": 2,
+          "path": "/models/blue-hydrangea/v1/lod2.glb",
+          "bytes": 47104,
+          "sha256": "59aec02b5850453dd8dab4b49fe3772826c942b4ee49799c0fd818b6629ac7e3",
+          "triangles": 572
+        }
+      ]
+    }
+  ]
+}

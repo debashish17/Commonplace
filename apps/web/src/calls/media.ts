@@ -20,31 +20,35 @@ type Media = {
   videos: Record<string, MediaStreamTrack>
   /** Session ids speaking right now. */
   speaking: string[]
+  /** Session ids of the others whose microphone is off. */
+  muted: string[]
   /** Your own published microphone track while it is live: what captions listen to (M5). */
   mic: MediaStreamTrack | null
   error: string | null
 }
 
-export const useMedia = create<Media>(() => ({ state: 'off', micOn: true, camOn: false, videos: {}, speaking: [], mic: null, error: null }))
+export const useMedia = create<Media>(() => ({ state: 'off', micOn: true, camOn: false, videos: {}, speaking: [], muted: [], mic: null, error: null }))
 
 let lk: Room | null = null
 let liveCallId: string | null = null
 const audio = new Map<string, HTMLMediaElement>()
 
-/** Rebuild the camera list from the room as it is now (simpler and safer than patching per event). */
-function refreshVideos() {
+/** Rebuild the cameras and who is muted from the room as it is now (simpler and safer than patching per event). */
+function refreshTracks() {
   const room = lk
   const videos: Record<string, MediaStreamTrack> = {}
+  const muted: string[] = []
   if (room) {
     const mine = room.localParticipant.getTrackPublication(Track.Source.Camera)
     if (mine?.track && !mine.isMuted) videos[room.localParticipant.identity] = mine.track.mediaStreamTrack
     for (const who of room.remoteParticipants.values()) {
       const pub = who.getTrackPublication(Track.Source.Camera)
       if (pub?.track && pub.isSubscribed && !pub.isMuted) videos[who.identity] = pub.track.mediaStreamTrack
+      if (who.getTrackPublication(Track.Source.Microphone)?.isMuted !== false) muted.push(who.identity)
     }
   }
   const mic = room?.localParticipant.getTrackPublication(Track.Source.Microphone)
-  useMedia.setState({ videos, mic: mic?.track && !mic.isMuted ? mic.track.mediaStreamTrack : null })
+  useMedia.setState({ videos, muted, mic: mic?.track && !mic.isMuted ? mic.track.mediaStreamTrack : null })
 }
 
 function onSubscribed(track: RemoteTrack, _pub: RemoteTrackPublication, who: RemoteParticipant) {
@@ -55,7 +59,7 @@ function onSubscribed(track: RemoteTrack, _pub: RemoteTrackPublication, who: Rem
     document.body.appendChild(el)
     audio.set(track.sid ?? who.identity, el)
   }
-  refreshVideos()
+  refreshTracks()
 }
 
 function onUnsubscribed(track: RemoteTrack, _pub: RemoteTrackPublication, who: RemoteParticipant) {
@@ -63,13 +67,13 @@ function onUnsubscribed(track: RemoteTrack, _pub: RemoteTrackPublication, who: R
     for (const el of track.detach()) el.remove()
     audio.delete(track.sid ?? who.identity)
   }
-  refreshVideos()
+  refreshTracks()
 }
 
 /** Yours can move to another device in the middle of a call (headphones unplugged): captions and your own picture follow. */
 function onPublished(pub: LocalTrackPublication) {
-  pub.track?.on(TrackEvent.Restarted, refreshVideos)
-  refreshVideos()
+  pub.track?.on(TrackEvent.Restarted, refreshTracks)
+  refreshTracks()
 }
 
 /** Your camera or microphone can stop by itself (unplugged, taken by another program): the button must not say it is on. */
@@ -79,7 +83,7 @@ function onMuted(pub: TrackPublication, who: Participant) {
     if (pub.source === Track.Source.Camera && camOn) useMedia.setState({ camOn: false, error: 'Your camera stopped. Turn it on again to show video.' })
     if (pub.source === Track.Source.Microphone && micOn) useMedia.setState({ micOn: false, error: 'Your microphone stopped. Unmute to talk again.' })
   }
-  refreshVideos()
+  refreshTracks()
 }
 
 async function disconnect() {
@@ -88,7 +92,7 @@ async function disconnect() {
   liveCallId = null
   for (const el of audio.values()) el.remove()
   audio.clear()
-  useMedia.setState({ state: 'off', videos: {}, speaking: [], mic: null, camOn: false, error: null })
+  useMedia.setState({ state: 'off', videos: {}, speaking: [], muted: [], mic: null, camOn: false, error: null })
   await room?.disconnect().catch(() => undefined)
 }
 
@@ -109,12 +113,13 @@ async function connectTo(callId: string, url: string, token: string) {
     .on(RoomEvent.TrackSubscribed, onSubscribed)
     .on(RoomEvent.TrackUnsubscribed, onUnsubscribed)
     .on(RoomEvent.TrackMuted, onMuted)
-    .on(RoomEvent.TrackUnmuted, refreshVideos)
+    .on(RoomEvent.TrackUnmuted, refreshTracks)
     .on(RoomEvent.LocalTrackPublished, onPublished)
-    .on(RoomEvent.LocalTrackUnpublished, refreshVideos)
-    .on(RoomEvent.TrackPublished, refreshVideos)
-    .on(RoomEvent.TrackUnpublished, refreshVideos)
-    .on(RoomEvent.ParticipantDisconnected, refreshVideos)
+    .on(RoomEvent.LocalTrackUnpublished, refreshTracks)
+    .on(RoomEvent.TrackPublished, refreshTracks)
+    .on(RoomEvent.TrackUnpublished, refreshTracks)
+    .on(RoomEvent.ParticipantConnected, refreshTracks)
+    .on(RoomEvent.ParticipantDisconnected, refreshTracks)
     .on(RoomEvent.ActiveSpeakersChanged, (speakers) => useMedia.setState({ speaking: speakers.map((p) => p.identity) }))
     .on(RoomEvent.Disconnected, () => { if (lk === room) void dropped(callId) })
   try {
@@ -154,7 +159,7 @@ export async function toggleCamera() {
   useMedia.setState({ camOn: on, error: null })
   try {
     await lk?.localParticipant.setCameraEnabled(on)
-    refreshVideos()
+    refreshTracks()
   } catch {
     useMedia.setState({ camOn: false, error: 'Camera blocked: allow it in the browser to show video.' })
   }

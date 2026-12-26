@@ -48,7 +48,7 @@ const PICTURES = {
         theo, priya, maya,
         { body: 'joe', seat: 'seating.conference-chair@4.10,2.55' }, { body: 'kate', seat: 'seating.conference-chair@4.90,2.55', talking: true },
         { body: 'leonard', seat: 'seating.conference-chair@5.70,4.15' }, { body: 'martha', seat: 'seating.conference-chair@2.70,3.35' },
-        { body: 'megan', seat: 'seating.task-chair-black@28.35,2.75', action: 'type' }, { body: 'david', seat: 'seating.task-chair-black@29.65,2.75', action: 'type' },
+        { body: 'megan', seat: 'seating.task-chair-black@28.35,2.75' }, { body: 'david', seat: 'seating.task-chair-black@29.65,2.75' },
         { body: 'suzie', at: [22.4, 7.7], facing: EAST, pose: 'walk', speed: 1.35 },
         { body: 'louise', at: [8.2, 7.6], facing: EAST, talking: true },
         { body: 'josh', at: [9.1, 7.9], facing: WEST },

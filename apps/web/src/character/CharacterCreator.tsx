@@ -4,8 +4,9 @@ import type * as THREE from 'three'
 import { ACCESSORIES, ACCESSORY_LABEL, BODIES, DISPLAY_NAME_MAX, EMOTES, EMOTE_LABEL, LOOK_SWATCHES, canRecolour, type Look, type LookPart } from '@office/shared'
 import { saveName, useAuth } from '../auth/store'
 import { browserUserId, send, useNet } from '../net/room'
-import Body, { type Motion } from '../office/Body'
+import Body from '../office/Body'
 import { lookOf } from '../office/look'
+import type { Motion } from '../office/moves'
 import { closeCreator, useCreator } from './store'
 
 /**

@@ -5,7 +5,7 @@ import { eAction } from './Me'
 import { avatar } from './state'
 
 /**
- * Office HUD for M9: what E does where you stand (sit, stand up, have a drink) and the emotes
+ * Office HUD for M9: what E does where you stand (sit, stand up) and the emotes
  * (keys 1 to 6). Seated, only the emotes with a seated move are offered.
  */
 export default function ActionBar() {
