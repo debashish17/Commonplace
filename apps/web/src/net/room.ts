@@ -1,6 +1,7 @@
 import { Client, getStateCallbacks, type Room } from "@colyseus/sdk";
 import {
   CLIENT_MESSAGE,
+  CLOSE_ELSEWHERE,
   CLOSE_REMOVED,
   PROTOCOL_VERSION,
   SERVER_MESSAGE,
@@ -279,7 +280,7 @@ function listen(joined: Room): void {
     room = null;
     buffers.clear();
     useNet.setState({
-      status: "offline", lost: true, ended: code === CLOSE_REMOVED ? "removed" : null,
+      status: "offline", lost: true, ended: code === CLOSE_REMOVED ? "removed" : code === CLOSE_ELSEWHERE ? "elsewhere" : null,
       selfId: null, players: {}, people: {}, calls: {}, rings: [], knocks: [], token: null,
     });
   });

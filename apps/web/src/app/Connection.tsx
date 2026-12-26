@@ -13,6 +13,17 @@ export default function Connection() {
   if (ended === 'removed' && inCopy) {
     return <div className="modal-back"><section className="join-card" role="alertdialog" aria-modal="true" aria-labelledby="ended-title"><DemoOver /></section></div>
   }
+  if (ended === 'elsewhere') {
+    return (
+      <div className="modal-back">
+        <section className="join-card" role="alertdialog" aria-modal="true" aria-labelledby="ended-title">
+          <h1 id="ended-title">Commonplace is open in another tab</h1>
+          <p className="mut">You can be in the office in one place at a time, and you came in somewhere else. Nothing you saved is lost.</p>
+          <button className="btn-dark" autoFocus onClick={() => window.location.reload()}>Use this tab instead</button>
+        </section>
+      </div>
+    )
+  }
   if (ended) {
     return (
       <div className="modal-back">

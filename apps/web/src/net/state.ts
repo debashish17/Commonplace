@@ -6,7 +6,7 @@ import { zoneDisplayName, type CallRequest, type CallRing, type CallToken, type 
 /** "reconnecting": the connection dropped and may still come back to the same place. */
 export type NetStatus = "idle" | "connecting" | "online" | "reconnecting" | "offline";
 /** Why you are out when joining again by itself will not help. */
-export type Ended = "removed" | "updated";
+export type Ended = "removed" | "updated" | "elsewhere";
 /** `action`: where the notice leads, as a button in it. */
 export type NoticeItem = Notice & { id: number; action?: { label: string; go: () => void } };
 /** Someone here, without where they stand: lists and menus need not redraw as people walk. */

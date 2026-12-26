@@ -30,6 +30,8 @@ export const MOVE_RATE_PER_SECOND = 30;
 export const RECONNECT_SECONDS = 20;
 /** The socket closes with this when an admin removed the person, or their demo ended: there is nothing to reconnect to. */
 export const CLOSE_REMOVED = 4403;
+/** The socket closes with this when the same person came into the office in another tab or browser: the newest one stays. */
+export const CLOSE_ELSEWHERE = 4409;
 
 /** The demo's scripted colleagues are people in the room without a browser: their session ids say so. */
 export const scriptedId = (key: string): string => `scripted:${key}`;

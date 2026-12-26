@@ -58,6 +58,7 @@ import {
   TranscriptLineSend,
   canEnterRoom,
   ROOM_ZONES,
+  CLOSE_ELSEWHERE,
   CLOSE_REMOVED,
   type RoomPass,
   type Said,
@@ -299,6 +300,11 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   override onJoin(client: Client, _options: unknown, who: Identity): void {
     if (who.office !== this.office) throw new AccessDenied("not a member of this office"); // a room asked for by its id
     this.releaseDropped(who.userId);
+    // One person, one place in the office: a second tab takes over, and the first is told why (not
+    // two of the same person walking about, each ringing when they are called)
+    for (const [sessionId, p] of this.state.players.entries()) {
+      if (p.userId === who.userId && sessionId !== client.sessionId) this.clients.getById(sessionId)?.leave(CLOSE_ELSEWHERE, "open in another tab");
+    }
     this.brainSoon(false); // records may have changed outside the office (a seed, an import)
     // M8: a reminder about promises coming due on your clients, once as you arrive.
     const { sql } = OfficeRoom.services;
@@ -367,7 +373,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   override async onDrop(client: Client, code?: number): Promise<void> {
-    if (code === CLOSE_REMOVED) return; // taken out of the office: no way back in
+    if (code === CLOSE_REMOVED || code === CLOSE_ELSEWHERE) return; // taken out of the office, or there in another tab: nothing to come back to
     const reconnection = this.allowReconnection(client, RECONNECT_SECONDS);
     const userId = this.state.players.get(client.sessionId)?.userId ?? "";
     this.dropped.set(client.sessionId, { userId, reconnection });
