@@ -259,3 +259,62 @@ html.page ::selection { background: #f0d3b0; color: var(--ink); }
 @keyframes mark { from { background-size: 0 100%; } }
 @keyframes propose { from { clip-path: inset(0 0 100% 0); transform: translateY(-24px); } to { clip-path: inset(0 -40px -60px -40px); } }
 @keyframes changed { from { opacity: .2; transform: translateY(6px); } }
+
+/* The front page's office, live over its picture (Hero.tsx): the picture fades out once the scene is drawn. */
+.front .picture .hero-live { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; }
+.front .picture.is-live .hero-live { opacity: 1; }
+.front .picture.is-live > img { opacity: 0; transition: opacity .6s ease .2s; }
+.front .picture.is-live .on-picture { display: none; }
+
+/* --- the site's own pages (Site.tsx): their header, the four pages, the front page's glance ------------ */
+.front .top { gap: 24px; }
+.front .site-nav { display: flex; gap: clamp(14px, 2.2vw, 30px); margin: 0 auto 0 clamp(20px, 4vw, 56px); }
+.front .site-nav a { color: var(--text); font-size: 15px; font-weight: 560; text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; }
+.front .site-nav a:hover { color: var(--ink); }
+.front .site-nav a[aria-current='page'] { color: var(--ink); border-bottom-color: var(--oak); }
+@media (max-width: 759px) { .front .site-nav { display: none; } }
+.front .foot-nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.front .foot-nav a { color: var(--text); text-decoration: none; }
+.front .foot-nav a:first-child { color: var(--ink); font-weight: 660; }
+.front .foot-nav a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+.front.doc .top { position: static; }
+.front.doc main { display: grid; gap: clamp(64px, 7vw, 112px); padding-bottom: clamp(72px, 8vw, 128px); }
+.front .doc-head { display: grid; gap: 18px; padding: clamp(40px, 6vw, 96px) var(--edge) 0; max-width: calc(46rem + var(--edge)); }
+.front .doc-head h1 { font-size: clamp(40px, 5.4vw, 76px); line-height: 1; letter-spacing: -.035em; font-weight: 740; }
+.front .doc-head p { font-size: clamp(17px, 1.3vw, 20px); color: var(--text); }
+.front .doc-group { display: grid; gap: 28px clamp(40px, 5vw, 88px); padding: 0 var(--edge); }
+.front .doc-group-head { display: grid; gap: 14px; align-content: start; max-width: 32rem; }
+.front .doc-list { display: grid; gap: 28px clamp(28px, 3.6vw, 56px); margin: 0; }
+.front .doc-list dt { color: var(--ink); font-family: var(--display); font-size: 20px; font-weight: 680; letter-spacing: -.012em; line-height: 1.25; }
+.front .doc-list dd { margin: 8px 0 0; max-width: 36em; }
+.front .doc-group .picture { grid-column: 1 / -1; max-width: 760px; }
+@media (min-width: 1000px) {
+  .front .doc-group { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); border-top: 1px solid var(--line); padding-top: clamp(40px, 4vw, 64px); margin: 0 var(--edge); padding-left: 0; padding-right: 0; }
+  .front .doc-group .doc-list { grid-template-columns: 1fr 1fr; }
+}
+.front.doc .built, .front.doc .exam { margin-top: 0; padding-top: 0; }
+.front.doc .exam { padding-top: clamp(72px, 7vw, 112px); }
+
+.front .way-in { display: grid; gap: 18px; justify-items: start; padding: 0 var(--edge); max-width: calc(40rem + var(--edge)); }
+.front .way-in .small { margin-left: 10px; }
+
+.front .plan { display: grid; gap: 40px clamp(40px, 5vw, 88px); padding: 0 var(--edge); align-items: start; }
+@media (min-width: 1000px) { .front .plan { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.front .plan-card { display: grid; gap: 18px; padding: clamp(28px, 3vw, 40px); border-radius: 20px; background: var(--white); border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(40, 32, 22, .08); }
+.front .plan-card h2 { font-size: 22px; letter-spacing: -.012em; }
+.front .plan-price b { font-family: var(--display); font-size: clamp(44px, 4.4vw, 64px); line-height: 1; letter-spacing: -.035em; color: var(--ink); margin-right: 8px; }
+.front .plan-card ul { display: grid; gap: 10px; margin: 6px 0 0; padding: 0; list-style: none; }
+.front .plan-card li { position: relative; padding-left: 28px; }
+.front .plan-card li::before { content: ''; position: absolute; left: 2px; top: .45em; width: 12px; height: 7px; border-left: 2px solid var(--ok); border-bottom: 2px solid var(--ok); transform: rotate(-45deg); }
+.front .plan-go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.front .plan-limits { grid-template-columns: 1fr; }
+
+.front .glance { display: grid; gap: 1px; margin: clamp(40px, 5vw, 72px) var(--edge) 0; background: var(--line); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+@media (min-width: 760px) { .front .glance { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1180px) { .front .glance { grid-template-columns: repeat(4, 1fr); } }
+.front .glance-item { display: grid; gap: 8px; align-content: start; padding: 24px 24px 26px; background: var(--panel); color: var(--text); text-decoration: none; transition: background-color .15s; }
+.front .glance-item:hover { background: var(--white); }
+.front .glance-item h3 { font-size: 19px; }
+.front .glance-item p { font-size: 15px; line-height: 1.5; }
+.front .close-more a { color: var(--oak-ink); font-weight: 600; text-underline-offset: 3px; }

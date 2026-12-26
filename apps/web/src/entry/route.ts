@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * The page's four addresses: "/" says what this is, "/demo" lets a visitor try it, "/login" signs
- * people in, and "/office" is the office. What is open inside the office is not in the address.
+ * The page's addresses: "/" says what this is, with the product's own pages beside it (entry/Site.tsx),
+ * "/demo" lets a visitor try it, "/login" signs people in, and "/office" is the office. What is open
+ * inside the office is not in the address.
  */
-const PAGES = ['/', '/demo', '/login', '/office']
+export const SITE_PAGES = ['/features', '/how-it-works', '/pricing', '/security']
+const PAGES = ['/', ...SITE_PAGES, '/demo', '/login', '/office']
 
 const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((listener) => listener())
@@ -15,6 +17,9 @@ export function go(to: string, { replace = false } = {}): void {
   window.history[replace ? 'replaceState' : 'pushState'](null, '', to)
   if (!replace) window.scrollTo(0, 0)
   tell()
+  // a part of a page: there, once it is drawn
+  const part = to.split('#')[1]
+  if (part && !replace && !part.includes('=')) requestAnimationFrame(() => document.getElementById(part)?.scrollIntoView())
 }
 
 const listen = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
