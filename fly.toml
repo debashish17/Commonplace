@@ -20,6 +20,8 @@ kill_timeout = "20s"
   # Fly lists the visitor's address and, after it, the app's own. With 1 here all visitors would
   # count as one, and share its limits.
   TRUST_PROXY = "2"
+  # M12: the address Claude and ChatGPT are told to use for /mcp and its sign-in.
+  PUBLIC_SERVER_URL = "https://commonplace-office.fly.dev"
 
 [http_service]
   internal_port = 8080

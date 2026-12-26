@@ -238,16 +238,19 @@ async function project(wanted) {
   }
 }
 
-/** Emailed links may lead to the page and nowhere else. Only these two settings are written; the rest stay as they are. */
+/**
+ * Emailed links may lead to the page and nowhere else, and (M12) Supabase signs people in for Claude and ChatGPT
+ * on the page's consent page. Only these settings are written; the rest stay as they are.
+ */
 function addresses() {
   const page = hosted.PAGE_URL.replace(/\/$/, '')
   const folder = mkdtempSync(path.join(tmpdir(), 'office-'))
   mkdirSync(path.join(folder, 'supabase'))
-  writeFileSync(path.join(folder, 'supabase/config.toml'), `project_id = "${app}"\n\n[auth]\nsite_url = "${page}"\nadditional_redirect_urls = ["${page}/office"]\n`)
+  writeFileSync(path.join(folder, 'supabase/config.toml'), `project_id = "${app}"\n\n[auth]\nsite_url = "${page}"\nadditional_redirect_urls = ["${page}/office", "${page}/oauth/consent**"]\n\n[auth.oauth_server]\nenabled = true\nauthorization_url_path = "/oauth/consent"\nallow_dynamic_registration = true\n`)
   const done = ask([...SUPABASE, 'config', 'push', '--workdir', folder, '--project-ref', parsed(hosted.SUPABASE_URL).hostname.split('.')[0], '--yes'])
   rmSync(folder, { recursive: true, force: true })
   if (done === null) stop(`Supabase: ${refusal}`)
-  say(true, `emailed links lead to ${page}`)
+  say(true, `emailed links lead to ${page}, and connectors sign in at ${page}/oauth/consent`)
 }
 
 /** Everything the hosts need to know is right, or this ends here. */

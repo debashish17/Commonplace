@@ -105,7 +105,7 @@ There is no "create your own office" for strangers: they would spend your AI and
 | `EMBED_*` | no | Search finds words, not meanings |
 | `OFFICE_TZ`: in `fly.toml` | yes | "Today" and "overdue" follow the host's clock, usually UTC. In India that is the wrong day until 05:30 |
 | `TRUST_PROXY`: in `fly.toml` | yes | How many addresses the host adds behind the visitor's: Fly two, most hosts one. Too low, and all visitors share one visitor's limits; too high, and a visitor can invent addresses |
-| `PUBLIC_SERVER_URL` | for connectors | Claude and ChatGPT are told the address each request came in by; behind Fly's proxy that may be `http://` |
+| `PUBLIC_SERVER_URL`: in `fly.toml` | for connectors | Claude and ChatGPT are told the address each request came in by; behind Fly's proxy that may be `http://` |
 | `NODE_ENV`, `PORT`: in the image | yes | Development shortcuts would be open, such as signing in as one of the demo people |
 
 The secrets among them are `DATABASE_URL`, `LIVEKIT_API_SECRET`, `LLM_API_KEY` and `DEMO_PASSWORD`: never in git, and never
@@ -117,13 +117,12 @@ another machine only encrypted.
 microphone. Every unknown address shows `index.html`; what a browser may keep is in `ROUTES` in
 `apps/server/scripts/hosted.mjs`.
 
-## Connectors (M12): not turned on online yet
+## Connectors (M12)
 
-Turning them on needs the owner's yes. In the hosted Supabase project, under Authentication → OAuth Server: turn it on,
-allow dynamic client registration, and set the authorization path to `/oauth/consent` (the site URL is the page's
-address). Add `<page>/oauth/consent**` to the redirect URLs, so a sign-in link sent from the consent page comes back
-to it. Set `PUBLIC_SERVER_URL` to the server's `https://` address. Then, in Claude, add a custom connector with the
-address `<server>/mcp`, and in the office turn connectors on under Admin → Office settings.
+`pnpm hosted addresses` (also part of `setup`) turns on the hosted Supabase's OAuth server, with dynamic client
+registration and the consent page `/oauth/consent`, and lets a sign-in link sent from that page come back to it.
+`PUBLIC_SERVER_URL` in `fly.toml` is the address Claude and ChatGPT are given. To use it: in the office, an admin turns
+connectors on under Admin → Office settings; in Claude, add a custom connector with the address `<server>/mcp`.
 
 ## Check after every deploy
 
