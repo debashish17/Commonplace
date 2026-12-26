@@ -14,12 +14,12 @@ import { desiredPages } from "./pages.js";
 /** Raise it when pages.ts words things differently, so every page is written again once. */
 const FORMAT = 2;
 
-/** Bring an office's brain in step with its records; does nothing when they have not changed. */
-export const syncBrain = oneAtATime(async (sql: postgres.Sql, office: string): Promise<void> => {
+/** Bring an office's brain in step with its records; does nothing when they have not changed. Says whether it wrote. */
+export const syncBrain = oneAtATime(async (sql: postgres.Sql, office: string): Promise<boolean> => {
   const mark = `records ${(await versions(sql, office)).records}, ${officeZone()}, format ${FORMAT}`;
-  if ((await markOf(sql, office, "brain")) === mark) return;
+  if ((await markOf(sql, office, "brain")) === mark) return false;
   const pages = await desiredPages(sql, office);
-  await sql.begin(async (tx) => {
+  return sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(720260, hashtext(${office}))`; // one writer for each office, whichever process it is in
 
     const have = new Map((await tx`select id, key, kind, title, client_id, project_id from public.brain_pages where office_id = ${office}`).map((p) => [p.key as string, p]));
@@ -75,7 +75,9 @@ export const syncBrain = oneAtATime(async (sql: postgres.Sql, office: string): P
           source_id = excluded.source_id, client_id = excluded.client_id, project_id = excluded.project_id`;
     }
     for (const ids of batches([...changedPages], 5000)) await tx`update public.brain_pages set updated_at = now() where id in ${tx(ids)}`;
-    if (gone.length || moved.length || write.length || stale.length) await tx`select public.refresh_all_links(${office})`;
+    const wrote = Boolean(gone.length || moved.length || write.length || stale.length);
+    if (wrote) await tx`select public.refresh_all_links(${office})`;
     await setMark(tx, office, "brain", mark);
+    return wrote;
   });
 }, (_sql, office) => office);

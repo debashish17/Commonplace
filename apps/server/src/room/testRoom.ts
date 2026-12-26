@@ -1,9 +1,8 @@
 import { Server } from "@colyseus/core";
 import { ColyseusTestServer } from "@colyseus/testing";
-import { WebSocketTransport } from "@colyseus/ws-transport";
 import { PROTOCOL_VERSION } from "@office/shared";
 import type { AccessConfig } from "../access/identity.js";
-import { defineOffice } from "../server.js";
+import { defineOffice, officeTransport } from "../server.js";
 import { OfficeRoom, type OfficeServices } from "./office.room.js";
 
 /** A real office on a free port for the room's tests: media off, no database unless given one. */
@@ -28,7 +27,7 @@ export async function boot(services: Partial<OfficeServices> = {}, access: Acces
   OfficeRoom.lastWordsMs = 0; // a meeting is handed over as it ends
   OfficeRoom.access = access;
   OfficeRoom.services = { sql: null, chat: null, meetings: null, journal: null, ...services };
-  const gameServer = new Server({ transport: new WebSocketTransport() });
+  const gameServer = new Server({ transport: officeTransport() }) // the real server's limits;
   defineOffice(gameServer);
   await gameServer.listen(0);
   const address = (gameServer.transport as unknown as { server?: { address(): { port: number } } }).server?.address();

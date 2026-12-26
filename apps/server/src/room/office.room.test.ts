@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { CLIENT_MESSAGE, PROTOCOL_VERSION, SERVER_MESSAGE, SIT_FROM, SIT_REACH, WORLD, dmChannel, floorOf, officeLayout, onFeetIn, readLook, seats, walkToSeat, type CallToken, type ChatMessage, type Seat } from "@office/shared";
+import { CHAT_MAX, CLIENT_MESSAGE, PROTOCOL_VERSION, SERVER_MESSAGE, SIT_FROM, SIT_REACH, WORLD, dmChannel, floorOf, officeLayout, onFeetIn, readLook, seats, walkToSeat, type CallToken, type ChatMessage, type Seat } from "@office/shared";
 import { boot, join, serverRoom, shutdown, waitFor } from "./testRoom.js";
 
 afterEach(shutdown);
@@ -102,6 +102,19 @@ describe("OfficeRoom", () => {
     c.send(CLIENT_MESSAGE.chatHistory, { channel: "office" });
     await waitFor(() => history.length === 1, "history");
     expect(history[0].messages.map((m) => m.text)).toEqual(["morning all"]);
+  });
+
+  it("takes the longest message in a script of three bytes a letter, without cutting the writer off", async () => {
+    const server = await boot();
+    const a = await join(server, "Meera");
+    const b = await join(server, "Arjun");
+    const got: ChatMessage[] = [];
+    b.onMessage(SERVER_MESSAGE.chat, (m: ChatMessage) => got.push(m));
+    const text = "न".repeat(CHAT_MAX); // 6 KB: over the socket library's own 4 KB
+    a.send(CLIENT_MESSAGE.chatSend, { channel: "office", text });
+    await waitFor(() => got.length === 1, "the long message");
+    expect(got[0].text).toBe(text);
+    expect(a.connection.isOpen).toBe(true);
   });
 });
 

@@ -299,7 +299,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   override onJoin(client: Client, _options: unknown, who: Identity): void {
     if (who.office !== this.office) throw new AccessDenied("not a member of this office"); // a room asked for by its id
     this.releaseDropped(who.userId);
-    this.brainSoon(); // records may have changed outside the office (a seed, an import)
+    this.brainSoon(false); // records may have changed outside the office (a seed, an import)
     // M8: a reminder about promises coming due on your clients, once as you arrive.
     const { sql } = OfficeRoom.services;
     if (sql && who.role !== "guest" && UUID.test(who.userId)) {
@@ -503,14 +503,22 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   private brainTimer: ReturnType<typeof setTimeout> | null = null;
-  /** M7: rewrite the brain shortly after records change (coalesced), then tell every view. */
-  private brainSoon(): void {
+  private brainNews = false;
+  /**
+   * M7: rewrite the brain shortly after records change (coalesced), then tell every view. `news`: something changed here, so the team reloads either way;
+   * without it (somebody arrived) only when the brain was written, or every arrival would make
+   * every browser in the office reload for nothing.
+   */
+  private brainSoon(news = true): void {
     const { sql } = OfficeRoom.services;
+    this.brainNews ||= news;
     if (!sql || this.brainTimer) return;
     this.brainTimer = setTimeout(() => {
       this.brainTimer = null;
+      const told = this.brainNews;
+      this.brainNews = false;
       syncBrain(sql, this.office).then(
-        () => this.tellTeam(SERVER_MESSAGE.brainChanged, {}),
+        (wrote) => { if (wrote || told) this.tellTeam(SERVER_MESSAGE.brainChanged, {}); },
         () => console.warn("[brain] could not update the brain"),
       );
     }, 500);
