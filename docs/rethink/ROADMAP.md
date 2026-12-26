@@ -123,9 +123,9 @@ Status key: [ ] not started, [>] in progress, [x] done
   switch and list of calls under Admin → Office settings, "via Claude" in chat and Approvals.
 - **Done 2026-12-27, on this computer:** 14 tools (11 read, 3 write). Tested over MCP with the SDK's own client
   (`connector.test.ts`) and by hand: the whole OAuth flow as Priya, through the consent page in Chrome.
-- **Not done, still open:** not online yet. The hosted Supabase needs its OAuth server turned on, with dynamic
-  registration and the consent page's address (`DEPLOY.md`); then it is tried from Claude and ChatGPT themselves.
-  A connector cannot download a document's file, only its text. Nobody can yet see or disconnect their connected
+- **Online 2026-12-27:** the server at `https://commonplace-office.fly.dev/mcp`, the hosted Supabase's OAuth server
+  on (checked from outside: discovery, registration, the way to the consent page). Every office's switch is still off.
+- **Not done, still open:** not yet tried from Claude and ChatGPT themselves. A connector cannot download a document's file, only its text. Nobody can yet see or disconnect their connected
   apps inside Commonplace (they do it in Claude or ChatGPT).
 
 ---
