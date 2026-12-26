@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { CLIENT_MESSAGE, CLOSE_REMOVED, PROTOCOL_VERSION, SERVER_MESSAGE, roomChannel, type ChatMessage, type RoomPass } from "@office/shared";
+import { CLIENT_MESSAGE, CLOSE_ELSEWHERE, CLOSE_REMOVED, PROTOCOL_VERSION, SERVER_MESSAGE, roomChannel, type ChatMessage, type RoomPass } from "@office/shared";
 import { LOCAL_OFFICE, type AccessConfig, type Identity } from "../access/identity.js";
 import { roomCallId } from "../calls/callBook.js";
 import { memoryChat } from "../chat/store.js";
@@ -110,6 +110,18 @@ describe("who may be where (REVIEW.md)", () => {
     OfficeRoom.accessChanged();
     await waitFor(() => theo.passes.length === 2, "his new pass");
     expect(theo.passes[1].roomNames).toEqual({ focus_1: "Acme room" });
+  });
+
+  it("keeps one of each person: a second tab takes over, and the first is told why and kept nowhere", async () => {
+    const server = await boot({}, access);
+    const first = await enter(server, THEO);
+    const room = serverRoom(server, first.room);
+    const second = await enter(server, THEO);
+    await waitFor(() => first.closed.length === 1, "the first tab closed");
+    expect(first.closed[0]).toBe(CLOSE_ELSEWHERE);
+    await waitFor(() => room.state.players.size === 1, "one Theo", 2000);
+    expect(room.state.players.has(second.room.sessionId)).toBe(true);
+    expect(second.closed).toEqual([]);
   });
 
   it("S10: someone an admin removed is shown out at once, with no way back", async () => {
