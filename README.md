@@ -4,6 +4,8 @@ A shared 3D office for client-services teams: walk up to people and call them, m
 rooms, and let meetings update the team's records and company brain, with an AI coworker that
 cites its sources.
 
+Online: https://commonplace-office.vercel.app
+
 ![The office](apps/web/public/pictures/share.jpg)
 
 ## How it works
@@ -12,7 +14,7 @@ cites its sources.
   lines of the meeting it comes from.
 - **Answers cite records,** and only those the person asking may see. With no record, the answer says so.
 - **It is measured:** 265 cases, 313 checks, 306 right with the live model. The seven wrong ones are named in
-  `docs/rethink/eval/README.md` and on the front page.
+  `docs/rethink/eval/README.md` and on the site's How it works page.
 - **Who may see what is decided in the database,** by row-level security in Postgres, also for the AI's searches.
   `pnpm test:rules` breaks 25 of these rules one at a time, and the tests notice every one.
 - **The server decides where everybody is** (Colyseus, 20 times a second); calls run over LiveKit.
@@ -35,10 +37,10 @@ Node 22, pnpm and Docker:
 pnpm install
 pnpm db:start   # the database, in Docker (the first time it downloads the images), and its settings in .env.local
 pnpm db:reset   # its tables and the demo office
-pnpm dev        # http://localhost:5173: the front page
+pnpm dev        # http://localhost:5173: the front page, and Features, How it works, Pricing and Security
 ```
 
-`/demo` gives a visitor a demo office of their own, with a scripted meeting to join. `/login` signs people in and, in
+`/demo` gives a visitor a demo office of their own, with a scripted meeting to join and colleagues at work. `/login` signs people in and, in
 development, lets you be one of the four people of the seeded office. Two things need keys of your own in `.env.local`:
 calls with sound (a free LiveKit Cloud project) and the live AI (any OpenAI-compatible endpoint). Without them, calls
 connect in silence and simple offline rules take the notes and answer.
@@ -50,6 +52,7 @@ pnpm typecheck && pnpm lint && pnpm test   # the database tests need pnpm db:sta
 pnpm test:e2e      # the browser tests: lines are typed, not spoken, and the AI is the offline one
 pnpm test:spoken   # one real meeting: three Chromes talk over LiveKit (Windows voices, keys in .env.local; two minutes)
 pnpm test:rules    # breaks 25 access rules of the local database, one at a time: do the tests notice? (five minutes)
+pnpm test:seats    # with pnpm dev running: does anybody sitting or greeting go through furniture? (needs the character files)
 ```
 
 The people online are characters from [Mixamo](https://www.mixamo.com), whose licence allows them in the app but not as
