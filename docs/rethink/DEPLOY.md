@@ -15,7 +15,7 @@ pnpm hosted deploy
 ```
 It checks the values, adds new tables to the database, puts up the server, builds the page, puts that up, and looks
 whether both are there. `deploy server` and `deploy page` do one of the two. Nothing goes online by itself: a push to
-GitHub only runs the tests. (On 25 December these steps were done one by one; as one command they have not run yet.)
+GitHub only runs the tests. (On 25 December these steps were done one by one; on 26 December the one command put up a new version.)
 
 After a changed value in `.env.hosted.local`, run `pnpm hosted secrets` first. Without pnpm on the PATH,
 `node apps/server/scripts/hosted.mjs` does the same as `pnpm hosted`.
