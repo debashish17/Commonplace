@@ -16,7 +16,7 @@ const ADMIN_PAGES: { id: AdminPage; label: string }[] = [
   { id: 'clients', label: 'Leads & private clients' },
   { id: 'records', label: 'Rooms for clients' },
   { id: 'rooms', label: 'Guest room access' },
-  { id: 'office', label: 'Office layout & theme' },
+  { id: 'office', label: 'Office settings' },
   { id: 'ai', label: 'AI usage' },
 ]
 export const useAdminPage = create<{ page: AdminPage; open: (page: AdminPage) => void }>((set) => ({ page: 'people', open: (page) => set({ page }) }))

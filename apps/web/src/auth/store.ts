@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { DISPLAY_NAME_MAX, DemoSession, Role, inDemoCopy, type AuthConfig, type DemoKey } from '@office/shared'
 import type { JoinAs } from '../net/room'
 import { serverUrl } from '../net/server'
+import { CONSENT_PAGE } from '../entry/route'
 import { useNet } from '../net/state'
 
 /**
@@ -168,7 +169,7 @@ export async function signInDemo(person: DemoKey): Promise<void> {
 /** A sign-in link by email (magic link). Locally the mail lands in the inbox at :54324. */
 export async function sendLink(email: string): Promise<boolean> {
   useAuth.setState({ error: null })
-  const { error } = await supabase!.auth.signInWithOtp({ email, options: { emailRedirectTo: `${window.location.origin}/office` } })
+  const { error } = await supabase!.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.pathname === CONSENT_PAGE ? window.location.href : `${window.location.origin}/office` } })
   if (error) useAuth.setState({ error: error.message })
   return !error
 }

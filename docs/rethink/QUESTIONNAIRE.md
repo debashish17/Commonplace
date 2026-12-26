@@ -279,3 +279,20 @@ Today: Supabase sign-in, workspace roles owner/member; anyone can approve anythi
     - **Transcript:** each browser captions its own speaker (Chrome speech recognition) and sends it through our server.
     - **Ada:** the demo draws Ada's tile from the transcript; later Ada can join as a real LiveKit agent with better speech-to-text.
     - **Look:** call and meeting mockups are E1–E3 on the layout canvas.
+
+## N. Connectors: Commonplace in Claude and ChatGPT (M12, decided 2026-12-27)
+
+60. [x] **How do Claude and ChatGPT reach the office?**
+    **Answer:** As a remote MCP server at the office server's `/mcp`, with no model of ours in between: the person's own Claude or ChatGPT reads the records and answers. Each person signs in for it through Supabase's OAuth 2.1 server (dynamic client registration, PKCE), on our consent page `/oauth/consent`. The token is an ordinary Supabase sign-in with a `client_id` claim, so row-level security applies as in the app. The server says where to sign in (RFC 9728, `/.well-known/oauth-protected-resource`).
+
+61. [x] **What may a connector do?**
+    **Answer:** What the person may, less: read clients, records, meetings, transcripts (only where `can_read_transcript`), documents and the brain; follow the live lines of a business meeting the person is in; propose changes; approve or reject **everyday** changes only. Never an important change, never anything an admin does (through a connector `my_role()` is never admin), and it cannot join a call. The rules are in the database (migration `20261227000000_connectors.sql`), so the token cannot do more by calling Supabase directly.
+
+62. [x] **May it write as the person?**
+    **Answer:** Yes, in the chat, marked "via Claude" (the name the connector registered with). Changes it proposes or decides are marked the same way in Approvals.
+
+63. [x] **Who turns it on?**
+    **Answer:** An admin, under Admin → Office settings; off by default. A demo office and guests never take connectors. Admins see each call a connector made (which tool, by whom, whether it was refused), never what was asked or answered; each person sees their own.
+
+64. [x] **Which connectors?**
+    **Answer:** Claude and ChatGPT. The consent page refuses any client whose return address is not theirs (`connectorReturnAllowed`; this computer too, in development). Gmail and other integrations are not part of this (Gmail's restricted scopes need a yearly security assessment).

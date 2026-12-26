@@ -5,6 +5,7 @@ import { AgentRequest, AskRequest, CHAT_MAX, DemoFriendsRequest, DemoJoinRequest
 import type { OfficeApi } from "./agent/http.js";
 import { AskError } from "./ask/http.js";
 import { faultOf } from "./ask/pipeline.js";
+import { connectorRoutes, type ConnectorOptions } from "./connector/http.js";
 import type { DemoDoor } from "./demo/door.js";
 import { RateLimit } from "./limits.js";
 import { OfficeRoom } from "./room/office.room.js";
@@ -22,6 +23,8 @@ export type ServerOptions = {
   ai?: "fixture" | "model";
   /** What signed-in people may ask over HTTP (agent/http.ts). Absent: those routes answer 503. */
   api?: OfficeApi | null;
+  /** M12: Commonplace as a connector in Claude and ChatGPT, at /mcp. Absent: not offered. */
+  connector?: ConnectorOptions | null;
   /** How many proxies stand in front, so that limits count visitors and not the proxy. */
   proxies?: number;
 };
@@ -120,6 +123,8 @@ export function createServer(options: ServerOptions): Server {
           () => res.status(502).json({ error: "demo sign-in failed" }),
         );
       });
+
+      if (options.connector) connectorRoutes(app, options.connector);
 
       // A body that is not JSON, or too big: say so in a line, as every other answer does, and not
       // with Express's own page (which, outside production, shows the stack and the file paths).

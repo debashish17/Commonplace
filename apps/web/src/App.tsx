@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react'
 import JoinScreen from './app/JoinScreen'
 import { useApp } from './app/store'
+import Consent from './auth/Consent'
 import SignInScreen from './auth/SignInScreen'
 import { startAuth, useAuth } from './auth/store'
 import DemoScreen from './demo/DemoScreen'
@@ -10,7 +11,7 @@ import Landing from './entry/Landing'
 import Pricing from './entry/Pricing'
 import Security from './entry/Security'
 import { Office, prepareOffice } from './entry/office'
-import { detour, go, usePath } from './entry/route'
+import { CONSENT_PAGE, detour, go, usePath } from './entry/route'
 import LoadingCard from './office/LoadingCard'
 import OfficeFailed from './OfficeFailed'
 import { OVERVIEW, TRIAL } from './view'
@@ -24,6 +25,7 @@ export default function App() {
     void startAuth()
   }, [])
   if (OVERVIEW || TRIAL) return <TheOffice />
+  if (path === CONSENT_PAGE) return <Consent />
   if (path === '/demo') return <DemoScreen />
   if (path === '/features') return <Features />
   if (path === '/how-it-works') return <HowItWorks />

@@ -158,6 +158,19 @@ const works: Record<string, (tx: Tx, acme: string) => Promise<void>> = {
     await tx`select public.set_guest_room(${demo.guest.id}, ${zone}, false)`;
     expect(await rooms()).not.toContain(zone);
   },
+  // M12
+  set_connectors: async (tx) => {
+    const on = async () => (await tx`select connectors from public.office_settings where office_id = ${office}`)[0].connectors as boolean;
+    await signIn(tx, demo.admin);
+    await tx`select public.set_connectors(true)`;
+    expect(await on()).toBe(true);
+    // An admin through a connector is no admin, and cannot let connectors in or keep them there.
+    await signIn(tx, demo.admin, { client_id: "a-connector" });
+    expect(await tx.savepoint((s) => s`select public.set_connectors(false)`).then(() => "done", (e: { code?: string }) => e.code)).toBe("42501");
+    await signIn(tx, demo.admin);
+    await tx`select public.set_connectors(false)`;
+    expect(await on()).toBe(false);
+  },
 };
 
 describe.runIf(seeded)("every function that writes, for somebody who may (R25)", () => {

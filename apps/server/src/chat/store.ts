@@ -48,17 +48,17 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export function databaseChat(sql: postgres.Sql, office: string): ChatStore {
   return {
     async add(m) {
-      await sql`insert into public.chat_messages (id, office_id, channel, from_id, from_name, text, at)
-        values (${m.id}, ${office}, ${m.channel}, ${m.fromUserId}, ${m.fromName}, ${m.text}, to_timestamp(${m.at / 1000}))`;
+      await sql`insert into public.chat_messages (id, office_id, channel, from_id, from_name, text, at, via)
+        values (${m.id}, ${office}, ${m.channel}, ${m.fromUserId}, ${m.fromName}, ${m.text}, to_timestamp(${m.at / 1000}), ${m.via ?? null})`;
     },
     async history(channel, personId) {
       const rows = await sql`
-        select id, channel, from_id, from_name, text, at from public.chat_messages
+        select id, channel, from_id, from_name, text, at, via from public.chat_messages
         where office_id = ${office} and channel = ${channel} and at >= coalesce((
           select g.since from public.guest_rooms g join public.people p on p.id = g.person_id and p.role = 'guest'
           where g.person_id::text = ${personId} and 'room:' || g.zone_id = ${channel}), '-infinity')
         order by at desc limit ${CHAT_KEEP}`;
-      return rows.reverse().map((r) => ({ id: r.id, channel: r.channel, fromUserId: r.from_id, fromName: r.from_name, text: r.text, at: (r.at as Date).getTime() }));
+      return rows.reverse().map((r) => ({ id: r.id, channel: r.channel, fromUserId: r.from_id, fromName: r.from_name, text: r.text, at: (r.at as Date).getTime(), ...(r.via && { via: r.via as string }) }));
     },
     async unread(personId) {
       if (!UUID.test(personId)) return {};

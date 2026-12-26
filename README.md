@@ -18,6 +18,9 @@ Online: https://commonplace-office.vercel.app
 - **Who may see what is decided in the database,** by row-level security in Postgres, also for the AI's searches.
   `pnpm test:rules` breaks 25 of these rules one at a time, and the tests notice every one.
 - **The server decides where everybody is** (Colyseus, 20 times a second); calls run over LiveKit.
+- **Claude and ChatGPT can work in it** as the person who connects them (MCP at `/mcp`, signed in through Supabase's
+  OAuth server): read, follow a meeting, propose changes and approve everyday ones, and write in the chat, marked
+  "via Claude". Off until an admin turns it on; the database holds a connector below an admin's rights.
 
 TypeScript throughout: React with Three.js in `apps/web`, one Node process in `apps/server`, what both need in
 `packages/shared`, Supabase (Postgres, sign-in, files) in `supabase`.

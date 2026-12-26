@@ -43,6 +43,8 @@ export const ChatMessage = z
     fromName: z.string().min(1),
     text: z.string().min(1).max(CHAT_MAX),
     at: z.number().int(),
+    /** M12: written for its author by a connector ("Claude"): the office says so. */
+    via: z.string().max(80).optional(),
   })
   .strict();
 export type ChatMessage = z.infer<typeof ChatMessage>;

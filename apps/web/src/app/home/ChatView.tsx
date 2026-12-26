@@ -42,7 +42,7 @@ export function Channel({ channel, label }: { channel: string; label: string }) 
             <Fragment key={m.id}>
               {(i === 0 || dayLabel(messages[i - 1].at) !== day) && <div className="chat-day">{day}</div>}
               <div className="msg">
-                <div><b>{m.fromName}</b> <span className="mut">{time(m.at)}</span></div>
+                <div><b>{m.fromName}</b> <span className="mut">{m.via ? `via ${m.via} · ` : ''}{time(m.at)}</span></div>
                 <div className="msg-text">{m.text}</div>
               </div>
             </Fragment>

@@ -41,7 +41,7 @@ const office = (page: Page) => page.evaluate(() => {
 async function openOfficePage(page: Page) {
   await page.getByRole("tab", { name: "Workspace" }).click();
   await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Admin" }).click();
-  await page.getByRole("button", { name: "Office layout & theme" }).click();
+  await page.getByRole("button", { name: "Office settings" }).click();
 }
 
 test.beforeAll(async () => {

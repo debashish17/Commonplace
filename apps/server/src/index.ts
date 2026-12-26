@@ -10,7 +10,7 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 const { createServer } = await import("./server.js");
 const { OfficeRoom } = await import("./room/office.room.js");
 const { liveKitFromEnv } = await import("./calls/livekit.js");
-const { accessFromEnv, demoSignIn, nameOwner, tokenVerifier } = await import("./access/supabase.js");
+const { accessFromEnv, demoSignIn, nameOwner, personLookup, tokenVerifier } = await import("./access/supabase.js");
 const { homeOffice, isDemo } = await import("./access/offices.js");
 const { DemoCopies } = await import("./demo/copies.js");
 const { demoDoor } = await import("./demo/door.js");
@@ -77,6 +77,13 @@ const gameServer = createServer({
   demo: copies && access.config.verify ? demoDoor(copies, access.config.verify, (office) => OfficeRoom.hereIn(office)) : null,
   people: supabase && dev ? demoSignIn(supabase) : null,
   proxies: Number(process.env.TRUST_PROXY ?? 0) || 0,
+  connector: sql && supabase ? {
+    sql, embedder, verify: tokenVerifier(supabase.url), person: personLookup(sql), supabaseUrl: supabase.url, publicUrl: process.env.PUBLIC_SERVER_URL || undefined,
+    whosIn: (office) => OfficeRoom.whosIn(office),
+    callLive: (office, callId) => OfficeRoom.callLive(office, callId),
+    post: (office, from, channel, text, via) => OfficeRoom.postFor(office, from, channel, text, via),
+    changed: (office) => OfficeRoom.recordsChanged(office),
+  } : null,
 });
 
 // Meetings a crash or a restart cut off, before a new call can start.

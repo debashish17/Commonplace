@@ -120,6 +120,8 @@ const attempts: Record<string, Attempt[]> = {
     async (tx) => tx`select public.assign_room('acme_room')`,
   ],
   set_guest_room: [true, false].map((on) => async (tx, them) => tx`select public.set_guest_room(${them.people.guest}, ${on ? "project_room" : "acme_room"}, ${on})`),
+  // M12: no ids to give; it is the caller's own office or none.
+  set_connectors: [true, false].map((on) => async (tx) => tx`select public.set_connectors(${on})`),
 };
 
 /** Every row there is but one office's own, as one number. */

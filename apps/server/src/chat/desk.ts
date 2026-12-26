@@ -25,18 +25,27 @@ export class ChatDesk {
 
   async post(sessionId: string, channel: string, text: string): Promise<void> {
     const from = this.io.person(sessionId);
-    if (!from || !canUseChannel(channel, from)) return;
+    if (!from) return;
+    if ((await this.postAs(from, channel, text)) === "not sent") this.io.send(sessionId, SERVER_MESSAGE.notice, { text: "Your message was not sent. Try again." });
+  }
+
+  /**
+   * A message from somebody, in the office or not (M12: a connector writes for its person, `via`
+   * says which). The same checks for both: who may use the channel, and that a DM's other person is here.
+   */
+  async postAs(from: ChatPerson, channel: string, text: string, via?: string): Promise<ChatMessage | "not allowed" | "not sent"> {
+    if (!canUseChannel(channel, from)) return "not allowed";
     const peer = dmPeer(channel, from.userId);
-    if (peer !== null && ![...this.io.people()].some((p) => p.userId === peer) && !(await this.io.known(peer))) return;
-    const message: ChatMessage = { id: randomUUID(), channel, fromUserId: from.userId, fromName: from.name, text, at: Date.now() };
+    if (peer !== null && ![...this.io.people()].some((p) => p.userId === peer) && !(await this.io.known(peer))) return "not allowed";
+    const message: ChatMessage = { id: randomUUID(), channel, fromUserId: from.userId, fromName: from.name, text, at: Date.now(), ...(via && { via }) };
     try {
       await this.store.add(message);
     } catch {
-      this.io.send(sessionId, SERVER_MESSAGE.notice, { text: "Your message was not sent. Try again." });
-      return;
+      return "not sent";
     }
     for (const p of this.io.people()) if (canUseChannel(channel, p)) this.io.send(p.sessionId, SERVER_MESSAGE.chat, message);
     this.io.posted?.(message, from);
+    return message;
   }
 
   async history(sessionId: string, channel: string): Promise<void> {

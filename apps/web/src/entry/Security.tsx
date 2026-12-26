@@ -19,6 +19,14 @@ const PARTS: { id: string; title: string; items: { what: string; how: string }[]
     ],
   },
   {
+    id: 'connectors', title: 'Claude and ChatGPT',
+    items: [
+      { what: 'Off until an admin turns them on', how: 'A person can connect Claude or ChatGPT to the office only once an admin allows it. The demo office never does, and guests never can.' },
+      { what: 'As you, and less', how: 'A connected app sees what the person who connected it may see. It can propose changes and approve everyday ones, but never an important change, and never do what an admin does. The database holds it to that.' },
+      { what: 'Where its reads go', how: 'What it reads goes to Claude or ChatGPT, under the person’s own account there. What it writes in the chat says which app it came from, and admins see each thing it did.' },
+    ],
+  },
+  {
     id: 'calls', title: 'Calls and speech',
     items: [
       { what: 'Calls', how: 'Voice and video travel through LiveKit Cloud. Each call is a room of its own there.' },

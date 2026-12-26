@@ -42,12 +42,14 @@ export function databaseSsl(databaseUrl: string): "require" | undefined {
 }
 
 /** Verifies access tokens with jose against `<url>/auth/v1/.well-known/jwks.json` (ES256 locally). */
-export function tokenVerifier(url: string): (token: string) => Promise<{ userId: string }> {
+export function tokenVerifier(url: string): (token: string) => Promise<{ userId: string; clientId?: string }> {
   const jwks = createRemoteJWKSet(new URL(`${url}/auth/v1/.well-known/jwks.json`));
   return async (token) => {
     const { payload } = await jwtVerify(token, jwks, { audience: "authenticated" });
     if (!payload.sub) throw new Error("no subject");
-    return { userId: payload.sub };
+    // M12: a sign-in given to a connector (Claude, ChatGPT) by Supabase's OAuth server says which.
+    const clientId = typeof payload.client_id === "string" && payload.client_id ? payload.client_id : undefined;
+    return { userId: payload.sub, ...(clientId && { clientId }) };
   };
 }
 

@@ -27,6 +27,8 @@ export type Ctx = {
   /** Changes already proposed in this run, so a repeated step does not file them twice. */
   filed: Set<string>;
   steps: string[];
+  /** M12: the connector the person works through ("Claude"), when it is not Ada. */
+  via?: string;
 };
 
 type Numbered = { n: number; kind: string; title: string; text: string };
@@ -189,7 +191,7 @@ export async function runTool(ctx: Ctx, step: AgentStep & { type: "tool" }): Pro
   }
 }
 
-async function propose(ctx: Ctx, raw: unknown): Promise<unknown> {
+export async function propose(ctx: Ctx, raw: unknown): Promise<unknown> {
   const parsed = ProposeArgs.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
   const { target, action, summary } = parsed.data;
@@ -233,7 +235,7 @@ export async function file(ctx: Ctx, ch: { target: string; action: string; targe
   if (ctx.filed.has(key)) return { proposed: ch.summary, status: "already waiting for approval" };
   try {
     const [row] = await asPerson(ctx.deps.sql, ctx.personId, (tx) =>
-      tx`select status, kind, summary from public.propose_ai_change(${ch.target}, ${ch.action}, ${ch.targetId}, ${tx.json(ch.fields)}, ${ch.summary}, ${`${ctx.name}, to Ada: ${ctx.asked}`.slice(0, 400)})`, true);
+      tx`select status, kind, summary from public.propose_ai_change(${ch.target}, ${ch.action}, ${ch.targetId}, ${tx.json(ch.fields)}, ${ch.summary}, ${`${ctx.name}, ${ctx.via ? `in ${ctx.via}` : "to Ada"}: ${ctx.asked}`.slice(0, 400)})`, true);
     ctx.filed.add(key);
     ctx.proposed.push({ summary: row.summary, status: row.status, kind: row.kind });
     return { proposed: row.summary, status: "waiting for approval" };

@@ -1,5 +1,13 @@
 # Changelog
 
+## M12 · Commonplace in Claude and ChatGPT (2026-12-27, on this computer)
+
+- **Connectors.** Claude or ChatGPT can work in the office as the person who connects them: search, a client's overview, meetings, transcripts, the live lines of a business meeting they are in, documents, brain pages and who is in the office; propose changes, approve or reject everyday ones, and write in the chat. A remote MCP server at `/mcp` (`@modelcontextprotocol/sdk`); no model of ours in between.
+- **Signing in for them** goes through Supabase's OAuth 2.1 server. A new page, `/oauth/consent`, says what the app may do and asks to allow or deny it. Only Claude's and ChatGPT's return addresses are accepted.
+- **Held in the database.** Through a connector nobody is an admin and nobody approves an important change, and an office takes none until an admin turns them on (Admin → Office settings, which also lists every call a connector made). A demo office and guests never do.
+- What a connector wrote or decided says so: "via Claude" in the chat and on the change in Approvals.
+- The Security page says where a connector's reads go. Decisions Q60–Q64; how to turn it on online is in `DEPLOY.md` (not done yet).
+
 ## After M11 · Sitting, greeting, a meeting that fills the screen, a brain you can drag (2026-12-26)
 
 - **Sitting down.** People pull the chair out, step in front of it, sit, and roll or slide up to the table; getting up goes the same way back and puts the chair in its place. Before, they went through the table. Hands lie on the table top, or on the keyboard. `pnpm test:seats` holds all 12 characters against the furniture on 60 kinds of place: no hand, arm or body goes through a table.

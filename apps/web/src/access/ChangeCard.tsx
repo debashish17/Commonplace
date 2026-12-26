@@ -61,7 +61,7 @@ export default function ChangeCard({ change }: { change: Change }) {
   const who = (id: string | null) => (id && nameOf(id)) || 'someone who left'
   const values = fieldChanges(change, nameOf)
   const record = change.action === 'create' ? '' : changedRecordName(change)
-  const from = change.source === 'meeting' ? 'from a meeting' : change.source === 'ai' ? `asked of Ada by ${who(change.proposedBy)}` : `asked by ${who(change.proposedBy)}`
+  const from = change.source === 'meeting' ? 'from a meeting' : change.via ? `asked by ${who(change.proposedBy)} via ${change.via}` : change.source === 'ai' ? `asked of Ada by ${who(change.proposedBy)}` : `asked by ${who(change.proposedBy)}`
   const run = async (approve: boolean) => {
     setBusy(true)
     setError(await decide(change, approve))
@@ -88,7 +88,7 @@ export default function ChangeCard({ change }: { change: Change }) {
       </div>
       <span className={`kind ${change.kind}`}>{change.kind === 'important' ? 'Important' : 'Everyday'}</span>
       {change.status !== 'pending' ? (
-        <span className="mut">{STATUS[change.status]}{change.decidedBy ? ` by ${who(change.decidedBy)}` : ''}{change.editedBy ? ', after an edit' : ''}</span>
+        <span className="mut">{STATUS[change.status]}{change.decidedBy ? ` by ${who(change.decidedBy)}` : ''}{change.decidedVia ? ` via ${change.decidedVia}` : ''}{change.editedBy ? ', after an edit' : ''}</span>
       ) : !mayDecide(me, clients, change) ? (
         <span className="mut">Waiting for {APPROVER[change.kind]}</span>
       ) : !editing && (

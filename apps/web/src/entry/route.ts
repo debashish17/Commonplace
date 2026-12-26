@@ -6,7 +6,9 @@ import { useSyncExternalStore } from 'react'
  * inside the office is not in the address.
  */
 export const SITE_PAGES = ['/features', '/how-it-works', '/pricing', '/security']
-const PAGES = ['/', ...SITE_PAGES, '/demo', '/login', '/office']
+/** M12: where Claude or ChatGPT asks to connect (auth/Consent.tsx; supabase/config.toml names it). */
+export const CONSENT_PAGE = '/oauth/consent'
+const PAGES = ['/', ...SITE_PAGES, '/demo', '/login', '/office', CONSENT_PAGE]
 
 const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((listener) => listener())

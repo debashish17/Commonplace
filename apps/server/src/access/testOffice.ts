@@ -50,5 +50,6 @@ export async function fillOffice(tx: Tx, { office, guest, member, acme }: { offi
   await tx`insert into public.search_docs (office_id, kind, ref_id, title, body, hash) values (${office}, 'brain', ${pages[0].id}, 'Outsiders', 'For the team', 'x')`;
   await tx`insert into public.data_versions (office_id, name) values (${office}, 'outsiders')`;
   await tx`insert into public.sync_marks (office_id, name, mark) values (${office}, 'outsiders', 'x')`;
+  await tx`insert into public.connector_calls (office_id, person_id, connector, tool, ok) values (${office}, ${member}, 'Claude', 'search', true)`;
   return { topic: topic.id, line: line.id, page: pages[0].id, invited, file };
 }

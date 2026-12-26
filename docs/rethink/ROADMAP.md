@@ -116,6 +116,18 @@ Status key: [ ] not started, [>] in progress, [x] done
 - The owner's fixes (2026-12-26): people pull out a chair, sit and get up without going through anything, and type only at a desk; a meeting fills the screen; the brain's graph can be dragged and its pages are Markdown notes. `CHANGELOG.md` has the details.
 - **Open:** a mail service, to invite others; speech to text better than Chrome's; pasting a transcript from another call tool (the next feature PRODUCT_REVIEW.md recommends). Parked by the owner: the open studio with islands and bridges.
 
+## M12. Connectors: Claude and ChatGPT [x]
+**You can try:** connect Claude to the office, ask it about a client, follow a meeting, propose a change.
+- Decisions Q60–Q64. Remote MCP server at `/mcp` (`apps/server/src/connector/`), sign-in through Supabase's OAuth 2.1
+  server and the consent page `/oauth/consent`, the rules in the database (`20261227000000_connectors.sql`), the admin's
+  switch and list of calls under Admin → Office settings, "via Claude" in chat and Approvals.
+- **Done 2026-12-27, on this computer:** 14 tools (11 read, 3 write). Tested over MCP with the SDK's own client
+  (`connector.test.ts`) and by hand: the whole OAuth flow as Priya, through the consent page in Chrome.
+- **Not done, still open:** not online yet. The hosted Supabase needs its OAuth server turned on, with dynamic
+  registration and the consent page's address (`DEPLOY.md`); then it is tried from Claude and ChatGPT themselves.
+  A connector cannot download a document's file, only its text. Nobody can yet see or disconnect their connected
+  apps inside Commonplace (they do it in Claude or ChatGPT).
+
 ---
 
 ## Not copied from the old repo

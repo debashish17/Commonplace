@@ -173,6 +173,51 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   }
 
   /** The user ids of everybody who is in an office now, in front of a browser. */
+  /**
+   * M12: who is in an office now, for a connector: where each stands and whether they are in a call,
+   * as anybody in the office sees it. Nobody from the demo's script, and nothing of what is said.
+   */
+  static whosIn(of: string): { name: string; where: string; inCall: string | null }[] {
+    const out: { name: string; where: string; inCall: string | null }[] = [];
+    for (const office of OfficeRoom.open) {
+      if (office.office !== of) continue;
+      for (const [id, p] of office.state.players.entries()) {
+        if (isScripted(id) || !office.clients.getById(id)) continue;
+        const call = p.callId ? office.state.calls.get(p.callId) : undefined;
+        const others = call ? [...call.members].filter((m) => m !== id).map((m) => office.state.players.get(m)?.name).filter(Boolean) : [];
+        out.push({ name: p.name, where: zoneAt(p.x, p.z)?.name ?? "the office", inCall: call ? `${call.privacy === "business" ? "a business call" : "a call"} with ${others.join(", ") || "nobody yet"}` : null });
+      }
+    }
+    return out;
+  }
+
+  /** M12: whether a call is still going on in an office. */
+  static callLive(of: string, callId: string): boolean {
+    for (const office of OfficeRoom.open) if (office.office === of && office.state.calls.has(callId)) return true;
+    return false;
+  }
+
+  /**
+   * M12: a chat message from somebody's connector. Through the office when it is open, so everyone
+   * there sees it at once; kept in the database otherwise. The same checks either way (ChatDesk).
+   */
+  static async postFor(of: string, from: Omit<ChatPerson, "sessionId">, channel: string, text: string, via: string): ReturnType<ChatDesk["postAs"]> {
+    const person = { ...from, sessionId: "" };
+    for (const office of OfficeRoom.open) if (office.office === of) return office.chat.postAs(person, channel, text, via);
+    const { sql, chat } = OfficeRoom.services;
+    if (!sql || !chat) return "not sent";
+    const desk = new ChatDesk(chat(of), {
+      person: () => null,
+      people: () => [],
+      known: async (userId) => UUID.test(userId) && (await sql`select 1 from public.people where id = ${userId} and office_id = ${of}`).length > 0,
+      send: () => undefined,
+      posted: (message, by) => {
+        if (message.channel.startsWith("room:") && by.role !== "guest") void keepRoomNote(sql, message.channel.slice(5), by.userId, message.text).catch(() => undefined);
+      },
+    });
+    return desk.postAs(person, channel, text, via);
+  }
+
   static hereIn(of: string): ReadonlySet<string> {
     const here = new Set<string>();
     for (const office of OfficeRoom.open) {

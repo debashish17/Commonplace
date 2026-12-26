@@ -62,6 +62,9 @@ export type Change = {
   decidedBy: string | null
   /** Whoever corrected the values before approving. */
   editedBy: string | null
+  /** M12: the connector it was proposed through, and the one it was decided through ("Claude"). */
+  via: string | null
+  decidedVia: string | null
   createdAt: string
   decidedAt: string | null
   meetingId: string | null
@@ -151,12 +154,14 @@ const toChange = (r: Raw): Change => ({
   proposedBy: s(r.proposed_by),
   decidedBy: s(r.decided_by),
   editedBy: s(r.edited_by),
+  via: s(r.via),
+  decidedVia: s(r.decided_via),
   createdAt: String(r.created_at),
   decidedAt: s(r.decided_at),
   meetingId: s(r.meeting_id),
 })
 
-const CHANGE_COLUMNS = 'id, client_id, target, action, target_id, fields, before, summary, quote, kind, status, source, proposed_by, decided_by, edited_by, created_at, decided_at, meeting_id'
+const CHANGE_COLUMNS = 'id, client_id, target, action, target_id, fields, before, summary, quote, kind, status, source, proposed_by, decided_by, edited_by, via, decided_via, created_at, decided_at, meeting_id'
 
 /** Everything recorded for one client you may see; projects come with the client row. */
 export async function loadClientRecords(clientId: string, projectIds: string[]): Promise<ClientRecords> {
