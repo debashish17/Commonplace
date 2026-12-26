@@ -100,17 +100,17 @@ export default function Becomes() {
         <li>
           <h3>Ada proposes a change, and you decide</h3>
           <Proposal decision={decision} decide={decide} />
-          <p className="how">The model returns data that has to fit a schema, name a record that exists, and point at the line it comes from. Code checks all three before anybody sees it.</p>
+          <p className="how">Ada drafts it from what was said, pointing at the line it came from. Nothing happens until somebody decides.</p>
         </li>
         <li>
           <h3>Only then the record changes</h3>
           <Milestone decision={decision} />
-          <p className="how">The model has no way to change a record. An approval does it, in one transaction that also writes down who approved it.</p>
+          <p className="how">The record changes when a person approves, and keeps who did it and when.</p>
         </li>
         <li>
           <h3>And anyone can ask why</h3>
           <Answer decision={decision} />
-          <p className="how">The search runs with the rights of whoever asks. A claim that does not cite a record it was given is dropped. With none left, the answer is “I don’t have a record of that.”</p>
+          <p className="how">Answers come from what the person asking may read, and name their sources. Without one, the answer is “I don’t have a record of that.”</p>
         </li>
       </ol>
       <p className="small becomes-note">The meeting is the demo’s script. The proposal and the answers are what the live model wrote about it on 25 December 2026, in three runs: with the change still waiting, approved, and rejected.</p>

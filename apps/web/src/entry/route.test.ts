@@ -3,7 +3,7 @@ import { detour } from './route'
 
 describe('the page’s addresses', () => {
   it('stay where they are', () => {
-    for (const path of ['/', '/demo', '/login', '/office']) expect(detour(path, '')).toBeNull()
+    for (const path of ['/', '/features', '/how-it-works', '/pricing', '/security', '/demo', '/login', '/office']) expect(detour(path, '')).toBeNull()
     expect(detour('/demo', '#with=abcdefgh23456789')).toBeNull()
     expect(detour('/', '#measured')).toBeNull()
   })

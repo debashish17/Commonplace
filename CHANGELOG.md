@@ -1,5 +1,27 @@
 # Changelog
 
+## After M11 · Sitting, greeting, a meeting that fills the screen, a brain you can drag (2026-12-26)
+
+- **Sitting down.** People pull the chair out, step in front of it, sit, and roll or slide up to the table; getting up goes the same way back and puts the chair in its place. Before, they went through the table. Hands lie on the table top, or on the keyboard. `pnpm test:seats` holds all 12 characters against the furniture on 60 kinds of place: no hand, arm or body goes through a table.
+- People type only at a desk with a keyboard, and never in a call. Five single desks had no keyboard and got one.
+- **Greeting.** Whoever sits waves sitting. Before, it was a fist pump.
+- The drink with a cup is gone, with its button at the kitchens. Stools there can be sat on like any other.
+- People keep out of each other's way: nobody walks through somebody who is getting onto a chair, and two who meet pass each other instead of getting stuck. Ada sits down and gets up like everybody else, on a free chair.
+- **Meetings.** "Full screen" makes the faces as large as fit, over the whole screen. Beside them: the transcript, the room's chat, or the client's record. Escape leads back to the office. In Workspace the meeting is a page. The faces beside the 3D office can be folded away.
+- **The brain.** The graph moves: drag a page and the linked ones follow, scroll to come closer, point at a page to see its links, click to open it (`react-force-graph-2d`). A page is a Markdown note (`react-markdown`), with the pages around it as a small graph beside it. "Markdown" shows it as the file it is, "Download" saves it, and Obsidian opens it with its links.
+- **Hair.** A grey rim showed round every person's head, on light floors and behind glass: the nearly clear edges of the hair counted as solid for the shading. They no longer do.
+- **The flat pictures in the office** (mugs, kettles, bean bags, signs: crops of the reference boards). The board's shadow under ten of them is gone, and so is the board's label under the keycard reader (`blender-asset-pipeline/data/sprites.toml`, `soft_shadows`; the other 154 pictures are unchanged). The kettles no longer stand in the microwaves, the paper towels no longer float over a bin, the magazines and the water bottles stand clear of the plants, and the directory panel comes out from behind the entrance wall. Its writing, the booking tablet's and the defibrillator's read the right way round. The napkin holder and the paper reams are gone: their crops lost the white paper itself.
+- The clock and the café's menu board hang flat on the kitchen wall, and the first-aid kit is clear of the wall's corner. The coat stand and the umbrella stand lost the board's white between their hooks, feet and umbrellas (`open_holes`, and `dark` for dark things).
+- **Plants outside** are models now (CC0, from tevy.dev, `public/assets/plants`): ginkgos on the pavements, in the parks and in the window-side beds, hydrangeas in the beds, a clipped box hedge in each planter and along the beds' street side. Only near the office: farther trees keep their simple crowns. 1.7 MB; the textures are decoded by three's own transcoder, served from this site.
+- **Cars near the office** are models too (CC0, from tevy.dev, `public/assets/cars`): a hatchback, an SUV, a classic coupe, a muscle car, a delivery van, a pickup and a taxi, in the city's own car colours, the traffic's wheels turning. Only cars on the screen are drawn, with tinted glass and plain paint: the files' see-through glass made three render the scene twice. 1.8 MB; the office keeps its 60 frames a second.
+- **The demo office has colleagues**: Lena, Omar, Ines and Kofi, run by the server like Ada. They work at desks in the teams' area, take a break on a sofa or at the café now and then, and come back. Their seats count as taken, and everybody walks round them. A "Demo" badge on the name; they are nobody's record, can't be called, and a team's own office has none (`room/extras.ts`).
+- **The front page moves.** Its office is live on top of its picture once the page is up: Theo and Priya talk in the Acme room, and somebody walks down the corridor and back; click somebody and they wave back. Only that part of the office loads, with two people's bodies (about 6 MB, after the page); it stops when scrolled away, and on narrow screens, with less motion asked for or saving data, the picture stays.
+- **The site has pages**: Features, How it works, Pricing and Security, in the header of every page. The front page says what the product does; how it is built and how often its AI is right moved to How it works. Pricing: free while in early access, by invitation. Security says where data, calls and speech go, Chrome's speech recognition included.
+- **No more running.** Shift no longer makes you jog: everybody walks, at one pace, in the office and in its tests.
+- The speaker bar under the meeting room's screen lies square on its cabinet, not across it.
+- **People walk past** on the pavements round the office: nine of them, each way on its own line, drawn alike in every browser.
+- A page that was open before this version asks to be reloaded.
+
 ## Online, and for everybody who copies the project (2026-12-25)
 
 - The office is online: the page at Vercel, the server at Fly, the database at Supabase (`docs/rethink/DEPLOY.md`). `pnpm hosted deploy` is meant to put up a new version in one go: database, server, page.

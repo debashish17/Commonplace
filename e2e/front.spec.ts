@@ -24,7 +24,7 @@ test("decide on the proposal, and the record and the answer follow", async ({ pa
 });
 
 test("every check can be read, and the wrong ones are named", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/how-it-works");
   const exam = inPage(page, /^It was right \d+ times out of \d+$/);
   const [right, all] = (await exam.getByRole("heading", { level: 2 }).innerText()).match(/\d+/g)!.map(Number) as [number, number];
   await expect(exam.getByRole("button", { name: /^Right: / })).toHaveCount(right);

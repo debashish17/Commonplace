@@ -4,7 +4,11 @@ import { useApp } from './app/store'
 import SignInScreen from './auth/SignInScreen'
 import { startAuth, useAuth } from './auth/store'
 import DemoScreen from './demo/DemoScreen'
+import Features from './entry/Features'
+import HowItWorks from './entry/HowItWorks'
 import Landing from './entry/Landing'
+import Pricing from './entry/Pricing'
+import Security from './entry/Security'
 import { Office, prepareOffice } from './entry/office'
 import { detour, go, usePath } from './entry/route'
 import LoadingCard from './office/LoadingCard'
@@ -21,6 +25,10 @@ export default function App() {
   }, [])
   if (OVERVIEW || TRIAL) return <TheOffice />
   if (path === '/demo') return <DemoScreen />
+  if (path === '/features') return <Features />
+  if (path === '/how-it-works') return <HowItWorks />
+  if (path === '/pricing') return <Pricing />
+  if (path === '/security') return <Security />
   if (path === '/login' || path === '/office') return <Inside />
   return <Landing />
 }
