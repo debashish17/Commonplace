@@ -91,6 +91,7 @@ Status key: [ ] not started, [>] in progress, [x] done
 - Emotes (wave, thumbs up, laugh, clap) and varied idles.
 - **Done 2026-12-24:** owner chose pick + recolour (2026-12-24): a Character dialog (account menu) with a turning live preview: one of the 12 Mixamo bodies (it sets face, skin and hairstyle), top, trousers, shoes and hair recoloured by a shader that keeps the fabric shading (swatches or any colour), and glasses, a headset or a cap made procedurally and hung on the head bone. Looks sync to everyone and are kept in `people.look`. Click any desk or meeting chair (or E beside one) to walk up and sit: desk chairs type, meeting chairs sit, talking in a call while seated plays the seated talk; any move stands you up beside the chair. E at the tea point or café has a drink with a cup in the lifting hand. Emotes (wave, clap, laugh, nod, shrug, agree) from a menu or keys 1 to 6; seated, the ones with a seated move. People standing still now and then shift, look around or think. Walking speed still drives the walk rate, so feet do not slide. Screens: `screens/m9-*.png`.
 - **Not done, still open:** there is no thumbs-up move in the baked set, so the sixth emote is "agree". Sitting down as a move, sofas and stools came after M11. One body (Lewis) is a single mesh and keeps its colours; ties and shirts under jackets keep theirs. Frame cost with the extra moves was not re-measured in a normal browser (headless Chrome renders in software).
+- **Changed 2026-12-26 (owner):** the drink with a cup is gone, sitting and greeting are enough. Sitting down is a real move now: see After M11.
 
 ## M10. Layouts and themes [x]
 **You can try:** switching the office between 2–3 layouts and applying a theme.
@@ -112,6 +113,7 @@ Status key: [ ] not started, [>] in progress, [x] done
 - The way in (2026-12-25): a front page, `/login`, and `/demo`, where each visitor gets an office of their own with a scripted meeting. Several offices share one database, kept apart. "Set up your office" sits in Workspace → Home, and a client's room is called after the client.
 - Online (2026-12-25): https://commonplace-office.vercel.app. `DEPLOY.md` says how; `pnpm hosted deploy` puts up a new version.
 - The repository is public and has no character files in it. A copy without them shows people as simple figures (2026-12-25).
+- The owner's fixes (2026-12-26): people pull out a chair, sit and get up without going through anything, and type only at a desk; a meeting fills the screen; the brain's graph can be dragged and its pages are Markdown notes. `CHANGELOG.md` has the details.
 - **Open:** a mail service, to invite others; speech to text better than Chrome's; pasting a transcript from another call tool (the next feature PRODUCT_REVIEW.md recommends). Parked by the owner: the open studio with islands and bridges.
 
 ---

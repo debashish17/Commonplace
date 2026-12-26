@@ -5,4 +5,29 @@
 # enclose real background instead, so their board-coloured holes stay transparent.
 open_holes = [
   "decor.headphones",   # the space between the headband and the ear cups
+  "storage.coat-rack-stand",   # between the hooks, and between the feet
+  "storage.umbrella-stand",    # between the umbrellas
+]
+
+# Small crops whose drop shadow fades out within a few pixels, so that it reads as an edge and stayed
+# under the object. Here it is taken away too. Not for pale objects: their shading would go with it.
+soft_shadows = [
+  "kitchen.fruit-bowl",
+  "kitchen.electric-kettle",
+  "kitchen.coffee-machine-espresso",
+  "kitchen.coffee-brewer-drip",
+  "lounge.bean-bag-large",
+  "lounge.bean-bag-small",
+  "tech.conference-camera",
+  "tech.video-conference-speaker",
+  "tech.speaker-bar",
+  "decor.throw-blanket",
+]
+
+# Dark objects with narrow gaps the board shows through (between a coat stand's hooks): any pale grey
+# in them is board or shadow.
+dark = [
+  "storage.coat-rack-stand",
+  "storage.umbrella-stand",
+  "decor.headphones",
 ]

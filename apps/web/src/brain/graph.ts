@@ -3,12 +3,22 @@ import type { BrainKind, BrainLink, BrainPage } from '../access/data'
 /**
  * A small force layout for the brain graph (M7), deterministic so the same brain always looks the
  * same: nodes start on a circle, links pull, nodes push apart, a weak pull keeps them centred.
- * Positions are in 0..1 on both axes. Used by the Brain page (SVG) and the Library wall (canvas).
+ * Positions are in 0..1 on both axes. The Library wall shows it as it is; the Brain's graph starts from it.
  */
 export type Placed = { id: string; title: string; kind: BrainKind; x: number; y: number; degree: number }
 
 export const KIND_COLOR: Record<BrainKind, string> = {
   client: '#c7772b', project: '#4f7fa8', person: '#5b8f5e', decision: '#a2547f', topic: '#8a7a58', document: '#6f6a64',
+}
+
+/** What the kinds are called, together and one by one. */
+export const KIND_LABEL: Record<BrainKind, string> = { client: 'Clients', project: 'Projects', person: 'People', decision: 'Decisions', topic: 'Meetings', document: 'Documents' }
+export const KIND_NAME: Record<BrainKind, string> = { client: 'Client', project: 'Project', person: 'Person', decision: 'Decision', topic: 'Meeting', document: 'Document' }
+
+/** A page, the pages it is linked with either way, and the links among all of them. */
+export function around(id: string, pages: BrainPage[], links: BrainLink[]): { pages: BrainPage[]; links: BrainLink[] } {
+  const near = new Set([id, ...links.flatMap((l) => (l.from === id ? [l.to] : l.to === id ? [l.from] : []))])
+  return { pages: pages.filter((p) => near.has(p.id)), links: links.filter((l) => near.has(l.from) && near.has(l.to)) }
 }
 
 export function layoutGraph(pages: BrainPage[], links: BrainLink[], steps = 220): Placed[] {

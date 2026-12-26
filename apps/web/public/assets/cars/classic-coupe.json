@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "slug": "classic-coupe",
+  "name": "Classic 1970s Coupe",
+  "category": "vehicles",
+  "tags": [
+    "vehicle",
+    "car",
+    "classic",
+    "coupe",
+    "grand tourer",
+    "vintage",
+    "1970s",
+    "retro"
+  ],
+  "description": "Generic 1970s grand touring coupe, 4.50 m long and 1.74 m wide, in deep metallic green. A long bonnet, a short fastback deck, chrome bumpers and window frames, twin round headlamps and a tan leather cabin.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-10-27",
+  "updated": "2026-10-27",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 2,
+    "y": 1.3,
+    "z": 4.652
+  },
+  "parts": [
+    "wheel_FL",
+    "wheel_FR",
+    "wheel_RL",
+    "wheel_RR",
+    "steer_FL",
+    "steer_FR",
+    "steering_wheel",
+    "door_L",
+    "door_R",
+    "bonnet",
+    "boot"
+  ],
+  "animations": [],
+  "wind": false,
+  "preview": "/models/classic-coupe/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/classic-coupe/v1/lod0.glb",
+      "bytes": 1515072,
+      "sha256": "4d9a56a83a279a2808a080a5c88b3ffe28338e0cbd5be6e792d83747fa0b78f5",
+      "triangles": 56130
+    },
+    {
+      "lod": 1,
+      "path": "/models/classic-coupe/v1/lod1.glb",
+      "bytes": 294856,
+      "sha256": "36823f62492e66627db6bfc1eb504e2c248f50b2d68c253dfb448b7ff029d3e1",
+      "triangles": 15051
+    },
+    {
+      "lod": 2,
+      "path": "/models/classic-coupe/v1/lod2.glb",
+      "bytes": 109220,
+      "sha256": "db3937ce5b6c046313634fd47d12d6efa7f525dcd7bbea05b9c4593a88ce589d",
+      "triangles": 5153
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-10-27",
+      "changes": "First release.",
+      "preview": "/models/classic-coupe/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/classic-coupe/v1/lod0.glb",
+          "bytes": 1515072,
+          "sha256": "4d9a56a83a279a2808a080a5c88b3ffe28338e0cbd5be6e792d83747fa0b78f5",
+          "triangles": 56130
+        },
+        {
+          "lod": 1,
+          "path": "/models/classic-coupe/v1/lod1.glb",
+          "bytes": 294856,
+          "sha256": "36823f62492e66627db6bfc1eb504e2c248f50b2d68c253dfb448b7ff029d3e1",
+          "triangles": 15051
+        },
+        {
+          "lod": 2,
+          "path": "/models/classic-coupe/v1/lod2.glb",
+          "bytes": 109220,
+          "sha256": "db3937ce5b6c046313634fd47d12d6efa7f525dcd7bbea05b9c4593a88ce589d",
+          "triangles": 5153
+        }
+      ]
+    }
+  ]
+}

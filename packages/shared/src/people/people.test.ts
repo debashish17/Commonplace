@@ -29,7 +29,6 @@ describe("people", () => {
     expect(moveFor(body, "walk", natural)).toEqual({ clip: walk, rate: 1 });
     expect(moveFor(body, "walk", natural * 10).rate).toBe(2);
     expect(moveFor(body, "walk", 0.01).rate).toBe(0.5);
-    expect(moveFor(body, "jog", 3).clip).toBe("jog");
     expect(moveFor(body, "stand", 0)).toEqual({ clip: "idle", rate: 1 });
   });
 

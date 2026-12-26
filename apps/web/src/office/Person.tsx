@@ -3,9 +3,10 @@ import { useFrame } from '@react-three/fiber'
 import { Suspense, forwardRef, useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import Video from '../calls/Video'
-import type { Look } from '@office/shared'
-import Body, { type Motion } from './Body'
+import { CHAIRS, type Look } from '@office/shared'
+import Body from './Body'
 import { awaited } from './loading'
+import type { Motion } from './moves'
 import { toneFor } from './palette'
 
 /**
@@ -31,6 +32,10 @@ type Props = {
   /** Another badge on the pill (M8: "AI" for Ada). */
   badge?: string
 }
+
+/** Metres: the name over the floor for somebody on their feet, and over the seat for somebody sitting. */
+const PILL = 2, PILL_SEATED = 1.17
+const { lerp, smoothstep } = THREE.MathUtils
 
 export function StandIn({ name }: { name: string }) {
   return (
@@ -61,6 +66,11 @@ function Arriving({ name }: { name: string }) {
 }
 
 const Person = forwardRef<THREE.Group, Props>(function Person({ name, bodyId, look, motion, me, onSelect, video, talking, guest, badge }, ref) {
+  const pill = useRef<THREE.Group>(null)
+  useFrame(() => {
+    const { sitter } = motion()
+    if (pill.current) pill.current.position.y = sitter?.seat ? lerp(PILL, CHAIRS[sitter.seat.part].top + PILL_SEATED, smoothstep(sitter.at, 1, 2)) : PILL
+  })
   return (
     <group ref={ref}>
       <Suspense fallback={<Arriving name={name} />}>
@@ -76,12 +86,15 @@ const Person = forwardRef<THREE.Group, Props>(function Person({ name, bodyId, lo
           <meshBasicMaterial />
         </mesh>
       )}
-      <Html position={[0, 2.0, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-        <div className="head-stack">
-          {video && <Video track={video} mirror={me} className="video-bubble" />}
-          <div className={`name-pill${me ? ' me' : ''}${talking ? ' talking' : ''}`}>{name}{guest && <span className="pill-guest">Guest</span>}{badge && <span className="pill-ai">{badge}</span>}</div>
-        </div>
-      </Html>
+      <group ref={pill} position={[0, PILL, 0]}>
+        <Html center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+          <div className="head-stack">
+            {video && <Video track={video} mirror={me} className="video-bubble" />}
+            {/* nameless: the front page's people (entry/HeroScene) */}
+            {name && <div className={`name-pill${me ? ' me' : ''}${talking ? ' talking' : ''}`}>{name}{guest && <span className="pill-guest">Guest</span>}{badge && <span className="pill-ai">{badge}</span>}</div>}
+          </div>
+        </Html>
+      </group>
     </group>
   )
 })

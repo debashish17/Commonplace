@@ -36,11 +36,11 @@ describe("SnapshotBuffer", () => {
   it("snaps on jumps above SNAP_DISTANCE instead of sliding", () => {
     expect(SNAP_DISTANCE).toBe(0.3);
     const buf = new SnapshotBuffer();
-    buf.push(snap(0, 0, "walk"));
-    buf.push(snap(200, 1.5, "jog"));
+    buf.push(snap(0, 0, "stand"));
+    buf.push(snap(200, 1.5, "walk"));
     const s = buf.sample(200)!;
     expect(s.x).toBe(1.5);
-    expect(s.pose).toBe("jog");
+    expect(s.pose).toBe("walk");
     expect(s.snapped).toBe(true);
   });
 

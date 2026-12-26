@@ -4,7 +4,7 @@ import { LINE_MAX, SERVER_MESSAGE, isScripted, type Said as Heard } from '@offic
 import { changed } from '../access/data'
 import { useApp } from '../app/store'
 import { messageListeners, myCall, notify, send, useNet } from '../net/room'
-import { turns, type Caption } from './captions'
+import { turns, type HeardLine } from './captions'
 import { useMedia } from './media'
 import { chromeSpeech, type Said, type SpeechSource } from './speech'
 
@@ -13,7 +13,8 @@ import { chromeSpeech, type Said, type SpeechSource } from './speech'
  * your own speech is captioned and each final line goes to the office room, which keeps it for
  * the meeting notes and shows it to the call. Personal calls are never captioned.
  */
-type Captions = { lines: Caption[]; interim: string; problem: string | null }
+type Captions = { lines: HeardLine[]; interim: string; problem: string | null }
+const LINES_KEPT = 1000
 export const useCaptions = create<Captions>(() => ({ lines: [], interim: '', problem: null }))
 
 let source: SpeechSource = chromeSpeech()
@@ -37,7 +38,7 @@ function speaks(id: string, text: string) {
 messageListeners.add((type, message) => {
   if (type === SERVER_MESSAGE.caption) {
     const m = message as Heard
-    useCaptions.setState((s) => ({ lines: [...s.lines, m].slice(-8) }))
+    useCaptions.setState((s) => ({ lines: [...s.lines, { ...m, at: Date.now() }].slice(-LINES_KEPT) }))
     if (isScripted(m.from)) speaks(m.from, m.text)
   } else if (type === SERVER_MESSAGE.brainChanged) {
     changed()
@@ -114,7 +115,7 @@ export function CaptionStrip() {
   const problem = useCaptions((s) => s.problem)
   return (
     <div className="captions" aria-label="Captions" aria-live="polite">
-      {turns(lines).slice(-3).map((l, i) => <div key={i}><b>{l.speaker}:</b> {l.text}</div>)}
+      {turns(lines.slice(-8)).slice(-3).map((l, i) => <div key={i}><b>{l.speaker}:</b> {l.text}</div>)}
       {interim && <div className="mut">{interim}…</div>}
       {problem && <div className="mut">{problem}</div>}
       {!lines.length && !interim && !problem && <div className="mut">Listening. Notes and proposals come after the call ends.</div>}

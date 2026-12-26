@@ -124,7 +124,8 @@ const ROOMS: Room[] = [
     door: { side: "south", at: 0.6 }, fill: conference("seating.conference-chair", "tech.tv-display-65"),
     props: (r) => [
       sprite("tech.video-conference-speaker", r.x + r.w / 2, r.z + r.d / 2 + 0.1, isoWidth(0.2, 0.2), TABLE_TOP),
-      sprite("tech.speaker-bar", r.x + r.w / 2, r.z + 0.25, isoWidth(0.7, 0.1), 0.75),
+      // square to the cabinet under the screen, on its top near the front: turned to the camera, it lay across it
+      sprite("tech.speaker-bar", r.x + r.w / 2, r.z + 0.34, 0.7, 0.75, "flat"),
       sprite("tech.conference-camera", r.x + r.w / 2, r.z + 0.12, isoWidth(0.2, 0.1), 1.82),
     ] },
   { id: "pod_1", name: "Phone pod 1", type: "meeting_room", x: 8.8, z: 0, w: 1.2, d: 2, fill: booth },
@@ -235,11 +236,17 @@ export const LAYOUT_PRESETS = [
 export type LayoutId = (typeof LAYOUT_PRESETS)[number]["id"];
 export const isLayoutId = (id: string): id is LayoutId => LAYOUT_PRESETS.some((p) => p.id === id);
 
+/** The same in front of a screen on a desk of its own. */
+const inFrontOf = (screen: LayoutPart): Desktop => {
+  const a = (screen.rotY * Math.PI) / 180;
+  return { x: mm(screen.x + Math.sin(a) * 0.3), z: mm(screen.z + Math.cos(a) * 0.3), rotY: screen.rotY };
+};
+
 /** Single desks in pairs, both facing +z (the Focus preset). */
 const singles = (x: number, z: number) => ({
   parts: [-0.85, 0.85].flatMap((dx) => placeLayout("workstation.single-workstation", x + dx, z)),
   props: [sprite("decor.mug", x - 0.55, z - 0.5, 0.09, DESK_TOP), sprite("decor.notebook", x + 1.2, z - 0.55, 0.2, DESK_TOP)],
-  desktops: [-0.85, 0.85].map((dx) => ({ x: mm(x + dx), z: mm(z - 0.12), rotY: 0 as const })),
+  desktops: [-0.85, 0.85].map((dx) => ({ x: mm(x + dx), z: mm(z - 0.18), rotY: 0 as const })),
 });
 
 /** A lounge where a bench would stand (the Hybrid social preset), one of three kinds by place. */
@@ -284,10 +291,8 @@ function team(t: Team, layout: LayoutId) {
       part("greenery.large-plant", plantX, t.z + 0.6),
       part("greenery.large-floor-plant", plantX, t.z + t.d - 0.6),
     ],
-    props: [
-      ...clusters.flatMap((c) => c.props),
-      sprite("utility.paper-ream", tx + 0.05, t.rows[1] + 1.0, 0.3, DESK_TOP),
-    ],
+    // no paper ream by the printer: its reference crop lost the white paper itself
+    props: clusters.flatMap((c) => c.props),
     desktops: clusters.flatMap((c) => c.desktops),
   };
 }
@@ -391,8 +396,8 @@ const windowLounge: LayoutPart[] = [
   ...[8.4, 9.9, 11.4, 12.9].map((z) => part("workstation.standing-desk", 63.25, z, 270)),
   ...placeLayout("lounge.casual-meeting-set", 58.6, 11.0),
   part("lounge.rug-neutral", 61.8, 16.6, 90),
-  part("lounge.3-seater-sofa", 63.4, 16.6, 270),
-  part("lounge.rectangular-coffee-table", 62.2, 16.6, 90),
+  part("lounge.3-seater-sofa", 63.42, 16.6, 270),
+  part("lounge.rectangular-coffee-table", 62.1, 16.6, 90),
   part("lounge.lounge-chair-fabric", 60.9, 15.9, 90),
   part("lounge.lounge-chair-fabric", 60.9, 17.3, 90),
   part("greenery.large-plant", 63.3, 14.4),
@@ -484,40 +489,40 @@ export function buildOffice(layout: LayoutId): World {
     // café counter and wall
     sprite("kitchen.coffee-machine-espresso", 5.6, counter - 0.04, 0.36, COUNTER_TOP),
     sprite("kitchen.coffee-brewer-drip", 4.9, counter - 0.04, 0.26, COUNTER_TOP),
-    sprite("kitchen.electric-kettle", 1.9, counter - 0.06, 0.2, COUNTER_TOP),
-    sprite("kitchen.fruit-bowl", 3.3, counter + 0.1, 0.26, COUNTER_TOP),
+    sprite("kitchen.electric-kettle", 2.32, counter - 0.06, 0.2, COUNTER_TOP),   // beside the microwave, not in it
+    sprite("kitchen.fruit-bowl", 2.68, counter + 0.1, 0.26, COUNTER_TOP),
     sprite("kitchen.mug", 6.2, counter + 0.14, 0.09, COUNTER_TOP),
-    sprite("kitchen.paper-towels", 0.85, counter - 0.06, 0.12, COUNTER_TOP),
-    sprite("kitchen.clock", 8.9, offWall(KITCHEN_Z + SOLID_T / 2, 0.32), 0.32, 2.2),
-    sprite("kitchen.wall-art-menu-board", 5.4, offWall(KITCHEN_Z + SOLID_T / 2, 0.6), 0.6, 2.0),
+    sprite("kitchen.paper-towels", 1.08, counter - 0.06, 0.12, COUNTER_TOP),   // on the counter's end, not over the bin beside it
+    sprite("kitchen.clock", 8.4, KITCHEN_Z + SOLID_T / 2 + 0.01, 0.32, 1.95, "flat"),
+    sprite("kitchen.wall-art-menu-board", 5.4, KITCHEN_Z + SOLID_T / 2 + 0.01, 0.6, 2.0, "flat"),
     sprite("kitchen.fruit-bowl", 3.0, 15.2, 0.26, TABLE_TOP),
-    sprite("kitchen.napkin-holder", 7.4, 15.2, 0.14, TABLE_TOP),
-    sprite("utility.stacked-water-bottles", 9.2, counter + 0.05, isoWidth(0.3, 0.3)),
-    sprite("utility.first-aid-kit", 10.0, offWall(KITCHEN_Z + SOLID_T / 2, isoWidth(0.3, 0.2)), isoWidth(0.3, 0.2), 1.45),
+    sprite("utility.stacked-water-bottles", 9.06, counter + 0.05, isoWidth(0.3, 0.3)),
+    sprite("utility.first-aid-kit", 9.55, offWall(KITCHEN_Z + SOLID_T / 2, isoWidth(0.3, 0.2)), isoWidth(0.3, 0.2), 1.45),
     // tea point
-    sprite("kitchen.electric-kettle", 47.4, 0.26, 0.2, COUNTER_TOP),
+    sprite("kitchen.electric-kettle", 48.02, 0.3, 0.2, COUNTER_TOP),
     sprite("kitchen.mug", 48.4, 0.4, 0.09, COUNTER_TOP),
     // library and break-out
-    sprite("decor.books-magazine", 7.0, 26.2, 0.3, 0.42),
+    sprite("decor.books-magazine", 7.17, 26.37, 0.3, 0.42),   // beside the table's plant
     sprite("decor.throw-blanket", 6.25, 26.0, 0.35, 0.45),
-    sprite("decor.books-magazine", 19.5, 36.0, 0.3, 0.42),
+    sprite("decor.books-magazine", 19.67, 36.17, 0.3, 0.42),
     sprite("lounge.bean-bag-large", 22.2, 38.6, 0.9),
     sprite("lounge.bean-bag-small", 26.8, 38.6, 0.7),
     // reception and entrance
-    sprite("tech.room-booking-tablet", 10.2, 35.7, 0.16, DESK_TOP),
+    sprite("tech.room-booking-tablet", 10.2, 35.7, 0.16, DESK_TOP, "west"),   // has writing: not mirrored
     sprite("storage.coat-rack-stand", 12.2, 37.6, isoWidth(0.4, 0.4)),
     sprite("storage.umbrella-stand", 12.3, 38.4, isoWidth(0.3, 0.3)),
-    sprite("decor.directory-panel", 17.6, 39.3, isoWidth(0.4, 0.2)),
+    sprite("decor.directory-panel", 17.6, 37.4, isoWidth(0.4, 0.2), 0, "west"),   // clear of the front wall, which hid it; has writing
     sprite("architecture.keycard-reader", PORTAL.x - 1.05, D + 0.08, isoWidth(0.08, 0.04), 1.1),   // outside, by the doors
     // safety and services along the corridor and in the print hub
     ...[8.65, 18.65, 33.15, 46.65].map((x) => sprite("utility.fire-extinguisher", x, CORRIDOR.z + 0.3, isoWidth(0.2, 0.2))),
-    sprite("utility.aed-defibrillator", 39.0, offWall(0, isoWidth(0.4, 0.2)), isoWidth(0.4, 0.2), 1.1),
+    sprite("utility.aed-defibrillator", 39.0, offWall(0, isoWidth(0.4, 0.2)), isoWidth(0.4, 0.2), 1.1, "west"),   // has writing
     sprite("utility.water-dispenser", 38.9, 5.6, isoWidth(0.3, 0.3)),
     sprite("utility.water-dispenser", 56.4, 19.1, isoWidth(0.3, 0.3)),
-    // window corner printer
-    sprite("utility.paper-ream", 63.6, 33.15, 0.3, DESK_TOP, "west"),
   ],
-  desktops: teams.flatMap((t) => t.desktops),
+  desktops: [
+    ...teams.flatMap((t) => t.desktops),
+    ...[...ROOMS.flatMap((r) => r.fill(r)), ...reception].filter((p) => p.part === "tech.monitor-single").map(inFrontOf),
+  ],
   };
 }
 

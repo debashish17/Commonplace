@@ -98,7 +98,45 @@ export interface OfficeState {
   /** M10: the layout preset and theme everyone sees. */
   layout: string;
   theme: string;
+  /** The demo office's computer-run colleagues (room/extras.ts); empty in a team's office. */
+  extras: MapSchema<ExtraState>;
 }
+/** One of the demo's computer-run colleagues: no player, no record. */
+export interface ExtraState {
+  id: string;
+  name: string;
+  body: string;
+  x: number;
+  z: number;
+  facing: number;
+  speed: number;
+  /** desk | break: where they are, or going. */
+  activity: string;
+  seat: string;
+}
+export class ExtraState extends Schema {
+  constructor() {
+    super();
+    this.id = "";
+    this.name = "";
+    this.body = "";
+    this.x = 0;
+    this.z = 0;
+    this.facing = 0;
+    this.speed = 0;
+    this.activity = "desk";
+    this.seat = "";
+  }
+}
+type("string")(ExtraState.prototype, "id");
+type("string")(ExtraState.prototype, "name");
+type("string")(ExtraState.prototype, "body");
+type("float32")(ExtraState.prototype, "x");
+type("float32")(ExtraState.prototype, "z");
+type("float32")(ExtraState.prototype, "facing");
+type("float32")(ExtraState.prototype, "speed");
+type("string")(ExtraState.prototype, "activity");
+type("string")(ExtraState.prototype, "seat");
 /** Ada, the AI coworker (M8): where she is and what she is doing. */
 export interface AdaState {
   x: number;
@@ -107,6 +145,8 @@ export interface AdaState {
   speed: number;
   zoneId: string;
   activity: string;
+  /** The seat she is in, or "". */
+  seat: string;
 }
 export class AdaState extends Schema {
   constructor() {
@@ -117,6 +157,7 @@ export class AdaState extends Schema {
     this.speed = 0;
     this.zoneId = "";
     this.activity = "desk";
+    this.seat = "";
   }
 }
 type("float32")(AdaState.prototype, "x");
@@ -125,6 +166,7 @@ type("float32")(AdaState.prototype, "facing");
 type("float32")(AdaState.prototype, "speed");
 type("string")(AdaState.prototype, "zoneId");
 type("string")(AdaState.prototype, "activity");
+type("string")(AdaState.prototype, "seat");
 
 export class OfficeState extends Schema {
   constructor() {
@@ -133,6 +175,7 @@ export class OfficeState extends Schema {
     this.players = new MapSchema<PlayerState>();
     this.calls = new MapSchema<CallState>();
     this.access = new MapSchema<string>();
+    this.extras = new MapSchema<ExtraState>();
     this.layout = "clusters";
     this.theme = "daylight";
   }
@@ -143,3 +186,4 @@ type({ map: PlayerState })(OfficeState.prototype, "players");
 type({ map: CallState })(OfficeState.prototype, "calls");
 type({ map: "string" })(OfficeState.prototype, "access");
 type(AdaState)(OfficeState.prototype, "ada");
+type({ map: ExtraState })(OfficeState.prototype, "extras");

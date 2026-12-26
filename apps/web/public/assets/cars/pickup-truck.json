@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "slug": "pickup-truck",
+  "name": "Crew-Cab Pickup",
+  "category": "vehicles",
+  "tags": [
+    "vehicle",
+    "pickup",
+    "truck",
+    "crew-cab",
+    "traffic",
+    "utility"
+  ],
+  "description": "Generic mid-size four-door pickup truck, 5.30 m long and 1.90 m wide, in plain white. A tall flat bonnet, crew cab, open load bed, step bumper, black fender flares and 17 inch all-terrain tires. Wheels, steering wheel and tailgate move.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-10-27",
+  "updated": "2026-10-27",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 2.21,
+    "y": 1.82,
+    "z": 5.3
+  },
+  "parts": [
+    "wheel_FL",
+    "wheel_FR",
+    "wheel_RL",
+    "wheel_RR",
+    "tailgate",
+    "steering_wheel"
+  ],
+  "animations": [],
+  "wind": false,
+  "preview": "/models/pickup-truck/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/pickup-truck/v1/lod0.glb",
+      "bytes": 934072,
+      "sha256": "aad5d59ed3c8dc914a42957f7b40d031b04d69cf33921e41c7f24b6381024d89",
+      "triangles": 43964
+    },
+    {
+      "lod": 1,
+      "path": "/models/pickup-truck/v1/lod1.glb",
+      "bytes": 335284,
+      "sha256": "d3d4a6692263e82a3a05beb10bde995849a488d8e14502a033567c493d912fb5",
+      "triangles": 11702
+    },
+    {
+      "lod": 2,
+      "path": "/models/pickup-truck/v1/lod2.glb",
+      "bytes": 110628,
+      "sha256": "e7d540525cd730d5f92bd01298277823ae4e67a54cdaf2dffe7597649dc05fe0",
+      "triangles": 3903
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-10-27",
+      "changes": "First release.",
+      "preview": "/models/pickup-truck/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/pickup-truck/v1/lod0.glb",
+          "bytes": 934072,
+          "sha256": "aad5d59ed3c8dc914a42957f7b40d031b04d69cf33921e41c7f24b6381024d89",
+          "triangles": 43964
+        },
+        {
+          "lod": 1,
+          "path": "/models/pickup-truck/v1/lod1.glb",
+          "bytes": 335284,
+          "sha256": "d3d4a6692263e82a3a05beb10bde995849a488d8e14502a033567c493d912fb5",
+          "triangles": 11702
+        },
+        {
+          "lod": 2,
+          "path": "/models/pickup-truck/v1/lod2.glb",
+          "bytes": 110628,
+          "sha256": "e7d540525cd730d5f92bd01298277823ae4e67a54cdaf2dffe7597649dc05fe0",
+          "triangles": 3903
+        }
+      ]
+    }
+  ]
+}

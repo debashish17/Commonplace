@@ -30,7 +30,7 @@ function movingIntent(input: StepInput): Intent | null {
 
 function sameKeys(held: Intent, input: StepInput): boolean {
   return (
-    input.kind === "intent" && input.dx === held.dx && input.dz === held.dz && input.run === held.run
+    input.kind === "intent" && input.dx === held.dx && input.dz === held.dz
   );
 }
 
@@ -45,7 +45,7 @@ function sameKeys(held: Intent, input: StepInput): boolean {
  * While nothing is queued (an input is late, or the client stopped sending) the held keys are
  * re-applied, as before. Those steps are counted as borrowed: when the late input arrives with
  * the same keys it is acknowledged without a second step, so the position at `lastSeq` stays
- * exactly where the client predicted it. When it arrives with other keys (a release, Shift, a
+ * exactly where the client predicted it. When it arrives with other keys (a release, another direction, a
  * click) the client never took the borrowed steps, so they are undone first (`restore`, the
  * state passed to `next` before the first of them). Never more than one step a tick, so a
  * client sending faster than the tick gains no speed; past `MAX_QUEUED_INPUTS` the oldest

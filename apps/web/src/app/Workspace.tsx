@@ -9,10 +9,10 @@ import { openAda } from '../ada/store'
 import { useAuth, useGuest } from '../auth/store'
 import { BrainMain, BrainSidebar } from '../brain/BrainSection'
 import CallControls from '../calls/CallControls'
-import MeetingGrid from '../calls/MeetingGrid'
+import MeetingView from '../calls/MeetingView'
 import { useInCopy } from '../demo/door'
 import TryThis from '../demo/TryThis'
-import { myCall, useNet } from '../net/room'
+import { useNet } from '../net/room'
 import FirstSteps from './FirstSteps'
 import ChatView from './home/ChatView'
 import HomeSidebar from './home/HomeSidebar'
@@ -21,21 +21,10 @@ import RailIcon from './RailIcon'
 import { openSection, sectionsFor } from './sections'
 import { useApp, type Section } from './store'
 
-function Stage() {
-  const setStage = useApp((s) => s.setStage)
-  const inCall = useNet((s) => Boolean(myCall(s)))
-  return (
-    <section className="stage" aria-label="Call stage">
-      <header className="chat-head"><h2>Call</h2><button className="mini" onClick={() => setStage(false)}>Back to chat</button></header>
-      {inCall ? <MeetingGrid /> : <p className="mut">You're not in a call.</p>}
-    </section>
-  )
-}
-
 function HomeMain() {
   const stage = useApp((s) => s.stage)
   const inCopy = useInCopy()
-  return stage ? <Stage /> : <>{inCopy ? <TryThis /> : <FirstSteps />}<ChatView /></>
+  return stage ? <MeetingView /> : <>{inCopy ? <TryThis /> : <FirstSteps />}<ChatView /></>
 }
 
 /** Workspace mode (Q53): each section's sidebar and main area. */
@@ -55,12 +44,13 @@ function LoadProblem() {
   return <p className="load-problem" role="alert">Some of this page could not be loaded. <button className="mini" onClick={changed}>Try again</button></p>
 }
 
-/** Rail, a sidebar per section, the main area, and people beside Home; your call stays pinned under the sidebar. */
+/** Rail, a sidebar per section, the main area, and people beside Home; your call stays pinned under the sidebar while it is not the page itself. */
 export default function Workspace() {
   const asked = useApp((s) => s.section)
   const setSection = useApp((s) => s.setSection)
   const requests = useNet((s) => s.requests.length)
   const unread = useNet((s) => Object.values(s.unread).reduce((a, b) => a + b, 0))
+  const stage = useApp((s) => s.stage)
   const role = useAuth((s) => s.me?.role)
   const guest = useGuest()
   const needsMe = useNeedsMe()
@@ -91,14 +81,14 @@ export default function Workspace() {
           <div className="sidebar-title">{label}</div>
           <Sidebar />
         </div>
-        <CallControls variant="panel" />
+        {!(stage && section === 'home') && <CallControls variant="panel" />}
       </aside>
       <main className="ws-main">
         <LoadProblem />
         <Main />
       </main>
-      {/* M11: the people list where it helps (Home); other pages get the full width */}
-      {section === 'home' && (
+      {/* M11: the people list where it helps (Home, except beside a meeting); other pages get the full width */}
+      {section === 'home' && !stage && (
         <aside className="right" aria-label="Members">
           <div className="tabs"><span className="tab on">Members</span>{!guest && <button className="tab" onClick={() => openAda()}>Ada</button>}</div>
           <MembersPanel />

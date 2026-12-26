@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { CLIENT_MESSAGE, PROTOCOL_VERSION, SERVER_MESSAGE, WORLD, ZONES, dmChannel, floorOf, officeLayout, readLook, seats, type CallToken, type ChatMessage } from "@office/shared";
+import { CLIENT_MESSAGE, PROTOCOL_VERSION, SERVER_MESSAGE, SIT_FROM, SIT_REACH, WORLD, dmChannel, floorOf, officeLayout, onFeetIn, readLook, seats, walkToSeat, type CallToken, type ChatMessage, type Seat } from "@office/shared";
 import { boot, join, serverRoom, shutdown, waitFor } from "./testRoom.js";
 
 afterEach(shutdown);
@@ -34,10 +34,10 @@ describe("OfficeRoom", () => {
     const player = serverRoom(server, a).state.players.get(a.sessionId)!;
     const start = { x: player.x, z: player.z };
     for (let seq = 1; seq <= 10; seq += 1) {
-      a.send(CLIENT_MESSAGE.moveIntent, { seq, dx: 0, dz: -1, run: false });
+      a.send(CLIENT_MESSAGE.moveIntent, { seq, dx: 0, dz: -1 });
     }
     await waitFor(() => player.lastSeq === 10, "lastSeq 10");
-    a.send(CLIENT_MESSAGE.moveIntent, { seq: 11, dx: 0, dz: 0, run: false });
+    a.send(CLIENT_MESSAGE.moveIntent, { seq: 11, dx: 0, dz: 0 });
     await waitFor(() => player.lastSeq === 11 && player.pose === "stand", "stop");
     expect(Math.hypot(player.x - start.x, player.z - start.z)).toBeGreaterThan(0.2);
   });
@@ -46,7 +46,7 @@ describe("OfficeRoom", () => {
     const server = await boot();
     const a = await join(server, "Maya");
     const player = serverRoom(server, a).state.players.get(a.sessionId)!;
-    a.send(CLIENT_MESSAGE.moveIntent, { seq: 1, dx: 5, dz: 0, run: false });
+    a.send(CLIENT_MESSAGE.moveIntent, { seq: 1, dx: 5, dz: 0 });
     const target = { x: WORLD.spawn.x, z: WORLD.spawn.z - 2 };
     a.send(CLIENT_MESSAGE.moveTarget, { seq: 2, ...target });
     await waitFor(() => Math.hypot(player.x - target.x, player.z - target.z) < 0.2, "arrival");
@@ -105,7 +105,7 @@ describe("OfficeRoom", () => {
   });
 });
 
-describe("OfficeRoom: sitting, drinks, emotes and looks (M9)", () => {
+describe("OfficeRoom: sitting, emotes and looks (M9)", () => {
   it("sits in a near free seat, types at a desk, and stands up when moving", async () => {
     const server = await boot();
     const a = await join(server, "Maya");
@@ -125,30 +125,74 @@ describe("OfficeRoom: sitting, drinks, emotes and looks (M9)", () => {
     b.send(CLIENT_MESSAGE.sit, { seatId: seat.id });
     await new Promise((r) => setTimeout(r, 150));
     expect(pb.seat).toBe(""); // taken
-    a.send(CLIENT_MESSAGE.moveIntent, { seq: 1, dx: 0, dz: 0, run: false });
+    a.send(CLIENT_MESSAGE.moveIntent, { seq: 1, dx: 0, dz: 0 });
     await waitFor(() => pa.lastSeq === 1, "ack while seated");
     expect(pa.seat).toBe(seat.id); // a key release does not stand you up
-    a.send(CLIENT_MESSAGE.moveIntent, { seq: 2, dx: 1, dz: 0, run: false });
+    a.send(CLIENT_MESSAGE.moveIntent, { seq: 2, dx: 1, dz: 0 });
     await waitFor(() => pa.seat === "" && pa.action === "", "stood up");
     expect(Math.hypot(pa.x - seat.out.x, pa.z - seat.out.z)).toBeLessThan(0.5);
   });
 
-  it("plays emotes for their length, seated only those with a seated move, and serves drinks in kitchens", async () => {
+  it("seats nobody through a wall, nor somebody who sits already", async () => {
+    const server = await boot();
+    const a = await join(server, "Maya");
+    const pa = serverRoom(server, a).state.players.get(a.sessionId)!;
+    // near enough as the crow flies, with a glass wall in between
+    const { walk } = floorOf("clusters");
+    let through: { x: number; z: number; seatId: string } | null = null;
+    for (const seat of seats()) {
+      for (let k = 0; k < 24 && !through; k += 1) {
+        const p = { x: seat.x + Math.sin((k * Math.PI) / 12) * 1.5, z: seat.z + Math.cos((k * Math.PI) / 12) * 1.5 };
+        if (walk.isWalkable(p.x, p.z) && walkToSeat(p, seat, walk) > 4) through = { ...p, seatId: seat.id };
+      }
+    }
+    expect(through).not.toBeNull();
+    const seat = seats().find((s) => s.id === through!.seatId)!;
+    expect(Math.hypot(seat.x - through!.x, seat.z - through!.z)).toBeLessThan(SIT_REACH);
+    Object.assign(pa, { x: through!.x, z: through!.z });
+    a.send(CLIENT_MESSAGE.sit, { seatId: seat.id });
+    await new Promise((r) => setTimeout(r, 150));
+    expect(pa).toMatchObject({ seat: "", action: "" });
+
+    // two places so near each other that somebody on their feet could take either
+    const next = (s: Seat) => seats().find((o) => o !== s && Math.hypot(o.x - s.x, o.z - s.z) < 1 && walkToSeat(s, o, walk) < SIT_FROM);
+    const one = seats().find(next)!, other = next(one)!;
+    Object.assign(pa, { x: one.out.x, z: one.out.z });
+    a.send(CLIENT_MESSAGE.sit, { seatId: one.id });
+    await waitFor(() => pa.seat === one.id, "seated");
+    a.send(CLIENT_MESSAGE.sit, { seatId: other.id });
+    await new Promise((r) => setTimeout(r, 150));
+    expect(pa.seat).toBe(one.id);
+  });
+
+  it("lets somebody who gets up walk only once they are on their feet", async () => {
+    const server = await boot();
+    const a = await join(server, "Maya");
+    const pa = serverRoom(server, a).state.players.get(a.sessionId)!;
+    const seat = seats().find((s) => s.kind === "desk")!;
+    Object.assign(pa, { x: seat.out.x, z: seat.out.z });
+    a.send(CLIENT_MESSAGE.sit, { seatId: seat.id });
+    await waitFor(() => pa.seat === seat.id, "seated");
+    await new Promise((r) => setTimeout(r, 2800));   // down in it by now
+    a.send(CLIENT_MESSAGE.stand, {});
+    await waitFor(() => pa.seat === "", "up");
+    const up = Date.now(), at = { x: pa.x, z: pa.z }, needs = 1000 * onFeetIn(seat, seat.out, 2.8);
+    expect(needs).toBeGreaterThan(500);
+    a.send(CLIENT_MESSAGE.moveTarget, { seq: 1, x: WORLD.spawn.x, z: WORLD.spawn.z });
+    await waitFor(() => pa.x !== at.x || pa.z !== at.z, "walking");
+    expect(Date.now() - up).toBeGreaterThan(needs - 150);
+    expect(Date.now() - up).toBeLessThan(needs + 1000);   // and the click has not been lost
+  });
+
+  it("plays emotes for their length, seated only those with a seated move", async () => {
     const server = await boot();
     const a = await join(server, "Maya");
     const pa = serverRoom(server, a).state.players.get(a.sessionId)!;
     a.send(CLIENT_MESSAGE.emote, { emote: "wave" });
     await waitFor(() => pa.emote === "wave", "wave");
     await waitFor(() => pa.emote === "", "wave ends", 4000);
-    a.send(CLIENT_MESSAGE.drink, {});
-    await new Promise((r) => setTimeout(r, 150));
-    expect(pa.action).toBe(""); // the spawn is not a kitchen
-    const tea = ZONES.find((z) => z.id === "tea_point")!;
-    Object.assign(pa, { x: tea.x + tea.w / 2, z: tea.z + tea.d / 2 });
-    a.send(CLIENT_MESSAGE.drink, {});
-    await waitFor(() => pa.action === "drink", "drink");
     const chair = seats().find((s) => s.kind === "chair")!;
-    Object.assign(pa, { x: chair.out.x, z: chair.out.z, action: "" });
+    Object.assign(pa, { x: chair.out.x, z: chair.out.z });
     a.send(CLIENT_MESSAGE.sit, { seatId: chair.id });
     await waitFor(() => pa.action === "sit", "sit");
     a.send(CLIENT_MESSAGE.emote, { emote: "shrug" });

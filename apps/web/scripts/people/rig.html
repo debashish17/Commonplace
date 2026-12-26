@@ -1,0 +1,172 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>People on the furniture</title></head><body>
+<script type="module">
+// A stage for looking at people on the furniture without the rest of the office, driven from outside
+// (seats.mjs): the app's own seats, moves and chairs, one person at a time, at any moment.
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import * as shared from '@office/shared'
+import { chairOut } from '/src/office/chairs.ts'
+import { Moves, clipsFor } from '/src/office/moves.ts'
+import { Sitter } from '/src/office/seating.ts'
+import { solid } from './solid.js'
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+const files = new Map()
+const load = (url) => { if (!files.has(url)) files.set(url, loader.loadAsync(url)); return files.get(url) }
+const animations = (await Promise.all(shared.PEOPLE.moves.map((m) => load(m.url)))).flatMap((g) => g.animations)
+const clips = new Map(animations.map((c) => [c.name, c]))
+const FRAME = 1 / 60
+
+/** The seat for a job: `layout`, `part`, `zone` (its id or type) and which one of those. */
+function find({ layout = 'clusters', part, zone, nth = 0, id }) {
+  return shared.floorOf(layout).seats.filter((s) => (id ? s.id === id : s.part === part) && (!zone || [shared.zoneAt(s.x, s.z)?.id, shared.zoneAt(s.x, s.z)?.type].includes(zone)))[nth]
+}
+
+/** A person of `body` who has just come to a seat, and what stands round it. `go(seconds)` moves them on. */
+async function person(seat, bodyId) {
+  const body = shared.BODIES.find((b) => b.id === bodyId)
+  const model = clone((await load(body.url)).scene), root = new THREE.Group()
+  root.add(model)
+  model.traverse((o) => { o.frustumCulled = false })
+  const moves = new Moves(model, body, clipsFor(body, animations)), sitter = new Sitter(), scale = shared.hipsScale(body)
+  const doing = { pose: 'stand', speed: 0, action: '', emote: '', talking: false, sitter }
+  const floor = { ...seat.out, facing: seat.facing, speed: 0 }
+  let now = 0
+  const at = { seat: '' }
+  const go = (seconds) => {
+    for (let left = seconds; left > 1e-6; left -= FRAME) {
+      const dt = Math.min(FRAME, left)
+      now += dt
+      sitter.update(dt, at.seat, floor, scale)
+      root.position.set(sitter.x, 0, sitter.z)
+      root.rotation.y = sitter.facing
+      moves.update(dt, now, doing)
+    }
+    root.updateMatrixWorld(true)
+  }
+  go(FRAME)
+  return { body, root, model, sitter, doing, at, go, moves }
+}
+
+const solids = new Map()
+const solidOf = async (part) => {
+  if (!solids.has(part)) solids.set(part, solid((await load(`/assets/models/catalogue/${part}.glb`)).scene))
+  return solids.get(part)
+}
+/** What stands within `radius` metres of a seat; `at`: the seat's own chair is where its sitter has it. */
+async function around(seat, layout = 'clusters', radius = 2) {
+  const { world } = shared.layoutOf(layout)
+  const things = await Promise.all(world.furniture.filter((f) => Math.hypot(f.x - seat.x, f.z - seat.z) < radius && !f.part.startsWith('lounge.rug-'))
+    .map(async (f) => ({ part: f.part, x: f.x, y: f.y, z: f.z, turn: (f.rotY * Math.PI) / 180, own: seat.id.startsWith(`${f.part}@${f.x.toFixed(2)},${f.z.toFixed(2)}`), solid: await solidOf(f.part) })))
+  const keys = { depth: (x, y, z) => (Math.abs(x + 0.05) < 0.22 && Math.abs(z) < 0.07 && y > 0 && y < 0.026 ? 0.026 - y : 0), box: new THREE.Box3(new THREE.Vector3(-0.3, 0, -0.1), new THREE.Vector3(0.2, 0.03, 0.1)) }
+  for (const d of world.desktops) if (Math.hypot(d.x - seat.x, d.z - seat.z) < radius) things.push({ part: 'keyboard', x: d.x, y: 0.75, z: d.z, turn: (d.rotY * Math.PI) / 180, solid: keys })
+  return things
+}
+
+const GROUP = [[/^(Head|Neck)/, 'head'], [/^(Spine|Hips|(Left|Right)Shoulder)/, 'trunk'], [/^(Left|Right)(Arm|ForeArm)/, 'arm'], [/^(Left|Right)Hand/, 'hand'], [/UpLeg/, 'thigh'], [/^(Left|Right)Leg/, 'shin'], [/Foot|Toe/, 'foot']]
+/** Every `step`th corner of a person's meshes, with the part of the body it belongs to. */
+function skin(model, step) {
+  const pieces = []
+  model.traverse((mesh) => {
+    if (!mesh.isSkinnedMesh) return
+    const { skinIndex, skinWeight, position } = mesh.geometry.attributes, points = []
+    for (let i = 0; i < position.count; i += step) {
+      let most = 0
+      for (let j = 1; j < 4; j++) if (skinWeight.getComponent(i, j) > skinWeight.getComponent(i, most)) most = j
+      const bone = mesh.skeleton.bones[skinIndex.getComponent(i, most)].name
+      points.push([i, GROUP.find(([test]) => test.test(bone))?.[1] ?? 'trunk', /^(Left|Right)/.exec(bone)?.[1] ?? ''])
+    }
+    pieces.push({ mesh, points })
+  })
+  return pieces
+}
+const p = new THREE.Vector3()
+const TOP = /^(workstation|meeting|kitchen\.(counter|dining)|lounge\.(round|rectangular|side))/
+/** The board of a table there: its top and underside, or null. */
+function board(t, x, z) {
+  const { min, max } = t.solid.box, key = `${Math.round(x * 50)},${Math.round(z * 50)}`
+  t.solid.boards ??= new Map()
+  if (!t.solid.boards.has(key)) {
+    let top = 0, under = 0
+    for (let y = Math.min(max.y, 1.1); y > 0.3; y -= 0.01) {
+      const full = t.solid.depth(x, y, z) > 0
+      if (full && !top && [0.42, 0.52, 0.74, 0.75, 1.05].some((h) => Math.abs(h - y) < 0.025)) top = y
+      if (top && !full) { under = y; break }
+    }
+    t.solid.boards.set(key, top && top - under < 0.12 ? { top, under } : null)   // thicker is a leg
+  }
+  return t.solid.boards.get(key)
+}
+/** Metres in from the edge of the board. */
+function inFrom(t, x, z) {
+  for (let r = 0.01; r < 0.3; r += 0.01) for (let a = 0; a < 8; a++) if (!board(t, x + Math.sin(a * Math.PI / 4) * r, z + Math.cos(a * Math.PI / 4) * r)) return r
+  return 0.3
+}
+/**
+ * How deep each part of a person is in each thing round them, in metres: { 'hand in kitchen.counter-table': 0.02 }.
+ * A hand in a table top counts from the top, a leg from the underside, and one that is on both sides of it is through it.
+ */
+function overlaps(pieces, things, seat) {
+  const found = {}, sides = {}
+  const chair = chairOut(seat.id), ahead = chair?.z ?? 0
+  const placed = things.map((t) => {
+    const turn = t.own ? seat.facing + (chair?.turn ?? 0) : t.turn
+    return { ...t, x: t.own ? t.x + Math.sin(seat.facing) * ahead : t.x, z: t.own ? t.z + Math.cos(seat.facing) * ahead : t.z, cos: Math.cos(turn), sin: Math.sin(turn), name: t.own ? 'own chair' : t.part }
+  })
+  for (const { mesh, points } of pieces) {
+    mesh.skeleton.update()
+    for (const [i, group, side] of points) {
+      mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld)
+      if (p.y < -0.012) { const key = `${group} in the floor`; if (!(found[key] >= -p.y)) found[key] = -p.y }
+      for (const t of placed) {
+        const dx = p.x - t.x, dz = p.z - t.z, y = p.y - t.y, x = dx * t.cos - dz * t.sin, z = dx * t.sin + dz * t.cos, { min, max } = t.solid.box
+        if (x < min.x || x > max.x || y < min.y || y > max.y || z < min.z || z > max.z) continue
+        let d = t.solid.depth(x, y, z)
+        const b = !t.own && TOP.test(t.part) ? board(t, x, z) : null
+        if (b) {
+          const over = !/thigh|shin|foot/.test(group)
+          const key = `${group} ${side}`, high = ((sides[t.name] ??= {})[key] ??= { above: 0, below: 0, deep: 0 })
+          if (y > b.top + 0.005) high.above++
+          else if (y < b.under - 0.005) high.below++
+          else if (y > b.under && y < b.top) {
+            const from = inFrom(t, x, z)
+            high.deep = Math.max(high.deep, from)
+            d = Math.min(from, over ? b.top - y : y - b.under)
+          }
+        }
+        if (d > 0) { const key = `${group} in ${t.name}`; if (!(found[key] >= d)) found[key] = d }
+      }
+    }
+  }
+  for (const [name, groups] of Object.entries(sides)) for (const [key, { above, below, deep }] of Object.entries(groups)) if (above > 2 && below > 2) found[`${key.replace(/ (Left|Right)$/, '')} THROUGH ${name}`] = deep
+  return found
+}
+
+/**
+ * Somebody sits down, stays and gets up again, `steps` as { sit | rise, doing, go: seconds, every }:
+ * the deepest overlaps on the way, with when they were: { 'arm in own chair': { depth, at, step } }.
+ */
+async function check(job) {
+  const seat = find(job), things = await around(seat, job.layout), someone = await person(seat, job.body ?? 'josh'), pieces = skin(someone.model, job.step ?? 3)
+  const worst = {}
+  for (const step of job.steps) {
+    Object.assign(someone.doing, step.doing ?? {})
+    if (step.sit) someone.at.seat = seat.id
+    if (step.rise) { someone.at.seat = ''; someone.doing.action = '' }
+    for (let t = 0; t < step.go; t += step.every ?? 0.1) {
+      someone.go(step.every ?? 0.1)
+      for (const [key, depth] of Object.entries(overlaps(pieces, things, seat))) {
+        if (!(worst[`${step.name}: ${key}`]?.depth >= depth)) worst[`${step.name}: ${key}`] = { depth, at: +someone.sitter.at.toFixed(2), t: +t.toFixed(2) }
+      }
+    }
+  }
+  someone.sitter.leave()
+  return worst
+}
+
+window.rig = { THREE, shared, load, clips, clone, find, person, chairOut, around, skin, overlaps, check }
+window.__ready = true
+</script></body></html>

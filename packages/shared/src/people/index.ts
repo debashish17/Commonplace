@@ -16,6 +16,12 @@ export interface BodyInfo {
   height: number;
   /** Metres from the floor to the hips in the bind pose; the moves' hips track is scaled by it. */
   hipsHeight: number;
+  /** Metres from the floor to the underside of the hips in the seated moves. */
+  seat: number;
+  /** Metres from the floor to the lowest their fingers get in the typing move. */
+  keys: number;
+  /** Seated, at the hips and at each joint of the spine: metres from the bone to the front, and half the width. */
+  trunk: number[][];
   url: string;
   tris: number;
   bytes: number;
@@ -66,8 +72,8 @@ export function hipsScale(body: BodyInfo): number {
  * speed the person actually moves, so feet do not slide (clamped so a crawl still steps).
  */
 export function moveFor(body: BodyInfo, pose: string, speed: number): { clip: string; rate: number } {
-  if (pose === "walk" || pose === "jog") {
-    const clip = pose === "jog" ? "jog" : walkFor(body);
+  if (pose === "walk") {
+    const clip = walkFor(body);
     const natural = PEOPLE.metresPerSecond[clip] ?? 1;
     const rate = speed > 0 ? Math.min(2, Math.max(0.5, speed / natural)) : 1;
     return { clip, rate };

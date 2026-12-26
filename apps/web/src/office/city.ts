@@ -23,7 +23,10 @@ export type RoofKind = 'gravel' | 'membrane' | 'green' | 'solar'
 /** What stands on the top roof: plant units, a lift core, skylights, solar rows or planted beds. */
 export type Roof = { kind: RoofKind; core: Rect | null; skylights: Rect[]; panels: Rect[]; beds: Rect[] }
 export type Building = Rect & { h: number; style: FacadeStyle; colour: string; units: Rect[]; tiers: Tier[]; roof: Roof }
-export type Tree = { x: number; z: number; trunk: number; crown: number; tint: number }
+/** `kind`: where it grows, which decides what the scene draws there (Plants.tsx). */
+export type Tree = { x: number; z: number; trunk: number; crown: number; tint: number; kind: 'street' | 'park' | 'bed' | 'planter' | 'bush' }
+/** A clipped hedge piece along a bed's street side: its middle, length along z. */
+export type Hedge = { x: number; z: number; length: number }
 export type Car = { x: number; z: number; along: 'x' | 'z'; colour: string; speed?: number }   // speed (m/s, signed along the axis): driving
 export type Block = Rect & { office: boolean; park: Rect[]; buildings: Building[] }
 
@@ -157,18 +160,19 @@ function generate() {
   }
 
   const trees: Tree[] = []
-  const tree = (x: number, z: number, big = 1) =>
-    trees.push({ x, z, trunk: 2.2 + rand() * 0.9, crown: (1.6 + rand() * 1.0) * big, tint: rand() })
-  const bush = (x: number, z: number) => trees.push({ x, z, trunk: 0.05, crown: 0.45 + rand() * 0.3, tint: rand() })
+  const tree = (x: number, z: number, big = 1, kind: Tree['kind'] = 'street') =>
+    trees.push({ x, z, trunk: 2.2 + rand() * 0.9, crown: (1.6 + rand() * 1.0) * big, tint: rand(), kind })
+  const bush = (x: number, z: number) => trees.push({ x, z, trunk: 0.05, crown: 0.45 + rand() * 0.3, tint: rand(), kind: 'bush' })
 
   // planted beds along the office's window side, with gaps for paths and a bench at each
-  const beds: Rect[] = [], benches: Rect[] = []
+  const beds: Rect[] = [], benches: Rect[] = [], hedges: Hedge[] = []
   for (let z = 1; z < D - 1; z += 10) {
     const bed = { x0: W + 2.4, z0: z, x1: W + 5.4, z1: z + 8 }
     beds.push(bed)
     benches.push({ x0: W + 1.75, z0: z + 3.1, x1: W + 2.2, z1: z + 4.9 })
-    tree(W + 3.9, z + 2.2)
-    tree(W + 3.9, z + 6.2)
+    tree(W + 3.9, z + 2.2, 1, 'bed')
+    tree(W + 3.9, z + 6.2, 1, 'bed')
+    for (let k = 0; k < 4; k++) hedges.push({ x: bed.x1 - 0.3, z: bed.z0 + 1 + k * 2, length: 2 })   // on its street side
     for (let i = 0; i < 7; i++) bush(bed.x0 + 0.5 + rand() * 2, z + 0.6 + rand() * 6.8)
   }
 
@@ -177,7 +181,7 @@ function generate() {
   const shrubs = (r: Rect) => {
     for (const f of [0.25, 0.5, 0.75]) {
       const [x, z] = r.x1 - r.x0 > r.z1 - r.z0 ? [r.x0 + (r.x1 - r.x0) * f, (r.z0 + r.z1) / 2] : [(r.x0 + r.x1) / 2, r.z0 + (r.z1 - r.z0) * f]
-      trees.push({ x, z, trunk: 0.55, crown: 0.32 + rand() * 0.12, tint: rand() })
+      trees.push({ x, z, trunk: 0.55, crown: 0.32 + rand() * 0.12, tint: rand(), kind: 'planter' })
     }
   }
   for (let x = 3; x < W - 2; x += 7) {
@@ -201,7 +205,7 @@ function generate() {
     }
     for (const p of b.park) {
       for (let i = 0, n = Math.round(((p.x1 - p.x0) * (p.z1 - p.z0)) / 40); i < n; i++) {
-        tree(p.x0 + 2 + rand() * (p.x1 - p.x0 - 4), p.z0 + 2 + rand() * (p.z1 - p.z0 - 4), 1.15)
+        tree(p.x0 + 2 + rand() * (p.x1 - p.x0 - 4), p.z0 + 2 + rand() * (p.z1 - p.z0 - 4), 1.15, 'park')
       }
     }
   }
@@ -246,7 +250,7 @@ function generate() {
       lamps.push({ x: b.x1 - e, z, along: 'z', out: 1 })
     }
   }
-  return { blocks, trees, cars, lamps, beds, benches, planters }
+  return { blocks, trees, cars, lamps, beds, benches, planters, hedges }
 }
 
 export const CITY = generate()

@@ -29,7 +29,7 @@
    "url": "/assets/sprites/architecture.biometric-scanner.png",
    "px": [
     46,
-    131
+    97
    ],
    "dimsMm": null
   },
@@ -85,7 +85,7 @@
    "url": "/assets/sprites/architecture.keycard-reader.png",
    "px": [
     44,
-    132
+    97
    ],
    "dimsMm": null
   },
@@ -265,7 +265,7 @@
    "url": "/assets/sprites/decor.headphones.png",
    "px": [
     52,
-    64
+    62
    ],
    "dimsMm": {
     "w": 180,
@@ -433,7 +433,7 @@
    "url": "/assets/sprites/decor.throw-blanket.png",
    "px": [
     79,
-    78
+    75
    ],
    "dimsMm": null
   },
@@ -481,7 +481,7 @@
    "url": "/assets/sprites/kitchen.coffee-brewer-drip.png",
    "px": [
     57,
-    92
+    91
    ],
    "dimsMm": null
   },
@@ -489,7 +489,7 @@
    "url": "/assets/sprites/kitchen.coffee-machine-espresso.png",
    "px": [
     75,
-    96
+    95
    ],
    "dimsMm": null
   },
@@ -521,7 +521,7 @@
    "url": "/assets/sprites/kitchen.electric-kettle.png",
    "px": [
     51,
-    70
+    69
    ],
    "dimsMm": null
   },
@@ -529,7 +529,7 @@
    "url": "/assets/sprites/kitchen.fruit-bowl.png",
    "px": [
     70,
-    61
+    56
    ],
    "dimsMm": null
   },
@@ -649,7 +649,7 @@
    "url": "/assets/sprites/lounge.bean-bag-large.png",
    "px": [
     81,
-    87
+    84
    ],
    "dimsMm": null
   },
@@ -657,7 +657,7 @@
    "url": "/assets/sprites/lounge.bean-bag-small.png",
    "px": [
     68,
-    65
+    63
    ],
    "dimsMm": null
   },
@@ -852,7 +852,7 @@
   "storage.umbrella-stand": {
    "url": "/assets/sprites/storage.umbrella-stand.png",
    "px": [
-    39,
+    37,
     114
    ],
    "dimsMm": {
@@ -1196,7 +1196,7 @@
   "tech.video-conference-speaker": {
    "url": "/assets/sprites/tech.video-conference-speaker.png",
    "px": [
-    76,
+    74,
     53
    ],
    "dimsMm": {

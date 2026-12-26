@@ -46,11 +46,11 @@ Clients are records only; they never log in.
 ### 3. The AI coworker and the company brain
 - **An avatar with a desk** that walks into business meetings, plus the Ask panel for quick access from anywhere (Q20).
 - **Jobs:** takes meeting notes, answers questions with sources (or "I don't have a record of that"), proposes updates, and runs errands and briefs: follow-up email drafts, a morning brief, reminders about due promises. Emails are never sent automatically (Q19, Q21).
-- **Company brain** (Obsidian-like): linked pages for every client, project, person, decision and topic, with backlinks, a source on every line and a graph view. It's fed by business meetings, approved record changes, client/project room chat and uploaded documents, never by personal calls. The AI writes the pages, people edit them, and the AI never overwrites a person's edit. It lives in a **Library room** with the graph on the wall, and on a Brain page (Q40–Q43).
+- **Company brain** (Obsidian-like): linked pages for every client, project, person, decision and topic, with backlinks, a source on every line and a graph you can drag about. A page opens as a Markdown note and downloads as an `.md` file. It's fed by business meetings, approved record changes, client/project room chat and uploaded documents, never by personal calls. The AI writes the pages, people edit them, and the AI never overwrites a person's edit. It lives in a **Library room** with the graph on the wall, and on a Brain page (Q40–Q43).
 
 ### 4. Your space and your self
 - **Characters:** stylized and soft (Q24), with mid-depth customisation: body, skin, face, hair, outfit, colours and a few accessories (Q26). Their source is chosen by a trial (Q25).
-- **What makes them feel alive, in priority order:** realistic interaction with objects (sitting, typing, holding a cup, no sliding feet), then emotes and varied idles (Q27).
+- **What makes them feel alive, in priority order:** realistic interaction with objects (sitting, typing, greeting, no sliding feet, nobody goes through furniture; no cup, owner 2026-12-26), then emotes and varied idles (Q27).
 - **Space:** 2–3 layout presets with a theme on top (Q28). Fixed isometric camera (Q30). One floor (Q31).
 - **Art direction:** every new asset follows the boards in `/reference` (Q51).
 

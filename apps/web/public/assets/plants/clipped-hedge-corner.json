@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "slug": "clipped-hedge-corner",
+  "name": "Clipped Hedge Corner",
+  "category": "plants",
+  "tags": [
+    "plant",
+    "hedge",
+    "garden",
+    "modular",
+    "privet",
+    "boxwood",
+    "topiary",
+    "park",
+    "farm",
+    "corner"
+  ],
+  "description": "Right-angle corner of clipped garden hedge in a 2 m cell, 1.5 m tall and 75 cm deep. Dense small dark leaves with fresh lighter shoots breaking the clipped outline; it joins its neighbours on a 2 m grid without a seam.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-11-07",
+  "updated": "2026-11-07",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 1.59,
+    "y": 1.673,
+    "z": 1.571
+  },
+  "parts": [],
+  "animations": [],
+  "wind": true,
+  "preview": "/models/clipped-hedge-corner/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/clipped-hedge-corner/v1/lod0.glb",
+      "bytes": 1609792,
+      "sha256": "e50036b87d620a84b489a9ca74685235eb307dea26ee1e81bc7c1e4ecf0f4904",
+      "triangles": 1990
+    },
+    {
+      "lod": 1,
+      "path": "/models/clipped-hedge-corner/v1/lod1.glb",
+      "bytes": 235068,
+      "sha256": "d29373ca9cd8372fc9366c4d2b3007d955f830a6f83782b745ca98f717019d70",
+      "triangles": 622
+    },
+    {
+      "lod": 2,
+      "path": "/models/clipped-hedge-corner/v1/lod2.glb",
+      "bytes": 50628,
+      "sha256": "39b36dc415c8276bd8fc7a31016364d5d7c0a152ab5f69564508e0fbe52d8681",
+      "triangles": 102
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-11-07",
+      "changes": "First release.",
+      "preview": "/models/clipped-hedge-corner/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/clipped-hedge-corner/v1/lod0.glb",
+          "bytes": 1609792,
+          "sha256": "e50036b87d620a84b489a9ca74685235eb307dea26ee1e81bc7c1e4ecf0f4904",
+          "triangles": 1990
+        },
+        {
+          "lod": 1,
+          "path": "/models/clipped-hedge-corner/v1/lod1.glb",
+          "bytes": 235068,
+          "sha256": "d29373ca9cd8372fc9366c4d2b3007d955f830a6f83782b745ca98f717019d70",
+          "triangles": 622
+        },
+        {
+          "lod": 2,
+          "path": "/models/clipped-hedge-corner/v1/lod2.glb",
+          "bytes": 50628,
+          "sha256": "39b36dc415c8276bd8fc7a31016364d5d7c0a152ab5f69564508e0fbe52d8681",
+          "triangles": 102
+        }
+      ]
+    }
+  ]
+}

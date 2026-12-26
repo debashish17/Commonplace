@@ -21,12 +21,21 @@ import {
  * `SNAP_DISTANCE` the drawn avatar eases onto it over about 100 ms; above it the drawn
  * avatar jumps with it.
  *
+ * On a route (a floor click) nothing is sent, so no new `lastSeq` comes either. Then the server's
+ * latest word is held against the way we have come (`follow`).
+ *
  * While an activity runs, the server drives the avatar (`advanceActivity`), so the client
  * draws from snapshots instead of predicting (`followSnapshot`).
  */
 
 export const CORRECTION_MS = 100;
 const BUFFER_KEEP = 180; // seqs; 9 s at 20 Hz
+const EASE_SPEED = 3; // m/s: larger corrections (`follow`) are drawn no faster than this
+/** On a route: the last places kept, how far off them the server may have us, and how far behind. */
+const TRAIL_KEEP = 60; // ticks; 3 s
+const OFF_TRACK = 0.25; // m
+const BEHIND = 1.6; // m
+const SETTLED = 30; // ticks
 
 export interface ServerFix {
   x: number;
@@ -46,6 +55,11 @@ export class Predictor {
   /** Drawn minus predicted position: a correction not shown yet, eased out by `decay`. */
   private readonly offset = { x: 0, z: 0 };
   private initialised = false;
+  /** Where the last ticks took us, the newest last. */
+  private trail: { x: number; z: number }[] = [];
+  /** The server's latest word, and for how many ticks it has been the same. */
+  private word = { x: NaN, z: NaN, ticks: 0 };
+  private waits = false;
 
   constructor(spawn: { x: number; z: number }, facing = 0) {
     this.sim.x = spawn.x;
@@ -74,7 +88,14 @@ export class Predictor {
   ): void {
     this.prev.x = this.sim.x;
     this.prev.z = this.sim.z;
+    if (this.waits && !input) {
+      this.sim.pose = "stand";
+      this.sim.speed = 0;
+      return;
+    }
     stepPlayer(this.sim, input, dt, OFFICE_WALK, others);
+    this.trail.push({ x: this.sim.x, z: this.sim.z });
+    if (this.trail.length > TRAIL_KEEP) this.trail.shift();
     if (seq !== null) {
       this.buffer.set(seq, { x: this.sim.x, z: this.sim.z });
       while (this.buffer.size > BUFFER_KEEP) {
@@ -123,10 +144,52 @@ export class Predictor {
     return "smooth";
   }
 
+  /**
+   * For each tick with nothing of ours still on its way: `fix` is where the server has us. That
+   * should be on the way we have come lately. If it is not, others were in its way that we did not
+   * see: we go on from there. If it is far behind, it was held up: we wait for it.
+   */
+  follow(fix: Point): void {
+    const { sim, word } = this;
+    word.ticks = fix.x === word.x && fix.z === word.z ? word.ticks + 1 : 0;
+    word.x = fix.x;
+    word.z = fix.z;
+    this.waits = false;
+    const goal = sim.route.at(-1);
+    if (!goal) {
+      if (word.ticks > SETTLED) this.stand(fix); // both have stopped
+      return;
+    }
+    let near = { x: sim.x, z: sim.z }, off = Infinity;
+    for (const p of this.trail) {
+      const d = Math.hypot(fix.x - p.x, fix.z - p.z);
+      if (d <= off) [near, off] = [p, d];
+    }
+    if (off > OFF_TRACK) {
+      this.stand(fix);
+      const again = OFFICE_WALK.findPath(sim, goal);
+      if (again.length) sim.route = again;
+    } else this.waits = Math.hypot(near.x - sim.x, near.z - sim.z) > BEHIND;
+  }
+
+  /** The prediction is where the server has us; the drawn avatar eases over. */
+  private stand(fix: Point): void {
+    const ex = fix.x - this.sim.x;
+    const ez = fix.z - this.sim.z;
+    this.sim.x = fix.x;
+    this.sim.z = fix.z;
+    this.prev.x += ex;
+    this.prev.z += ez;
+    this.offset.x -= ex;
+    this.offset.z -= ez;
+    this.trail = [{ x: fix.x, z: fix.z }];
+  }
+
   /** Ease the drawn avatar onto the prediction over about `CORRECTION_MS`. Call every frame. */
   decay(dt: number): void {
     if (dt <= 0) return;
-    const k = Math.max(0, 1 - dt / (CORRECTION_MS / 1000));
+    const over = Math.max(CORRECTION_MS / 1000, Math.hypot(this.offset.x, this.offset.z) / EASE_SPEED);
+    const k = Math.max(0, 1 - dt / over);
     this.offset.x *= k;
     this.offset.z *= k;
     if (Math.hypot(this.offset.x, this.offset.z) < 1e-4) {
@@ -170,6 +233,9 @@ export class Predictor {
     this.prev.x = x;
     this.prev.z = z;
     this.buffer.clear();
+    this.trail = [];
+    this.word = { x: NaN, z: NaN, ticks: 0 };
+    this.waits = false;
     this.offset.x = 0;
     this.offset.z = 0;
     this.initialised = true;

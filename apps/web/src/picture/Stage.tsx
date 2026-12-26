@@ -1,12 +1,14 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { WORLD, seatById, seatLift, type Look } from '@office/shared'
-import type { Motion } from '../office/Body'
+import { BODIES, WORLD, hipsScale, type Look } from '@office/shared'
+import type { Motion } from '../office/moves'
 import { place } from '../office/CameraRig'
 import { WALK_Y } from '../office/city'
 import Cityscape from '../office/Cityscape'
 import Person from '../office/Person'
+import { Sitter } from '../office/seating'
+import { FIRST } from '../office/state'
 import { WallScreen, type Screen } from '../office/WallScreens'
 
 /**
@@ -44,13 +46,15 @@ function Someone({ who, i }: { who: Extra; i: number }) {
     const t = setTimeout(() => setHere(true), i * 370)
     return () => clearTimeout(t)
   }, [i])
-  const seat = who.seat ? seatById(who.seat) : null
-  const [x, z] = seat ? [seat.x, seat.z] : who.at ?? [0, 0]
-  const motion: Motion = { pose: who.pose ?? 'stand', speed: who.speed ?? 0, action: who.action ?? (seat ? 'sit' : ''), emote: who.emote ?? '', talking: who.talking ?? false }
-  useFrame(() => {
-    root.current?.position.set(x, seat ? seatLift(seat.id) : 0, z)
-    if (root.current) root.current.rotation.y = who.facing ?? seat?.facing ?? 0
-  })
+  const [sitter] = useState(() => new Sitter())
+  const [x, z] = who.at ?? [0, 0]
+  const motion: Motion = { pose: who.pose ?? 'stand', speed: who.speed ?? 0, action: who.action ?? (who.seat ? 'sit' : ''), emote: who.emote ?? '', talking: who.talking ?? false, sitter }
+  const scale = hipsScale(BODIES.find((b) => b.id === who.body) ?? BODIES[0])
+  useFrame((_, dt) => {
+    sitter.update(dt, who.seat ?? '', { x, z, facing: who.facing ?? 0, speed: motion.speed }, scale)
+    root.current?.position.set(sitter.x, 0, sitter.z)
+    if (root.current) root.current.rotation.y = sitter.facing
+  }, FIRST)
   const look = { body: who.body, top: null, bottom: null, shoes: null, hair: null, accessory: 'none', ...who.look } as Look
   return here ? <Person ref={root} name="" bodyId={who.body} look={look} motion={() => motion} /> : null
 }

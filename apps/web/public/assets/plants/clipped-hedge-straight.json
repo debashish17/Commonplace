@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "slug": "clipped-hedge-straight",
+  "name": "Clipped Hedge Straight",
+  "category": "plants",
+  "tags": [
+    "plant",
+    "hedge",
+    "garden",
+    "modular",
+    "privet",
+    "boxwood",
+    "topiary",
+    "park",
+    "farm",
+    "straight",
+    "tileable"
+  ],
+  "description": "Straight 2 m length of clipped garden hedge, 1.5 m tall and 75 cm deep. Dense small dark leaves with fresh lighter shoots breaking the clipped outline; it joins its neighbours on a 2 m grid without a seam.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-11-07",
+  "updated": "2026-11-07",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 2.037,
+    "y": 1.682,
+    "z": 1.089
+  },
+  "parts": [],
+  "animations": [],
+  "wind": true,
+  "preview": "/models/clipped-hedge-straight/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/clipped-hedge-straight/v1/lod0.glb",
+      "bytes": 1609352,
+      "sha256": "6ae32c4b3d6d20ea1114ef25c7fb40c7b146d82f298e91ba41472a8d9d06f30b",
+      "triangles": 1990
+    },
+    {
+      "lod": 1,
+      "path": "/models/clipped-hedge-straight/v1/lod1.glb",
+      "bytes": 234492,
+      "sha256": "06447cbd67fd97787c7ce22b02bb8b18f104cbb1e6ba1170d2b02463d4e6e7f6",
+      "triangles": 622
+    },
+    {
+      "lod": 2,
+      "path": "/models/clipped-hedge-straight/v1/lod2.glb",
+      "bytes": 50252,
+      "sha256": "44e3c24ac8fa154a709721f08c11da70b3161bc80c27c072d2d33ffd36f2cefa",
+      "triangles": 102
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-11-07",
+      "changes": "First release.",
+      "preview": "/models/clipped-hedge-straight/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/clipped-hedge-straight/v1/lod0.glb",
+          "bytes": 1609352,
+          "sha256": "6ae32c4b3d6d20ea1114ef25c7fb40c7b146d82f298e91ba41472a8d9d06f30b",
+          "triangles": 1990
+        },
+        {
+          "lod": 1,
+          "path": "/models/clipped-hedge-straight/v1/lod1.glb",
+          "bytes": 234492,
+          "sha256": "06447cbd67fd97787c7ce22b02bb8b18f104cbb1e6ba1170d2b02463d4e6e7f6",
+          "triangles": 622
+        },
+        {
+          "lod": 2,
+          "path": "/models/clipped-hedge-straight/v1/lod2.glb",
+          "bytes": 50252,
+          "sha256": "44e3c24ac8fa154a709721f08c11da70b3161bc80c27c072d2d33ffd36f2cefa",
+          "triangles": 102
+        }
+      ]
+    }
+  ]
+}

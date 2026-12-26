@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { BODIES } from "../people/index.js";
-import { WALK_SPEED } from "../sim/index.js";
-import { OFFICE_WALK, ZONES, type WalkMap } from "../world/index.js";
+import { stepPlayer, type SimPlayer } from "../sim/index.js";
+import { OFFICE_WALK, ZONES, type WalkMap, type Zone } from "../world/index.js";
 import { isRoomZone } from "../net/calls.js";
 import type { AskSource } from "../ask/index.js";
 
@@ -31,16 +31,39 @@ export function nearestWalkable(x: number, z: number, walk: WalkMap = OFFICE_WAL
   return { x, z };
 }
 
-/** Where Ada should be: the room of the first business call held in a room, else her desk. */
-export function adaGoal(calls: readonly { privacy: string; place: string }[], walk: WalkMap = OFFICE_WALK): { zoneId: string | null; point: Point } {
+type Calls = readonly { privacy: string; place: string }[];
+type Chair = { x: number; z: number; out: Point };
+
+/** The room Ada is wanted in: that of the first business call held in a room. */
+export function adaRoom(calls: Calls): Zone | undefined {
   const call = calls.find((c) => c.privacy === "business" && c.place && isRoomZone(c.place));
-  const zone = call ? ZONES.find((z) => z.id === call.place) : undefined;
-  if (!zone) return { zoneId: null, point: ADA_DESK };
-  // Stand inside, a little in from the door side: the zone's centre, nudged to a free spot.
-  return { zoneId: zone.id, point: nearestWalkable(zone.x + zone.w * 0.7, zone.z + zone.d * 0.7, walk) };
+  return call && ZONES.find((z) => z.id === call.place);
 }
 
-export type AdaWalk = { x: number; z: number; facing: number; speed: number; path: Point[] };
+/** Where Ada should be: in that room, else at her desk. `point`: where she stands there, clear of `chairs`. */
+export function adaGoal(calls: Calls, walk: WalkMap = OFFICE_WALK, chairs: readonly Chair[] = []): { zoneId: string | null; point: Point } {
+  const zone = adaRoom(calls);
+  return zone ? { zoneId: zone.id, point: standIn(zone, walk, chairs) } : { zoneId: null, point: nearestWalkable(ADA_DESK.x, ADA_DESK.z, walk) };
+}
+
+/** Open floor in a room, near its table but out of the way of chairs being pulled out. */
+function standIn(zone: Zone, walk: WalkMap, chairs: readonly Chair[]): Point {
+  const near = chairs.filter((c) => c.x > zone.x && c.x < zone.x + zone.w && c.z > zone.z && c.z < zone.z + zone.d).flatMap((c) => [c, c.out]);
+  const middle = { x: zone.x + zone.w / 2, z: zone.z + zone.d / 2 };
+  const spots: { p: Point; worth: number }[] = [];
+  for (let x = zone.x + 0.4; x < zone.x + zone.w - 0.3; x += 0.25) {
+    for (let z = zone.z + 0.4; z < zone.z + zone.d - 0.3; z += 0.25) {
+      if (!walk.isWalkable(x, z)) continue;
+      const clear = near.reduce((least, c) => Math.min(least, Math.hypot(c.x - x, c.z - z)), 0.9);
+      spots.push({ p: { x, z }, worth: 10 * clear - Math.hypot(middle.x - x, middle.z - z) });
+    }
+  }
+  spots.sort((a, b) => b.worth - a.worth);
+  return spots.find(({ p }) => walk.findPath(ADA_DESK, p).length)?.p ?? nearestWalkable(middle.x, middle.z, walk);
+}
+
+/** `held`: see SimPlayer. */
+export type AdaWalk = { x: number; z: number; facing: number; speed: number; path: Point[]; held?: number };
 
 /** Plan a walk from where she is to `to` (straight there when no path is found). */
 export function planWalk(from: Point, to: Point, walk: WalkMap = OFFICE_WALK): Point[] {
@@ -48,23 +71,11 @@ export function planWalk(from: Point, to: Point, walk: WalkMap = OFFICE_WALK): P
   return path.length ? path.slice(1) : [to];
 }
 
-/** Advance Ada along her path by dt seconds at walking speed. */
-export function stepAda(a: AdaWalk, dt: number): AdaWalk {
-  let { x, z, facing } = a;
-  const path = [...a.path];
-  let left = WALK_SPEED * dt;
-  while (left > 0 && path.length) {
-    const next = path[0];
-    const dx = next.x - x, dz = next.z - z;
-    const d = Math.hypot(dx, dz);
-    if (d > 1e-6) facing = Math.atan2(dx, dz);
-    if (d <= left) {
-      x = next.x; z = next.z; left -= d; path.shift();
-    } else {
-      x += (dx / d) * left; z += (dz / d) * left; left = 0;
-    }
-  }
-  return { x, z, facing, speed: path.length ? WALK_SPEED : 0, path };
+/** Advance Ada along her path by dt seconds: she walks as people do, round them and not through. */
+export function stepAda(a: AdaWalk, dt: number, walk: WalkMap = OFFICE_WALK, others: readonly Point[] = []): AdaWalk {
+  const p: SimPlayer = { x: a.x, z: a.z, facing: a.facing, speed: a.speed, pose: "walk", route: [...a.path], held: a.held };
+  stepPlayer(p, null, dt, walk, others);
+  return { x: p.x, z: p.z, facing: p.facing, speed: p.route.length ? p.speed : 0, path: p.route, held: p.held };
 }
 
 /** What the agent returns to the person who asked (M8). */

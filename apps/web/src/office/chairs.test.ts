@@ -1,62 +1,31 @@
-import { describe, expect, it } from "vitest";
-import { Swivel } from "./chairs";
+import { describe, expect, it } from 'vitest'
+import { seats } from '@office/shared'
+import { chairChanges, chairOut, leaveChair, moveChair, tidyChairs } from './chairs'
 
-const CHAIR = { x: 10, z: 5, rotY: 0 }; // facing +z, towards its desk
-const run = (s: Swivel, seconds: number, sitter: () => { x: number; z: number; facing: number } | null) => {
-  for (let t = 0; t < seconds - 1e-9; t += 1 / 60) {
-    const who = sitter();
-    s.update(1 / 60, who ? [who] : []);
-  }
-};
+const [one, other] = seats().filter((s) => s.part === 'seating.task-chair-black')
 
-describe("Swivel", () => {
-  it("turns to face someone backing onto it from the side, then with them to the desk", () => {
-    const s = new Swivel([CHAIR]);
-    run(s, 0.5, () => ({ x: 10, z: 5, facing: Math.PI / 2 })); // sitting down, facing the side
-    expect(s.angles[0]).toBeCloseTo(Math.PI / 2, 2);
-    let facing = Math.PI / 2;
-    run(s, 0.8, () => ({ x: 10, z: 5, facing: (facing -= (Math.PI / 2) / 48) })); // the swivel to the desk
-    run(s, 0.3, () => ({ x: 10, z: 5, facing: 0 })); // typing
-    expect(s.angles[0]).toBeCloseTo(0, 2);
-  });
+describe('chairs out of their place', () => {
+  it('stand where whoever is on them has them, and only they are drawn again', () => {
+    const before = chairChanges(one.part)
+    moveChair(one, -0.3, 1)
+    expect(chairOut(one.id)).toMatchObject({ z: -0.3, turn: 1 })
+    expect(chairOut(other.id)).toBeUndefined()
+    expect(chairChanges(one.part)).toBe(before + 1)
+    moveChair(one, -0.3, 1)   // held still
+    expect(chairChanges(one.part)).toBe(before + 1)
+    expect(chairChanges('seating.visitor-chair')).toBe(0)
+  })
 
-  it("follows the sitter closely through the swivel", () => {
-    const s = new Swivel([CHAIR]);
-    run(s, 0.5, () => ({ x: 10, z: 5, facing: Math.PI / 2 }));
-    let facing = Math.PI / 2;
-    let worst = 0;
-    for (let k = 0; k < 48; k += 1) {
-      facing -= Math.PI / 2 / 48;
-      s.update(1 / 60, [{ x: 10, z: 5, facing }]);
-      worst = Math.max(worst, Math.abs(s.angles[0] - facing));
-    }
-    expect(worst).toBeLessThan(0.15); // under 9 degrees behind the person
-  });
-
-  it("is not turned by people who are not on it", () => {
-    const s = new Swivel([CHAIR]);
-    run(s, 1, () => ({ x: 11, z: 5, facing: Math.PI / 2 })); // the next chair along
-    expect(s.angles[0]).toBe(0);
-  });
-
-  it("turns back to its desk a little after the sitter leaves", () => {
-    const s = new Swivel([CHAIR]);
-    run(s, 1, () => ({ x: 10, z: 5, facing: Math.PI / 2 })); // stood up facing the side
-    run(s, 0.5, () => null);
-    expect(s.angles[0]).toBeCloseTo(Math.PI / 2, 2); // left as it was for a moment
-    run(s, 3, () => null);
-    expect(s.angles[0]).toBeCloseTo(0, 2);
-  });
-
-  it("takes the short way round", () => {
-    const s = new Swivel([{ x: 0, z: 0, rotY: (3 * 180) / Math.PI }]);
-    s.update(1 / 60, [{ x: 0, z: 0, facing: -3 }]);
-    expect(Math.abs(s.angles[0])).toBeGreaterThan(3); // through pi, not back through 0
-  });
-
-  it("reports whether anything moved", () => {
-    const s = new Swivel([CHAIR]);
-    expect(s.update(1 / 60, [])).toBe(false);
-    expect(s.update(1 / 60, [{ x: 10, z: 5, facing: 1 }])).toBe(true);
-  });
-});
+  it('stay there while they are held, and go back to their place once they are left', () => {
+    tidyChairs(5)
+    expect(chairOut(one.id)).toMatchObject({ z: -0.3, turn: 1 })
+    leaveChair(one)
+    tidyChairs(0.1)
+    expect(chairOut(one.id)!.z).toBeGreaterThan(-0.3)
+    for (let i = 0; i < 40; i += 1) tidyChairs(0.1)
+    expect(chairOut(one.id)).toBeUndefined()
+    const after = chairChanges(one.part)
+    tidyChairs(0.1)
+    expect(chairChanges(one.part)).toBe(after)
+  })
+})

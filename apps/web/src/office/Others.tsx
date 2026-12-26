@@ -1,14 +1,15 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type * as THREE from 'three'
+import { BODIES, hipsScale } from '@office/shared'
 import { useMedia } from '../calls/media'
 import { buffers, myCall, useNet } from '../net/room'
 import { useApp } from '../app/store'
-import { seatLift } from '@office/shared'
-import type { Motion } from './Body'
 import { useLook } from './look'
+import type { Motion } from './moves'
 import Person from './Person'
-import { turnToward } from './turn'
+import { Sitter, sitters } from './seating'
+import { FIRST, doing } from './state'
 
 /** One remote person, drawn from their snapshot buffer `INTERP_DELAY_MS` behind. */
 function Other({ id, name }: { id: string; name: string }) {
@@ -19,19 +20,26 @@ function Other({ id, name }: { id: string; name: string }) {
   const bubble = useNet((s) => myCall(s)?.kind === 'call')
   const guest = useNet((s) => s.players[id]?.role === 'guest')
   const look = useLook(id)
-  const motion = useRef<Motion>({ pose: 'stand', speed: 0 })
+  const scale = useMemo(() => hipsScale(BODIES.find((b) => b.id === look.body) ?? BODIES[0]), [look.body])
+  const [sitter] = useState(() => new Sitter())
+  const motion = useRef<Motion>({ pose: 'stand', speed: 0, sitter })
+  useEffect(() => {
+    sitters.set(id, sitter)
+    return () => { sitters.delete(id); sitter.leave() }
+  }, [id, sitter])
   useFrame((_, dt) => {
     const s = buffers.get(id)?.buf.sample(performance.now())
     if (!s || !root.current) return
     motion.current.pose = s.pose
     motion.current.speed = s.speed
     const p = useNet.getState().players[id]
-    motion.current.action = p?.action ?? ''
+    motion.current.action = doing(p)
     motion.current.emote = p?.emote ?? ''
     motion.current.talking = useMedia.getState().speaking.includes(id)
-    root.current.position.set(s.x, p?.seat && (p.action === 'sit' || p.action === 'type') ? seatLift(p.seat) : 0, s.z)   // M11: stools sit higher
-    root.current.rotation.y = motion.current.action === 'sit' || motion.current.action === 'type' ? s.facing : turnToward(root.current.rotation.y, s.facing, dt)
-  })
+    sitter.update(dt, p?.seat ?? '', s, scale)
+    root.current.position.set(sitter.x, 0, sitter.z)
+    root.current.rotation.y = sitter.facing
+  }, FIRST)
   return <Person ref={root} name={name} bodyId={look.body} look={look} motion={() => motion.current}
     onSelect={() => select({ id, name })} video={bubble ? video : undefined} talking={talking} guest={guest} />
 }

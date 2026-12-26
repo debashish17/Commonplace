@@ -31,12 +31,13 @@ export const Wall = z.object({
 
 /** A reference crop placed as an upright cut-out facing the camera (no 3D model). `width` is
  * its width in the picture plane; `facing` says which way the object's front points, so the
- * crop (drawn from the front-right) is mirrored when needed. */
+ * crop (drawn from the front-right) is mirrored when needed. `flat`: a flat thing drawn straight
+ * from the front (a clock, a board) hangs flat on a wall that faces south, `width` wide. */
 export const SpriteProp = z.object({
   ref: ItemId,
   x: z.number(), z: z.number(), y: z.number().nonnegative(),
   width: z.number().positive(),
-  facing: z.enum(["south", "west"]),
+  facing: z.enum(["south", "west", "flat"]),
 }).strict();
 
 /** A floor finish laid over the concrete: wood on the streets, carpet under the team areas,

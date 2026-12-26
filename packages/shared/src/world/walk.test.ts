@@ -33,6 +33,18 @@ describe("walkability", () => {
 });
 
 describe("findPath", () => {
+  it("takes a person of the synced state for a place, whose x and z are getters", () => {
+    class Synced {
+      get x() { return 2; }
+      get z() { return 3; }
+    }
+    const path = findPath(new Synced(), { x: 2, z: 8 }, FLOOR);
+    expect(path[0]).toEqual({ x: 2, z: 3 });
+    expect(path).toEqual(findPath({ x: 2, z: 3 }, { x: 2, z: 8 }, FLOOR));
+    expect(findPath({ x: 2, z: 8 }, new Synced(), FLOOR).at(-1)).toEqual({ x: 2, z: 3 });
+    expect(FLOOR.step(new Synced(), { x: 0, z: 0 }, 0.05, 2)).toEqual({ x: 2, z: 3 });
+  });
+
   it("goes round the wall through the door, with every leg clear", () => {
     const path = findPath({ x: 2, z: 3 }, { x: 2, z: 8 }, FLOOR);
     expect(path.length).toBeGreaterThan(2);

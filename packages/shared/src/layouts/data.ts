@@ -198,20 +198,21 @@ const entries: Layout[] = [
   },
   {
     id: "lounge.open-lounge-set",
-    footprint: { w: 2.3, d: 1.0 },
+    footprint: { w: 2.9, d: 1.0 },
     parts: [
-      at("lounge.lounge-chair-leather", -0.75, 0, 90), at("lounge.lounge-chair-leather", 0.75, 0, 270),
+      // room between seat and table for the legs of somebody getting up
+      at("lounge.lounge-chair-leather", -1.05, 0, 90), at("lounge.lounge-chair-leather", 1.05, 0, 270),
       at("lounge.round-coffee-table", 0, 0), at("greenery.table-plant", 0, 0, 0, 0.42),
     ],
     pending: [],
   },
   {
     id: "lounge.sofa-plus-chair-set",
-    footprint: { w: 2.0, d: 2.7 },
+    footprint: { w: 2.0, d: 3.2 },
     parts: [
-      at("lounge.sofa-2-seater", 0, -0.8),
+      at("lounge.sofa-2-seater", 0, -1.05),
       at("lounge.rectangular-coffee-table", 0, 0.1),
-      at("lounge.lounge-chair-fabric", -0.6, 0.95, 180), at("lounge.lounge-chair-fabric", 0.6, 0.95, 180),
+      at("lounge.lounge-chair-fabric", -0.6, 1.2, 180), at("lounge.lounge-chair-fabric", 0.6, 1.2, 180),
     ],
     pending: ["decor.laptop-open"],
   },

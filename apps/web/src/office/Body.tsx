@@ -3,46 +3,22 @@ import { useFrame } from '@react-three/fiber'
 import { Component, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { BODIES, CORE_MOVES, IDLE_VARIANTS, PEOPLE, SEATED, clipFor, hipsScale, meshesFor, type BodyInfo, type Look, type LookPart } from '@office/shared'
-import { accessoryFor, cupFor } from './accessories'
+import { BODIES, CORE_MOVES, PEOPLE, meshesFor, type Look, type LookPart } from '@office/shared'
+import { accessoryFor } from './accessories'
 import Figure from './Figure'
+import { Moves, clipsFor, type Motion } from './moves'
 import { peopleStats } from './peopleStats'
 import { usePrepared } from './programs'
 
 /**
  * A person's body: one of the baked Mixamo characters (roadmap M2), playing the move that
  * matches what they do (M9: walking at the speed they cross the floor so feet do not slide,
- * sitting, typing, a drink, emotes, now and then an idle variation), recoloured and wearing an
- * accessory as their look says. Moves blend over FADE seconds. Someone off screen is not
- * animated until they come back into view.
+ * sitting, typing, emotes, now and then an idle variation; moves.ts), recoloured and
+ * wearing an accessory as their look says. Someone off screen is not animated until they come
+ * back into view.
  */
-export type Motion = { pose: string; speed: number; action?: string; emote?: string; talking?: boolean }
-
-const FADE = 0.3
-/** M11: starting and stopping blend a little longer, so walking eases in and out. */
-const FADE_MOVE = 0.42
-const MOVING = new Set(['idle', 'talk', 'walk_m', 'walk_f', 'jog'])
-/** M11: played once between standing and seated. */
-const TRANSITIONS = new Set(['sit_down', 'stand_up'])
 const REACH = 1.2   // metres: a sphere this big round the feet holds the whole body
 const EXTRA_MOVES = PEOPLE.moves.find((m) => m.set === 'extra') ?? CORE_MOVES
-const SECONDS = new Map(PEOPLE.moves.flatMap((m) => m.clips.map((c) => [c.name, c.seconds] as const)))
-
-/** All moves with the hips' travel scaled to each body, made once per body. */
-const fitted = new Map<string, Map<string, THREE.AnimationClip>>()
-function clipsFor(body: BodyInfo, source: THREE.AnimationClip[]): Map<string, THREE.AnimationClip> {
-  let clips = fitted.get(body.id)
-  if (clips) return clips
-  const k = hipsScale(body)
-  clips = new Map()
-  for (const clip of source) {
-    const c = clip.clone()
-    for (const t of c.tracks) if (t.name === 'Hips.position') t.values = t.values.map((v) => v * k)
-    clips.set(c.name, c)
-  }
-  fitted.set(body.id, clips)
-  return clips
-}
 
 /**
  * A recoloured copy of a body's material: the texture's brightness times the chosen colour, so
@@ -69,6 +45,10 @@ function tinted(source: THREE.Material, hex: string): THREE.Material {
 }
 
 const PARTS: LookPart[] = ['top', 'bottom', 'shoes', 'hair']
+/** Below this opacity a texel of hair is left out (see the traverse in Character). */
+const HAIR_CUT = 0.35
+/** Drawn after the glass walls (renderOrder 0), before the light overlay (Lighting, 5). */
+const HAIR_ORDER = 2
 
 const frustum = new THREE.Frustum()
 const projection = new THREE.Matrix4()
@@ -99,7 +79,7 @@ function Character({ bodyId, look, motion, waiting }: Props) {
   const extra = useGLTF(EXTRA_MOVES.url, false, true)
   const colours = look ? PARTS.map((p) => look[p] ?? '').join(',') : ''
   const accessory = look?.accessory ?? 'none'
-  const { model, cup } = useMemo(() => {
+  const model = useMemo(() => {
     const m = cloneSkinned(scene)
     const recolour = new Map<string, string>()
     colours.split(',').forEach((hex, i) => { if (hex) for (const name of meshesFor(body, PARTS[i])) recolour.set(name, hex) })
@@ -112,73 +92,36 @@ function Character({ bodyId, look, motion, waiting }: Props) {
         mesh.frustumCulled = false   // skinned bounds do not follow the moves; Body skips off-screen people itself
         const hex = recolour.get(mesh.name)
         if (hex && !Array.isArray(mesh.material)) mesh.material = tinted(mesh.material, hex)
+        // Hair is blended, and a blended card writes depth all over, its clear edges too: the
+        // ambient occlusion then reads that edge as solid and draws a grey rim round the head.
+        // Texels that are nearly clear are dropped instead, so only the hair itself is solid.
+        const material = mesh.material as THREE.Material
+        if (!Array.isArray(mesh.material) && material.transparent && material.alphaTest < HAIR_CUT) {
+          material.alphaTest = HAIR_CUT
+          material.needsUpdate = true
+        }
+        // All glass is one mesh, sorted by its centre in the middle of the office: a person beyond
+        // that had their hair drawn first, and the glass then left out wherever the hair was, its
+        // soft edge too, an untinted rim round the head. Hair comes after the glass.
+        if (material.transparent) mesh.renderOrder = HAIR_ORDER
       }
     })
     m.updateMatrixWorld(true)
     const head = m.getObjectByName('Head')
     if (head && accessory !== 'none') head.add(accessoryFor(accessory, head))
-    const hand = m.getObjectByName('LeftHand')
-    const held = hand ? cupFor(hand) : null
-    if (hand && held) { held.visible = false; hand.add(held) }
-    return { model: m, cup: held }
+    return m
   }, [scene, body, colours, accessory])
   const prepared = usePrepared(model)
-  const mixer = useMemo(() => new THREE.AnimationMixer(model), [model])
-  const clips = useMemo(() => clipsFor(body, [...core.animations, ...extra.animations]), [body, core.animations, extra.animations])
-  const playing = useRef<{ name: string; action: THREE.AnimationAction } | null>(null)
-  const pending = useRef(0)   // seconds not yet given to the mixer while off screen
-  const idle = useRef({ since: 0, variant: '', until: 0, next: 10 + Math.random() * 10 })
-  const change = useRef<{ seated: boolean | null; clip: string; until: number }>({ seated: null, clip: '', until: 0 })
+  const moves = useMemo(() => new Moves(model, body, clipsFor(body, [...core.animations, ...extra.animations])), [model, body, core.animations, extra.animations])
+  const pending = useRef(0)   // seconds the moves have not been given yet, while off screen
 
-  // stop on unmount, and forget what was playing so a remount (React StrictMode in development) starts it again
-  useEffect(() => () => { mixer.stopAllAction(); mixer.uncacheRoot(model); playing.current = null }, [mixer, model])
+  // stop on unmount; a remount (React StrictMode in development) starts again
+  useEffect(() => () => moves.stop(), [moves])
 
   useFrame(({ camera, gl, clock }, dt) => {
     const t0 = performance.now()
     peopleStats.frame(gl.info.render.frame)
-    const { pose, speed, action = '', emote = '', talking = false } = motion()
-    const chosen = clipFor(body, pose, speed, action, emote, talking)
-    let clip = chosen.clip
-    // Standing still a while: now and then an idle variation, then back to the idle.
-    const now = clock.elapsedTime
-    const id = idle.current
-    if (clip === 'idle') {
-      if (!id.since) id.since = now
-      if (!id.variant && now - id.since > id.next) {
-        id.variant = IDLE_VARIANTS[Math.floor(Math.random() * IDLE_VARIANTS.length)]
-        id.until = now + Math.min(8, SECONDS.get(id.variant) ?? 4)
-      }
-      if (id.variant && now < id.until) clip = id.variant
-      else if (id.variant) { id.variant = ''; id.since = now; id.next = 12 + Math.random() * 14 }
-    } else {
-      id.since = 0
-      id.variant = ''
-    }
-    // Sitting down or standing up: the move between, once, unless they walk off or emote.
-    const seated = SEATED.has(action)
-    const ch = change.current
-    if (ch.seated !== seated) {
-      const between = seated ? 'sit_down' : 'stand_up'
-      if (ch.seated !== null && clips.has(between)) { ch.clip = between; ch.until = now + (SECONDS.get(between) ?? 1.5) * 0.92 }
-      ch.seated = seated
-    }
-    if (ch.clip && (now >= ch.until || pose === 'walk' || pose === 'jog' || emote)) ch.clip = ''
-    if (ch.clip) clip = ch.clip
-    if (playing.current?.name !== clip) {
-      const next = clips.get(clip) ?? clips.get('idle')
-      if (next) {
-        const a = mixer.clipAction(next)
-        const once = TRANSITIONS.has(clip)
-        a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity)
-        a.clampWhenFinished = once
-        const fade = playing.current && MOVING.has(playing.current.name) && MOVING.has(clip) ? FADE_MOVE : FADE
-        a.reset().setEffectiveWeight(1).fadeIn(playing.current ? fade : 0).play()
-        playing.current?.action.fadeOut(fade)
-        playing.current = { name: clip, action: a }
-      }
-    }
-    if (playing.current) playing.current.action.timeScale = ch.clip ? 1 : chosen.rate
-    if (cup) cup.visible = action === 'drink'
+    const doing = motion()
     pending.current += dt
     model.getWorldPosition(sphere.center)
     sphere.center.y += 0.9
@@ -188,7 +131,7 @@ function Character({ bodyId, look, motion, waiting }: Props) {
     const visible = prepared && frustum.intersectsSphere(sphere)
     model.visible = visible
     if (visible) {
-      mixer.update(Math.min(pending.current, 1))
+      moves.update(Math.min(pending.current, 1), clock.elapsedTime, doing)
       pending.current = 0
     }
     peopleStats.count(visible, performance.now() - t0)

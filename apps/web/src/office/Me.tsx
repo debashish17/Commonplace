@@ -1,18 +1,18 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type * as THREE from 'three'
-import { EMOTES, OFFICE_WALK, SIT_REACH, seatLift, TICK_DT, canDrinkAt, inTheWay, screenToIntent, seatById, seatNear, seats, zoneAt, type Axis, type Point, type Seat } from '@office/shared'
+import { BODIES, EMOTES, OFFICE_WALK, SIT_FROM, SIT_REACH, TICK_DT, busySpot, hipsScale, inTheWay, screenToIntent, seatById, seatNear, seats, walkToSeat, zoneAt, type Axis, type PlayerView, type Point, type Seat } from '@office/shared'
 import { Predictor } from '../net/predict'
 import { liveKitRoom, useMedia } from '../calls/media'
-import { isOnline, myCall, send, useNet } from '../net/room'
-import { useApp } from '../app/store'
+import { adaSnap, isOnline, myCall, send, useNet } from '../net/room'
+import { inOffice, useApp } from '../app/store'
 import { useLook } from './look'
 import Person from './Person'
-import { turnToward } from './turn'
-import { avatar, useOfficeUi } from './state'
+import { Sitter, sitters } from './seating'
+import { FIRST, avatar, doing, useOfficeUi } from './state'
 
 /**
- * The local person: WASD or arrows (Shift jogs) and floor clicks, predicted with the shared
+ * The local person: WASD or arrows and floor clicks, predicted with the shared
  * `stepPlayer` at the server's tick and reconciled against each snapshot's `lastSeq`
  * (ARCHITECTURE 12.1 in the old repo; net/predict.ts). Offline it just walks locally.
  */
@@ -29,49 +29,85 @@ const me = {
   selfId: null as string | null,
   /** A click waiting for the next tick. */
   click: null as Point | null,
-  /** M9: the seat we are in (as the server has it), one we are walking to, a stand-up asked for. */
+  /** M9: the seat we are in (as the server has it), and how far onto it we are. */
   seat: '',
+  sitter: new Sitter(),
+  /** A seat we want to sit on, and whether we have set off for it. */
   sitOn: null as string | null,
-  standing: false,
+  onTheWay: false,
+  /** When we asked for it, and how often. */
+  askedAt: 0,
+  asked: 0,
+  standing: false,   // asked the server to
   afterStand: null as Point | null,
 }
 
-/** Seats other people are in. */
-function takenSeats(): Set<string> {
+/** Seats other people are in, and Ada. */
+export function takenSeats(): Set<string> {
   const { players, selfId } = useNet.getState()
-  return new Set(Object.values(players).filter((p) => p.id !== selfId && p.seat).map((p) => p.seat))
+  const taken = new Set(Object.values(players).filter((p) => p.id !== selfId && p.seat).map((p) => p.seat))
+  if (adaSnap.seat) taken.add(adaSnap.seat)
+  return taken
 }
 
-/** Click on a chair (M9): sit if near, else walk up to it and sit on arrival. */
+/** Click on a chair (M9): get up from another one, walk up to it, and sit down on arrival. */
 export function goSit(seat: Seat) {
-  if (takenSeats().has(seat.id)) return
-  if (me.seat) { send.sit(seat.id); return }
-  if (Math.hypot(avatar.x - seat.x, avatar.z - seat.z) <= SIT_REACH - 0.2) { send.sit(seat.id); return }
-  walkTo(seat.out)
+  if (takenSeats().has(seat.id) || me.seat === seat.id) return
   me.sitOn = seat.id
+  me.onTheWay = false
+  me.asked = 0
+  if (me.seat) standUp()
 }
 
-/** E (M9): stand up, sit in the chair beside you, or have a drink in a kitchen. What it does now: */
+function standUp() {
+  if (!me.standing) send.stand()
+  me.standing = true
+}
+
+/** On our feet with a seat in mind: walk to where it is got on from, once, and sit down there. */
+function towardsSeat(self: PlayerView) {
+  const seat = me.sitOn && seatById(me.sitOn), { sim } = me.predictor
+  if (!seat || takenSeats().has(seat.id) || me.asked > 5) { me.sitOn = null; return }
+  if (me.click || sim.speed > 0 || sim.route.length) return
+  const left = walkToSeat(sim, seat)
+  if (left < 0.1 || (me.onTheWay && left <= SIT_FROM)) {
+    // The server may have us a few steps behind still: it seats nobody who is not there.
+    const now = performance.now()
+    if (now - me.askedAt < 400 || walkToSeat(self, seat) > SIT_FROM) return
+    me.askedAt = now
+    me.asked++
+    send.sit(seat.id)
+  } else if (!me.onTheWay) {
+    me.click = seat.out
+    me.onTheWay = true
+  } else me.sitOn = null
+}
+
+/** E (M9): stand up, or sit in the chair beside you. What it does now: */
 export function eAction(): { label: string; run: () => void } | null {
-  if (me.seat) return { label: 'Stand up', run: () => { send.stand(); me.standing = true } }
-  // the tea point's own action comes first (M11: kitchens now have stools; click one to sit)
-  if (canDrinkAt(avatar) && avatar.speed === 0) return { label: avatar.action === 'drink' ? 'Put the cup down' : 'Have a drink', run: () => send.drink() }
+  if (me.seat) return { label: 'Stand up', run: standUp }
   const seat = seatNear(avatar, SIT_REACH - 0.2, takenSeats())
-  if (seat) return { label: seat.kind === 'desk' ? 'Sit at the desk' : 'Sit down', run: () => send.sit(seat.id) }
+  if (seat) return { label: seat.kind === 'desk' ? 'Sit at the desk' : 'Sit down', run: () => goSit(seat) }
   return null
 }
 
 /** Walk to a floor point (the nearest walkable one). */
 export function walkTo(point: Point) {
   const goal = OFFICE_WALK.nearestWalkable(point, 1.5)
-  if (goal) me.click = goal
+  if (!goal) return
+  me.click = goal
+  me.sitOn = null
 }
 
 const clamp = (n: number): Axis => (n > 0 ? 1 : n < 0 ? -1 : 0)
 
+/** Whom to walk round, as the server does (othersThan): everybody on their feet, chairs being pulled out, and Ada. */
 function others(): Point[] {
   const { players, selfId } = useNet.getState()
-  return Object.values(players).filter((p) => p.id !== selfId && inTheWay(p.pose)).map((p) => ({ x: p.x, z: p.z }))
+  const near = [...sitters.values()].filter((s) => s.busy).map((s) => busySpot(s.seat!))
+  for (const p of Object.values(players)) if (p.id !== selfId && !p.seat && inTheWay(p.pose)) near.push({ x: p.x, z: p.z })
+  if (!adaSnap.seat && (adaSnap.x || adaSnap.z)) near.push({ x: adaSnap.x, z: adaSnap.z })
+  return near
 }
 
 function step(held: Set<string>) {
@@ -83,17 +119,15 @@ function step(held: Set<string>) {
     const k = KEYS[code]
     if (k) { sx += k[0]; sy += k[1] }
   }
-  const run = held.has('ShiftLeft') || held.has('ShiftRight')
-  if (me.seat) {
+  if (sx || sy) me.sitOn = null
+  if (me.seat || !me.sitter.free) {
     // Seated: a move stands you up first (the server puts you beside the chair), then goes on.
-    if (sx || sy || me.click) {
-      if (me.click) me.afterStand = me.click
-      me.click = null
-      if (!me.standing) { send.stand(); me.standing = true }
-    }
+    if (me.click) me.afterStand = me.click
+    if (me.seat && (sx || sy || me.click)) standUp()
+    me.click = null
     return
   }
-  if (sx || sy) me.sitOn = null
+  if (me.afterStand) { me.click = me.afterStand; me.afterStand = null }
   if (me.click) {
     const { x, z } = me.click
     me.click = null
@@ -105,16 +139,16 @@ function step(held: Set<string>) {
   if (sx || sy) {
     const { dx, dz } = screenToIntent(clamp(sx), clamp(sy))
     const seq = p.nextSeq()
-    send.moveIntent(seq, dx, dz, run)
-    p.tick({ kind: 'intent', dx, dz, run }, seq, TICK_DT, near)
+    send.moveIntent(seq, dx, dz)
+    p.tick({ kind: 'intent', dx, dz }, seq, TICK_DT, near)
     me.heldSent = true
     return
   }
   if (me.heldSent) {
     me.heldSent = false
     const seq = p.nextSeq()
-    send.moveIntent(seq, 0, 0, false)
-    p.tick({ kind: 'intent', dx: 0, dz: 0, run: false }, seq, TICK_DT, near)
+    send.moveIntent(seq, 0, 0)
+    p.tick({ kind: 'intent', dx: 0, dz: 0 }, seq, TICK_DT, near)
     return
   }
   p.tick(null, null, TICK_DT, near)   // keep following a route with nothing to send
@@ -126,8 +160,8 @@ function useKeys() {
     const typing = (e: KeyboardEvent) =>
       e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
     const down = (e: KeyboardEvent) => {
-      if (typing(e) || useApp.getState().mode !== 'office') return
-      if (KEYS[e.code] || e.code.startsWith('Shift')) held.current.add(e.code)
+      if (typing(e) || !inOffice(useApp.getState())) return
+      if (KEYS[e.code]) held.current.add(e.code)
       if (KEYS[e.code]) e.preventDefault()
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
       if (e.code === 'KeyE') eAction()?.run()
@@ -149,6 +183,7 @@ function useKeys() {
 }
 
 const myMotion = () => avatar
+avatar.sitter = me.sitter
 
 export default function Me() {
   const held = useKeys()
@@ -160,6 +195,7 @@ export default function Me() {
   const talking = useMedia((s) => (selfId ? s.speaking.includes(selfId) : false))
   const bubble = useNet((s) => myCall(s)?.kind === 'call')
   const look = useLook(selfId)
+  const scale = useMemo(() => hipsScale(BODIES.find((b) => b.id === look.body) ?? BODIES[0]), [look.body])
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.25)
@@ -176,47 +212,44 @@ export default function Me() {
     if (self && isOnline() && self.seat !== me.seat) {
       // Sat down or stood up: the server moved us (to the chair, or beside it).
       me.seat = self.seat
+      if (me.seat && me.seat === me.sitOn) me.sitOn = null
       me.standing = false
       p.reset(self.x, self.z, self.facing)
       me.lastAcked = self.lastSeq
-      if (!self.seat && me.afterStand) { me.click = me.afterStand; me.afterStand = null }
     }
-    if (self && isOnline() && me.sitOn && !self.seat) {
-      const seat = seatById(me.sitOn)
-      if (!seat) me.sitOn = null
-      else if (p.sim.speed === 0 && p.sim.route.length === 0 && Math.hypot(avatar.x - seat.x, avatar.z - seat.z) <= SIT_REACH) { send.sit(seat.id); me.sitOn = null }
-    }
-    avatar.action = self?.action ?? ''
+    if (self && me.sitOn && isOnline() && !me.seat && me.sitter.seat === null) towardsSeat(self)
+    avatar.action = doing(self)
     avatar.emote = self?.emote ?? ''
     avatar.talking = Boolean(self && useMedia.getState().speaking.includes(self.id))
     if (self && isOnline() && self.lastSeq !== me.lastAcked) {
       me.lastAcked = self.lastSeq
       p.reconcile({ x: self.x, z: self.z, facing: self.facing, lastSeq: self.lastSeq })
     }
-    if (useApp.getState().mode !== 'office') held.current.clear()
+    if (!inOffice(useApp.getState())) held.current.clear()
     me.acc = Math.min(me.acc + dt, 0.25)
     while (me.acc >= TICK_DT) {
       me.acc -= TICK_DT
+      if (self && isOnline() && me.sitter.seat === null && p.seq === self.lastSeq) p.follow(self)
       step(held.current)
     }
     p.decay(dt)
-    const pos = p.draw(me.acc / TICK_DT)
-    avatar.x = pos.x
-    avatar.z = pos.z
+    const { sitter } = me
+    sitter.update(dt, me.seat, { ...p.draw(me.acc / TICK_DT), facing: p.sim.facing, speed: p.sim.speed }, scale)
+    avatar.x = sitter.x
+    avatar.z = sitter.z
     avatar.facing = p.sim.facing
     avatar.pose = p.sim.pose
-    avatar.speed = p.sim.speed
-    root.current?.position.set(avatar.x, avatar.action === 'sit' || avatar.action === 'type' ? seatLift(me.seat) : 0, avatar.z)   // M11: stools sit higher
-    // seated: face the desk at once; otherwise ease round (M11)
-    if (root.current) root.current.rotation.y = me.seat ? avatar.facing : turnToward(root.current.rotation.y, avatar.facing, dt)
+    avatar.speed = sitter.speed
+    root.current?.position.set(avatar.x, 0, avatar.z)
+    if (root.current) root.current.rotation.y = sitter.facing
     const zone = zoneAt(avatar.x, avatar.z)
     if (zone?.id !== useOfficeUi.getState().zone?.id) setZone(zone)
-  })
+  }, FIRST)
 
   return <Person ref={root} name={name || 'You'} bodyId={look.body} look={look} motion={myMotion} me video={bubble ? video : undefined} talking={talking} />
 }
 
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   // test hook for screenshots and e2e: __officeDebug.walkTo({x, z}), .avatar
-  (window as unknown as Record<string, unknown>).__officeDebug = { avatar, walkTo, goSit, seatNear, seats, eAction, players: () => useNet.getState().players, net: useNet, media: useMedia, send, lk: liveKitRoom }
+  (window as unknown as Record<string, unknown>).__officeDebug = { avatar, walkTo, goSit, seatNear, seats, eAction, sitter: me.sitter, players: () => useNet.getState().players, net: useNet, media: useMedia, send, lk: liveKitRoom }
 }

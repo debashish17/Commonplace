@@ -13,8 +13,12 @@ type AppState = {
   selected: PersonRef | null
   /** The chat channel open in Workspace Home. */
   channel: string
-  /** Workspace: the call stage fills the main area. */
+  /** Workspace: the meeting you are in fills Home's main area. */
   stage: boolean
+  /** The meeting you are in fills the screen, over either mode (calls/fullScreen.ts). */
+  full: boolean
+  /** Office: the faces of your meeting are put away, and the pill brings them back. */
+  folded: boolean
   setName: (name: string) => void
   setMode: (mode: Mode) => void
   setSection: (section: Section) => void
@@ -35,13 +39,18 @@ export const useApp = create<AppState>((set) => ({
   selected: null,
   channel: 'office',
   stage: false,
+  full: false,
+  folded: false,
   setName: (name) => {
     localStorage.setItem(NAME_KEY, name)
     set({ name })
   },
-  setMode: (mode) => set({ mode, selected: null }),
-  setSection: (section) => set({ section, mode: 'workspace' }),
+  setMode: (mode) => set({ mode, selected: null, full: false }),
+  setSection: (section) => set({ section, mode: 'workspace', full: false }),
   selectPerson: (selected) => set({ selected }),
-  openChannel: (channel) => set({ channel, mode: 'workspace', section: 'home', stage: false, selected: null }),
+  openChannel: (channel) => set({ channel, mode: 'workspace', section: 'home', stage: false, full: false, selected: null }),
   setStage: (stage) => set(stage ? { stage, mode: 'workspace', section: 'home' } : { stage }),
 }))
+
+/** Whether the 3D office is what you see: not under Workspace, nor under a meeting over the whole screen. */
+export const inOffice = (s: Pick<AppState, 'mode' | 'full'>): boolean => s.mode === 'office' && !s.full

@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "slug": "grass-clump",
+  "name": "Wild Grass Clump",
+  "category": "plants",
+  "tags": [
+    "plant",
+    "grass",
+    "tuft",
+    "meadow",
+    "verge",
+    "seed heads",
+    "nature",
+    "roadside"
+  ],
+  "description": "Tuft of mixed wild grasses, about 0.6 m tall: arching blades going from green to straw at the tips, with timothy, cock's-foot, meadow grass and Yorkshire fog seed heads.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-10-26",
+  "updated": "2026-10-26",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 0.925,
+    "y": 0.708,
+    "z": 0.993
+  },
+  "parts": [],
+  "animations": [],
+  "wind": true,
+  "preview": "/models/grass-clump/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/grass-clump/v1/lod0.glb",
+      "bytes": 882196,
+      "sha256": "c29abb5fec295815a295a92df096ceb0522e72c43d0bda3d7e7b4f4363ca4fb3",
+      "triangles": 4916
+    },
+    {
+      "lod": 1,
+      "path": "/models/grass-clump/v1/lod1.glb",
+      "bytes": 264404,
+      "sha256": "4da6d57ecf7138e85524ba459d72ff907f227892914afe9dc828a616af92110b",
+      "triangles": 718
+    },
+    {
+      "lod": 2,
+      "path": "/models/grass-clump/v1/lod2.glb",
+      "bytes": 505872,
+      "sha256": "52ae22acce7853d468307bd1ba2c3b4f90a9dba33724d764cc44e02fa412d870",
+      "triangles": 72
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-10-26",
+      "changes": "First release.",
+      "preview": "/models/grass-clump/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/grass-clump/v1/lod0.glb",
+          "bytes": 882196,
+          "sha256": "c29abb5fec295815a295a92df096ceb0522e72c43d0bda3d7e7b4f4363ca4fb3",
+          "triangles": 4916
+        },
+        {
+          "lod": 1,
+          "path": "/models/grass-clump/v1/lod1.glb",
+          "bytes": 264404,
+          "sha256": "4da6d57ecf7138e85524ba459d72ff907f227892914afe9dc828a616af92110b",
+          "triangles": 718
+        },
+        {
+          "lod": 2,
+          "path": "/models/grass-clump/v1/lod2.glb",
+          "bytes": 505872,
+          "sha256": "52ae22acce7853d468307bd1ba2c3b4f90a9dba33724d764cc44e02fa412d870",
+          "triangles": 72
+        }
+      ]
+    }
+  ]
+}

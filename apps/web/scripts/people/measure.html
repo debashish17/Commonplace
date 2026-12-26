@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Measure people</title>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+</head>
+<body>
+<script type="module">
+// How high the baked people sit and type and how stout they are, driven by bake.mjs (at the end of
+// a bake, or by itself with --measure). They are of different builds on the same moves, so what
+// they sit on and what their fingers strike is at different heights, and hands that lie in one's
+// lap are in another's belly; the app fits each of them to a chair, a desk and themselves by these
+// numbers.
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+const file = (url) => loader.loadAsync(url.replace('/assets/people/', '/people/'))
+const NEAR = 0.1   // metres: the underside this near the hips' middle is what is sat on
+
+/**
+ * Metres from the floor: `seat` to the underside of `body` in the seated move, `keys` to the lowest
+ * that its fingers get in the typing one. And `trunk`, seated, at the hips and up the spine: how far
+ * its front is before the bone, and half its width there.
+ */
+window.measure = async (body, moves) => {
+  const [{ scene }, { animations }] = await Promise.all([file(body.url), file(moves.url)])
+  const mixer = new THREE.AnimationMixer(scene)
+  const p = new THREE.Vector3()
+  /** Shows `see` every point that follows `bones`, at some times of a move. */
+  const points = (name, times, bones, see) => {
+    const clip = animations.find((c) => c.name === name).clone()
+    for (const t of clip.tracks) if (t.name === 'Hips.position') t.values = t.values.map((v) => (v * body.hipsHeight) / moves.hipsHeight)
+    mixer.stopAllAction()
+    mixer.clipAction(clip).play()
+    for (const time of times(clip.duration)) {
+      mixer.setTime(time)
+      scene.updateMatrixWorld(true)
+      scene.traverse((mesh) => {
+        if (!mesh.isSkinnedMesh) return
+        const { skinIndex, skinWeight, position } = mesh.geometry.attributes
+        for (let i = 0; i < position.count; i++) {
+          let most = 0
+          for (let j = 1; j < 4; j++) if (skinWeight.getComponent(i, j) > skinWeight.getComponent(i, most)) most = j
+          if (!bones.test(mesh.skeleton.bones[skinIndex.getComponent(i, most)].name)) continue
+          see(mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld))
+        }
+      })
+    }
+  }
+  const lowest = (name, times, bones, counts = () => true) => {
+    let low = Infinity
+    points(name, times, bones, (at) => { if (counts(at)) low = Math.min(low, at.y) })
+    return +low.toFixed(3)
+  }
+  const once = () => [1]
+  const seat = lowest('sit_idle', once, /^(Hips|Spine\d?|(Left|Right)UpLeg)(_\d+)?$/, ({ z }) => Math.abs(z) < NEAR)
+  const spine = ['Hips', 'Spine', 'Spine1', 'Spine2'].map((name) => ({ at: scene.getObjectByName(name).getWorldPosition(new THREE.Vector3()), front: 0, half: 0 }))
+  points('sit_idle', once, /^(Hips|Spine\d?|(Left|Right)Shoulder)(_\d+)?$/, ({ x, y, z }) => {
+    for (const s of spine) {
+      if (Math.abs(y - s.at.y) > 0.03) continue
+      if (Math.abs(x) < 0.12) s.front = Math.max(s.front, z - s.at.z)
+      if (z > s.at.z) s.half = Math.max(s.half, Math.abs(x))
+    }
+  })
+  return {
+    seat,
+    keys: lowest('type', (seconds) => Array.from({ length: 34 }, (_, i) => (i * seconds) / 34), /^(Left|Right)Hand/),
+    trunk: spine.map((s) => [+s.front.toFixed(3), +s.half.toFixed(3)]),
+  }
+}
+window.__ready = true
+</script>
+</body>
+</html>

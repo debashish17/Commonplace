@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "slug": "muscle-car",
+  "name": "Muscle Car",
+  "category": "vehicles",
+  "tags": [
+    "vehicle",
+    "car",
+    "muscle car",
+    "fastback",
+    "classic",
+    "v8",
+    "1960s",
+    "retro",
+    "american"
+  ],
+  "description": "Generic late 1960s V8 muscle car fastback, 4.75 m long and 1.90 m wide, in deep red with twin white stripes. A wide body with a long bonnet and scoop, a sloping fastback roof, chrome bumpers and dark five-spoke wheels.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-10-27",
+  "updated": "2026-10-27",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 2.16,
+    "y": 1.31,
+    "z": 4.9
+  },
+  "parts": [
+    "wheel_FL",
+    "wheel_FR",
+    "wheel_RL",
+    "wheel_RR",
+    "steer_FL",
+    "steer_FR",
+    "steering_wheel",
+    "door_L",
+    "door_R",
+    "bonnet",
+    "boot"
+  ],
+  "animations": [],
+  "wind": false,
+  "preview": "/models/muscle-car/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/muscle-car/v1/lod0.glb",
+      "bytes": 1656504,
+      "sha256": "ecf099c15c25ef42f42d5778932b2907307d03468c9abd86776c83db1f69c12d",
+      "triangles": 54908
+    },
+    {
+      "lod": 1,
+      "path": "/models/muscle-car/v1/lod1.glb",
+      "bytes": 310236,
+      "sha256": "51c027d41d8a07be99491784f1157f5f73c18f6a478cb11868c30d47b49e79ed",
+      "triangles": 14135
+    },
+    {
+      "lod": 2,
+      "path": "/models/muscle-car/v1/lod2.glb",
+      "bytes": 116064,
+      "sha256": "b6be8eecc7b9ca2984af4d3393955e74fc2a9ed98f9ac6201a57eab9f2d9da39",
+      "triangles": 4939
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-10-27",
+      "changes": "First release.",
+      "preview": "/models/muscle-car/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/muscle-car/v1/lod0.glb",
+          "bytes": 1656504,
+          "sha256": "ecf099c15c25ef42f42d5778932b2907307d03468c9abd86776c83db1f69c12d",
+          "triangles": 54908
+        },
+        {
+          "lod": 1,
+          "path": "/models/muscle-car/v1/lod1.glb",
+          "bytes": 310236,
+          "sha256": "51c027d41d8a07be99491784f1157f5f73c18f6a478cb11868c30d47b49e79ed",
+          "triangles": 14135
+        },
+        {
+          "lod": 2,
+          "path": "/models/muscle-car/v1/lod2.glb",
+          "bytes": 116064,
+          "sha256": "b6be8eecc7b9ca2984af4d3393955e74fc2a9ed98f9ac6201a57eab9f2d9da39",
+          "triangles": 4939
+        }
+      ]
+    }
+  ]
+}

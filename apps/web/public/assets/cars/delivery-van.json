@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "slug": "delivery-van",
+  "name": "High-Roof Delivery Van",
+  "category": "vehicles",
+  "tags": [
+    "vehicle",
+    "van",
+    "delivery",
+    "panel van",
+    "commercial",
+    "traffic"
+  ],
+  "description": "Generic high-roof panel van, 5.95 m long, 2.02 m wide and 2.55 m tall. Plain white with black bumpers, a short sloped bonnet, a sliding side door, twin rear doors and windowless cargo sides. Wheels and steering wheel turn.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "changes": "First release.",
+  "created": "2026-10-27",
+  "updated": "2026-10-27",
+  "units": "meters",
+  "up": "+Y",
+  "forward": "+Z",
+  "dimensions": {
+    "x": 2.455,
+    "y": 2.55,
+    "z": 5.948
+  },
+  "parts": [
+    "wheel_FL",
+    "wheel_FR",
+    "wheel_RL",
+    "wheel_RR",
+    "steering_wheel"
+  ],
+  "animations": [],
+  "wind": false,
+  "preview": "/models/delivery-van/v1/preview.webp",
+  "files": [
+    {
+      "lod": 0,
+      "path": "/models/delivery-van/v1/lod0.glb",
+      "bytes": 607240,
+      "sha256": "1d76ab54664f2762964e80972229297078a1a3756e3d202e6b7cc020af08afab",
+      "triangles": 38486
+    },
+    {
+      "lod": 1,
+      "path": "/models/delivery-van/v1/lod1.glb",
+      "bytes": 196028,
+      "sha256": "5629d3762a3c91f007bcc592ee362e1ec77788714777a59449748aa0e73327b0",
+      "triangles": 12034
+    },
+    {
+      "lod": 2,
+      "path": "/models/delivery-van/v1/lod2.glb",
+      "bytes": 66908,
+      "sha256": "4c6d165e7ed863c8aabba89af2b8e38ac4ec9f0529e4ee0c362161e6bc6c7d79",
+      "triangles": 3253
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "date": "2026-10-27",
+      "changes": "First release.",
+      "preview": "/models/delivery-van/v1/preview.webp",
+      "files": [
+        {
+          "lod": 0,
+          "path": "/models/delivery-van/v1/lod0.glb",
+          "bytes": 607240,
+          "sha256": "1d76ab54664f2762964e80972229297078a1a3756e3d202e6b7cc020af08afab",
+          "triangles": 38486
+        },
+        {
+          "lod": 1,
+          "path": "/models/delivery-van/v1/lod1.glb",
+          "bytes": 196028,
+          "sha256": "5629d3762a3c91f007bcc592ee362e1ec77788714777a59449748aa0e73327b0",
+          "triangles": 12034
+        },
+        {
+          "lod": 2,
+          "path": "/models/delivery-van/v1/lod2.glb",
+          "bytes": 66908,
+          "sha256": "4c6d165e7ed863c8aabba89af2b8e38ac4ec9f0529e4ee0c362161e6bc6c7d79",
+          "triangles": 3253
+        }
+      ]
+    }
+  ]
+}

@@ -71,14 +71,26 @@ describe("office world", () => {
   });
 
   it("puts a keyboard set on a desk in front of every desk chair, facing it", () => {
+    const on = (d: { x: number; z: number }, desks: typeof OBSTACLES) => desks.some((k) => d.x > k.x && d.x < k.x + k.w && d.z > k.z && d.z < k.z + k.d);
     const desks = OBSTACLES.filter((o) => o.id === "workstation.bench-desk-4");
-    expect(WORLD.desktops.length).toBe(desks.length * 4);
-    for (const d of WORLD.desktops) {
-      expect(desks.some((k) => d.x > k.x && d.x < k.x + k.w && d.z > k.z && d.z < k.z + k.d), `kit at (${d.x}, ${d.z})`).toBe(true);
+    const benches = WORLD.desktops.filter((d) => on(d, desks));
+    expect(benches.length).toBe(desks.length * 4);
+    for (const d of benches) {
       const towards = d.rotY === 0 ? 1 : -1;               // the person sits on this side
       const chair = FURNITURE.find((p) => p.part === "seating.task-chair-black"
         && Math.abs(p.x - d.x) < 0.05 && Math.sign(p.z - d.z) === towards && Math.abs(p.z - d.z) < 0.6);
       expect(chair, `chair for the kit at (${d.x}, ${d.z})`).toBeDefined();
+    }
+    // and on the desks of the reception, the focus rooms and the Acme room, in front of their screens
+    const single = OBSTACLES.filter((o) => ["workstation.standard-desk", "workstation.l-shape-desk"].includes(o.id));
+    const alone = WORLD.desktops.filter((d) => !on(d, desks));
+    expect(alone.length).toBe(5);
+    for (const d of alone) {
+      expect(on(d, single), `kit at (${d.x}, ${d.z})`).toBe(true);
+      const a = (d.rotY * Math.PI) / 180, ahead = (p: { x: number; z: number }) => (p.x - d.x) * Math.sin(a) + (p.z - d.z) * Math.cos(a);
+      const beside = (p: { x: number; z: number }) => Math.abs((p.x - d.x) * Math.cos(a) - (p.z - d.z) * Math.sin(a));
+      expect(FURNITURE.some((p) => p.part === "tech.monitor-single" && beside(p) < 0.05 && ahead(p) < 0 && ahead(p) > -0.4), `screen behind (${d.x}, ${d.z})`).toBe(true);
+      expect(FURNITURE.some((p) => /^seating\.(task|executive)-chair/.test(p.part) && beside(p) < 0.05 && ahead(p) > 0 && ahead(p) < 0.7), `chair for (${d.x}, ${d.z})`).toBe(true);
     }
   });
 

@@ -47,10 +47,10 @@ import {
   LookSet,
   BODIES,
   SEATED,
-  canDrinkAt,
+  busySpot,
   emoteClip,
   emoteSeconds,
-  SIT_REACH,
+  SIT_FROM,
   type Emote,
   type Look,
   SERVER_MESSAGE,
@@ -63,16 +63,19 @@ import {
   type Said,
   type TranscriptLineOut,
   TICK_DT,
-  ADA_DESK,
-  adaGoal,
-  planWalk,
-  stepAda,
   inTheWay,
+  onFeetIn,
+  seatedIn,
+  upIn,
   stepPlayer,
+  walkToSeat,
+  zoneAt,
   type Point,
   type Seat,
   type SimPlayer,
 } from "@office/shared";
+import { AdaMoves } from "./ada.js";
+import { Extras, type ExtrasView } from "./extras.js";
 import { FixedStep } from "./fixedStep.js";
 import { InputQueue } from "./inputs.js";
 import { OfficeState, PlayerState, type CallState } from "./schema.js";
@@ -104,10 +107,16 @@ type Session = {
   closedRooms: readonly string[];
   roomNames?: RoomPass["roomNames"];
   route: Point[];
+  /** See SimPlayer. */
+  held?: number;
   inputs: InputQueue<SimPlayer>;
   moveHits: number[];
   /** M9: when the emote playing ends (ms since epoch). */
   emoteUntil?: number;
+  /** The seat they went to last, when and from where; until `busy` they are in people's way there (ms since epoch). */
+  sat?: { seat: Seat; at: number; from: Point; busy: number };
+  /** When they are on their feet again (ms since epoch). */
+  onFeet?: number;
 };
 
 /**
@@ -176,8 +185,8 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.office = options.office ?? LOCAL_OFFICE;
     OfficeRoom.open.add(this);
     this.setState(new OfficeState());
-    this.state.ada.x = ADA_DESK.x;
-    this.state.ada.z = ADA_DESK.z;
+    this.ada = new AdaMoves(this.state.ada);
+    this.ada.start(this.floor);
     const { sql: settings, chat, journal, meetings } = OfficeRoom.services;
     if (settings) {
       settings`select layout, theme from public.office_settings where office_id = ${this.office}`.then(
@@ -257,10 +266,9 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     this.handle(CLIENT_MESSAGE.chatSend, ChatSend, (c, m) => void this.chat.post(c.sessionId, m.channel, m.text), talking, "Slow down a little: that message was not sent.");
     this.handle(CLIENT_MESSAGE.chatHistory, ChatHistoryRequest, (c, m) => void this.chat.history(c.sessionId, m.channel), reading);
     this.handle(CLIENT_MESSAGE.chatSeen, ChatSeen, (c, m) => void this.chat.seen(c.sessionId, m.channel), reading);
-    // M9: sitting, drinks, emotes and looks.
+    // M9: sitting, emotes and looks.
     this.handle(CLIENT_MESSAGE.sit, SitDown, (c, m) => this.sit(c, m.seatId), acting);
     this.onMessage(CLIENT_MESSAGE.stand, (c) => this.standUp(c.sessionId));
-    this.onMessage(CLIENT_MESSAGE.drink, (c) => this.drink(c.sessionId));
     this.handle(CLIENT_MESSAGE.emote, EmotePlay, (c, m) => this.emote(c.sessionId, m.emote), acting);
     this.handle(CLIENT_MESSAGE.lookSet, LookSet, (c, m) => this.setLook(c.sessionId, m.look), acting);
     this.handle(CLIENT_MESSAGE.officeSet, OfficeSet, (c, m) => this.onOfficeSet(c, m), acting);
@@ -331,6 +339,8 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     const { copies } = OfficeRoom.services;
     const { person } = OfficeRoom.access;
     if (this.cast || !copies || !person) return;
+    this.extras = new Extras(this.state.extras);
+    this.extras.start(Date.now(), this.extrasView());
     this.cast = new Cast(this.office, this.state, this.calls, {
       visitors: () => [...this.sessions.keys()].filter((id) => !isScripted(id)), // those whose connection dropped a moment ago, too
       floor: () => this.floor,
@@ -474,26 +484,22 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     return { id: call.id, place: call.place, privacy: call.privacy, members };
   }
 
-  private adaPath: Point[] = [];
-  private adaGoalKey = "desk";
+  /** The demo office's colleagues (extras.ts): only in a visitor's copy of the demo. */
+  private extras: Extras | null = null;
+  private extrasView(): ExtrasView {
+    return { floor: this.floor, others: (id) => this.othersThan(id), taken: (seat, id) => this.seatTaken(seat, id) };
+  }
+
   /** M8: Ada walks to the room of a business meeting, and back to her desk after. */
+  private ada!: AdaMoves;
   private stepAda(): void {
-    const ada = this.state.ada;
-    const goal = adaGoal([...this.state.calls.values()], this.floor.walk);
-    const key = goal.zoneId ?? "desk";
-    if (key !== this.adaGoalKey) {
-      this.adaGoalKey = key;
-      this.adaPath = planWalk({ x: ada.x, z: ada.z }, goal.point, this.floor.walk);
-    }
-    if (!this.adaPath.length && ada.speed === 0) return;
-    const next = stepAda({ x: ada.x, z: ada.z, facing: ada.facing, speed: ada.speed, path: this.adaPath }, TICK_DT);
-    this.adaPath = next.path;
-    ada.x = next.x;
-    ada.z = next.z;
-    ada.facing = next.facing;
-    ada.speed = next.speed;
-    ada.zoneId = next.path.length ? "" : goal.zoneId ?? "";
-    ada.activity = next.path.length ? "walking" : goal.zoneId ? "meeting" : "desk";
+    this.ada.step(Date.now(), {
+      floor: this.floor,
+      calls: [...this.state.calls.values()],
+      others: this.othersThan("ada"),
+      taken: (seat) => this.seatTaken(seat, "ada"),
+      standing: (zoneId) => [...this.state.players.values()].filter((p) => !p.seat && zoneAt(p.x, p.z)?.id === zoneId && this.state.calls.get(p.callId)?.place === zoneId).length,
+    });
   }
 
   private brainTimer: ReturnType<typeof setTimeout> | null = null;
@@ -583,9 +589,9 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     const session = this.sessions.get(client.sessionId);
     const parsed = MoveIntent.safeParse(message);
     if (!session || !parsed.success || !this.withinRate(session)) return;
-    const { seq, dx, dz, run } = parsed.data;
+    const { seq, dx, dz } = parsed.data;
     if (dx || dz) this.standUp(client.sessionId);
-    session.inputs.push({ input: { kind: "intent", dx, dz, run }, seq });
+    session.inputs.push({ input: { kind: "intent", dx, dz }, seq });
   }
 
   private onMoveTarget(client: Client, message: unknown): void {
@@ -619,6 +625,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
   /** One fixed step for everyone. Exposed for tests. */
   tick(): void {
     this.stepAda();
+    this.extras?.step(Date.now(), this.extrasView());
     for (const [id, player] of this.state.players.entries()) {
       const session = this.sessions.get(id);
       if (session) this.stepOne(player, session, this.othersThan(id));
@@ -633,6 +640,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       if (move.kind === "apply" || move.kind === "ack") player.lastSeq = move.seq;
       return;
     }
+    if (session.onFeet && Date.now() < session.onFeet) return; // still getting up: moves wait
     const sim: SimPlayer = {
       x: player.x,
       z: player.z,
@@ -640,6 +648,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       pose: player.pose,
       speed: player.speed,
       route: session.route,
+      held: session.held,
     };
     const move = session.inputs.next({ ...sim, route: [...sim.route] });
     if (move.kind === "ack") {
@@ -659,11 +668,8 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     player.pose = sim.pose;
     player.speed = sim.speed;
     session.route = sim.route;
-    if (sim.speed > 0) {
-      // Walking off ends a drink and any emote.
-      if (player.action === "drink") player.action = "";
-      if (player.emote) player.emote = "";
-    }
+    session.held = sim.held;
+    if (sim.speed > 0 && player.emote) player.emote = "";   // walking off ends it
   }
 
   /** M10: an admin changes the layout or theme; it is kept for the next start. */
@@ -699,7 +705,7 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
       this.floor = floorOf(next.layout);
       for (const [id, p] of this.state.players.entries()) {
         p.seat = "";
-        if (p.action !== "drink") p.action = "";
+        p.action = "";
         if (!this.floor.walk.isWalkable(p.x, p.z)) {
           const free = this.floor.walk.nearestWalkable({ x: p.x, z: p.z }, 3) ?? this.floor.spawn;
           p.x = free.x;
@@ -711,24 +717,26 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
           session.inputs = new InputQueue<SimPlayer>();
         }
       }
-      this.adaGoalKey = "";   // Ada plans her walk again on the next tick
+      this.ada.moved(this.floor);
+      this.extras?.moved(Date.now(), this.extrasView());
       this.cast?.moved();
       changed = true;
     }
     return changed;
   }
 
-  /** M9: sit in a seat near you, if it is free. A desk chair means typing. */
+  /** M9: on your feet, sit down in a seat beside you, if it is free. At a keyboard that means typing. */
   private sit(client: Client, seatId: string): void {
     const player = this.state.players.get(client.sessionId);
     const seat = this.floor.seat(seatId);
-    if (!player || !seat || player.seat === seat.id) return;
+    if (!player || !seat || player.seat) return;
     if (this.seatTaken(seat, player.id)) return void client.send(SERVER_MESSAGE.notice, { text: "Someone is sitting there." });
-    const from = player.seat ? this.floor.seat(player.seat)?.out ?? player : player;
-    if (Math.hypot(from.x - seat.x, from.z - seat.z) <= SIT_REACH) this.sitDown(player.id, seat);
+    if (walkToSeat(player, seat, this.floor.walk) <= SIT_FROM) this.sitDown(player.id, seat);
   }
 
   private seatTaken(seat: Seat, except: string): boolean {
+    if (except !== "ada" && this.state.ada.seat === seat.id) return true;
+    if (this.extras?.sitsIn(seat.id, except)) return true;
     return [...this.state.players.values()].some((p) => p.id !== except && p.seat === seat.id);
   }
 
@@ -736,6 +744,8 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     const player = this.state.players.get(sessionId);
     const session = this.sessions.get(sessionId);
     if (!player || !session) return;
+    const from = { x: player.x, z: player.z }, at = Date.now();
+    session.sat = { seat, at, from, busy: at + 1000 * seatedIn(seat, from) };
     player.x = seat.x;
     player.z = seat.z;
     player.facing = seat.facing;
@@ -748,25 +758,23 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     session.inputs = new InputQueue<SimPlayer>();
   }
 
-  /** M9: get up from a seat to its stand-up spot. */
+  /** M9: get up from a seat to its stand-up spot. That takes a moment, in which nobody walks yet. */
   private standUp(sessionId: string): void {
     const player = this.state.players.get(sessionId);
+    const session = this.sessions.get(sessionId);
     if (!player?.seat) return;
     const seat = this.floor.seat(player.seat);
     if (seat) {
       player.x = seat.out.x;
       player.z = seat.out.z;
+      if (session?.sat) {
+        session.onFeet = Date.now() + 1000 * onFeetIn(seat, session.sat.from, (Date.now() - session.sat.at) / 1000);
+        session.sat.busy = Date.now() + 1000 * upIn(seat);
+      }
     }
     player.seat = "";
     player.action = "";
     player.emote = "";
-  }
-
-  /** M9: have a drink (or put it down), in a kitchen. */
-  private drink(sessionId: string): void {
-    const player = this.state.players.get(sessionId);
-    if (!player || player.seat || !canDrinkAt(player)) return;
-    player.action = player.action === "drink" ? "" : "drink";
   }
 
   /** M9: play an emote; seated, only those with a seated version. */
@@ -791,10 +799,24 @@ export class OfficeRoom extends Room<{ state: OfficeState }> {
     }
   }
 
+  /** Whom to walk round: everybody on their feet, chairs being pulled out or pushed in, and Ada. */
   private othersThan(id: string): Point[] {
-    const others: Point[] = [];
+    const now = Date.now(), others: Point[] = [];
+    if (id !== "ada") {
+      const { ada } = this.state, chair = this.ada.busy(now);
+      if (chair) others.push(busySpot(chair));
+      if (!ada.seat) others.push({ x: ada.x, z: ada.z });
+    }
+    for (const one of this.extras?.where(now) ?? []) {
+      if (one.id === id) continue;
+      if (one.chair) others.push(busySpot(one.chair));
+      if (!one.seated) others.push(one.at);
+    }
     for (const [otherId, p] of this.state.players.entries()) {
-      if (otherId !== id && inTheWay(p.pose)) others.push({ x: p.x, z: p.z });
+      if (otherId === id) continue;
+      const sat = this.sessions.get(otherId)?.sat;
+      if (sat && now < sat.busy) others.push(busySpot(sat.seat));
+      if (!p.seat && inTheWay(p.pose)) others.push({ x: p.x, z: p.z });
     }
     return others;
   }
