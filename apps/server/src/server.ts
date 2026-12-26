@@ -1,7 +1,7 @@
 import { matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import express, { type Response } from "express";
-import { AgentRequest, AskRequest, DemoFriendsRequest, DemoJoinRequest, DemoSessionRequest, IngestRequest, SummaryRequest, type AuthConfig, type DemoKey, type DemoSession } from "@office/shared";
+import { AgentRequest, AskRequest, CHAT_MAX, DemoFriendsRequest, DemoJoinRequest, DemoSessionRequest, IngestRequest, SummaryRequest, type AuthConfig, type DemoKey, type DemoSession } from "@office/shared";
 import type { OfficeApi } from "./agent/http.js";
 import { AskError } from "./ask/http.js";
 import { faultOf } from "./ask/pipeline.js";
@@ -42,6 +42,14 @@ function answer(res: Response, path: string, work: Promise<unknown>): void {
   );
 }
 
+/**
+ * The socket every browser talks over. The library's own limit is 4 KB a message, and anything over
+ * it closes the connection: the longest chat message (CHAT_MAX characters, up to 3 bytes each in
+ * Hindi or Chinese) is 6 KB, so that limit cut people off mid-sentence. Room for it, and still a limit.
+ */
+export const MAX_MESSAGE_BYTES = Math.max(16 * 1024, CHAT_MAX * 3 + 1024);
+export const officeTransport = (): WebSocketTransport => new WebSocketTransport({ maxPayload: MAX_MESSAGE_BYTES });
+
 /** The one Node process: the Colyseus office room plus a small HTTP API. Builds, never listens. */
 export function createServer(options: ServerOptions): Server {
   const demoSignIns = new RateLimit(10, 60_000);
@@ -49,7 +57,7 @@ export function createServer(options: ServerOptions): Server {
   const demoVisits = new RateLimit(30, 60_000);
 
   const gameServer = new Server({
-    transport: new WebSocketTransport(),
+    transport: officeTransport(),
     express: (app) => {
       app.set("trust proxy", options.proxies ?? 0);
       app.use(express.json());
@@ -111,6 +119,14 @@ export function createServer(options: ServerOptions): Server {
           (session) => res.json(session),
           () => res.status(502).json({ error: "demo sign-in failed" }),
         );
+      });
+
+      // A body that is not JSON, or too big: say so in a line, as every other answer does, and not
+      // with Express's own page (which, outside production, shows the stack and the file paths).
+      app.use((e: { status?: number; type?: string }, _req: express.Request, res: Response, next: express.NextFunction) => {
+        if (res.headersSent) return next(e);
+        const status = e.status && e.status >= 400 && e.status < 500 ? e.status : 500;
+        res.status(status).json({ error: status === 413 ? "that is too big to send" : status < 500 ? "that request could not be read" : "that did not work right now: try again" });
       });
     },
   });

@@ -107,6 +107,16 @@ describe("the demo's door", () => {
     [server, base] = [open, address];
   });
 
+  it("answers a body it cannot read in a line of JSON, not with a page that shows the stack", async () => {
+    const post = (body: string) => fetch(`${base}/demo/join`, { method: "POST", headers: { "content-type": "application/json" }, body });
+    const broken = await post('{"code":');
+    expect(broken.status).toBe(400);
+    expect(await broken.json()).toEqual({ error: "that request could not be read" });
+    const big = await post(JSON.stringify({ code: "x".repeat(200_000) }));
+    expect(big.status).toBe(413);
+    expect(await big.json()).toEqual({ error: "that is too big to send" });
+  });
+
   it("is shut on a server without it", async () => {
     const [open, address] = [server, base];
     const shut = await start(false);
