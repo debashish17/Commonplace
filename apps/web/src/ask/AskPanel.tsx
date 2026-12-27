@@ -18,6 +18,13 @@ function useExamples(): string[] {
   ]
 }
 
+/** "tasks blocked, for Acme Co (3)", as the server says what it listed, in words: "Searched tasks blocked, for Acme Co: 3 found". */
+export function searched(looked: string): string {
+  const [, what, count] = /^(.*) \(([^()]*)\)$/.exec(looked) ?? [null, looked, null]
+  if (count === null) return `Searched ${what}`
+  return `Searched ${what}: ${count === '0' ? 'none found' : `${count} found`}`
+}
+
 /** Why there is no answer. An empty list was looked up in full, which is an answer in itself. */
 function whyNone({ looked, question }: AskResponse): string {
   const empty = looked?.match(/^(.*) \(0\)$/)?.[1]
@@ -39,7 +46,7 @@ function Answer({ answer, busy, onPick }: { answer: AskResponse; busy: boolean; 
       ) : (
         <>
           {answer.asOf && <p className="mut">As the records stood on {longDay(answer.asOf)}:</p>}
-          {answer.looked && <p className="mut">Looked up: {answer.looked}</p>}
+          {answer.looked && <p className="mut">{searched(answer.looked)}</p>}
           <ul className="claims">
             {answer.claims.map((c, i) => (
               <li key={i}>{c.text} {c.sources.map((n) => <sup key={n} className="cite">[{n}]</sup>)}</li>

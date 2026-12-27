@@ -65,7 +65,7 @@ function RoomDoor() {
   const label = people === 0 || access === 'open' ? `Join ${roomName(zoneId)}` : access === 'locked' ? 'Locked' : 'Knock'
   return (
     <div className="bubble door-bubble">
-      <span className="mut">{people ? `${people} inside` : 'Empty'}</span>
+      <span className="mut">{people ? `${people} in its call` : 'Nobody in its call yet'}</span>
       <button className="btn-dark small" disabled={label === 'Locked' && people > 0} onClick={() => send.joinRoom(zoneId)}>{label}</button>
     </div>
   )
@@ -91,7 +91,7 @@ export default function OfficeOverlay() {
       <div className="bubble where">{zone ? roomName(zone.id) : 'Office floor'}</div>
       <div className="call-pill-slot"><CallControls variant="pill" /></div>
       <div className="bubbles-right">
-        <button className="bubble" onClick={() => setSection('home')}>{count || 1} here</button>
+        <button className="bubble" onClick={() => setSection('home')} title="Signed in now; see them in Home">{count || 1} of the team here</button>
         <button className="bubble has-badge" onClick={() => openChannel('office')}>Messages{unread > 0 && <span className="corner-badge">{unread > 99 ? '99+' : unread}</span>}</button>
       </div>
       <PersonMenu />

@@ -44,6 +44,9 @@ function ctor(): RecognitionCtor | null {
 /** Only Chrome binds recognition to a given track; other browsers are not trusted with it. */
 const isChrome = () => typeof navigator !== 'undefined' && /\b(?:Chrome|HeadlessChrome)\/\d+/.test(navigator.userAgent) && !/\b(?:Edg|OPR|Brave)\//.test(navigator.userAgent)
 
+/** Whether what you say in a business call can be written down in this browser (Chrome only). */
+export const canTranscribe = (): boolean => isChrome() && ctor() !== null
+
 /** The English this browser is set to ("en-IN", "en-GB"): Chrome listens for the accent it is told. */
 export const spokenEnglish = (languages: readonly string[] = typeof navigator === 'undefined' ? [] : navigator.languages) =>
   languages.find((l) => /^en-[a-z]{2}$/i.test(l)) ?? 'en-US'

@@ -10,6 +10,8 @@ export const MEETING_PROMPT = `You take notes for a client-services team. Write 
 {"summary":"...","topics":[{"title":"a few words","clientId":id or null,"summary":"...","lines":[numbers],"proposals":[
   {"target":"milestone"|"task"|"promise","action":"update"|"create","targetId":id or null,"fields":{...},"summary":"short imperative line","line":number}]}]}
 - "summary": two or three plain sentences about the whole meeting.
+- Both summaries say what was agreed, not what was done: a change the meeting agreed only waits for a
+  person to approve it. Write "agreed to move training to 27 January", never "training was moved".
 - "topics": one per client the meeting discussed. "clientId" is that client's id from the records, or null
   when no client is clearly meant. "lines" lists the transcript line numbers the topic comes from. Its
   "summary" says what was said about it, with the reason when somebody gave one for a change, using only

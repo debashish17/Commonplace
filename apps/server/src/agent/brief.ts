@@ -9,11 +9,18 @@ import { dateColumn, happenedOn } from "../clock.js";
  */
 const weekday = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
-/** A meeting as this person may read it: its summary, or the topics they may see. */
+/**
+ * A meeting as this person may read it: its summary, or the topics they may see, and how many of the
+ * changes it proposed still wait for approval (a summary says what was agreed, never that it is done).
+ */
+/** After a meeting's summary: the changes it proposed that nobody has decided on yet. */
+export const waitingNote = (n: number) => (n ? ` (${n === 1 ? "1 change it proposed waits" : `${n} changes it proposed wait`} for approval)` : "");
+
 export function recentMeetings(tx: postgres.TransactionSql, limit: number) {
-  return tx<{ id: string; ended_at: Date; summary: string }[]>`
+  return tx<{ id: string; ended_at: Date; summary: string; waiting: number }[]>`
     select * from (
-      select m.id, m.ended_at, coalesce(s.text, (select string_agg(t.title || ': ' || t.summary, ' ' order by t.created_at) from public.meeting_topics t where t.meeting_id = m.id)) as summary
+      select m.id, m.ended_at, coalesce(s.text, (select string_agg(t.title || ': ' || t.summary, ' ' order by t.created_at) from public.meeting_topics t where t.meeting_id = m.id)) as summary,
+        (select count(*)::int from public.changes c where c.meeting_id = m.id and c.status = 'pending') as waiting
       from public.meetings m left join public.meeting_summaries s on s.meeting_id = m.id) seen
     where summary is not null order by ended_at desc limit ${limit}`;
 }
@@ -45,7 +52,7 @@ export async function buildBrief(sql: postgres.Sql, personId: string, today: str
         return { id: p.id, text: p.text, client: p.client, dueDate, overdue: dueDate < today, clientId: p.client_id };
       }),
       needsMe,
-      meetings: meetings.map((m) => ({ id: m.id, summary: m.summary, endedAt: m.ended_at.toISOString() })),
+      meetings: meetings.map((m) => ({ id: m.id, summary: m.summary, endedAt: m.ended_at.toISOString(), waiting: m.waiting })),
       first: [],
       lines: [],
     };
@@ -87,7 +94,7 @@ export function briefLines(brief: Brief, cite: (recordId: string) => string = ()
       : "You have no open tasks.",
     ...brief.promisesDue.map((p) => `${p.overdue ? "Overdue" : "Due"} ${weekday(p.dueDate)}: ${p.text} (${p.client})${cite(p.id)}.`),
     brief.needsMe ? `${brief.needsMe} change${brief.needsMe === 1 ? " waits" : "s wait"} for your approval.` : "Nothing waits for your approval.",
-    ...brief.meetings.map((m) => `Recent meeting: ${m.summary}`),
+    ...brief.meetings.map((m) => `Recent meeting: ${m.summary}${waitingNote(m.waiting)}`),
   ];
 }
 

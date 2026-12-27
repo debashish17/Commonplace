@@ -107,6 +107,9 @@ export function changedRecordName(change: { target: ChangeTarget; fields: Record
   return String(change.before?.[key] ?? change.fields[key] ?? "").trim();
 }
 
+/** What a new record of each kind starts as. */
+const NEW_STATUS: Partial<Record<ChangeTarget, string>> = { task: "todo", milestone: "upcoming", promise: "open" };
+
 /**
  * A change in one line, from its values: "Go-live: due date 12 Feb 2027". Written again when
  * somebody corrects a proposal, so the timeline never repeats the wording it replaced.
@@ -115,9 +118,11 @@ export function summaryOf(change: Parameters<typeof fieldChanges>[0], nameOf: (p
   const nameField = change.target === "task" ? "title" : change.target === "promise" ? "text" : "name";
   const name = (change.action === "create" ? String(change.fields[nameField] ?? "") : changedRecordName(change)).trim() || change.target;
   if (change.action === "delete") return `Delete ${change.target}: ${name}`.slice(0, 300);
+  const created = change.action === "create";
   const values = fieldChanges(change, nameOf)
-    .filter((v) => change.action !== "create" || (v.field !== nameField && v.to !== null))
-    .map((v) => `${v.label.charAt(0).toLowerCase()}${v.label.slice(1)} ${v.to ?? "none"}`)
+    // a new record says only what is not a matter of course: no "status Open" on a new promise
+    .filter((v) => !created || (v.field !== nameField && v.to !== null && !(v.field === "status" && change.fields.status === NEW_STATUS[change.target])))
+    .map((v) => (created && v.field === "due_date" ? `due ${v.to}` : `${v.label.charAt(0).toLowerCase()}${v.label.slice(1)} ${v.to ?? "none"}`))
     .join(", ");
   return `${change.action === "create" ? `New ${change.target}: ` : ""}${name}${values ? (change.action === "create" ? ` (${values})` : `: ${values}`) : ""}`.slice(0, 300);
 }

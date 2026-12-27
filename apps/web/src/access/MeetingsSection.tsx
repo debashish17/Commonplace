@@ -88,7 +88,7 @@ function MeetingPage({ meeting, me }: { meeting: Meeting; me: Me }) {
   return (
     <div className="placeholder meeting-page">
       <h2>{meetingTitle(meeting, rooms, nameOf)}</h2>
-      <p className="mut">{when(meeting)} · {meeting.attendees.map(nameOf).join(', ') || 'no signed-in attendees'} · notes by {meeting.extractor === 'fixture' ? 'the offline note-taker' : meeting.extractor.replace(/^[^:]*:/, '')}</p>
+      <p className="mut">{when(meeting)} · {meeting.attendees.map(nameOf).join(', ') || 'no signed-in attendees'} · notes by {meeting.extractor === 'fixture' ? 'the offline note-taker' : 'the AI note-taker'}</p>
       {meeting.summary ? <p>{meeting.summary}</p> : <p className="mut">You see the parts about clients open to you. The summary of the whole meeting stays with those who were there.</p>}
       <GuestsThere names={people.filter((p) => p.role === 'guest' && meeting.attendees.includes(p.id)).map((p) => p.name)}
         about={clients.filter((c) => meeting.topics.some((t) => t.clientId === c.id)).map((c) => c.name)} day={dayOf(meeting.endedAt)} />

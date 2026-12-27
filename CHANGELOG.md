@@ -1,5 +1,13 @@
 # Changelog
 
+## Product review fixes (2026-12-28)
+
+- **Nothing reads as done while it waits.** Meeting notes say what was agreed ("agreed to move training to 27 January"), and every list of recent meetings (My day, Ada, the connectors) says how many of a meeting's changes still wait for approval.
+- **Leaving the demo is asked about first.** In a visitor's copy the sign-out button is "Leave demo", and it says the office and what you did in it are gone once you leave.
+- **Notes need Chrome, and the call says so.** In a business call in another browser: "Your words are not written down here: use Chrome". The front page's notes point says Chrome too.
+- **Things to try** ticks a step only once the ones before it are done.
+- **Plainer words:** "notes by the AI note-taker" instead of the model's id; "Searched promises overdue, for Acme Co: none found" instead of "Looked up: … (0)"; "3 of the team here"; a room's door says "Nobody in its call yet" instead of "Empty"; a new record's summary leaves out its usual status ("New promise: Send Alex the plan (due 18 Jan)").
+
 ## Polish · People, moves and one front page (2026-12-27)
 
 - **A new person, Eric** (Renderpeople's free scan, rigged on the same skeleton): 13 bodies, 7 women and 6 men. He wears a suit and waistcoat and cannot be recoloured (one mesh).

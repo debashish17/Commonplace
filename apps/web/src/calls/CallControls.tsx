@@ -7,6 +7,7 @@ import { enterFull } from './fullScreen'
 import { talkAnyway, toggleCamera, toggleMic, useMedia } from './media'
 import { useFaces } from './MeetingGrid'
 import { callTitle, presence } from './people'
+import { canTranscribe } from './speech'
 import { CaptionStrip, SayLine } from './Transcriber'
 
 /** When this browser first saw each call, so every view of it shows the same running time. */
@@ -42,6 +43,9 @@ export function CallHead({ call, words }: { call: CallView; words?: boolean }) {
       <span className={`badge ${call.privacy}`} title={call.privacy === 'business' ? 'Business: Chrome sends what is said to an online service that turns it into text. The team gets notes and proposals after it ends.' : 'Personal: never recorded'}>
         {call.privacy === 'business' ? <><span className="rec-dot" />Transcribing</> : 'Personal'}
       </span>
+      {call.privacy === 'business' && !canTranscribe() && (
+        <span className="no-notes" title="Meeting notes are written from what Chrome hears. Open Commonplace in Chrome for your words to be in them.">Your words are not written down here: use Chrome</span>
+      )}
       <span className="mut">{count}{words && (count === 1 ? ' person' : ' people')} · {time}</span>
     </>
   )

@@ -17,7 +17,7 @@ const GROUPS: { id: string; title: string; lede: string; shown: ReactNode; items
     id: 'calls', title: 'Calls and meetings',
     lede: 'Click somebody to call them, or step into a room to join whoever is in it.', shown: <CallShown />,
     items: [
-      { what: 'Business calls take notes', how: 'What is said is written down with who said it, and the notes are there when the call ends. A personal call is never written down.' },
+      { what: 'Business calls take notes', how: 'What is said in Chrome is written down with who said it, and the notes are there when the call ends. A personal call is never written down.' },
       { what: 'Changes come out of meetings', how: 'A moved date or a new promise becomes a proposed change to the client’s record, waiting for a person.' },
       { what: 'Messages', how: 'To the whole office or one person, with a count of what you have not read.' },
     ],

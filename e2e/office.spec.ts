@@ -17,7 +17,7 @@ test("two people see each other walk, and the mode toggle switches the frame", a
   await enter(a, "Maya");
   await enter(b, "Arjun");
 
-  await expect(a.getByRole("button", { name: /\d+ here/ })).toBeVisible();
+  await expect(a.getByRole("button", { name: /\d+ of the team here/ })).toBeVisible();
   await b.waitForFunction(() =>
     Object.values((window as unknown as { __officeDebug: Debug }).__officeDebug.players()).some((p) => p.name === "Maya"),
   );

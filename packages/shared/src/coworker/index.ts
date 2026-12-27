@@ -107,7 +107,8 @@ export type Brief = {
   tasks: { id: string; title: string; project: string; client: string; status: string; dueDate: string | null; clientId: string }[];
   promisesDue: { id: string; text: string; client: string; dueDate: string; overdue: boolean; clientId: string }[];
   needsMe: number;
-  meetings: { id: string; summary: string; endedAt: string }[];
+  /** `waiting`: changes the meeting proposed that still wait for approval. */
+  meetings: { id: string; summary: string; endedAt: string; waiting: number }[];
   /** What to do first today, three at most, the most pressing first. */
   first: { text: string; open: "client" | "approvals"; clientId: string }[];
   lines: string[];

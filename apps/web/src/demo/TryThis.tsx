@@ -64,9 +64,11 @@ function Things() {
     { label: 'Let Ada draft the email to Acme', done: tried.has('ada'), go: () => openAda('Draft a short email to Alex at Acme about the new go-live date') },
     { label: 'See the office as Sam, a guest', done: tried.has('as'), go: () => void viewAs('guest') },
   ]
+  // a step is ticked only once the ones before it are: asking why Go-live moved means little before the meeting
+  const ticked = things.map((t, i) => t.done && things.slice(0, i).every((before) => before.done))
   return (
     <ol>
-      {things.map((t, i) => (
+      {things.map((t, i) => ({ ...t, done: ticked[i] })).map((t, i) => (
         <li key={t.label}>
           <button className={t.done ? 'step done' : 'step'} aria-label={t.done ? `${t.label}, done` : undefined} onClick={t.go}>
             <span className="step-n" aria-hidden="true">{t.done ? '✓' : i + 1}</span>{t.label}

@@ -34,6 +34,8 @@ describe("records (M4)", () => {
   it("writes a corrected change as its values say, not as it was first worded", () => {
     expect(summaryOf({ ...goLive, fields: { due_date: "2027-02-12" } }, nameOf)).toBe("Go-live: due date 12 Feb 2027");
     expect(summaryOf({ target: "task", action: "create", fields: { project_id: "p", title: "Renew the contract", owner_id: "m", due_date: null }, before: null }, nameOf)).toBe("New task: Renew the contract (owner Maya Patel)");
+    // a new record leaves out its usual status, and says when it is due in plain words
+    expect(summaryOf({ target: "promise", action: "create", fields: { client_id: "c", text: "Send Alex the plan", status: "open", due_date: "2027-01-18" }, before: null }, nameOf)).toBe("New promise: Send Alex the plan (due 18 Jan 2027)");
     expect(summaryOf({ target: "promise", action: "delete", fields: {}, before: { text: "Send the plan" } }, nameOf)).toBe("Delete promise: Send the plan");
   });
 

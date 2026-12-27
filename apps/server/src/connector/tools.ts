@@ -3,7 +3,7 @@ import { dmChannel, OFFICE_CHANNEL, type ConnectorArgs, type ConnectorTool, type
 import { asPerson } from "../access/asPerson.js";
 import { asItWas } from "../ask/history.js";
 import { faultOf, refreshSearch, search, type AskDeps } from "../ask/pipeline.js";
-import { recentMeetings } from "../agent/brief.js";
+import { recentMeetings, waitingNote } from "../agent/brief.js";
 import { clientFacts, factSources, matchClients, propose, visibleClients, type Ctx } from "../agent/tools.js";
 import { happenedDay, officeToday } from "../clock.js";
 import type { ChatDesk } from "../chat/desk.js";
@@ -73,7 +73,7 @@ export function connectorTools(deps: ConnectorDeps, me: Me) {
       return as(async (tx) => {
         const meetings = await recentMeetings(tx, limit);
         const topics = meetings.length ? await tx`select meeting_id, title from public.meeting_topics where meeting_id in ${tx(meetings.map((m) => m.id))} order by created_at` : [];
-        return meetings.map((m) => ({ id: m.id, ended: happenedDay(m.ended_at), summary: m.summary, topics: topics.filter((t) => t.meeting_id === m.id).map((t) => t.title as string) }));
+        return meetings.map((m) => ({ id: m.id, ended: happenedDay(m.ended_at), summary: `${m.summary}${waitingNote(m.waiting)}`, topics: topics.filter((t) => t.meeting_id === m.id).map((t) => t.title as string) }));
       });
     },
 

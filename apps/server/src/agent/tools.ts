@@ -6,7 +6,7 @@ import { recordText, valuesText, type Names } from "../ask/docs.js";
 import { asItWas } from "../ask/history.js";
 import { listed } from "../ask/lists.js";
 import { happenedDay } from "../clock.js";
-import { briefLines, buildBrief, recentMeetings } from "./brief.js";
+import { briefLines, buildBrief, recentMeetings, waitingNote } from "./brief.js";
 
 /**
  * Ada's tools (M8). Each reads as the person asking (row-level security), and numbers the records
@@ -172,7 +172,7 @@ export async function runTool(ctx: Ctx, step: AgentStep & { type: "tool" }): Pro
         const topics = meetings.length ? await tx`select id, client_id, meeting_id, title, summary from public.meeting_topics where meeting_id in ${tx(meetings.map((m) => m.id))}` : [];
         return meetings.map((m) => ({
           ended: happenedDay(m.ended_at),
-          summary: m.summary,
+          summary: `${m.summary}${waitingNote(m.waiting)}`,
           topics: addSources(ctx, topics.filter((t) => t.meeting_id === m.id).map((t) => ({ kind: "topic", refId: t.id, clientId: t.client_id, title: t.title, text: `Meeting on ${happenedDay(m.ended_at)}: ${t.summary}` }))),
         }));
       });

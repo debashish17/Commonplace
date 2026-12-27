@@ -637,3 +637,6 @@ tr:hover .as-text.reveal, tr:focus-within .as-text.reveal { opacity: 1; }
 h2 .as-text-edit, h3 .as-text-edit { font: inherit; height: auto; width: min(420px, 100%); }
 table.records td.end { white-space: nowrap; }
 table.records td.end .confirm { display: inline-flex; margin-left: 6px; }
+.waiting { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 9px; background: #f3e6d3; color: var(--oak-ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.leave-ask { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-radius: 10px; background: #fbeee2; color: var(--ink); font-size: 13px; }
+.no-notes { padding: 1px 8px; border-radius: 9px; background: #fbeee2; color: #8a3f1f; font-size: 12px; font-weight: 600; white-space: nowrap; }

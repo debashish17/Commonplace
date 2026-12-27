@@ -182,7 +182,7 @@ export function MyDayMain() {
           <section id="myday-meetings" aria-label="Recent meetings">
             <h3>Recent meetings</h3>
             {brief.meetings.length ? brief.meetings.map((m) => (
-              <div key={m.id} className="row"><span className="grow">{m.summary}</span><span className="mut">{dayOf(m.endedAt)}</span><button className="chip" onClick={() => openMeeting(m.id)}>Open</button></div>
+              <div key={m.id} className="row"><span className="grow">{m.summary}{m.waiting > 0 && <> <span className="waiting">{m.waiting === 1 ? '1 change waits' : `${m.waiting} changes wait`} for approval</span></>}</span><span className="mut">{dayOf(m.endedAt)}</span><button className="chip" onClick={() => openMeeting(m.id)}>Open</button></div>
             )) : <p className="mut">No meetings in the last two days.</p>}
           </section>
         </>
