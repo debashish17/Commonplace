@@ -102,6 +102,11 @@ address and lands in it as its admin, with "Set up your office"; she invites her
 her is yours to send. Without `--hosted` it is the local database. It says no when the address is already in an office
 or already owns one, or when an office has that name. Each office has its own AI allowance (`AI_TOKENS_PER_DAY`).
 
+The same is on the page's `/operator`, for the owner of the first office only (nothing links to it): every request and
+note with **Create office**, **Write back** and **Mark done**; every team office with its people, AI used and last
+activity, and **Delete** (type the name; never the first office; one with uploaded files names the Storage folders to
+delete first); and how the site is used, counted per day and page in `site_counts` with nothing about who.
+
 ## Settings of the server
 
 `pnpm hosted secrets` sends all of these but the last three.

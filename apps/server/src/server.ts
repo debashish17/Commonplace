@@ -1,13 +1,14 @@
 import { matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import express, { type Response } from "express";
-import { AgentRequest, AskRequest, CHAT_MAX, DemoFriendsRequest, DemoJoinRequest, DemoSessionRequest, IngestRequest, SummaryRequest, VisitorNote, type AuthConfig, type MyRequest, type DemoKey, type DemoSession } from "@office/shared";
+import { AgentRequest, AskRequest, CHAT_MAX, DemoFriendsRequest, DemoJoinRequest, DemoSessionRequest, IngestRequest, SummaryRequest, VisitorNote, SiteEvent, OperatorNewOffice, OperatorDeleteOffice, OperatorNoteDone, type AuthConfig, type MyRequest, type DemoKey, type DemoSession } from "@office/shared";
 import type { OfficeApi } from "./agent/http.js";
 import { AskError } from "./ask/http.js";
 import { faultOf } from "./ask/pipeline.js";
 import { connectorRoutes, type ConnectorOptions } from "./connector/http.js";
 import type { DemoDoor } from "./demo/door.js";
 import { RateLimit } from "./limits.js";
+import { OperatorRefusal, type OperatorDesk } from "./operator.js";
 import { OfficeRoom } from "./room/office.room.js";
 
 export type ServerOptions = {
@@ -34,6 +35,8 @@ export type ServerOptions = {
     mine: (personId: string) => Promise<MyRequest>;
     who: (token: string) => Promise<{ personId: string; email: string } | null>;
   } | null;
+  /** The operator's page (/operator) and the site's counts (POST /events). `verify` reads a sign-in. Absent: 503. */
+  operator?: { desk: OperatorDesk; verify: (token: string) => Promise<{ userId: string; clientId?: string }> } | null;
   /** How many proxies stand in front, so that limits count visitors and not the proxy. */
   proxies?: number;
 };
@@ -68,6 +71,7 @@ export function createServer(options: ServerOptions): Server {
   const demoStarts = new RateLimit(5, 10 * 60_000);
   const demoVisits = new RateLimit(30, 60_000);
   const notesSent = new RateLimit(5, 15 * 60_000);
+  const eventsSeen = new RateLimit(120, 60_000);
 
   const gameServer = new Server({
     transport: officeTransport(),
@@ -117,7 +121,7 @@ export function createServer(options: ServerOptions): Server {
           answer(res, path, run(options.demo, parsed.data, tokenOf(req.header("Authorization")) ?? ""));
         });
       };
-      visit("post", "/demo", nothing, "", demoStarts, (door) => door.start());
+      visit("post", "/demo", nothing, "", demoStarts, (door) => door.start().then((started) => { void options.operator?.desk.count("demo").catch(() => undefined); return started; }));
       visit("get", "/demo", nothing, "", demoVisits, (door, _, token) => door.mine(token));
       visit("post", "/demo/as", (b) => DemoSessionRequest.safeParse(b), "pick a demo person", demoVisits, (door, b, token) => door.as(token, b.person));
       visit("post", "/demo/friends", (b) => DemoFriendsRequest.safeParse(b), "that is not a link to a demo", demoVisits, (door, b) => door.friends(b.code));
@@ -149,7 +153,10 @@ export function createServer(options: ServerOptions): Server {
           return void res.status(400).json({ error: first?.code === "custom" ? `it needs ${first.message}` : "that could not be sent: check the email address and the length" });
         }
         if (!notesSent.allow(req.ip ?? "")) return void res.status(429).json({ error: "that is a lot at once: wait a few minutes and try again" });
-        notes.keep(parsed.data, from && { personId: from.personId }).then(() => res.json({ ok: true }), () => res.status(502).json({ error: "that did not go through right now: try again" }));
+        notes.keep(parsed.data, from && { personId: from.personId }).then(() => {
+          if (parsed.data.kind === "access") void options.operator?.desk.count("request").catch(() => undefined);
+          res.json({ ok: true });
+        }, () => res.status(502).json({ error: "that did not go through right now: try again" }));
       });
       app.get("/notes/mine", async (req, res) => {
         if (!options.notes) return void res.status(503).json({ error: "this needs the database" });
@@ -158,6 +165,38 @@ export function createServer(options: ServerOptions): Server {
         if (!from) return void res.status(401).json({ error: "sign in first" });
         answer(res, "/notes/mine", options.notes.mine(from.personId));
       });
+
+      // How the site is used: a page says it was visited, or a button clicked. One more for that day; nothing about who.
+      app.post("/events", (req, res) => {
+        if (!options.operator) return void res.status(204).end();
+        const parsed = SiteEvent.safeParse(req.body);
+        if (!parsed.success) return void res.status(400).json({ error: "not an event" });
+        if (!eventsSeen.allow(req.ip ?? "")) return void res.status(429).json({ error: "that is a lot at once" });
+        options.operator.desk.seen(parsed.data).then(() => res.status(204).end(), () => res.status(204).end());
+      });
+
+      /** The operator's own routes: the owner of the first office, and nobody else. */
+      const operating = <T,>(method: "get" | "post", path: string, parse: Check<T>, wrong: string, run: (desk: OperatorDesk, body: T) => Promise<unknown>) => {
+        app[method](path, async (req, res) => {
+          const op = options.operator;
+          if (!op) return void res.status(503).json({ error: "this needs the database" });
+          const token = tokenOf(req.header("Authorization"));
+          const signed = token ? await op.verify(token).catch(() => null) : null;
+          if (!signed || signed.clientId) return void res.status(401).json({ error: "sign in first" });
+          if (!(await op.desk.isOperator(signed.userId).catch(() => false))) return void res.status(403).json({ error: "this page is for the person who runs this Commonplace" });
+          const parsed = parse(req.body);
+          if (!parsed.success) return void res.status(400).json({ error: wrong });
+          run(op.desk, parsed.data).then(
+            (out) => res.json(out ?? { ok: true }),
+            (e: unknown) => res.status(e instanceof OperatorRefusal || (e instanceof Error && /already|called|not an email|1 to 60/.test(e.message)) ? 400 : 500)
+              .json({ error: e instanceof Error && !(e as { code?: string }).code ? e.message : "that did not work right now: try again" }),
+          );
+        });
+      };
+      operating("get", "/operator", nothing, "", (desk) => desk.view());
+      operating("post", "/operator/offices", (b) => OperatorNewOffice.safeParse(b), "a name and an email address", (desk, b) => desk.makeOffice(b.name, b.email));
+      operating("post", "/operator/offices/delete", (b) => OperatorDeleteOffice.safeParse(b), "which office?", (desk, b) => desk.deleteOffice(b.id, b.name).then(() => ({ ok: true })));
+      operating("post", "/operator/notes", (b) => OperatorNoteDone.safeParse(b), "which note?", (desk, b) => desk.noteDone(b.id, b.done).then(() => ({ ok: true })));
 
       if (options.connector) connectorRoutes(app, options.connector);
 

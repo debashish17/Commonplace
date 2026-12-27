@@ -1,5 +1,13 @@
 # Changelog
 
+## The operator's page (2026-12-28)
+
+- **`/operator`**, for the owner of the first office only: the requests, feedback and messages sent from the site (Create office, Write back, Mark done); every team office with its owner, people, clients, meetings, AI used and when it was last active (Delete, by typing its name; never the first office; one with uploaded files names the folders to delete in Supabase first); and how the site is used.
+- **Counted, not tracked:** page visits, clicks on the site's buttons, demos started, sign-ins (by Google or email), office requests and offices made, as one number per day, page and label in `site_counts`. No person, no address, no cookie.
+- **Under the hood, rewritten** for engineers, as rows of words beside a picture: the five parts, one meeting end to end in seven steps, six decisions with what each cost (each with a picture: the real row-level rule, a proposal, a cited answer, a step on the 20 Hz server, the speech numbers, offices in one database), the measured results, the connector's tools and the stack.
+- On a laptop or desktop each section of both pages, and each feature on the front page, is one screen tall with its content in the middle; taller ones grow, phones keep the plain flow. Pricing and Get in touch sit in the middle of the window and fit it down to 720 pixels high.
+- **Security, rewritten** in the same rows: a table of who can do what (admin, member, guest, a connected Claude or ChatGPT), how each protection is enforced, and what it does not have yet. Where data goes and is kept is on /privacy, which is unchanged.
+
 ## Signing in with no office yet (2026-12-28)
 
 - **Continue with Google** on the sign-in page, once Google is turned on at Supabase (`pnpm hosted addresses` does it from `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env.hosted.local`). Google says who you are, so no email has to be sent.

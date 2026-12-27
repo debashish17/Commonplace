@@ -1,0 +1,69 @@
+/* "/operator": the operator's page (Operator.tsx). Dense and plain: a tool, not a page to persuade. */
+.front.op .op-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; max-width: none; }
+.front.op .op-head h1 { font-size: clamp(34px, 3.4vw, 49px); }
+.front.op main { gap: 40px; }
+.op .op-gate, .op .op-wait { padding: 0 var(--edge); display: grid; gap: 14px; justify-items: start; font-size: 17px; }
+.op .op-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 0 var(--edge); }
+.op .op-tile { display: grid; gap: 4px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--white); }
+.op .op-tile strong { font-size: 30px; font-weight: 740; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.op .op-tile span { color: var(--mut); font-size: 14px; }
+.op .op-part { display: grid; gap: 14px; padding: 0 var(--edge); }
+.op .op-part h2 { font-size: 22px; font-weight: 720; letter-spacing: -.01em; }
+.op .op-part h2 .op-mut { font-size: 16px; font-weight: 500; }
+.op .op-mut { color: var(--mut); }
+.op .op-note { font-size: 14px; }
+.op .op-none { color: var(--mut); }
+.op .op-error { color: #a1281f; font-weight: 560; }
+.op .op-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #ece7dd; color: #4a4843; font-size: 12px; font-weight: 600; vertical-align: 2px; }
+
+.op .op-notes { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line); border-radius: 14px; background: var(--white); overflow: hidden; }
+.op .op-notes > li { display: grid; gap: 8px; padding: 16px 18px; }
+.op .op-notes > li + li { border-top: 1px solid var(--line); }
+.op .op-notes > li.done { background: #faf8f4; }
+.op .op-notes > li.done .op-who, .op .op-notes > li.done .op-message, .op .op-notes > li.done .op-team { color: var(--mut); }
+.op .op-note-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.op .op-kind { padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #ece7dd; color: #4a4843; }
+.op .op-kind.access { background: #f6e8d6; color: #573714; }
+.op .op-kind.feedback { background: #e3ecf3; color: #2d4a60; }
+.op .op-who { font-weight: 640; }
+.op .op-when { margin-left: auto; font-size: 14px; }
+.op .op-team { font-weight: 560; }
+.op .op-message { white-space: pre-wrap; max-width: 70ch; color: var(--text); }
+.op .op-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.front.op .op-actions .btn-dark, .front.op .op-actions .btn-plain { height: 38px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
+.op .op-make { display: grid; gap: 10px; margin-top: 4px; padding: 14px 16px; border-radius: 12px; background: #f6f2ea; max-width: 34rem; }
+.op .op-make label { display: grid; gap: 6px; font-size: 14px; font-weight: 640; }
+.op .op-make input { height: 42px; padding: 0 12px; border: 1px solid #b9b5aa; border-radius: 10px; background: var(--white); font: inherit; font-size: 16px; font-weight: 400; }
+.op .op-make input:focus-visible { outline: 2px solid var(--oak-ink); outline-offset: 1px; }
+.op .op-delete { background: #fbecea; }
+.op .op-danger { color: #a1281f; }
+.front.op .op-danger-btn { background: #a1281f; border-color: #a1281f; }
+.front.op .op-danger-btn:hover:not([disabled]) { background: #86211a; }
+.op button[disabled] { opacity: .55; cursor: default; }
+
+.op .op-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--white); }
+.op .op-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.op .op-table th, .op .op-table td { padding: 10px 14px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.op .op-table thead th { font-size: 13px; font-weight: 640; color: var(--mut); background: #faf8f4; }
+.op .op-table tbody tr:last-child > * { border-bottom: 0; }
+.op .op-table tbody th { font-weight: 640; }
+.op .num { text-align: right; font-variant-numeric: tabular-nums; }
+.op .op-table .num { text-align: right; }
+
+.op .op-funnel { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 46rem; }
+.op .op-funnel li { display: grid; grid-template-columns: 10rem 1fr 4.5rem; align-items: center; gap: 12px; }
+.op .op-funnel-label { font-size: 15px; }
+.op .op-funnel-bar { height: 14px; border-radius: 4px; background: #ece7dd; overflow: hidden; }
+.op .op-funnel-bar span { display: block; height: 100%; border-radius: 4px; background: var(--oak-ink); }
+.op .op-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.op .op-top { display: grid; gap: 8px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--white); align-content: start; }
+.op .op-top h3 { font-size: 16px; font-weight: 700; }
+.op .op-top ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.op .op-top li { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+.op .op-days th, .op .op-days td { padding: 7px 14px; }
+
+@media (max-width: 900px) {
+  .op .op-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .op .op-two { grid-template-columns: 1fr; }
+  .op .op-funnel li { grid-template-columns: 8rem 1fr 3.5rem; }
+}

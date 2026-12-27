@@ -21,7 +21,7 @@ export async function isDemo(sql: postgres.Sql, office: string): Promise<boolean
 }
 
 /** The team's own office: the first one there is. */
-export async function homeOffice(sql: postgres.Sql): Promise<string> {
+export async function homeOffice(sql: postgres.Sql | postgres.TransactionSql): Promise<string> {
   const [row] = await sql`select id from public.offices where kind = 'team' order by created_at, id limit 1`;
   if (!row) throw new Error("the database has no office: run the migrations");
   return row.id as string;

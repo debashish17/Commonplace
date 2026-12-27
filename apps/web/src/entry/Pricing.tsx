@@ -17,7 +17,7 @@ const INCLUDED = [
 export default function Pricing() {
   const way = useWayIn()
   return (
-    <Site title="Pricing · Commonplace" className="doc">
+    <Site title="Pricing · Commonplace" className="doc pricing">
       <header className="doc-head">
         <h1>Free while in early access</h1>
         <p>One plan, with everything in it, for teams of 2 to 15. Early access is by invitation: try the demo first, and <a {...link('/contact?kind=access')}>request access</a> for an office of your own.</p>

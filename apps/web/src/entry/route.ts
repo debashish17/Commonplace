@@ -10,7 +10,7 @@ export const SITE_PAGES = ['/pricing', '/security', '/engineering', '/contact', 
 const MOVED: Record<string, string> = { '/features': '/#features', '/how-it-works': '/engineering' }
 /** M12: where Claude or ChatGPT asks to connect (auth/Consent.tsx; supabase/config.toml names it). */
 export const CONSENT_PAGE = '/oauth/consent'
-const PAGES = ['/', ...SITE_PAGES, '/demo', '/login', '/office', CONSENT_PAGE]
+const PAGES = ['/', ...SITE_PAGES, '/demo', '/login', '/office', '/operator', CONSENT_PAGE]
 
 const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((listener) => listener())
@@ -58,9 +58,10 @@ export const inOffice = (path: string): boolean => path === '/office' || path.st
 
 const AFTER_SIGN_IN = 'commonplace.after-sign-in'
 /** An address inside the office that needs signing in first: kept, and gone to once signed in. */
-export const keepForSignIn = (path: string): void => { if (path.startsWith('/office/')) sessionStorage.setItem(AFTER_SIGN_IN, path) }
+const KEPT = (path: string) => path.startsWith('/office/') || path === '/operator'
+export const keepForSignIn = (path: string): void => { if (KEPT(path)) sessionStorage.setItem(AFTER_SIGN_IN, path) }
 export function afterSignIn(): string {
   const kept = sessionStorage.getItem(AFTER_SIGN_IN)
   sessionStorage.removeItem(AFTER_SIGN_IN)
-  return kept?.startsWith('/office/') ? kept : '/office'
+  return kept && KEPT(kept) ? kept : '/office'
 }

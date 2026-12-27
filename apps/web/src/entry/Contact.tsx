@@ -60,7 +60,7 @@ export default function Contact() {
     }
   }
   return (
-    <Site title="Get in touch · Commonplace" className="doc">
+    <Site title="Get in touch · Commonplace" className="doc contact-page">
       <header className="doc-head">
         <h1>Get in touch</h1>
         <p>Commonplace is built by one developer, and it is there to be tried. Ask for an office for your team, say what you made of the demo, or just write.</p>

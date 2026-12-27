@@ -311,8 +311,8 @@ html.page ::selection { background: #f0d3b0; color: var(--ink); }
 
 /* Features, as a part of the front page (it was a page until 2026-12-27) */
 .front .front-part { display: grid; gap: clamp(64px, 7vw, 112px); margin-top: clamp(96px, 10vw, 160px); scroll-margin-top: 24px; }
-.front .front-part > .doc-head { padding-top: 0; }
-.front .front-part > .doc-head h2 { font-size: clamp(40px, 5.4vw, 76px); line-height: 1; letter-spacing: -.035em; font-weight: 740; }
+.front .front-part > .doc-head, .front .feature-screen > .doc-head { padding-top: 0; }
+.front .front-part > .doc-head h2, .front .feature-screen > .doc-head h2 { font-size: clamp(40px, 5.4vw, 76px); line-height: 1; letter-spacing: -.035em; font-weight: 740; }
 .front .front-part h3 { font-family: var(--display); color: var(--ink); text-wrap: balance; margin: 0; font-size: clamp(26px, 2.6vw, 40px); line-height: 1.08; letter-spacing: -.025em; font-weight: 700; }
 /* the seven decisions: four and three, rather than three, three and one */
 @media (min-width: 1200px) { .front.doc .built dl { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -452,3 +452,28 @@ html.page ::selection { background: #f0d3b0; color: var(--ink); }
 .front .phone-first a:not([class]) { color: var(--oak-ink); font-weight: 600; text-underline-offset: 3px; }
 .front .doc-foot { padding: 0 var(--edge); }
 .front .doc-head a:not([class]), .front .doc-foot a:not([class]) { color: var(--oak-ink); font-weight: 600; text-underline-offset: 3px; }
+
+/* One section, one screen (2026-12-28), as on /engineering and /security: on a laptop or desktop
+   each feature fills the window with its content in the middle (the heading shares the first),
+   and Pricing and Contact sit in the middle of the window. Phones keep the plain flow. */
+.front .feature-screen { display: grid; gap: clamp(48px, 6vw, 88px); }
+@media (min-width: 1000px) and (min-height: 640px) {
+  .front .front-part { gap: 0; }
+  .front .feature, .front .feature-screen { min-height: 100svh; box-sizing: border-box; padding-top: clamp(48px, 7vh, 96px); padding-bottom: clamp(48px, 7vh, 96px); }
+  .front .feature-screen { align-content: center; gap: clamp(32px, 5vh, 64px); }
+  .front .feature-screen > .feature { min-height: 0; padding-top: 0; padding-bottom: 0; }
+  .front .feature-screen { padding-top: clamp(24px, 4vh, 56px); padding-bottom: clamp(24px, 4vh, 56px); gap: clamp(24px, 4vh, 48px); }
+  .front .feature-screen > .doc-head { gap: 12px; }
+  .front .feature-screen > .doc-head h2 { font-size: min(clamp(40px, 5.4vw, 76px), 7.2vh); }
+  .front.pricing main, .front.contact-page main { min-height: calc(100svh - 80px); display: flex; flex-direction: column; justify-content: center; padding-bottom: clamp(40px, 6vh, 80px); box-sizing: border-box; }
+  .front.pricing main > .doc-head, .front.contact-page main > .doc-head { padding-top: clamp(24px, 5vh, 64px); }
+  .front.pricing main, .front.contact-page main { gap: clamp(32px, 5vh, 64px); }
+  .front.pricing .doc-head h1, .front.contact-page .doc-head h1 { font-size: min(clamp(40px, 5.4vw, 76px), 8vh); }
+  .front.pricing main > .doc-head { max-width: none; }
+  .front.pricing main > .doc-head p { max-width: 40rem; }
+}
+@media (min-width: 1000px) and (min-height: 640px) and (max-height: 820px) {
+  .front.pricing .plan-card { gap: 12px; padding: 24px 32px; }
+  .front.pricing .plan-card ul { gap: 6px; }
+  .front.contact-page .contact textarea { height: 120px; min-height: 100px; }
+}

@@ -5,6 +5,7 @@ import type { JoinAs } from '../net/room'
 import { serverUrl } from '../net/server'
 import { CONSENT_PAGE } from '../entry/route'
 import { useNet } from '../net/state'
+import { countSignIn } from '../entry/count'
 
 /**
  * Sign-in (M3). The browser holds only the public anon key; the database's row-level security
@@ -137,6 +138,8 @@ export const demoOver = 'This demo office has closed.'
 
 async function lookUp(session: Session): Promise<void> {
   useAuth.setState({ phase: 'checking', error: null })
+  // not the demo's own accounts: those are counted as demos
+  if (!inDemoCopy(session.user.email)) countSignIn(session.user.id, String(session.user.app_metadata?.provider ?? 'email'))
   const name = (session.user.user_metadata?.name as string | undefined) ?? null
   const { data, error } = await supabase!.rpc('claim_membership', { display_name: name })
   if (error || !data) {

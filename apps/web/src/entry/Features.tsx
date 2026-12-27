@@ -64,20 +64,28 @@ const GROUPS: { id: string; title: string; lede: string; shown: ReactNode; items
 export default function Features() {
   return (
     <section id="features" className="front-part" aria-labelledby="features-head">
-      <header className="doc-head">
-        <h2 id="features-head">Everything a small team does all day, in one place</h2>
-        <p>Commonplace is an office, a phone, a chat, a client list and a memory, for teams of 2 to 15 who work for clients.</p>
-      </header>
-      {GROUPS.map((g, i) => (
-        <section key={g.id} className={`feature${i % 2 ? ' flip' : ''}`} aria-labelledby={g.id}>
-          <div className="feature-words">
-            <h3 id={g.id}>{g.title}</h3>
-            <p className="feature-lede">{g.lede}</p>
-            <dl>{g.items.map((it) => <div key={it.what}><dt>{it.what}</dt><dd>{it.how}</dd></div>)}</dl>
+      {GROUPS.map((g, i) => {
+        const feature = (
+          <section key={g.id} className={`feature${i % 2 ? ' flip' : ''}`} aria-labelledby={g.id}>
+            <div className="feature-words">
+              <h3 id={g.id}>{g.title}</h3>
+              <p className="feature-lede">{g.lede}</p>
+              <dl>{g.items.map((it) => <div key={it.what}><dt>{it.what}</dt><dd>{it.how}</dd></div>)}</dl>
+            </div>
+            <div className="feature-shown">{g.shown}</div>
+          </section>
+        )
+        // the heading shares the first feature's screen, so it never stands alone
+        return i > 0 ? feature : (
+          <div key="first" className="feature-screen">
+            <header className="doc-head">
+              <h2 id="features-head">Everything a small team does all day, in one place</h2>
+              <p>Commonplace is an office, a phone, a chat, a client list and a memory, for teams of 2 to 15 who work for clients.</p>
+            </header>
+            {feature}
           </div>
-          <div className="feature-shown">{g.shown}</div>
-        </section>
-      ))}
+        )
+      })}
     </section>
   )
 }

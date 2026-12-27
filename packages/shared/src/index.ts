@@ -20,3 +20,4 @@ export * from "./coworker/index.js";
 export * from "./usage/index.js";
 export * from "./connector/index.js";
 export * from "./notes/index.js";
+export * from "./operator/index.js";

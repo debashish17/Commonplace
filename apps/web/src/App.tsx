@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import JoinScreen from './app/JoinScreen'
 import { useApp } from './app/store'
 import Consent from './auth/Consent'
@@ -11,6 +11,8 @@ import Contact from './entry/Contact'
 import { PhoneFirst } from './entry/PhoneScreen'
 import Privacy from './entry/Privacy'
 import Terms from './entry/Terms'
+import { countClicks, countVisit } from './entry/count'
+const Operator = lazy(() => import('./operator/Operator'))
 import Security from './entry/Security'
 import UnderTheHood from './entry/HowItWorks'
 import { Office, prepareOffice } from './entry/office'
@@ -26,7 +28,9 @@ export default function App() {
     const elsewhere = detour(window.location.pathname, window.location.hash)
     if (elsewhere) go(elsewhere.includes('#') ? elsewhere : elsewhere + window.location.hash, { replace: true }) // the hash is read a moment later
     void startAuth()
+    return countClicks()
   }, [])
+  useEffect(() => { if (!OVERVIEW && !TRIAL) countVisit(path) }, [path])
   if (OVERVIEW || TRIAL) return <TheOffice />
   if (path === CONSENT_PAGE) return <Consent />
   if (path === '/demo') return <PhoneFirst><DemoScreen /></PhoneFirst>
@@ -36,6 +40,7 @@ export default function App() {
   if (path === '/contact') return <Contact />
   if (path === '/privacy') return <Privacy />
   if (path === '/terms') return <Terms />
+  if (path === '/operator') return <Suspense fallback={null}><Operator /></Suspense>
   if (path === '/login' || inOffice(path)) return <PhoneFirst><Inside /></PhoneFirst>
   return <Landing />
 }
