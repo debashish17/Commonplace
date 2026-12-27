@@ -51,6 +51,8 @@ export async function newOffice(sql: postgres.Sql | postgres.TransactionSql, nam
     if (same) throw new Error(`there is an office called "${title}" already`);
     const [made] = await tx`insert into public.offices (name, kind) values (${title}, 'team') returning id`;
     await tx`insert into public.invites (office_id, email, role, is_owner) values (${made.id}, ${owner}, 'admin', true)`;
+    // their request for it, if they asked on the site, is answered
+    await tx`update public.visitor_notes set status = 'done', office_id = ${made.id} where kind = 'access' and status = 'new' and lower(email) = ${owner}`;
     return { id: made.id as string, name: title, owner };
   };
   return "savepoint" in sql ? run(sql) : (sql as postgres.Sql).begin(run) as Promise<NewOffice>;

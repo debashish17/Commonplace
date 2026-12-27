@@ -1,7 +1,7 @@
 import { matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import express, { type Response } from "express";
-import { AgentRequest, AskRequest, CHAT_MAX, DemoFriendsRequest, DemoJoinRequest, DemoSessionRequest, IngestRequest, SummaryRequest, VisitorNote, type AuthConfig, type DemoKey, type DemoSession } from "@office/shared";
+import { AgentRequest, AskRequest, CHAT_MAX, DemoFriendsRequest, DemoJoinRequest, DemoSessionRequest, IngestRequest, SummaryRequest, VisitorNote, type AuthConfig, type MyRequest, type DemoKey, type DemoSession } from "@office/shared";
 import type { OfficeApi } from "./agent/http.js";
 import { AskError } from "./ask/http.js";
 import { faultOf } from "./ask/pipeline.js";
@@ -25,8 +25,15 @@ export type ServerOptions = {
   api?: OfficeApi | null;
   /** M12: Commonplace as a connector in Claude and ChatGPT, at /mcp. Absent: not offered. */
   connector?: ConnectorOptions | null;
-  /** Keeps what a visitor sends the developer (POST /notes). Absent: that route answers 503. */
-  notes?: ((note: VisitorNote) => Promise<void>) | null;
+  /**
+   * What visitors send the developer (POST /notes), and a signed-in person's own request for an
+   * office (GET /notes/mine). `who` reads a sign-in: its person and their address. Absent: 503.
+   */
+  notes?: {
+    keep: (note: VisitorNote, from: { personId: string } | null) => Promise<void>;
+    mine: (personId: string) => Promise<MyRequest>;
+    who: (token: string) => Promise<{ personId: string; email: string } | null>;
+  } | null;
   /** How many proxies stand in front, so that limits count visitors and not the proxy. */
   proxies?: number;
 };
@@ -128,15 +135,28 @@ export function createServer(options: ServerOptions): Server {
       });
 
       // Request access, feedback, a message to the developer: from anybody, signed in or not, a few at a time.
-      app.post("/notes", (req, res) => {
+      app.post("/notes", async (req, res) => {
         if (!options.notes) return void res.status(503).json({ error: "this needs the database" });
-        const parsed = VisitorNote.safeParse(req.body);
+        const notes = options.notes;
+        const token = tokenOf(req.header("Authorization"));
+        // Signed in: the address is the one they signed in with, whatever the form said.
+        const from = token ? await notes.who(token).catch(() => null) : null;
+        if (token && !from) return void res.status(401).json({ error: "sign in again" });
+        const body = from && req.body && typeof req.body === "object" ? { ...req.body, email: from.email } : req.body;
+        const parsed = VisitorNote.safeParse(body);
         if (!parsed.success) {
           const first = parsed.error.issues[0];
           return void res.status(400).json({ error: first?.code === "custom" ? `it needs ${first.message}` : "that could not be sent: check the email address and the length" });
         }
         if (!notesSent.allow(req.ip ?? "")) return void res.status(429).json({ error: "that is a lot at once: wait a few minutes and try again" });
-        options.notes(parsed.data).then(() => res.json({ ok: true }), () => res.status(502).json({ error: "that did not go through right now: try again" }));
+        notes.keep(parsed.data, from && { personId: from.personId }).then(() => res.json({ ok: true }), () => res.status(502).json({ error: "that did not go through right now: try again" }));
+      });
+      app.get("/notes/mine", async (req, res) => {
+        if (!options.notes) return void res.status(503).json({ error: "this needs the database" });
+        const token = tokenOf(req.header("Authorization"));
+        const from = token ? await options.notes.who(token).catch(() => null) : null;
+        if (!from) return void res.status(401).json({ error: "sign in first" });
+        answer(res, "/notes/mine", options.notes.mine(from.personId));
       });
 
       if (options.connector) connectorRoutes(app, options.connector);

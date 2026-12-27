@@ -5,6 +5,7 @@ import { link } from './route'
 import Site from './Site'
 
 const REPO = 'https://github.com/debashish17/Commonplace'
+const MAIL = 'hello@dibyadebashish.com'
 
 /** What each choice asks for, and what happens next. */
 const ASK: Record<NoteKind, { lede: string; message: string; sent: string }> = {
@@ -97,6 +98,8 @@ export default function Contact() {
           </form>
         )}
         <aside className="contact-code">
+          <h2>Or write an email</h2>
+          <p><a href={`mailto:${MAIL}`}>{MAIL}</a></p>
           <h2>The code is open</h2>
           <p>Commonplace is on GitHub. A bug or an idea can be an issue there too.</p>
           <p><a href={REPO} target="_blank" rel="noreferrer">See it on GitHub</a> · <a href={`${REPO}/issues`} target="_blank" rel="noreferrer">Open an issue</a></p>

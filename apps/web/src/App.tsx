@@ -9,6 +9,8 @@ import Landing from './entry/Landing'
 import Pricing from './entry/Pricing'
 import Contact from './entry/Contact'
 import { PhoneFirst } from './entry/PhoneScreen'
+import Privacy from './entry/Privacy'
+import Terms from './entry/Terms'
 import Security from './entry/Security'
 import UnderTheHood from './entry/HowItWorks'
 import { Office, prepareOffice } from './entry/office'
@@ -32,6 +34,8 @@ export default function App() {
   if (path === '/security') return <Security />
   if (path === '/engineering') return <UnderTheHood />
   if (path === '/contact') return <Contact />
+  if (path === '/privacy') return <Privacy />
+  if (path === '/terms') return <Terms />
   if (path === '/login' || inOffice(path)) return <PhoneFirst><Inside /></PhoneFirst>
   return <Landing />
 }

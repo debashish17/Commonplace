@@ -47,6 +47,8 @@ function Footer() {
         {SITE.map((p) => <a key={p.to} {...link(p.to)}>{p.label}</a>)}
         <a {...link('/demo')}>Demo</a>
         <a {...link('/contact')}>Get in touch</a>
+        <a {...link('/privacy')}>Privacy</a>
+        <a {...link('/terms')}>Terms</a>
       </nav>
     </footer>
   )

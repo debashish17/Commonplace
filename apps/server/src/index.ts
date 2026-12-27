@@ -8,6 +8,7 @@ const envFile = fileURLToPath(new URL("../../../.env.local", import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const { createServer } = await import("./server.js");
+const { visitorNotes } = await import("./notes.js");
 const { OfficeRoom } = await import("./room/office.room.js");
 const { liveKitFromEnv } = await import("./calls/livekit.js");
 const { accessFromEnv, demoSignIn, nameOwner, personLookup, tokenVerifier } = await import("./access/supabase.js");
@@ -76,7 +77,7 @@ const gameServer = createServer({
   signIn: Boolean(supabase),
   demo: copies && access.config.verify ? demoDoor(copies, access.config.verify, (office) => OfficeRoom.hereIn(office)) : null,
   people: supabase && dev ? demoSignIn(supabase) : null,
-  notes: sql ? async (n) => { await sql`insert into public.visitor_notes (kind, name, email, team, message, page) values (${n.kind}, ${n.name}, ${n.email}, ${n.team}, ${n.message}, ${n.page})`; } : null,
+  notes: sql && supabase ? visitorNotes(sql, tokenVerifier(supabase.url)) : null,
   proxies: Number(process.env.TRUST_PROXY ?? 0) || 0,
   connector: sql && supabase ? {
     sql, embedder, verify: tokenVerifier(supabase.url), person: personLookup(sql), supabaseUrl: supabase.url, publicUrl: process.env.PUBLIC_SERVER_URL || undefined,

@@ -158,8 +158,8 @@ function run([command, ...args], options = {}) {
 
 /** Asks a program something without showing it: its answer, or null with the reason in `refusal`. */
 let refusal = ''
-function ask([command, ...args], cwd = root) {
-  const done = spawnSync(command, args, { cwd, encoding: 'utf8', shell: shell(command) })
+function ask([command, ...args], cwd = root, env = process.env) {
+  const done = spawnSync(command, args, { cwd, encoding: 'utf8', shell: shell(command), env })
   if (!done.error && !done.status) return done.stdout
   refusal = done.error?.message ?? done.stderr.split(/\r?\n/).filter((l) => l && !/^(Creating project|Cannot find project ref|Try rerunning|\{\}|A new version|We recommend)/.test(l)).join('\n').replace(/\{"message":"(.*)"\}/, '$1')
   return null
@@ -240,17 +240,23 @@ async function project(wanted) {
 
 /**
  * Emailed links may lead to the page and nowhere else, and (M12) Supabase signs people in for Claude and ChatGPT
- * on the page's consent page. Only these settings are written; the rest stay as they are.
+ * on the page's consent page. Only these settings are written; the rest stay as they are. With GOOGLE_CLIENT_ID and
+ * GOOGLE_CLIENT_SECRET in the hosted file, "Continue with Google" is turned on too (2026-12-28); the secret goes to
+ * the Supabase CLI in its environment, never on a command line or into the file it reads.
  */
 function addresses() {
   const page = hosted.PAGE_URL.replace(/\/$/, '')
   const folder = mkdtempSync(path.join(tmpdir(), 'office-'))
   mkdirSync(path.join(folder, 'supabase'))
-  writeFileSync(path.join(folder, 'supabase/config.toml'), `project_id = "${app}"\n\n[auth]\nsite_url = "${page}"\nadditional_redirect_urls = ["${page}/office", "${page}/oauth/consent**"]\n\n[auth.oauth_server]\nenabled = true\nauthorization_url_path = "/oauth/consent"\nallow_dynamic_registration = true\n`)
-  const done = ask([...SUPABASE, 'config', 'push', '--workdir', folder, '--project-ref', parsed(hosted.SUPABASE_URL).hostname.split('.')[0], '--yes'])
+  const google = Boolean(hosted.GOOGLE_CLIENT_ID && hosted.GOOGLE_CLIENT_SECRET)
+  const googleConfig = google ? `\n[auth.external.google]\nenabled = true\nclient_id = "${hosted.GOOGLE_CLIENT_ID}"\nsecret = "env(COMMONPLACE_GOOGLE_SECRET)"\n` : ''
+  writeFileSync(path.join(folder, 'supabase/config.toml'), `project_id = "${app}"\n\n[auth]\nsite_url = "${page}"\nadditional_redirect_urls = ["${page}/office", "${page}/oauth/consent**"]\n\n[auth.oauth_server]\nenabled = true\nauthorization_url_path = "/oauth/consent"\nallow_dynamic_registration = true\n${googleConfig}`)
+  const env = google ? { ...process.env, COMMONPLACE_GOOGLE_SECRET: hosted.GOOGLE_CLIENT_SECRET } : process.env
+  const done = ask([...SUPABASE, 'config', 'push', '--workdir', folder, '--project-ref', parsed(hosted.SUPABASE_URL).hostname.split('.')[0], '--yes'], root, env)
   rmSync(folder, { recursive: true, force: true })
   if (done === null) stop(`Supabase: ${refusal}`)
   say(true, `emailed links lead to ${page}, and connectors sign in at ${page}/oauth/consent`)
+  say(true, google ? '"Continue with Google" is on' : '"Continue with Google" is left as it is (no GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET here)')
 }
 
 /** Everything the hosts need to know is right, or this ends here. */

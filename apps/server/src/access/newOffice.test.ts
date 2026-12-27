@@ -40,3 +40,13 @@ describe.skipIf(!seeded)("a new office", () => {
     });
   });
 });
+
+describe.skipIf(!seeded)("a request on the site", () => {
+  it("is answered by the office made for it", async () => {
+    await inside(async (tx) => {
+      await tx`insert into public.visitor_notes (kind, email, team) values ('access', 'cy@studio.test', 'Studio Cy')`;
+      const made = await newOffice(tx, "Studio Cy", "Cy@Studio.test");
+      expect((await tx`select status, office_id from public.visitor_notes where email = 'cy@studio.test'`)[0]).toEqual({ status: "done", office_id: made.id });
+    });
+  });
+});

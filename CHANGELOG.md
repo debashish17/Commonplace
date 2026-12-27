@@ -1,5 +1,11 @@
 # Changelog
 
+## Signing in with no office yet (2026-12-28)
+
+- **Continue with Google** on the sign-in page, once Google is turned on at Supabase (`pnpm hosted addresses` does it from `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env.hosted.local`). Google says who you are, so no email has to be sent.
+- **Signed in, with no office:** instead of "not invited", a page that offers the demo, asks the developer for an office under the address you signed in with, and shows on your return what became of the request. `pnpm office:new` answers it.
+- **`/privacy` and `/terms`**, linked from the footer and the sign-in page, and `hello@dibyadebashish.com` on the contact page.
+
 ## An office for another team (2026-12-28)
 
 - **`pnpm office:new "<name>" <owner email> [--hosted]`** makes an empty office for a team that asked for one and invites its owner, who lands in it as its admin with the first sign-in. It will not place somebody already in an office, or make two offices of one name. Strangers still cannot make offices themselves (DEPLOY.md).

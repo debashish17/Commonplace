@@ -5,7 +5,7 @@ const PARTS: { id: string; title: string; items: { what: string; how: string }[]
   {
     id: 'who', title: 'Who gets in, and what they see',
     items: [
-      { what: 'By invitation', how: 'An admin adds a person’s email address. They sign in with a link that comes by email; there are no passwords to steal or reuse.' },
+      { what: 'By invitation', how: 'An admin adds a person’s email address. They sign in with Google, or with a link that comes by email; there are no passwords to steal or reuse.' },
       { what: 'Rights in the database itself', how: 'Who may read and change what is enforced by Postgres row-level security, not only by the page. A person sees what their role allows.' },
       { what: 'Guests see their own room', how: 'A client’s people see the rooms and records they were given, and nothing about other clients.' },
     ],

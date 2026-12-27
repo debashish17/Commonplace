@@ -17,7 +17,7 @@ export const supabase: SupabaseClient | null = url && anonKey ? createClient(url
 
 export type Me = { id: string; name: string; email: string | null; role: Role; isOwner: boolean; isDemo: boolean }
 /** "waiting": the server does not answer. "naming": signed in for the first time, before anyone has seen you: what should people call you? */
-type Phase = 'loading' | 'waiting' | 'name' | 'signedOut' | 'checking' | 'refused' | 'naming' | 'signedIn'
+type Phase = 'loading' | 'waiting' | 'name' | 'signedOut' | 'checking' | 'refused' | 'noOffice' | 'naming' | 'signedIn'
 
 type AuthState = {
   phase: Phase
@@ -27,12 +27,14 @@ type AuthState = {
   demo: boolean
   /** The four seeded people can be entered as they are (development). */
   people: boolean
+  /** "Continue with Google" is turned on at Supabase. */
+  google: boolean
   session: Session | null
   me: Me | null
   error: string | null
 }
 
-export const useAuth = create<AuthState>(() => ({ phase: 'loading', again: false, demo: false, people: false, session: null, me: null, error: null }))
+export const useAuth = create<AuthState>(() => ({ phase: 'loading', again: false, demo: false, people: false, google: false, session: null, me: null, error: null }))
 
 /** Guests have rooms, calls and chat. Records, meeting notes, the brain and Ada are the team's (Q44, Q49). */
 export const useGuest = () => useAuth((s) => s.me?.role === 'guest')
@@ -59,6 +61,7 @@ export async function startAuth(): Promise<void> {
     return
   }
   useAuth.setState({ demo: config.demo, people: config.people })
+  void googleOn().then((google) => useAuth.setState({ google }))
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT' || !session) {
       useAuth.setState({ phase: 'signedOut', session: null, me: null })
@@ -74,8 +77,10 @@ export async function startAuth(): Promise<void> {
 }
 
 /** An emailed link that no longer works comes back with the reason in the address. */
-const linkError = typeof window !== 'undefined' && window.location.hash.includes('error_description=')
-  ? 'That sign-in link has expired, or was used before. Ask for a new one.' : null
+const linkError = typeof window === 'undefined' ? null
+  : window.location.hash.includes('error_description=') ? 'That sign-in link has expired, or was used before. Ask for a new one.'
+  : window.location.search.includes('error_description=') ? 'Google did not sign you in. Try again, or use a link by email.'
+  : null
 
 /** Who to join the office as, with a sign-in that is still good; null when signed out. */
 export async function credentials(): Promise<JoinAs | null> {
@@ -136,9 +141,11 @@ async function lookUp(session: Session): Promise<void> {
   const { data, error } = await supabase!.rpc('claim_membership', { display_name: name })
   if (error || !data) {
     const refused = inDemoCopy(session.user.email) && /has ended|not invited/.test(error?.message ?? '') ? demoOver
-      : /not invited/.test(error?.message ?? '') ? 'This email has not been invited to the office yet. Ask an admin for an invite.'
+      : /not invited/.test(error?.message ?? '') ? notInvited
       : /email link/.test(error?.message ?? '') ? 'To join, open the sign-in link we email you: it shows that the address is yours.'
       : null
+    // Signed in, with no office yet: what they can do now (SignInScreen's NoOffice), not a dead end.
+    if (refused === notInvited) { useAuth.setState({ phase: 'noOffice', again: false, error: null }); return }
     useAuth.setState({ phase: 'refused', again: !refused, error: refused ?? 'The office did not answer. Try again in a moment.' })
     return
   }
@@ -166,10 +173,32 @@ export async function signInDemo(person: DemoKey): Promise<void> {
   if (error) useAuth.setState({ error: 'The demo sign-in did not work.' })
 }
 
+const notInvited = 'This email has not been invited to an office yet.'
+
+/** Whether Supabase offers Google here: its public settings say, with the public key. */
+async function googleOn(): Promise<boolean> {
+  try {
+    const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: anonKey ?? '' } })
+    return Boolean(((await res.json()) as { external?: { google?: boolean } }).external?.google)
+  } catch {
+    return false
+  }
+}
+
+/** Where a sign-in comes back to: the consent page for a connector, else the office. */
+const backTo = () => (window.location.pathname === CONSENT_PAGE ? window.location.href : `${window.location.origin}/office`)
+
+/** "Continue with Google": Google says who you are, so no email is sent (2026-12-28). */
+export async function signInWithGoogle(): Promise<void> {
+  useAuth.setState({ error: null })
+  const { error } = await supabase!.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: backTo() } })
+  if (error) useAuth.setState({ error: 'Google sign-in did not start. Try again, or use a link by email.' })
+}
+
 /** A sign-in link by email (magic link). Locally the mail lands in the inbox at :54324. */
 export async function sendLink(email: string): Promise<boolean> {
   useAuth.setState({ error: null })
-  const { error } = await supabase!.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.pathname === CONSENT_PAGE ? window.location.href : `${window.location.origin}/office` } })
+  const { error } = await supabase!.auth.signInWithOtp({ email, options: { emailRedirectTo: backTo() } })
   if (error) useAuth.setState({ error: error.message })
   return !error
 }

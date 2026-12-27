@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react'
  * "/demo" lets a visitor try it, "/login" signs people in, and "/office" is the office; what is open
  * inside it follows, "/office/clients/<id>" and so on (app/address.ts).
  */
-export const SITE_PAGES = ['/pricing', '/security', '/engineering', '/contact']
+export const SITE_PAGES = ['/pricing', '/security', '/engineering', '/contact', '/privacy', '/terms']
 /** Old addresses: Features is a part of the front page, How it works is Under the hood. */
 const MOVED: Record<string, string> = { '/features': '/#features', '/how-it-works': '/engineering' }
 /** M12: where Claude or ChatGPT asks to connect (auth/Consent.tsx; supabase/config.toml names it). */

@@ -34,3 +34,7 @@ export const VisitorNote = z
     if (note.kind !== "access" && note.message.length < 2) ctx.addIssue({ code: "custom", path: ["message"], message: "a message" });
   });
 export type VisitorNote = z.infer<typeof VisitorNote>;
+
+/** A signed-in person's own request for an office, as GET /notes/mine tells it: the latest, or none. */
+export const MyRequest = z.object({ sentAt: z.string(), status: z.enum(["new", "done"]), team: z.string() }).nullable();
+export type MyRequest = z.infer<typeof MyRequest>;
