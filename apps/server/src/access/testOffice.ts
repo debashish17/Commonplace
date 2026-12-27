@@ -51,5 +51,7 @@ export async function fillOffice(tx: Tx, { office, guest, member, acme }: { offi
   await tx`insert into public.data_versions (office_id, name) values (${office}, 'outsiders')`;
   await tx`insert into public.sync_marks (office_id, name, mark) values (${office}, 'outsiders', 'x')`;
   await tx`insert into public.connector_calls (office_id, person_id, connector, tool, ok) values (${office}, ${member}, 'Claude', 'search', true)`;
+  await tx`insert into public.visitor_notes (kind, name, email, message, page) values ('feedback', 'A visitor', 'visitor@outsiders.test', 'Only the operator reads this', '/contact')`;
+  await tx`insert into public.site_counts (kind, path, label, count) values ('visit', '/outsiders', ${office.slice(0, 8)}, 1)`;
   return { topic: topic.id, line: line.id, page: pages[0].id, invited, file };
 }

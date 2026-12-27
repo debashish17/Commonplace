@@ -1,5 +1,11 @@
 # Changelog
 
+## Lighter office, steady tests, decisions written down (2026-12-28)
+
+- **The office loads LiveKit only when a call connects:** its script goes from 419 kB to 254 kB (compressed); the call library (171 kB) comes with the first call.
+- **Tests:** the check that outsiders read nothing now covers `visitor_notes` and `site_counts`; the meetings test waits until both people see the call as business before speaking (a line said earlier was dropped, which made it flaky).
+- **Docs:** QUESTIONNAIRE section O (Q65 to Q69: requests instead of self-serve offices, Google sign-in, trials parked, the operator's page, the contact address) and ROADMAP "After M12".
+
 ## The operator's page (2026-12-28)
 
 - **`/operator`**, for the owner of the first office only: the requests, feedback and messages sent from the site (Create office, Write back, Mark done); every team office with its owner, people, clients, meetings, AI used and when it was last active (Delete, by typing its name; never the first office; one with uploaded files names the folders to delete in Supabase first); and how the site is used.

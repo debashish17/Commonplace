@@ -128,6 +128,18 @@ Status key: [ ] not started, [>] in progress, [x] done
 - **Not done, still open:** not yet tried from Claude and ChatGPT themselves. A connector cannot download a document's file, only its text. Nobody can yet see or disconnect their connected
   apps inside Commonplace (they do it in Claude or ChatGPT).
 
+
+## After M12 [x]
+- The product review's fixes (2026-12-27): meeting notes say what was agreed, not done; "Leave demo" asks first;
+  plainer words. Every section and record has its own address; a phone gets a "use a computer" page with a way past it;
+  `/contact` takes office requests, feedback and messages.
+- An office for another team (2026-12-27): `pnpm office:new`; Google sign-in, `/privacy` and `/terms`, and a page for
+  somebody signed in with no office (Q65, Q66). Online 2026-12-28.
+- The operator's page `/operator` and counted site use (Q68); Under the hood rewritten for engineers and Security for
+  protection only; one screen per section on a laptop or desktop (2026-12-28). Online the same day.
+- **Open:** the contact address waits for Cloudflare Email Routing (Q69); invitations are still not sent (Q67); no CSV
+  import of clients (Q18); the first load is heavy (the office and wall screens are each about 1 MB of script).
+
 ---
 
 ## Not copied from the old repo

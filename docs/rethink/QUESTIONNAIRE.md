@@ -223,6 +223,7 @@ Today: Supabase sign-in, workspace roles owner/member; anyone can approve anythi
 
 50. [x] **How do people sign in for the demo?** Demo accounts with a role switcher / email magic link / Google sign-in.
     **Answer:** A "Try the demo" button with ready-made people (Admin, Lead, Member, Guest) and a role switcher to show the access rules, plus Supabase email magic-link sign-in for real use. No Google sign-in for now.
+    **Changed (2026-12-28):** Google sign-in is on as well, beside the email link (Q66). The demo still needs no account.
 
 ## K. Art direction
 
@@ -297,3 +298,20 @@ Today: Supabase sign-in, workspace roles owner/member; anyone can approve anythi
 
 64. [x] **Which connectors?**
     **Answer:** Claude and ChatGPT. The consent page refuses any client whose return address is not theirs (`connectorReturnAllowed`; this computer too, in development). Gmail and other integrations are not part of this (Gmail's restricted scopes need a yearly security assessment).
+
+## O. The way in for other teams (decided 2026-12-27 and 2026-12-28)
+
+65. [x] **How does another team get an office?** Self-serve "Create your office" / trial offices that expire / request access, made by the owner.
+    **Answer:** Request access. A team asks on `/contact` ("Request access for my team"), or from the page a signed-in person without an office lands on; the owner makes the office with `pnpm office:new "Name" owner@address --hosted` or with **Create office** on `/operator`, and that address becomes its owner on first sign-in. Why: the project is there to be tried and to keep the door open to customers, not to launch; every office costs AI tokens, LiveKit minutes and storage, and an office nobody vetted is a cost nobody watches.
+
+66. [x] **How do people sign in?** Email link only / Google as well.
+    **Answer:** Google and the email link, both through Supabase Auth. The Google app is published (anyone with a Google account can sign in, scopes `email profile` only), so the owner does not need testers' addresses. Signing in gives no office by itself: a person without an invitation lands on a page that says so and lets them ask for one, instead of a dead end.
+
+67. [~] **Trial offices (7 days, then read-only, then deleted)?**
+    **Answer:** Parked (2026-12-28). A trial needs mail (reminders, invitations), and mail needs a sending domain; the owner chose not to buy one for now. Revisit with a mail service (Resend's free plan was the pick) if teams start asking.
+
+68. [x] **How does the owner see requests, offices and use of the site?**
+    **Answer:** `/operator`, open only to the owner of the first office and linked from nowhere (the server checks every call). Requests and notes with Create office / Write back / Mark done; every team office with people, clients, meetings, AI used and last activity, with Delete by typing its name (never the first office; one with uploaded files names the Storage folders to remove first). Use of the site is counted, not tracked: visits per page, clicks on the site's buttons, demos started, sign-ins, requests and offices made, one number per day, page and label in `site_counts`, with no person, address or cookie.
+
+69. [x] **Contact address?**
+    **Answer:** `hello@dibyadebashish.com` (the owner's portfolio domain), forwarded to the owner's inbox through Cloudflare Email Routing. Receiving only; sending waits for Q67.

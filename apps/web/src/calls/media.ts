@@ -1,4 +1,4 @@
-import { Room, RoomEvent, Track, TrackEvent, type LocalTrackPublication, type Participant, type RemoteTrack, type RemoteTrackPublication, type RemoteParticipant, type TrackPublication } from 'livekit-client'
+import type { LocalTrackPublication, Participant, RemoteParticipant, RemoteTrack, RemoteTrackPublication, Room, TrackPublication } from 'livekit-client'
 import { useEffect, useRef } from 'react'
 import { create } from 'zustand'
 import { myCall, selfView, send, useNet } from '../net/room'
@@ -8,6 +8,9 @@ import { myCall, selfView, send, useNet } from '../net/room'
  * member a token for that call's LiveKit room; this connects with it, publishes the microphone
  * (camera off by default, Q8), plays everyone's audio and keeps each person's camera track by
  * their session id (the LiveKit identity). No token or key is ever logged.
+ *
+ * The LiveKit library itself (about half the office's script) is loaded when the first call
+ * connects, not with the office: most visits make no call.
  */
 export type MediaState = 'off' | 'quiet' | 'connecting' | 'live' | 'unavailable' | 'failed'
 
@@ -29,6 +32,10 @@ type Media = {
 
 export const useMedia = create<Media>(() => ({ state: 'off', micOn: true, camOn: false, videos: {}, speaking: [], muted: [], mic: null, error: null }))
 
+type LiveKit = typeof import('livekit-client')
+let LK: LiveKit | null = null
+const loadLiveKit = async (): Promise<LiveKit> => (LK ??= await import('livekit-client'))
+
 let lk: Room | null = null
 let liveCallId: string | null = null
 const audio = new Map<string, HTMLMediaElement>()
@@ -38,21 +45,22 @@ function refreshTracks() {
   const room = lk
   const videos: Record<string, MediaStreamTrack> = {}
   const muted: string[] = []
-  if (room) {
-    const mine = room.localParticipant.getTrackPublication(Track.Source.Camera)
+  const Source = LK?.Track.Source
+  if (room && Source) {
+    const mine = room.localParticipant.getTrackPublication(Source.Camera)
     if (mine?.track && !mine.isMuted) videos[room.localParticipant.identity] = mine.track.mediaStreamTrack
     for (const who of room.remoteParticipants.values()) {
-      const pub = who.getTrackPublication(Track.Source.Camera)
+      const pub = who.getTrackPublication(Source.Camera)
       if (pub?.track && pub.isSubscribed && !pub.isMuted) videos[who.identity] = pub.track.mediaStreamTrack
-      if (who.getTrackPublication(Track.Source.Microphone)?.isMuted !== false) muted.push(who.identity)
+      if (who.getTrackPublication(Source.Microphone)?.isMuted !== false) muted.push(who.identity)
     }
   }
-  const mic = room?.localParticipant.getTrackPublication(Track.Source.Microphone)
+  const mic = Source ? room?.localParticipant.getTrackPublication(Source.Microphone) : undefined
   useMedia.setState({ videos, muted, mic: mic?.track && !mic.isMuted ? mic.track.mediaStreamTrack : null })
 }
 
 function onSubscribed(track: RemoteTrack, _pub: RemoteTrackPublication, who: RemoteParticipant) {
-  if (track.kind === Track.Kind.Audio) {
+  if (track.kind === 'audio') {
     const el = track.attach()
     el.dataset.identity = who.identity
     el.style.display = 'none'
@@ -63,7 +71,7 @@ function onSubscribed(track: RemoteTrack, _pub: RemoteTrackPublication, who: Rem
 }
 
 function onUnsubscribed(track: RemoteTrack, _pub: RemoteTrackPublication, who: RemoteParticipant) {
-  if (track.kind === Track.Kind.Audio) {
+  if (track.kind === 'audio') {
     for (const el of track.detach()) el.remove()
     audio.delete(track.sid ?? who.identity)
   }
@@ -72,16 +80,17 @@ function onUnsubscribed(track: RemoteTrack, _pub: RemoteTrackPublication, who: R
 
 /** Yours can move to another device in the middle of a call (headphones unplugged): captions and your own picture follow. */
 function onPublished(pub: LocalTrackPublication) {
-  pub.track?.on(TrackEvent.Restarted, refreshTracks)
+  if (LK) pub.track?.on(LK.TrackEvent.Restarted, refreshTracks)
   refreshTracks()
 }
 
 /** Your camera or microphone can stop by itself (unplugged, taken by another program): the button must not say it is on. */
 function onMuted(pub: TrackPublication, who: Participant) {
-  if (who === lk?.localParticipant) {
+  const Source = LK?.Track.Source
+  if (Source && who === lk?.localParticipant) {
     const { camOn, micOn } = useMedia.getState()
-    if (pub.source === Track.Source.Camera && camOn) useMedia.setState({ camOn: false, error: 'Your camera stopped. Turn it on again to show video.' })
-    if (pub.source === Track.Source.Microphone && micOn) useMedia.setState({ micOn: false, error: 'Your microphone stopped. Unmute to talk again.' })
+    if (pub.source === Source.Camera && camOn) useMedia.setState({ camOn: false, error: 'Your camera stopped. Turn it on again to show video.' })
+    if (pub.source === Source.Microphone && micOn) useMedia.setState({ micOn: false, error: 'Your microphone stopped. Unmute to talk again.' })
   }
   refreshTracks()
 }
@@ -105,6 +114,15 @@ async function dropped(callId: string) {
 async function connectTo(callId: string, url: string, token: string) {
   await disconnect()
   liveCallId = callId
+  useMedia.setState({ state: 'connecting', error: null })
+  let Room: LiveKit['Room'], RoomEvent: LiveKit['RoomEvent']
+  try {
+    ({ Room, RoomEvent } = await loadLiveKit())
+  } catch {
+    if (liveCallId === callId) useMedia.setState({ state: 'failed', error: 'Could not load the call. Check the connection, then leave and join again.' })
+    return
+  }
+  if (liveCallId !== callId || lk) return   // left, or another call began, while it loaded
   // adaptiveStream off: our own <video> elements show the tracks, which it cannot see, so it would pause them.
   const room = new Room({ adaptiveStream: false, dynacast: true })
   lk = room

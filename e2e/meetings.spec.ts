@@ -59,6 +59,8 @@ test("a business meeting about Acme and Globex lands in each client's timeline w
   await expect(call.getByText("Personal")).toBeVisible();
   await call.getByRole("button", { name: "Make business" }).click();
   await expect(call.getByText("Transcribing")).toBeVisible();
+  // and Theo's side knows too: a line said before that is not a business line, and is dropped
+  await expect(theo.getByRole("region", { name: "Call" }).first().getByText("Transcribing")).toBeVisible();
 
   // Each sees what the other says.
   await say(theo, "Let's start with Acme.", maya);
