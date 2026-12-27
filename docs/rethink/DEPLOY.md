@@ -88,6 +88,20 @@ through the first client, the first invitation and the first room. The text of a
 
 There is no "create your own office" for strangers: they would spend your AI and LiveKit allowance.
 
+## An office for another team
+
+Teams ask on `/contact` ("Request access for my team"); what they send is in the table `visitor_notes`. For a team
+you say yes to:
+
+```
+pnpm office:new "Studio North" ann@studio.test --hosted
+```
+
+It makes the office, empty, and invites that address as its owner. Ann signs in at the page's `/login` with that
+address and lands in it as its admin, with "Set up your office"; she invites her team from Admin. The email that tells
+her is yours to send. Without `--hosted` it is the local database. It says no when the address is already in an office
+or already owns one, or when an office has that name. Each office has its own AI allowance (`AI_TOKENS_PER_DAY`).
+
 ## Settings of the server
 
 `pnpm hosted secrets` sends all of these but the last three.

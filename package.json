@@ -21,7 +21,8 @@
     "db:seed": "node apps/server/scripts/seed.mjs",
     "demo:seed": "node apps/server/scripts/seed.mjs --history",
     "demo:record": "playwright test -c playwright.demo.config.ts",
-    "hosted": "node apps/server/scripts/hosted.mjs"
+    "hosted": "node apps/server/scripts/hosted.mjs",
+    "office:new": "node apps/server/scripts/office-new.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.24.0",

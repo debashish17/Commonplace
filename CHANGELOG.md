@@ -1,5 +1,9 @@
 # Changelog
 
+## An office for another team (2026-12-28)
+
+- **`pnpm office:new "<name>" <owner email> [--hosted]`** makes an empty office for a team that asked for one and invites its owner, who lands in it as its admin with the first sign-in. It will not place somebody already in an office, or make two offices of one name. Strangers still cannot make offices themselves (DEPLOY.md).
+
 ## For people trying it (2026-12-28)
 
 - **Get in touch.** A new page, `/contact`: request access for your team, give feedback on the demo, or write to the developer. It is kept in the database (`visitor_notes`, which only the server writes and nobody reads through the API), five at most per visitor every 15 minutes, with a field only robots fill in. The front page, Pricing, sign-in, the demo's Things to try and the footer link to it.

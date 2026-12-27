@@ -26,3 +26,32 @@ export async function homeOffice(sql: postgres.Sql): Promise<string> {
   if (!row) throw new Error("the database has no office: run the migrations");
   return row.id as string;
 }
+
+export type NewOffice = { id: string; name: string; owner: string };
+
+/**
+ * A team's own office, for somebody who asked for one (`pnpm office:new`, 2026-12-28): empty, with
+ * `owner` invited as its owner. They sign in with the email link and land in it as its admin, and
+ * invite their team from there. Strangers cannot make offices themselves (docs/rethink/DEPLOY.md).
+ */
+export async function newOffice(sql: postgres.Sql | postgres.TransactionSql, name: string, ownerEmail: string): Promise<NewOffice> {
+  const title = name.trim();
+  const owner = ownerEmail.trim().toLowerCase();
+  if (title.length < 1 || title.length > 60) throw new Error("an office's name is 1 to 60 characters");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner)) throw new Error(`${ownerEmail} is not an email address`);
+  const run = async (tx: postgres.TransactionSql): Promise<NewOffice> => {
+    const [member] = await tx`
+      select o.name from public.people p join public.offices o on o.id = p.office_id
+      where lower(p.email) = ${owner} and o.kind = 'team'`;
+    if (member) throw new Error(`${owner} is already in the office "${member.name}": somebody belongs to one office`);
+    const [owning] = await tx`
+      select o.name from public.invites i join public.offices o on o.id = i.office_id where lower(i.email) = ${owner} and i.is_owner`;
+    if (owning) throw new Error(`${owner} is already invited to own "${owning.name}"`);
+    const [same] = await tx`select 1 from public.offices where kind = 'team' and lower(name) = lower(${title})`;
+    if (same) throw new Error(`there is an office called "${title}" already`);
+    const [made] = await tx`insert into public.offices (name, kind) values (${title}, 'team') returning id`;
+    await tx`insert into public.invites (office_id, email, role, is_owner) values (${made.id}, ${owner}, 'admin', true)`;
+    return { id: made.id as string, name: title, owner };
+  };
+  return "savepoint" in sql ? run(sql) : (sql as postgres.Sql).begin(run) as Promise<NewOffice>;
+}
