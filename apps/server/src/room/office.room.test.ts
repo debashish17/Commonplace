@@ -220,7 +220,7 @@ describe("OfficeRoom: sitting, emotes and looks (M9)", () => {
     const server = await boot();
     const a = await join(server, "Maya");
     const pa = serverRoom(server, a).state.players.get(a.sessionId)!;
-    const look = { body: "megan", top: "#33475b", bottom: null, shoes: null, hair: "#b8473a", accessory: "glasses" };
+    const look = { body: "megan", top: "#33475b", bottom: null, shoes: null, hair: "#b8473a" };
     a.send(CLIENT_MESSAGE.lookSet, { look: { ...look, body: "nobody" } });
     a.send(CLIENT_MESSAGE.lookSet, { look: { ...look, top: "red" } });
     await new Promise((r) => setTimeout(r, 150));

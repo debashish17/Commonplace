@@ -4,12 +4,12 @@ import { link, usePath } from './route'
 import { usePage } from './usePage'
 import './entry.css'
 
-/** The pages about the product, in the order the header names them. */
+/** The parts of the front page and the pages about the product, in the order the header names them. */
 export const SITE = [
-  { to: '/features', label: 'Features' },
-  { to: '/how-it-works', label: 'How it works' },
+  { to: '/#features', label: 'Features' },
   { to: '/pricing', label: 'Pricing' },
   { to: '/security', label: 'Security' },
+  { to: '/engineering', label: 'Under the hood' },
 ] as const
 
 /** How a visitor gets in: the demo, or an invitation on a server that opens no demo offices. */

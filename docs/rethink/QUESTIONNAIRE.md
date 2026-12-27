@@ -122,6 +122,7 @@ Status key: [ ] open, [x] answered, [~] parked (decide later)
 26. [x] **How deep is customisation?** Presets only / body + face + hair + outfit / plus accessories and colours / full sliders.
     Rec.: body type, skin, face, hair, outfit, colours, a few accessories.
     **Answer:** Mid-depth: body type, skin tone, face, hairstyle + colour, outfit + colours, a few accessories (glasses, headphones, hat).
+    **Changed 2026-12-27 (owner):** no accessories; they did not fit the scanned heads well enough to keep.
 
 27. [x] **Which "alive" behaviours matter most?** Rank: head turning to people, talking gestures and mouth movement, waving on approach, sitting and typing properly, emotes (wave, thumbs up, laugh), idle variety.
     **Answer:** Top priorities: (1) real interaction with things: sitting properly, typing at desks, holding a cup, no sliding feet; (2) emotes (wave, thumbs up, laugh, clap) + varied idles. Talking body language and looking at people are lower priority (nice to have). Changed by the owner on 2026-12-26: no drink with a cup, sitting and greeting are enough; nobody may go through a table or a chair, and nobody types in a meeting.

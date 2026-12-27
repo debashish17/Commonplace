@@ -18,7 +18,7 @@ import { toneFor } from './palette'
 type Props = {
   name: string
   bodyId: string
-  /** M9: their chosen body, colours and accessory (bodyId is used when absent). */
+  /** M9: their chosen body and colours (bodyId is used when absent). */
   look?: Look
   /** Read every frame: the person's pose and ground speed. */
   motion: () => Motion

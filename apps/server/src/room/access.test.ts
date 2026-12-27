@@ -55,7 +55,7 @@ async function meet(server: Awaited<ReturnType<typeof boot>>, first: Seen, secon
 
 describe("coming in", () => {
   it("shows people as they chose to look from the first moment, not as somebody else first", async () => {
-    const look = JSON.stringify({ body: "kate", top: "#b0533f", bottom: null, shoes: null, hair: null, accessory: "glasses" });
+    const look = JSON.stringify({ body: "kate", top: "#b0533f", bottom: null, shoes: null, hair: null });
     people.get(PRIYA)!.look = look;
     const server = await boot({}, access);
     const priya = await enter(server, PRIYA);

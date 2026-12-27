@@ -299,6 +299,15 @@ html.page ::selection { background: #f0d3b0; color: var(--ink); }
 .front.doc .built, .front.doc .exam { margin-top: 0; padding-top: 0; }
 .front.doc .exam { padding-top: clamp(72px, 7vw, 112px); }
 
+/* Features, as a part of the front page (it was a page until 2026-12-27) */
+.front .front-part { display: grid; gap: clamp(64px, 7vw, 112px); margin-top: clamp(96px, 10vw, 160px); scroll-margin-top: 24px; }
+.front .front-part > .doc-head { padding-top: 0; }
+.front .front-part > .doc-head h2 { font-size: clamp(40px, 5.4vw, 76px); line-height: 1; letter-spacing: -.035em; font-weight: 740; }
+.front .front-part h3 { font-family: var(--display); color: var(--ink); text-wrap: balance; margin: 0; font-size: clamp(26px, 2.6vw, 40px); line-height: 1.08; letter-spacing: -.025em; font-weight: 700; }
+/* the seven decisions: four and three, rather than three, three and one */
+@media (min-width: 1200px) { .front.doc .built dl { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.front .doc-group h3, .front .exam [id] { scroll-margin-top: 24px; }
+
 .front .way-in { display: grid; gap: 18px; justify-items: start; padding: 0 var(--edge); max-width: calc(40rem + var(--edge)); }
 .front .way-in .small { margin-left: 10px; }
 
@@ -318,6 +327,75 @@ html.page ::selection { background: #f0d3b0; color: var(--ink); }
 @media (min-width: 1180px) { .front .glance { grid-template-columns: repeat(4, 1fr); } }
 .front .glance-item { display: grid; gap: 8px; align-content: start; padding: 24px 24px 26px; background: var(--panel); color: var(--text); text-decoration: none; transition: background-color .15s; }
 .front .glance-item:hover { background: var(--white); }
-.front .glance-item h3 { font-size: 19px; }
+.front .glance-item .glance-title { font-family: var(--display); color: var(--ink); font-size: 19px; font-weight: 700; line-height: 1.25; }
 .front .glance-item p { font-size: 15px; line-height: 1.5; }
 .front .close-more a { color: var(--oak-ink); font-weight: 600; text-underline-offset: 3px; }
+
+/* --- Features: each group beside what it looks like (2026-12-27) ------------------------------------ */
+.front #features { padding: clamp(80px, 9vw, 144px) 0; background: #f2e8da; }
+.front #features .card { border-color: #e4d6c3; box-shadow: 0 14px 36px rgba(90, 60, 25, .08); }
+.front .feature { display: grid; gap: 28px; padding: 0 var(--edge); align-items: center; }
+.front .feature-words { display: grid; gap: 14px; align-content: start; max-width: 34rem; }
+.front .feature-lede { font-size: clamp(17px, 1.3vw, 20px); color: var(--text); }
+.front .feature-words dl { display: grid; gap: 18px; margin: 14px 0 0; padding-top: 22px; border-top: 1px solid #e0d0bb; }
+.front .feature-words dt { color: var(--ink); font-size: 17px; font-weight: 680; }
+.front .feature-words dd { margin: 4px 0 0; text-wrap: pretty; }
+.front .feature-shown { min-width: 0; }
+.front .feature-shown .picture { max-width: 760px; margin: 0 auto; }
+.front .feature-shown > .card, .front .feature-shown > .shown-claude { max-width: 520px; margin: 0 auto; }
+@media (min-width: 1000px) {
+  .front .feature { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(48px, 6vw, 112px); }
+  .front .feature.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .front .feature.flip .feature-words { order: 2; }
+}
+.front .badge-ai { display: inline-grid; place-items: center; padding: 0 6px; height: 18px; border-radius: 9px; background: #4d6c85; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+.front .ada { background: #4d6c85; }   /* white on Ada's blue at 4.5:1 or more */
+
+.shown-call, .shown-client, .shown-brain { display: grid; gap: 10px; }
+.shown-bar { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); color: var(--ink); font-size: 14px; font-weight: 640; }
+.shown-bar .quiet { margin-left: auto; font-weight: 500; }
+.live { width: 8px; height: 8px; border-radius: 50%; background: #c2412d; box-shadow: 0 0 0 3px rgba(194, 65, 45, .18); }
+.shown-call b, .shown-chat b { display: block; color: var(--ink); font-size: 13px; font-weight: 660; }
+.shown-proposed { display: flex; gap: 12px; align-items: flex-start; margin-top: 4px; padding: 12px 14px; border-radius: 12px; background: var(--bg); font-size: 14px; color: var(--text); }
+.shown-proposed b { display: inline; font-size: 15px; margin-right: 6px; }
+.shown-client-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.shown-client-head b { display: block; color: var(--ink); font-size: 18px; font-weight: 700; }
+.shown-client-head span:not(.state) { font-size: 14px; color: var(--quiet); }
+.state { padding: 3px 10px; border-radius: 10px; background: #e3efe6; color: #2f6b43; font-size: 13px; font-weight: 640; }
+.shown-client dl { display: grid; gap: 6px; margin: 4px 0 0; padding: 12px 0; border-block: 1px solid var(--line-soft); }
+.shown-client dl div { display: grid; grid-template-columns: 130px 1fr; gap: 12px; }
+.shown-client dt { color: var(--quiet); font-size: 14px; }
+.shown-client dd { margin: 0; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+.shown-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.shown-timeline time { display: inline-block; width: 56px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.shown-brain .question { padding-top: 12px; border-top: 1px solid var(--line-soft); font-size: 15px; }
+.shown-answer { font-size: 14px; }
+
+/* In Claude and ChatGPT: a conversation, in Features */
+.shown-claude { display: grid; gap: 10px; margin-top: 14px; padding: 20px; border-radius: 20px; background: #262523; color: #ecebe6; font-size: 15px; line-height: 1.5; box-shadow: 0 14px 36px rgba(40, 32, 22, .18); }
+.shown-claude .you { justify-self: end; max-width: 85%; padding: 9px 14px; border-radius: 14px 14px 4px 14px; background: #3a3936; color: #fff; }
+.shown-claude .used { font-size: 13px; color: #b8b5ac; padding-left: 10px; }
+.shown-claude .used::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--oak); vertical-align: 2px; }
+.shown-claude .it { max-width: 92%; }
+.shown-chat { display: grid; gap: 2px; margin-top: 6px; color: var(--text); }
+.shown-chat .quiet { font-size: 12px; font-weight: 640; text-transform: none; color: var(--quiet); margin-bottom: 6px; }
+.via { margin-left: 6px; padding: 1px 7px; border-radius: 8px; background: var(--bg); color: var(--quiet); font-size: 12px; font-weight: 600; }
+.shown-chat b { display: inline; }
+.front .front-part p, .front .front-part dd { text-wrap: pretty; }
+.front .shown-claude .it { color: #ecebe6; }
+.front .shown-claude .used { color: #b8b5ac; }
+.front .shown-claude .you { color: #fff; }
+.shown-chat { padding: 12px 14px; border-radius: 14px; background: var(--white); font-size: 15px; line-height: 1.5; }
+/* the brain's own graph, on an example */
+.shown-graph { height: 330px; margin: -4px -6px 0; }
+.shown-graph .brain-graph { height: 100%; border: 0; border-radius: 10px; }
+/* always as tall as its longest text, so nothing under it moves when what is picked changes (the sources jumped from under the mouse) */
+.shown-picked { height: 4.5em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 14px; line-height: 1.5; }
+@media (max-width: 600px) { .shown-picked { height: 6em; -webkit-line-clamp: 4; } }
+.shown-picked b { color: var(--ink); margin-right: 6px; }
+.cite-btn { border: 0; background: none; padding: 2px 1px; color: var(--oak-ink); font: inherit; font-weight: 640; cursor: help; }
+.cite-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* the front page's one line of proof, linking to Under the hood */
+.front .proof { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; margin: clamp(64px, 7vw, 112px) var(--edge) 0; padding: 22px 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--white); }
+.front .proof p { font-size: 17px; color: var(--text); max-width: 46em; }
+.front .proof b { color: var(--ink); }

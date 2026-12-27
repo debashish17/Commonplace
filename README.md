@@ -8,13 +8,28 @@ Online: https://commonplace-office.vercel.app
 
 ![The office](apps/web/public/pictures/share.jpg)
 
+## What it does
+
+- **An office you can walk into.** Isometric 3D, everybody at a desk, in a room or on the sofa. Click the floor to walk,
+  a chair to sit, a person to call or wave to them. Rooms are open, ask you to knock, or are locked.
+- **Calls and meetings** over LiveKit. Business calls are written down with who said what, and a meeting can fill the
+  screen. Messages to everybody or to one person.
+- **Clients and projects:** a light CRM with milestones, tasks and promises, a timeline of who changed what, a room per
+  client, and guests who see only their own.
+- **A company brain:** Markdown pages with links and a graph you can drag, PDFs and Word files that become searchable,
+  and answers that cite their records.
+- **Ada,** an AI coworker with a desk: she sits in on business meetings, drafts, summarises and proposes changes.
+- **In Claude and ChatGPT:** connect the office to your own assistant and work in it from there.
+- **People who look like people:** 13 characters (7 women, 6 men) to pick and recolour; they walk, sit down at any chair
+  without going through the table, type at desks, wave, clap, nod and shrug.
+
 ## How it works
 
 - **The AI never writes to a record.** It proposes; a person with the right role approves. Each proposal quotes the
   lines of the meeting it comes from.
 - **Answers cite records,** and only those the person asking may see. With no record, the answer says so.
 - **It is measured:** 265 cases, 313 checks, 306 right with the live model. The seven wrong ones are named in
-  `docs/rethink/eval/README.md` and on the site's How it works page.
+  `docs/rethink/eval/README.md` and on the site's Under the hood page (`/engineering`).
 - **Who may see what is decided in the database,** by row-level security in Postgres, also for the AI's searches.
   `pnpm test:rules` breaks 25 of these rules one at a time, and the tests notice every one.
 - **The server decides where everybody is** (Colyseus, 20 times a second); calls run over LiveKit.
@@ -25,22 +40,23 @@ Online: https://commonplace-office.vercel.app
 TypeScript throughout: React with Three.js in `apps/web`, one Node process in `apps/server`, what both need in
 `packages/shared`, Supabase (Postgres, sign-in, files) in `supabase`.
 
-| To read | |
-|---|---|
-| `docs/rethink/DEMO.md` | The demo, step by step |
-| `docs/rethink/eval/README.md` | How well the AI does, in numbers |
-| `docs/rethink/REVIEW.md`, `PRODUCT_REVIEW.md` | What two critical reviews found |
-| `docs/rethink/DEPLOY.md` | How it is put on the internet |
-| `docs/rethink/ROADMAP.md`, `CHANGELOG.md` | How it came to be |
+| To read                                           |                                  |
+| ------------------------------------------------- | -------------------------------- |
+| `docs/rethink/DEMO.md`                          | The demo, step by step           |
+| `docs/rethink/eval/README.md`                   | How well the AI does, in numbers |
+| `docs/rethink/REVIEW.md`, `PRODUCT_REVIEW.md` | What two critical reviews found  |
+| `docs/rethink/DEPLOY.md`                        | How it is put on the internet    |
+| `docs/rethink/ROADMAP.md`, `CHANGELOG.md`     | How it came to be                |
 
 ## On your computer
 
 Node 22, pnpm and Docker:
+
 ```
 pnpm install
 pnpm db:start   # the database, in Docker (the first time it downloads the images), and its settings in .env.local
 pnpm db:reset   # its tables and the demo office
-pnpm dev        # http://localhost:5173: the front page, and Features, How it works, Pricing and Security
+pnpm dev        # http://localhost:5173: the front page (with Features), Pricing, Security and Under the hood
 ```
 
 `/demo` gives a visitor a demo office of their own, with a scripted meeting to join and colleagues at work. `/login` signs people in and, in
@@ -57,8 +73,3 @@ pnpm test:spoken   # one real meeting: three Chromes talk over LiveKit (Windows 
 pnpm test:rules    # breaks 25 access rules of the local database, one at a time: do the tests notice? (five minutes)
 pnpm test:seats    # with pnpm dev running: does anybody sitting or greeting go through furniture? (needs the character files)
 ```
-
-The people online are characters from [stock](the character library), whose licence allows them in the app but not as
-files to hand out. So they are not in this repository: here, people are simple figures, and everything else works. With
-files of your own from stock, `apps/web/scripts/people/bake.mjs` makes the real ones. The furniture is built from the
-pictures in `/reference` by `blender-asset-pipeline/`.

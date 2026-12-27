@@ -38,11 +38,29 @@ function toMiddle() {
 }
 
 /**
+ * Pulls every page back to where it settled first, so a page you drag away and let go returns
+ * (`springy`). Off until the graph has settled once; `home` holds those places.
+ */
+function toHome(home: Map<string, { x: number; y: number }>) {
+  let nodes: Node[] = []
+  return Object.assign((alpha: number) => {
+    for (const n of nodes) {
+      const h = home.get(n.id)
+      if (!h || n.fx !== undefined) continue
+      n.vx = (n.vx ?? 0) + (h.x - n.x) * 0.11 * alpha
+      n.vy = (n.vy ?? 0) + (h.y - n.y) * 0.11 * alpha
+    }
+  }, { initialize: (all: Node[]) => { nodes = all } })
+}
+
+/**
  * The pages and their links, as in Obsidian: drag a page and what is linked to it comes along, drag
  * beside it or scroll to look around, point at a page to see its links, click it to open it. `focus`
- * is the page you are reading (its neighbourhood stands beside it, PageView.tsx).
+ * is the page you are reading (its neighbourhood stands beside it, PageView.tsx). `still`: the view
+ * itself neither scrolls nor pans, for a graph on a page that scrolls (the front page's example).
+ * `springy`: pages bounce more, and one you let go goes back to its place (also the front page's).
  */
-export default function BrainGraph({ pages, links, focus, onOpen }: { pages: BrainPage[]; links: BrainLink[]; focus?: string; onOpen: (id: string) => void }) {
+export default function BrainGraph({ pages, links, focus, onOpen, still = false, springy = false }: { pages: BrainPage[]; links: BrainLink[]; focus?: string; onOpen: (id: string) => void; still?: boolean; springy?: boolean }) {
   const { ref, width, height } = useSpace()
   const graph = useRef<ForceGraphMethods<Node, Link> | undefined>(undefined)
   const [hover, setHover] = useState<string | null>(null)
@@ -74,12 +92,16 @@ export default function BrainGraph({ pages, links, focus, onOpen }: { pages: Bra
     g.zoom(k + (Math.max(zoom, 0.05) - k) * share)
   }
   const drawn = width > 0 && height > 0
+  const home = useRef(new Map<string, { x: number; y: number }>())
+  // the first time it settles, each page's place is where it goes back to
+  const settled = () => { if (springy && !home.current.size) for (const n of data.nodes) home.current.set(n.id, { x: n.x, y: n.y }) }
   useEffect(() => {
     const g = graph.current
     if (!g) return
     g.d3Force('charge')?.strength(-420)
     g.d3Force('link')?.distance(APART).strength(0.35)
     g.d3Force('middle', toMiddle())
+    if (springy) g.d3Force('home', toHome(home.current))
   }, [drawn])
   useEffect(() => { yours.current = false }, [focus])
   useEffect(() => { follow(1) }, [width, height])
@@ -104,8 +126,10 @@ export default function BrainGraph({ pages, links, focus, onOpen }: { pages: Bra
     <div ref={ref} className="brain-graph" role="img" aria-label={`Graph of ${pages.length} pages and ${links.length} links`}
       onPointerDown={() => { yours.current = true }} onWheel={() => { yours.current = true }}>
       {drawn && (
-        <ForceGraph2D ref={graph} graphData={data} width={width} height={height} minZoom={0.05} maxZoom={6}
-          warmupTicks={calm ? 200 : 0} cooldownTime={calm ? 0 : SETTLES_MS} onEngineTick={() => follow(0.2)} onEngineStop={() => follow(calm ? 1 : 0.2)}
+        <ForceGraph2D ref={graph} graphData={data} width={width} height={height} minZoom={0.05} maxZoom={6} enableZoomInteraction={!still} enablePanInteraction={!still}
+          warmupTicks={calm ? 200 : 0} cooldownTime={calm ? 0 : springy ? Infinity : SETTLES_MS} onEngineTick={() => follow(0.2)} onEngineStop={() => { settled(); follow(calm ? 1 : 0.2) }}
+          d3VelocityDecay={springy && !calm ? 0.1 : 0.4} d3AlphaMin={springy ? 0.004 : undefined}
+          onNodeDragEnd={(n) => { if (!springy) return; n.fx = undefined; n.fy = undefined; graph.current?.d3ReheatSimulation() }}
           linkColor={(l) => (touches(l) ? LIT : hover ? '#ebe7de' : EDGE)} linkWidth={(l) => (touches(l) ? 2 : 1.2)}
           nodeCanvasObject={(n, ctx, scale) => {
             const r = radius(n)

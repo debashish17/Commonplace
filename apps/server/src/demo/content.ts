@@ -13,7 +13,7 @@ type Sql = postgres.Sql | postgres.TransactionSql;
 
 /** Bodies that can be told apart. Names and roles are DEMO_PEOPLE in the shared package. */
 const BODIES: Record<DemoKey, string> = { admin: "elizabeth", lead: "lewis", member: "jody", guest: "josh" };
-export const demoLook = (key: DemoKey) => ({ body: BODIES[key], top: null, bottom: null, shoes: null, hair: null, accessory: "none" });
+export const demoLook = (key: DemoKey) => ({ body: BODIES[key], top: null, bottom: null, shoes: null, hair: null });
 
 /** Every day the story mentions. */
 export type DemoDays = {

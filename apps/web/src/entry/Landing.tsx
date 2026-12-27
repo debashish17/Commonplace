@@ -1,20 +1,31 @@
+import { useEffect } from 'react'
 import Becomes from './Becomes'
+import Features from './Features'
 import Hero from './Hero'
 import Picture from './Picture'
 import { link } from './route'
 import Site, { useWayIn } from './Site'
+import { SCORE } from './score'
 
-/** The product in four lines; each opens the page that says more. */
+/** The product in four lines; each goes to the part of the page that says more. */
 const GLANCE: { title: string; text: string; to: string }[] = [
-  { title: 'An office you can walk into', text: 'See who is free, walk over, and call. Rooms have doors, and the people inside decide.', to: '/features#office' },
-  { title: 'Meetings that take notes', text: 'Business calls are written down, and what was decided becomes a change waiting for your yes.', to: '/features#calls' },
-  { title: 'Clients and projects', text: 'Milestones, tasks and promises, a room per client, and guests who see only theirs.', to: '/features#clients' },
-  { title: 'Ask the office', text: 'Answers with their sources, from your records, pages and documents. Or “I don’t have a record of that.”', to: '/features#brain' },
+  { title: 'An office you can walk into', text: 'See who is free, walk over, and call. Rooms have doors, and the people inside decide.', to: '/#office' },
+  { title: 'Meetings that take notes', text: 'Business calls are written down, and what was decided becomes a change waiting for your yes.', to: '/#calls' },
+  { title: 'Clients and projects', text: 'Milestones, tasks and promises, a room per client, and guests who see only theirs.', to: '/#clients' },
+  { title: 'Ask the office', text: 'Answers with their sources, from your records, pages and documents. Or “I don’t have a record of that.”', to: '/#brain' },
 ]
 
-/** "/": what this is, a sentence followed through, and the way in. */
+/**
+ * "/": what this is, a sentence followed through, what a team gets, and the way in. Features was a
+ * page of its own until 2026-12-27; how it is built is on "/engineering" (HowItWorks.tsx).
+ */
 export default function Landing() {
   const way = useWayIn()
+  // opened at a part of the page ("/#features"): there, once it is drawn
+  useEffect(() => {
+    const part = window.location.hash.slice(1)
+    if (part && !part.includes('=')) document.getElementById(part)?.scrollIntoView()
+  }, [])
   return (
     <Site title="Commonplace: the office that remembers">
       <section className="opening">
@@ -34,18 +45,23 @@ export default function Landing() {
       <section className="glance" aria-label="What it does">
         {GLANCE.map((g) => (
           <a key={g.title} className="glance-item" {...link(g.to)}>
-            <h3>{g.title}</h3>
+            <p className="glance-title">{g.title}</p>
             <p>{g.text}</p>
           </a>
         ))}
       </section>
       <Becomes />
+      <Features />
+      <section className="proof" aria-label="How often the AI is right">
+        <p><b>Right {SCORE.right} times out of {SCORE.of}</b> in the last test of the AI with the live model, every check written down beforehand.</p>
+        <a className="btn-text" {...link('/engineering')}>How it is built and tested</a>
+      </section>
       <section className="close" aria-labelledby="close">
         <div>
           <h2 id="close">{way.title}</h2>
           <p>{way.text}</p>
           <a className="btn-dark" {...link(way.to)}>{way.label}</a>
-          <p className="small close-more"><a {...link('/how-it-works')}>How it works</a>, and how often its AI is right.</p>
+          <p className="small close-more"><a {...link('/pricing')}>Pricing</a> and <a {...link('/security')}>security</a>.</p>
         </div>
         <Picture name="floor" sizes="100vw" alt="The whole office seen from above, on a city block with trees, cars and neighbouring roofs."
           notes={{ door: <a className="walk-in" {...link(way.to)}>Walk in</a> }} />

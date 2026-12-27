@@ -55,7 +55,7 @@ function Someone({ who, i }: { who: Extra; i: number }) {
     root.current?.position.set(sitter.x, 0, sitter.z)
     if (root.current) root.current.rotation.y = sitter.facing
   }, FIRST)
-  const look = { body: who.body, top: null, bottom: null, shoes: null, hair: null, accessory: 'none', ...who.look } as Look
+  const look = { body: who.body, top: null, bottom: null, shoes: null, hair: null, ...who.look } as Look
   return here ? <Person ref={root} name="" bodyId={who.body} look={look} motion={() => motion} /> : null
 }
 

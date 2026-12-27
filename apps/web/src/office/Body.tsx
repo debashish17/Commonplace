@@ -4,7 +4,6 @@ import { Component, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { BODIES, CORE_MOVES, PEOPLE, meshesFor, type Look, type LookPart } from '@office/shared'
-import { accessoryFor } from './accessories'
 import Figure from './Figure'
 import { Moves, clipsFor, type Motion } from './moves'
 import { peopleStats } from './peopleStats'
@@ -13,8 +12,8 @@ import { usePrepared } from './programs'
 /**
  * A person's body: one of the baked stock characters (roadmap M2), playing the move that
  * matches what they do (M9: walking at the speed they cross the floor so feet do not slide,
- * sitting, typing, emotes, now and then an idle variation; moves.ts), recoloured and
- * wearing an accessory as their look says. Someone off screen is not animated until they come
+ * sitting, typing, emotes, now and then an idle variation; moves.ts), recoloured as their look
+ * says. Someone off screen is not animated until they come
  * back into view.
  */
 const REACH = 1.2   // metres: a sphere this big round the feet holds the whole body
@@ -78,7 +77,6 @@ function Character({ bodyId, look, motion, waiting }: Props) {
   const core = useGLTF(CORE_MOVES.url, false, true)
   const extra = useGLTF(EXTRA_MOVES.url, false, true)
   const colours = look ? PARTS.map((p) => look[p] ?? '').join(',') : ''
-  const accessory = look?.accessory ?? 'none'
   const model = useMemo(() => {
     const m = cloneSkinned(scene)
     const recolour = new Map<string, string>()
@@ -107,10 +105,8 @@ function Character({ bodyId, look, motion, waiting }: Props) {
       }
     })
     m.updateMatrixWorld(true)
-    const head = m.getObjectByName('Head')
-    if (head && accessory !== 'none') head.add(accessoryFor(accessory, head))
     return m
-  }, [scene, body, colours, accessory])
+  }, [scene, body, colours])
   const prepared = usePrepared(model)
   const moves = useMemo(() => new Moves(model, body, clipsFor(body, [...core.animations, ...extra.animations])), [model, body, core.animations, extra.animations])
   const pending = useRef(0)   // seconds the moves have not been given yet, while off screen

@@ -25,12 +25,18 @@ const TEXTURE = 1024
 // character name (the file is "<Name> (ChNN_nonPBR).fbx") -> build, for picking the walk
 const BODIES = {
   Louise: 'f', Kate: 'f', Megan: 'f', Elizabeth: 'f', Jody: 'f', Martha: 'f', Suzie: 'f',
-  Joe: 'm', Josh: 'm', Lewis: 'm', Leonard: 'm', David: 'm',
+  Joe: 'm', Josh: 'm', Lewis: 'm', Leonard: 'm', David: 'm', Eric: 'm',
 }
-// move file -> [name, kind, set]
+// Characters rigged on the same skeleton from somebody else's scan come without their textures: these are
+// read from the characters folder instead, at a size of their own (one texture covers the body).
+const MAPS = {
+  Eric: { map: 'Eric_dif.jpg', normalMap: 'Eric_norm.jpg', size: 2048 },   // Renderpeople "rp_eric_rigged_001"
+}
+// move file -> [name, kind, set, frames?]
 //   kind: loop | once | travel (forward travel removed, speed measured) | sit (ends on the seat) |
 //         rise (starts on the seat) | seated (a seated loop, put on the seat)
 //   set:  core (loaded with the office) | extra (loaded when first needed)
+//   frames: [first, last] at 30 a second, to cut a long move down to what is worth playing
 const MOVES = {
   'Idle.fbx': ['idle', 'loop', 'core'],
   'Walking Male.fbx': ['walk_m', 'travel', 'core'],
@@ -55,7 +61,8 @@ const MOVES = {
   'Sitting Clap.fbx': ['sit_clap', 'seated', 'extra'],
   'Sitting Laughing.fbx': ['sit_laugh', 'seated', 'extra'],
   'Drinking.fbx': ['drink', 'once', 'extra'],
-  'Waving.fbx': ['wave', 'once', 'extra'],
+  // raises the arm, waves, lowers it (replaced the half-second Waving loop); the second of standing still before it is cut
+  'Standing Greeting.fbx': ['wave', 'once', 'extra', [30, 142]],
   'Laughing.fbx': ['laugh', 'once', 'extra'],
   'Clapping.fbx': ['clap', 'once', 'extra'],
   'Nodding.fbx': ['nod', 'once', 'extra'],
@@ -82,17 +89,17 @@ const load = (dir, file) => new Promise((ok, no) => new FBXLoader().load(`/in/${
 const inputs = await fetch('/inputs.json').then((r) => r.json())
 const nameOf = (file) => file.split(' (')[0]
 
-function shrink(texture) {
+function shrink(texture, size = TEXTURE) {
   const image = texture.image
   if (!image || !image.width) return texture
-  const k = Math.min(1, TEXTURE / Math.max(image.width, image.height))
+  const k = Math.min(1, size / Math.max(image.width, image.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(image.width * k)
   canvas.height = Math.round(image.height * k)
   canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
   const t = new THREE.CanvasTexture(canvas)
   t.flipY = texture.flipY
-  t.colorSpace = THREE.SRGBColorSpace
+  t.colorSpace = texture.colorSpace === THREE.NoColorSpace ? THREE.NoColorSpace : THREE.SRGBColorSpace
   t.userData.mimeType = 'image/jpeg'
   return t
 }
@@ -153,11 +160,18 @@ window.probe = async () => {
 async function loadBody(file) {
   const root = await load('characters', file)
   root.animations = []
+  const own = MAPS[nameOf(file)]
+  if (own) {
+    const read = (f, colorSpace) => new THREE.TextureLoader().loadAsync(`/in/characters/${encodeURIComponent(f)}`).then((t) => { t.colorSpace = colorSpace; return t })
+    const [map, normalMap] = await Promise.all([read(own.map, THREE.SRGBColorSpace), own.normalMap ? read(own.normalMap, THREE.NoColorSpace) : null])
+    root.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) Object.assign(m, { map, normalMap, color: new THREE.Color(0xffffff) }) })
+  }
   await texturesLoaded(root)
+  const size = own?.size ?? TEXTURE
   const textures = new Map()
   const meshes = []
   const missing = []
-  const shrunk = (t) => { if (!t) return null; if (!(t.image && t.image.width)) { missing.push(t.name || "unnamed"); return null } if (!textures.has(t)) textures.set(t, shrink(t)); return textures.get(t) }
+  const shrunk = (t) => { if (!t) return null; if (!(t.image && t.image.width)) { missing.push(t.name || "unnamed"); return null } if (!textures.has(t)) textures.set(t, shrink(t, size)); return textures.get(t) }
   root.traverse((o) => {
     if (o.isBone) o.name = bone(o.name)
     if (!o.isMesh) return
@@ -180,7 +194,58 @@ async function loadBody(file) {
   const box = new THREE.Box3().setFromObject(root)
   const hips = root.getObjectByName('Hips')
   const hipsHeight = new THREE.Vector3().setFromMatrixPosition(hips.matrixWorld).y
-  return { root, meshes, missing, height: +(box.max.y - box.min.y).toFixed(3), hipsHeight: +hipsHeight.toFixed(3) }
+  const added = addFingers(root)   // after measuring: a new skeleton has no pose to measure the skin by
+  return { root, meshes, missing, fingers: added, height: +(box.max.y - box.min.y).toFixed(3), hipsHeight: +hipsHeight.toFixed(3) }
+}
+
+/**
+ * stock rigs a hand whose fingers lie together with one finger: the index. The office lays hands
+ * flat on tables and keys by the knuckles of all five (limbs.ts), so such a hand gets the other
+ * four as bones beside the index, skinning nothing: the mesh moves with the index as it did.
+ * The body faces +z in T-pose, palms down, so the fingers lie side by side along z.
+ */
+const BESIDE = { Middle: [-0.022, 0, 0.98], Ring: [-0.041, 0, 0.94], Pinky: [-0.058, -0.004, 0.82], Thumb: [0.022, -0.022, 0.62] }
+function addFingers(root) {
+  const added = []
+  for (const s of ['Left', 'Right']) {
+    const hand = root.getObjectByName(`${s}Hand`), index = [1, 2, 3, 4].map((n) => root.getObjectByName(`${s}HandIndex${n}`))
+    if (!hand || index.some((b) => !b) || root.getObjectByName(`${s}HandMiddle1`)) continue
+    const out = Math.sign(index[0].getWorldPosition(new THREE.Vector3()).x - hand.getWorldPosition(new THREE.Vector3()).x)
+    for (const [finger, [dz, dy, length]] of Object.entries(BESIDE)) {
+      let parent = hand
+      for (const [i, from] of index.entries()) {
+        const bone = new THREE.Bone()
+        bone.name = `${s}Hand${finger}${i + 1}`
+        if (i === 0) {
+          // the first knuckle beside the index's, in the hand's frame; the thumb sits back towards the wrist
+          const at = from.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(finger === 'Thumb' ? -out * 0.035 : 0, dy, dz))
+          hand.updateMatrixWorld(true)
+          bone.position.copy(hand.worldToLocal(at))
+          bone.quaternion.copy(from.quaternion)
+        } else {
+          bone.position.copy(from.position).multiplyScalar(length)
+          bone.quaternion.copy(from.quaternion)
+        }
+        parent.add(bone)
+        parent = bone
+        added.push(bone)
+      }
+    }
+  }
+  root.updateMatrixWorld(true)
+  // Every bone a joint of the skin, these and the ends stock leaves out of a rig of its own (toe
+  // and head tips, which limbs.ts measures), weighing nothing: else the file's clean-up drops them
+  // as empty leaves.
+  const all = []
+  root.traverse((o) => { if (o.isBone) all.push(o) })
+  root.traverse((o) => {
+    if (!o.isSkinnedMesh) return
+    const { bones, boneInverses } = o.skeleton
+    const loose = all.filter((b) => !bones.includes(b))
+    if (!loose.length) return
+    o.bind(new THREE.Skeleton([...bones, ...loose], [...boneInverses, ...loose.map((b) => b.matrixWorld.clone().invert())]), o.bindMatrix)
+  })
+  return added.length
 }
 
 /** A move trimmed to rotations and the hips' position, put in place or on the seat. */
@@ -235,11 +300,12 @@ window.bakeBody = async (file) => {
   if (!BODIES[name]) return { report: [`skipped ${file}: not in BODIES`] }
   const id = name.toLowerCase()
   console.log(`body ${file}`)
-  const { root, meshes, missing, height, hipsHeight } = await loadBody(file)
+  const { root, meshes, missing, height, hipsHeight, fingers } = await loadBody(file)
   if (missing.length) report.push(`WARNING: ${id} has textures that did not load (left out): ${missing.join(", ")}`)
   await upload(`${id}.glb`, await toBinary(root))
   dispose(root)
   const tris = meshes.reduce((n, m) => n + m.tris, 0)
+  if (fingers) report.push(`${id}: ${fingers} finger bones added beside the index (limbs.ts needs all five)`)
   report.push(`${id}: ${height} m, ${tris} tris, ${meshes.map((m) => `${m.name}=${m.role}`).join(" ")}`)
   return { file: `${id}.glb`, body: { id, name, build: BODIES[name], height, hipsHeight, url: `/assets/people/${id}.glb`, tris, meshes }, report }
 }
@@ -251,11 +317,13 @@ window.bakeMoves = async () => {
   if (missing.length) throw new Error(`missing moves: ${missing.join(', ')}`)
   const sets = { core: [], extra: [] }, speeds = {}, steps = {}, seats = {}
   let skeleton = null, skeletonHips = null
-  for (const [file, [name, kind, set]] of Object.entries(MOVES)) {
+  for (const [file, [name, kind, set, frames]] of Object.entries(MOVES)) {
     console.log(`move ${file}`)
     const source = await load('animations', file)
     const before = source.animations[0].tracks.length
-    const { clip, metresPerSecond, step, seatHeight, hipsRange } = prepare(source.animations[0], name, kind)
+    const whole = source.animations[0]
+    const cut = frames ? THREE.AnimationUtils.subclip(whole, whole.name, frames[0], frames[1], 30) : whole
+    const { clip, metresPerSecond, step, seatHeight, hipsRange } = prepare(cut, name, kind)
     sets[set].push(clip)
     if (kind === 'sit') sets[set].push(lastFrame(clip, SEATED))
     if (metresPerSecond) speeds[name] = +metresPerSecond.toFixed(3)

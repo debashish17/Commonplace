@@ -108,7 +108,7 @@ function Actor({ role, i, everyone }: { role: Role; i: number; everyone: Point[]
     m.emote = (step && 'wave' in step) || now < waved.current ? 'wave' : ''
     m.talking = role.talking || (!!step && 'talk' in step)
   }, FIRST)
-  const look = { body: role.body, top: null, bottom: null, shoes: null, hair: null, accessory: 'none', ...role.look } as Look
+  const look = { body: role.body, top: null, bottom: null, shoes: null, hair: null, ...role.look } as Look
   return <Person ref={root} name="" bodyId={role.body} look={look} motion={() => motion.current} onSelect={() => { asked.current = true }} />
 }
 

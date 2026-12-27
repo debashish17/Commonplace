@@ -1,7 +1,7 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import type * as THREE from 'three'
-import { ACCESSORIES, ACCESSORY_LABEL, BODIES, DISPLAY_NAME_MAX, EMOTES, EMOTE_LABEL, LOOK_SWATCHES, canRecolour, type Look, type LookPart } from '@office/shared'
+import { BODIES, DISPLAY_NAME_MAX, EMOTES, EMOTE_LABEL, LOOK_SWATCHES, canRecolour, type Look, type LookPart } from '@office/shared'
 import { saveName, useAuth } from '../auth/store'
 import { browserUserId, send, useNet } from '../net/room'
 import Body from '../office/Body'
@@ -11,7 +11,7 @@ import { closeCreator, useCreator } from './store'
 
 /**
  * Your name and character (M9, owner decision 2026-12-24): pick one of the office's bodies (it sets face,
- * skin and hairstyle), recolour top, trousers, shoes and hair, and wear an accessory. A live
+ * skin and hairstyle), recolour top, trousers, shoes and hair. A live
  * preview turns slowly and can try the emotes. Saved looks show to everyone and are kept.
  */
 const PART_LABEL: Record<LookPart, string> = { top: 'Top', bottom: 'Trousers', shoes: 'Shoes', hair: 'Hair' }
@@ -114,10 +114,6 @@ export default function CharacterCreator() {
                 ) : <p className="mut small">This body is one piece: it keeps its own colours.</p>}
               </div>
             ))}
-            <h3>Accessory</h3>
-            <div className="creator-bodies" role="radiogroup" aria-label="Accessory">
-              {ACCESSORIES.map((a) => <button key={a} role="radio" aria-checked={look.accessory === a} className={look.accessory === a ? 'on' : ''} onClick={() => set({ accessory: a })}>{ACCESSORY_LABEL[a]}</button>)}
-            </div>
           </div>
         </div>
         <footer>

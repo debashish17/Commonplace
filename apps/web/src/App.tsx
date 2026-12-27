@@ -5,11 +5,10 @@ import Consent from './auth/Consent'
 import SignInScreen from './auth/SignInScreen'
 import { startAuth, useAuth } from './auth/store'
 import DemoScreen from './demo/DemoScreen'
-import Features from './entry/Features'
-import HowItWorks from './entry/HowItWorks'
 import Landing from './entry/Landing'
 import Pricing from './entry/Pricing'
 import Security from './entry/Security'
+import UnderTheHood from './entry/HowItWorks'
 import { Office, prepareOffice } from './entry/office'
 import { CONSENT_PAGE, detour, go, usePath } from './entry/route'
 import LoadingCard from './office/LoadingCard'
@@ -21,16 +20,15 @@ export default function App() {
   useEffect(() => {
     if (OVERVIEW || TRIAL) return
     const elsewhere = detour(window.location.pathname, window.location.hash)
-    if (elsewhere) go(elsewhere + window.location.hash, { replace: true }) // the hash is read a moment later
+    if (elsewhere) go(elsewhere.includes('#') ? elsewhere : elsewhere + window.location.hash, { replace: true }) // the hash is read a moment later
     void startAuth()
   }, [])
   if (OVERVIEW || TRIAL) return <TheOffice />
   if (path === CONSENT_PAGE) return <Consent />
   if (path === '/demo') return <DemoScreen />
-  if (path === '/features') return <Features />
-  if (path === '/how-it-works') return <HowItWorks />
   if (path === '/pricing') return <Pricing />
   if (path === '/security') return <Security />
+  if (path === '/engineering') return <UnderTheHood />
   if (path === '/login' || path === '/office') return <Inside />
   return <Landing />
 }

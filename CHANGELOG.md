@@ -1,5 +1,15 @@
 # Changelog
 
+## Polish · People, moves and one front page (2026-12-27)
+
+- **A new person, Eric** (Renderpeople's free scan, rigged on the same skeleton): 13 bodies, 7 women and 6 men. He wears a suit and waistcoat and cannot be recoloured (one mesh).
+- **Waving** raises the arm, waves and lowers it, played once (stock "Standing Greeting", 3.7 s); before, a half-second loop. Sitting, the hand goes up from the table into the same wave and back down onto it.
+- **Clapping**: the hands now meet (they stopped 8 cm apart); the arms are closed in as the clip plays.
+- **No accessories.** Glasses, headset and cap are gone from the character creator; a look saved with one loads without it.
+- **One front page, for the people who buy it.** Features is a part of the front page now; Pricing and Security stay pages of their own. How it is built (the parts, the decisions, the connectors and the full test results) moved to a new page, Under the hood (`/engineering`); the front page keeps one line of it, how often the AI was right, with a link. The old `/features`, `/how-it-works` and `/#how-it-works` addresses lead to the new places.
+- **Features shows what it says.** Each group sits beside what it looks like: two new pictures the app took of itself (a team's desks, Ada at the reception) and cards drawn like the app (a call's notes, a client's record, the pages' graph), on a warm background of its own. A new group, In Claude and ChatGPT, shows a conversation that asks about a client and writes to the team. The memory group shows the app’s own brain graph on a small example: drag a page and its links follow and settle, point at one to see its links, click it or a source of Ada’s answer to pick it. The meeting-room picture under Calls is gone; Ada's badge on the front page is darker, so its white text reads (4.5:1).
+- The README says what the product does, and where Eric and the moves come from.
+
 ## M12 · Commonplace in Claude and ChatGPT (2026-12-27)
 
 - **Connectors.** Claude or ChatGPT can work in the office as the person who connects them: search, a client's overview, meetings, transcripts, the live lines of a business meeting they are in, documents, brain pages and who is in the office; propose changes, approve or reject everyday ones, and write in the chat. A remote MCP server at `/mcp` (`@modelcontextprotocol/sdk`); no model of ours in between.

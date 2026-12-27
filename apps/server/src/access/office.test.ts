@@ -67,7 +67,7 @@ describe.runIf(seeded)("who may enter which room", () => {
   it("brings the look somebody chose along with who they are", async () => {
     const person = personLookup(sql!);
     const [{ look: before }] = await sql!`select look from public.people where id = ${demo.member.id}`;
-    const look = { body: "megan", top: "#33475b", bottom: null, shoes: null, hair: null, accessory: "none" };
+    const look = { body: "megan", top: "#33475b", bottom: null, shoes: null, hair: null };
     try {
       await sql!`update public.people set look = ${sql!.json(look)} where id = ${demo.member.id}`;
       expect(JSON.parse((await person(demo.member.id))!.look!)).toEqual(look);

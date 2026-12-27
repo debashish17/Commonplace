@@ -8,6 +8,9 @@ export type Motion = { pose: string; speed: number; action?: string; emote?: str
 
 /** Starting and stopping blend a little longer than the rest, so walking eases in and out. */
 const FADE = 0.3, FADE_MOVE = 0.42
+/** Metres between the wrists when the palms of a clap meet. */
+const CLAP_TOUCH = 0.05
+const CLAPS: ReadonlySet<string> = new Set(['clap', 'sit_clap'])
 const MOVING = new Set(['idle', 'talk', 'walk_m', 'walk_f'])
 const SECONDS = new Map(PEOPLE.moves.flatMap((m) => m.clips.map((c) => [c.name, c.seconds] as const)))
 /** The part of these moves in which the hips go down, or up: what comes before and after is standing or sitting still. */
@@ -34,19 +37,42 @@ export function clipsFor(body: BodyInfo, source: THREE.AnimationClip[]): Map<str
   return clips
 }
 
-/** Waving on a chair: the arm of somebody who waves on their feet, over and over, on somebody who sits. */
+/**
+ * Waving on a chair: the arm of somebody who waves on their feet on somebody who sits. The wave
+ * plays once, the sitting going on under it as long. Standing, the arm starts and ends hanging at
+ * the side; sitting, it lies on the table or in the lap, so it goes up from where it lies straight
+ * into the waving and comes back there, not down past the chair first.
+ */
 function seatedWave(clips: Map<string, THREE.AnimationClip>): THREE.AnimationClip | null {
   const sit = clips.get('sit_idle'), wave = clips.get('wave')
   if (!sit || !wave) return null
   const arm = (t: THREE.KeyframeTrack) => /^Right(Shoulder|Arm|ForeArm|Hand)/.test(t.name)
-  const times = Math.ceil(sit.duration / wave.duration)
+  const times = Math.ceil(wave.duration / sit.duration)
   const again = (t: THREE.KeyframeTrack) => {
     const c = t.clone(), { length } = t.times
-    c.times = Float32Array.from({ length: length * times }, (_, i) => t.times[i % length] + wave.duration * Math.floor(i / length))
+    c.times = Float32Array.from({ length: length * times }, (_, i) => t.times[i % length] + sit.duration * Math.floor(i / length))
     c.values = Float32Array.from({ length: t.values.length * times }, (_, i) => t.values[i % t.values.length])
     return c
   }
-  return new THREE.AnimationClip(SIT_WAVE, sit.duration, [...sit.tracks.filter((t) => !arm(t)), ...wave.tracks.filter(arm).map(again)])
+  // how much of the wave there is: none until the arm is on its way up, all while it waves, none
+  // again once it is on its way down (seconds of the wave as baked)
+  const d = wave.duration
+  const much = (t: number) => THREE.MathUtils.smoothstep(t, 0.3, 1.05) * (1 - THREE.MathUtils.smoothstep(t, d - 1.05, d - 0.3))
+  const blend = (track: THREE.KeyframeTrack): THREE.KeyframeTrack => {
+    const own = sit.tracks.find((t) => t.name === track.name)
+    if (!own || !(track instanceof THREE.QuaternionKeyframeTrack)) return track
+    type Sampled = THREE.KeyframeTrack & { createInterpolant(): THREE.Interpolant }
+    const from = (own as Sampled).createInterpolant(), to = (track as Sampled).createInterpolant()
+    const a = new THREE.Quaternion(), b = new THREE.Quaternion()
+    const values = new Float32Array(track.times.length * 4)
+    track.times.forEach((t, i) => {
+      a.fromArray(from.evaluate(t % sit.duration) as Float32Array)
+      b.fromArray(to.evaluate(t) as Float32Array)
+      a.slerp(b, much(t)).toArray(values, i * 4)
+    })
+    return new THREE.QuaternionKeyframeTrack(track.name, Array.from(track.times), Array.from(values))
+  }
+  return new THREE.AnimationClip(SIT_WAVE, d, [...sit.tracks.filter((t) => !arm(t)).map(again), ...wave.tracks.filter(arm).map(blend)])
 }
 
 type Playing = { name: string; action: THREE.AnimationAction; hips: THREE.Interpolant | null }
@@ -73,6 +99,8 @@ export class Moves {
   private leaning = 0
   /** Until then the hips keep to the newest move's place: the moves onto a chair and on it start half a metre apart. */
   private placed = 0
+  /** The closest the wrists have come in the clap playing now, metres. */
+  private clapped = Infinity
 
   constructor(private readonly model: THREE.Object3D, private readonly body: BodyInfo, private readonly clips: Map<string, THREE.AnimationClip>) {
     this.mixer = new THREE.AnimationMixer(model)
@@ -99,6 +127,7 @@ export class Moves {
     else this.stand(sitter)
     if (sitter && sitter.at < 1) this.hold(sitter)
     if (sitter && sitter.at < 2) this.tuck(sitter)
+    this.clap()
   }
 
   stop(): void {
@@ -210,6 +239,30 @@ export class Moves {
       return Math.abs(q.x) < 0.23 && Math.abs(q.z - chair.hold!.z) < 0.05 ? chair.hold!.y - 0.02 : -Infinity
     })
     j.bend(arm, elbow, hand, goal)
+  }
+
+  /**
+   * Clapping: the moves bring the hands within about 8 cm and no closer, and on a body wider than
+   * the one they were made on not that close. The arms close in by as much as the hands miss by,
+   * measured over the clap so far, so that the palms meet on every body.
+   */
+  private clap(): void {
+    const p = this.playing
+    if (!p || !CLAPS.has(p.name)) { this.clapped = Infinity; return }
+    const much = p.action.getEffectiveWeight()
+    if (!much) return
+    const j = this.joints
+    j.read()
+    const [left, right] = [j.of('LeftHand'), j.of('RightHand')]
+    this.clapped = Math.min(this.clapped, left.at.distanceTo(right.at))
+    const close = (much * Math.max(0, this.clapped - CLAP_TOUCH)) / 2
+    if (close < 1e-3) return
+    level.addVectors(left.at, right.at).multiplyScalar(0.5)
+    for (const s of SIDES) {
+      const [arm, elbow, hand] = [j.of(`${s}Arm`), j.of(`${s}ForeArm`), j.of(`${s}Hand`)]
+      goal.copy(hand.at).addScaledVector(way.subVectors(level, hand.at).normalize(), close)
+      j.bend(arm, elbow, hand, goal)
+    }
   }
 
   /** Feet stay out of the chair they walk round. Between a sofa and its table they stay out of both, by the nearer way: past the front of the sofa or past its end. */

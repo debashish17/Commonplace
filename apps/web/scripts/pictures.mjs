@@ -19,6 +19,7 @@ const out = path.join(web, 'public/pictures')
 const list = path.join(web, 'src/entry/pictures.generated.json')
 
 const chair = (x, z) => `seating.visitor-chair@${x.toFixed(2)},${z.toFixed(2)}`
+const desk = (x, z) => `seating.task-chair-black@${x.toFixed(2)},${z.toFixed(2)}`
 const EAST = Math.PI / 2, NORTH = Math.PI, WEST = -EAST   // which way somebody looks; 0 is south, towards us
 
 // The demo's Acme room: who sits where, and its screen, as a new copy of the demo shows them.
@@ -65,6 +66,30 @@ const PICTURES = {
     picture: {
       at: [13.3, 39.2], zoom: 72, cut: [8.6, 34.4, 17.6, 43.6], city: true, points: {},
       people: [{ body: 'megan', seat: 'seating.executive-chair@9.90,36.50', action: 'type' }, { body: 'kate', at: [14.4, 41.7], facing: NORTH, pose: 'walk', speed: 1.35 }],
+    },
+  },
+  // Features, the office: one team's desks, people at work, one waving across to another.
+  desks: {
+    size: [1200, 760], widths: [960, 1920],
+    picture: {
+      at: [24.6, 14.6], zoom: 66, cut: [16.4, 9.2, 33.4, 19.3],
+      points: { wave: [21.4, 1.95, 14.4] },
+      people: [
+        { body: 'megan', seat: desk(19.9, 12.85), action: 'type' }, { body: 'eric', seat: desk(22.8, 11.15), action: 'type' },
+        { body: 'louise', seat: desk(24.2, 12.85), action: 'type' }, { body: 'joe', seat: desk(27.1, 15.95), action: 'type' },
+        { body: 'martha', seat: desk(28.5, 17.65), action: 'type' }, { body: 'lewis', seat: desk(19.9, 17.65), action: 'type' },
+        { body: 'leonard', seat: 'seating.task-chair-grey@31.35,12.90', talking: true }, { body: 'suzie', seat: 'seating.task-chair-grey@32.25,12.00' },
+        { body: 'josh', at: [21.4, 14.4], facing: EAST, emote: 'wave' },
+        { body: 'kate', at: [25.6, 14.25], facing: WEST, pose: 'walk', speed: 1.35 },
+      ],
+    },
+  },
+  // Features, Ada: at her desk by the reception, somebody coming in.
+  reception: {
+    size: [960, 700], widths: [960, 1920],
+    picture: {
+      at: [9.6, 36.6], zoom: 92, cut: [2.2, 33.4, 15.4, 40.0], points: { ada: [9.9, 1.45, 36.5] },
+      people: [{ body: 'david', seat: 'seating.executive-chair@9.90,36.50', action: 'type' }, { body: 'jody', at: [14.4, 38.2], facing: NORTH, pose: 'walk', speed: 1.35 }],
     },
   },
   // The whole floor in its city.

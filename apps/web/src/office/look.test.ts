@@ -14,7 +14,7 @@ describe('lookOf', () => {
   })
 
   it('keeps the look somebody chose', () => {
-    const chosen = { body: BODIES[2].id, top: '#224466', bottom: null, shoes: null, hair: null, accessory: 'glasses' as const }
+    const chosen = { body: BODIES[2].id, top: '#224466', bottom: null, shoes: null, hair: null }
     expect(lookOf({ id: 's1', userId: 'user-theo', look: JSON.stringify(chosen) })).toEqual(chosen)
   })
 })

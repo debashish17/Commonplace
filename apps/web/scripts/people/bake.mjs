@@ -193,6 +193,8 @@ try {
     fs.writeFileSync(path.join(outAssets, 'LICENSE.txt'), [
       'People and moves: stock (the character library), Adobe. stock characters and animations are',
       'royalty-free to use in projects; they may not be redistributed or sold as standalone assets.',
+      'Eric: Renderpeople (https://renderpeople.com), "rp_eric_rigged_001", free model, rigged on the same skeleton; the',
+      'same terms: used in this project, not to be handed out as a standalone asset.',
       'This folder stays out of the repository, which is public.',
       'Converted by apps/web/scripts/people/bake.mjs.',
     ].join('\n') + '\n')

@@ -29,8 +29,10 @@ describe("looks", () => {
     expect(readLook("", "someone")).toEqual(d);
     expect(readLook("{bad json", "someone")).toEqual(d);
     expect(readLook(JSON.stringify({ ...d, body: "nobody" }), "someone")).toEqual(d);
-    const mine = { body: "megan", top: "#33475b", bottom: null, shoes: "#1b1b1b", hair: "#b8473a", accessory: "glasses" };
+    const mine = { body: "megan", top: "#33475b", bottom: null, shoes: "#1b1b1b", hair: "#b8473a" };
     expect(readLook(JSON.stringify(mine), "someone")).toEqual(mine);
+    // a look saved when there were accessories still loads, without one
+    expect(readLook(JSON.stringify({ ...mine, accessory: "glasses" }), "someone")).toEqual(mine);
     expect(readLook(JSON.stringify({ ...mine, top: "red" }), "someone")).toEqual(d);
   });
 
@@ -56,7 +58,9 @@ describe("moves for actions", () => {
   });
   it("knows which emotes work seated and how long each lasts", () => {
     expect(emoteClip("shrug", true)).toBeNull();
-    expect(emoteSeconds("wave", false)).toBeCloseTo(1.6, 1);
+    // the wave raises the arm, waves and lowers it: it plays once, the whole of it
+    expect(emoteSeconds("wave", false)).toBeCloseTo(3.73, 1);
+    expect(emoteSeconds("wave", true)).toBeCloseTo(3.73, 1);
     expect(emoteSeconds("laugh", false)).toBeLessThanOrEqual(6);
   });
 });
