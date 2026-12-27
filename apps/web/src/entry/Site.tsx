@@ -21,7 +21,7 @@ export const DEMO = {
 export const INVITED: typeof DEMO = {
   to: '/login', label: 'Sign in', note: 'By invitation',
   title: 'Your team is in there',
-  text: 'An office is by invitation: an admin adds your address, and you sign in with a link that comes by email. There is no password.',
+  text: 'An office is by invitation: an admin adds your address, and you sign in with a link that comes by email. There is no password. For an office of your own, request access.',
 }
 export const useWayIn = (): typeof DEMO => useAuth((s) => (s.demo || s.phase === 'loading' || s.phase === 'waiting' ? DEMO : INVITED))
 
@@ -46,6 +46,7 @@ function Footer() {
         <a {...link('/')}>Commonplace</a>
         {SITE.map((p) => <a key={p.to} {...link(p.to)}>{p.label}</a>)}
         <a {...link('/demo')}>Demo</a>
+        <a {...link('/contact')}>Get in touch</a>
       </nav>
     </footer>
   )

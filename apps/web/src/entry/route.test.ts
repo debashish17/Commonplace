@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detour } from './route'
+import { detour, inOffice } from './route'
 
 describe('the page’s addresses', () => {
   it('stay where they are', () => {
@@ -18,5 +18,16 @@ describe('the page’s addresses', () => {
   })
   it('that nobody knows show the front page', () => {
     expect(detour('/old/page', '')).toBe('/')
+  })
+})
+
+describe('addresses inside the office', () => {
+  it('are the office’s, and stay where they are', () => {
+    for (const path of ['/office', '/office/clients/abc', '/office/admin/people']) {
+      expect(inOffice(path)).toBe(true)
+      expect(detour(path, '')).toBeNull()
+    }
+    expect(inOffice('/officers')).toBe(false)
+    expect(detour('/contact', '')).toBeNull()
   })
 })

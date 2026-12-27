@@ -192,5 +192,5 @@ export async function switchDemo(person: DemoKey): Promise<void> {
   await leaveFirst()
   await supabase?.auth.signOut()
   await signInDemo(person)
-  window.location.reload()
+  window.location.replace('/office') // somebody else comes in at the office, not where the last one was
 }

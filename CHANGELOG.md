@@ -1,7 +1,14 @@
 # Changelog
 
+## For people trying it (2026-12-28)
+
+- **Get in touch.** A new page, `/contact`: request access for your team, give feedback on the demo, or write to the developer. It is kept in the database (`visitor_notes`, which only the server writes and nobody reads through the API), five at most per visitor every 15 minutes, with a field only robots fill in. The front page, Pricing, sign-in, the demo's Things to try and the footer link to it.
+- **What is open is in the address.** `/office/clients/<id>`, `/office/meetings/<id>`, `/office/brain/<id>`, `/office/admin/<page>` and the other sections: Back and Forward follow them, a reload stays, and a link opened while signed out comes back to it after signing in. Switching person in the demo starts at the office.
+- **On a phone** the demo and the office first say they are made for a computer, with the link to send to one; the front page and the other pages work as they are, and "Open it here anyway" lets you in.
+
 ## Product review fixes (2026-12-28)
 
+- **The Pals logo replaces the "C" tile:** the tab icon (`pals-favicon.svg`), the Workspace rail (`pals-mark-on-dark.svg`, no oak square) and the wordmark on the site pages (`pals-mark.svg`), with "Commonplace" beside it as before.
 - **Nothing reads as done while it waits.** Meeting notes say what was agreed ("agreed to move training to 27 January"), and every list of recent meetings (My day, Ada, the connectors) says how many of a meeting's changes still wait for approval.
 - **Leaving the demo is asked about first.** In a visitor's copy the sign-out button is "Leave demo", and it says the office and what you did in it are gone once you leave.
 - **Notes need Chrome, and the call says so.** In a business call in another browser: "Your words are not written down here: use Chrome". The front page's notes point says Chrome too.

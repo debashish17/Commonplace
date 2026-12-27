@@ -61,7 +61,7 @@ export default function Landing() {
           <h2 id="close">{way.title}</h2>
           <p>{way.text}</p>
           <a className="btn-dark" {...link(way.to)}>{way.label}</a>
-          <p className="small close-more"><a {...link('/pricing')}>Pricing</a> and <a {...link('/security')}>security</a>.</p>
+          <p className="small close-more"><a {...link('/contact?kind=access')}>Request access for your team</a>, <a {...link('/contact?kind=feedback')}>tell us what you think</a>, or read about <a {...link('/pricing')}>pricing</a> and <a {...link('/security')}>security</a>.</p>
         </div>
         <Picture name="floor" sizes="100vw" alt="The whole office seen from above, on a city block with trees, cars and neighbouring roofs."
           notes={{ door: <a className="walk-in" {...link(way.to)}>Walk in</a> }} />

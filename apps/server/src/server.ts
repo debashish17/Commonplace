@@ -1,7 +1,7 @@
 import { matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import express, { type Response } from "express";
-import { AgentRequest, AskRequest, CHAT_MAX, DemoFriendsRequest, DemoJoinRequest, DemoSessionRequest, IngestRequest, SummaryRequest, type AuthConfig, type DemoKey, type DemoSession } from "@office/shared";
+import { AgentRequest, AskRequest, CHAT_MAX, DemoFriendsRequest, DemoJoinRequest, DemoSessionRequest, IngestRequest, SummaryRequest, VisitorNote, type AuthConfig, type DemoKey, type DemoSession } from "@office/shared";
 import type { OfficeApi } from "./agent/http.js";
 import { AskError } from "./ask/http.js";
 import { faultOf } from "./ask/pipeline.js";
@@ -25,6 +25,8 @@ export type ServerOptions = {
   api?: OfficeApi | null;
   /** M12: Commonplace as a connector in Claude and ChatGPT, at /mcp. Absent: not offered. */
   connector?: ConnectorOptions | null;
+  /** Keeps what a visitor sends the developer (POST /notes). Absent: that route answers 503. */
+  notes?: ((note: VisitorNote) => Promise<void>) | null;
   /** How many proxies stand in front, so that limits count visitors and not the proxy. */
   proxies?: number;
 };
@@ -58,6 +60,7 @@ export function createServer(options: ServerOptions): Server {
   const demoSignIns = new RateLimit(10, 60_000);
   const demoStarts = new RateLimit(5, 10 * 60_000);
   const demoVisits = new RateLimit(30, 60_000);
+  const notesSent = new RateLimit(5, 15 * 60_000);
 
   const gameServer = new Server({
     transport: officeTransport(),
@@ -122,6 +125,18 @@ export function createServer(options: ServerOptions): Server {
           (session) => res.json(session),
           () => res.status(502).json({ error: "demo sign-in failed" }),
         );
+      });
+
+      // Request access, feedback, a message to the developer: from anybody, signed in or not, a few at a time.
+      app.post("/notes", (req, res) => {
+        if (!options.notes) return void res.status(503).json({ error: "this needs the database" });
+        const parsed = VisitorNote.safeParse(req.body);
+        if (!parsed.success) {
+          const first = parsed.error.issues[0];
+          return void res.status(400).json({ error: first?.code === "custom" ? `it needs ${first.message}` : "that could not be sent: check the email address and the length" });
+        }
+        if (!notesSent.allow(req.ip ?? "")) return void res.status(429).json({ error: "that is a lot at once: wait a few minutes and try again" });
+        options.notes(parsed.data).then(() => res.json({ ok: true }), () => res.status(502).json({ error: "that did not go through right now: try again" }));
       });
 
       if (options.connector) connectorRoutes(app, options.connector);

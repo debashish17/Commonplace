@@ -76,6 +76,7 @@ const gameServer = createServer({
   signIn: Boolean(supabase),
   demo: copies && access.config.verify ? demoDoor(copies, access.config.verify, (office) => OfficeRoom.hereIn(office)) : null,
   people: supabase && dev ? demoSignIn(supabase) : null,
+  notes: sql ? async (n) => { await sql`insert into public.visitor_notes (kind, name, email, team, message, page) values (${n.kind}, ${n.name}, ${n.email}, ${n.team}, ${n.message}, ${n.page})`; } : null,
   proxies: Number(process.env.TRUST_PROXY ?? 0) || 0,
   connector: sql && supabase ? {
     sql, embedder, verify: tokenVerifier(supabase.url), person: personLookup(sql), supabaseUrl: supabase.url, publicUrl: process.env.PUBLIC_SERVER_URL || undefined,

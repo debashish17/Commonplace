@@ -96,9 +96,9 @@ test("My day keeps what Ada drafts, and ticks a task off", async ({ browser }) =
   await theo.getByRole("button", { name: "Ask Ada for a follow-up draft" }).click();
   await expect(theo.getByRole("article", { name: "Draft: Follow-up to Alex Morgan (Acme Co)" }).first()).toBeVisible();
 
+  // a reload comes back to My day: what is open is in the address
   await theo.reload();
-  await theo.waitForFunction(() => (window as unknown as { __officeReady?: boolean }).__officeReady === true, null, { timeout: 60_000 });
-  await openMyDay();
+  await expect(theo).toHaveURL(/\/office\/myday$/);
   const drafts = theo.getByRole("region", { name: "Drafts from Ada" });
   const kept = drafts.locator(".kept-draft").first();
   await kept.locator("summary").click();

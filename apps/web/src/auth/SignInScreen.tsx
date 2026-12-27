@@ -82,7 +82,7 @@ function ByEmail() {
         </label>
         <button type="submit" className="btn-dark" disabled={!email.trim()}>Email me a sign-in link</button>
       </form>
-      <p className="small">There is no password. An office is by invitation: an admin adds your address first.</p>
+      <p className="small">There is no password. An office is by invitation: an admin adds your address first. No office yet? <a {...link('/contact?kind=access')}>Request access</a>.</p>
       {demo && <p>Only looking? <a {...link('/demo')}>Try the demo</a>, without signing in.</p>}
       {people && <SeededPeople />}
     </>

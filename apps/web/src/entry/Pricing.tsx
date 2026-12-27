@@ -20,7 +20,7 @@ export default function Pricing() {
     <Site title="Pricing · Commonplace" className="doc">
       <header className="doc-head">
         <h1>Free while in early access</h1>
-        <p>One plan, with everything in it, for teams of 2 to 15. Early access is by invitation: try the demo first, and sign in when an admin has added you.</p>
+        <p>One plan, with everything in it, for teams of 2 to 15. Early access is by invitation: try the demo first, and <a {...link('/contact?kind=access')}>request access</a> for an office of your own.</p>
       </header>
       <section className="plan" aria-labelledby="plan">
         <div className="plan-card">

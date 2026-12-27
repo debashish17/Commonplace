@@ -2,10 +2,10 @@ import { useSyncExternalStore } from 'react'
 
 /**
  * The page's addresses: "/" says what this is, with the product's own pages beside it (entry/Site.tsx),
- * "/demo" lets a visitor try it, "/login" signs people in, and "/office" is the office. What is open
- * inside the office is not in the address.
+ * "/demo" lets a visitor try it, "/login" signs people in, and "/office" is the office; what is open
+ * inside it follows, "/office/clients/<id>" and so on (app/address.ts).
  */
-export const SITE_PAGES = ['/pricing', '/security', '/engineering']
+export const SITE_PAGES = ['/pricing', '/security', '/engineering', '/contact']
 /** Old addresses: Features is a part of the front page, How it works is Under the hood. */
 const MOVED: Record<string, string> = { '/features': '/#features', '/how-it-works': '/engineering' }
 /** M12: where Claude or ChatGPT asks to connect (auth/Consent.tsx; supabase/config.toml names it). */
@@ -45,9 +45,22 @@ export const link = (to: string) => ({
  */
 export function detour(path: string, hash: string): string | null {
   if (MOVED[path]) return MOVED[path]
+  if (inOffice(path)) return null
   if (!PAGES.includes(path)) return '/'
   if (path !== '/') return null
   if (hash === '#how-it-works') return '/engineering'   // it was a part of this page until 2026-12-27
   const said = new URLSearchParams(hash.replace(/^#/, ''))
   return said.has('access_token') ? '/office' : said.has('error_description') ? '/login' : null
+}
+
+/** "/office", or an address inside it. */
+export const inOffice = (path: string): boolean => path === '/office' || path.startsWith('/office/')
+
+const AFTER_SIGN_IN = 'commonplace.after-sign-in'
+/** An address inside the office that needs signing in first: kept, and gone to once signed in. */
+export const keepForSignIn = (path: string): void => { if (path.startsWith('/office/')) sessionStorage.setItem(AFTER_SIGN_IN, path) }
+export function afterSignIn(): string {
+  const kept = sessionStorage.getItem(AFTER_SIGN_IN)
+  sessionStorage.removeItem(AFTER_SIGN_IN)
+  return kept?.startsWith('/office/') ? kept : '/office'
 }

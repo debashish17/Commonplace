@@ -7,10 +7,12 @@ import { startAuth, useAuth } from './auth/store'
 import DemoScreen from './demo/DemoScreen'
 import Landing from './entry/Landing'
 import Pricing from './entry/Pricing'
+import Contact from './entry/Contact'
+import { PhoneFirst } from './entry/PhoneScreen'
 import Security from './entry/Security'
 import UnderTheHood from './entry/HowItWorks'
 import { Office, prepareOffice } from './entry/office'
-import { CONSENT_PAGE, detour, go, usePath } from './entry/route'
+import { CONSENT_PAGE, afterSignIn, detour, go, inOffice, keepForSignIn, usePath } from './entry/route'
 import LoadingCard from './office/LoadingCard'
 import OfficeFailed from './OfficeFailed'
 import { OVERVIEW, TRIAL } from './view'
@@ -25,11 +27,12 @@ export default function App() {
   }, [])
   if (OVERVIEW || TRIAL) return <TheOffice />
   if (path === CONSENT_PAGE) return <Consent />
-  if (path === '/demo') return <DemoScreen />
+  if (path === '/demo') return <PhoneFirst><DemoScreen /></PhoneFirst>
   if (path === '/pricing') return <Pricing />
   if (path === '/security') return <Security />
   if (path === '/engineering') return <UnderTheHood />
-  if (path === '/login' || path === '/office') return <Inside />
+  if (path === '/contact') return <Contact />
+  if (path === '/login' || inOffice(path)) return <PhoneFirst><Inside /></PhoneFirst>
   return <Landing />
 }
 
@@ -40,9 +43,22 @@ function Inside() {
   const inside = phase === 'signedIn' || (phase === 'name' && Boolean(name))
   useEffect(prepareOffice, [])
   useEffect(() => {
-    if (inside) go('/office', { replace: true })
-    else if (phase === 'signedOut') go('/login', { replace: true })
+    const here = window.location.pathname
+    if (inside) {
+      // just signed in (the emailed link comes back to "/office"): to the address you asked for before
+      const kept = afterSignIn()
+      if (!inOffice(here) || (here === '/office' && kept !== '/office')) go(kept, { replace: true })
+    }
+    else if (phase === 'signedOut') { keepForSignIn(here); go('/login', { replace: true }) }
   }, [inside, phase])
+  // what is open inside the office is in the address, once you are in (app/address.ts)
+  useEffect(() => {
+    if (!inside) return
+    let stop = () => {}
+    let gone = false
+    void import('./app/address').then((m) => { if (!gone) stop = m.followAddress() })
+    return () => { gone = true; stop() }
+  }, [inside])
   if (phase === 'loading') return <main className="join" />
   if (inside) return <TheOffice />
   return phase === 'name' ? <JoinScreen /> : <SignInScreen />

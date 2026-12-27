@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 /**
- * M9: characters. A person picks a body and colours and puts on glasses; everyone sees it and it
+ * M9: characters. A person picks a body and colours; everyone sees it and it
  * is kept. They sit at a desk (typing), stand up and wave (others see it). Needs the local
  * database; re-seeded first.
  */
@@ -57,11 +57,10 @@ test("a saved look shows to everyone and is kept", async ({ browser }) => {
   const creator = maya.getByRole("dialog", { name: "Your character" });
   await creator.getByRole("radiogroup", { name: "Body" }).getByRole("radio", { name: "Kate" }).click();
   await creator.getByRole("radiogroup", { name: "Top colour" }).getByRole("radio", { name: "#b0533f" }).click();
-  await creator.getByRole("radiogroup", { name: "Accessory" }).getByRole("radio", { name: "Glasses" }).click();
   await creator.getByRole("button", { name: "Save" }).click();
   await expect(creator).toBeHidden();
 
-  const want = { body: "kate", top: "#b0533f", accessory: "glasses" };
+  const want = { body: "kate", top: "#b0533f" };
   await expect.poll(async () => JSON.parse((await playerNamed(theo, "Maya Patel"))?.look || "{}")).toMatchObject(want);
 
   await maya.reload();

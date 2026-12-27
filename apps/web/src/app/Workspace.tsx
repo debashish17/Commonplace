@@ -71,7 +71,7 @@ export default function Workspace() {
   return (
     <div className="workspace">
       <nav className="rail" aria-label="Sections">
-        <div className="rail-brand" aria-hidden="true">C</div>
+        <div className="rail-brand" aria-hidden="true"><img src="/pals-mark-on-dark.svg" alt="" /></div>
         {groups.filter((g) => !g.includes('admin')).map((g, i) => <div key={i} className="rail-group">{g.map(item)}</div>)}
         <div className="rail-gap" />
         {groups.flat().includes('admin') && item('admin')}

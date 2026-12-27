@@ -122,3 +122,29 @@ test("a Member off Initech's team proposes; Initech's team approves; guests see 
     return screens.length === 2 && screens.every((s) => s.subtitle === "Private to the team");
   });
 });
+
+test("what is open is in the address: Back, a reload and a link find it again", async ({ browser }) => {
+  const maya = await signInAs(browser, /Maya Patel/);
+  await maya.getByRole("tab", { name: "Workspace" }).click();
+  await rail(maya).getByRole("button", { name: /^Clients/ }).click();
+  await expect(maya).toHaveURL(/\/office\/clients$/);
+  await maya.locator(".sidebar").getByRole("button", { name: /Acme Co/ }).click();
+  await expect(maya).toHaveURL(/\/office\/clients\/[^/]+$/);
+  const acme = new URL(maya.url()).pathname;
+  await rail(maya).getByRole("button", { name: /^Brain/ }).click();
+  await expect(maya).toHaveURL(/\/office\/brain$/);
+  await maya.goBack();
+  await expect(maya).toHaveURL(new RegExp(`${acme}$`));
+  await maya.reload();
+  await expect(maya.locator("main").getByText("Acme Co").first()).toBeVisible({ timeout: 60_000 });
+  await expect(maya).toHaveURL(new RegExp(`${acme}$`));
+
+  // the same link, opened by somebody signed out, comes back to it once they are in
+  const context = await browser.newContext();
+  opened.push(context);
+  const priya = await context.newPage();
+  await priya.goto(acme);
+  await expect(priya).toHaveURL(/\/login$/);
+  await priya.getByRole("region", { name: "Try the demo" }).getByRole("button", { name: /Priya Shah/ }).click();
+  await expect(priya).toHaveURL(new RegExp(`${acme}$`), { timeout: 60_000 });
+});

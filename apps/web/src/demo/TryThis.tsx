@@ -14,7 +14,7 @@ import { loadMine, markTried, useMinutesLeft, useMine, useMyKey } from './mine'
 export async function viewAs(person: DemoKey): Promise<void> {
   markTried('as')
   const went = await sitAs(person)
-  if (went.ok || useNet.getState().status === 'offline') window.location.reload()
+  if (went.ok || useNet.getState().status === 'offline') window.location.replace('/office') // somebody else comes in at the office
   else notify(went.error)
 }
 
@@ -37,6 +37,7 @@ export default function TryThis() {
         {key !== 'admin' && <button className="mini" onClick={() => void viewAs('admin')}>Back to Maya</button>}
         <FriendLink code={mine.code} />
         <button className="mini ghost" onClick={() => void signOut('/demo')}>Start over</button>
+        <a className="mini ghost" href="/contact?kind=feedback&from=demo" target="_blank" rel="noreferrer">Send feedback</a>
       </footer>
       <p className="mut">Theo and Priya are scripted. Notes, proposals and answers are written by the AI as you ask.</p>
     </section>

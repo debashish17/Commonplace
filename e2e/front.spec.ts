@@ -55,3 +55,32 @@ test("a server without a demo offers an invitation instead", async ({ page }) =>
   await page.goto("/demo");
   await expect(page.getByRole("heading", { name: "The demo is closed" })).toBeVisible();
 });
+
+test("a visitor asks for access, or says what they think, and the developer gets it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Request access for your team" }).click();
+  await expect(page).toHaveURL(/\/contact\?kind=access$/);
+  const form = page.getByRole("region", { name: "Send a note to the developer" });
+  await form.getByLabel("Email").fill("visitor@example.test");
+  await form.getByLabel("Your team, and how many you are").fill("Studio Test, 4 people");
+  await form.getByRole("button", { name: "Request access" }).click();
+  await expect(form.getByRole("status")).toContainText("Your request reached the developer");
+
+  await form.getByRole("button", { name: "Send another" }).click();
+  await form.getByText("Give feedback").click();
+  await form.getByLabel("Your feedback").fill("The meeting part was the best bit.");
+  await form.getByRole("button", { name: "Send" }).click();
+  await expect(form.getByRole("status")).toContainText("your feedback reached the developer");
+});
+
+test("a phone is told the office is for a computer, and can still go in", async ({ browser }) => {
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await phone.newPage();
+  await page.goto("/demo");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Commonplace is made for a computer");
+  await page.getByRole("button", { name: "Open it here anyway" }).click();
+  await expect(page.getByRole("heading", { name: "Commonplace is made for a computer" })).toHaveCount(0);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Commonplace is made for a computer");
+  await phone.close();
+});
