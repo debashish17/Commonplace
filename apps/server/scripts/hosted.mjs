@@ -281,7 +281,10 @@ const ROUTES = [
   { src: '/.*', headers: { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Security-Policy': "frame-ancestors 'none'" }, continue: true },
   // A file directly in /assets/ has a mark of its content in its name; the models and pictures keep theirs when they change.
   { src: '/assets/[^/]+', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' }, continue: true },
-  { src: '/(?:assets/[^/]+|pictures)/.+', headers: { 'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400' }, continue: true },
+  // a returning visitor within a week opens the office from what they have, and gets any change on the next visit
+  { src: '/(?:assets/[^/]+|pictures)/.+', headers: { 'Cache-Control': 'public, max-age=3600, stale-while-revalidate=604800' }, continue: true },
+  // the furniture's shared photos are named by their content (pnpm models:squeeze): a change is a new name
+  { src: '/assets/models/office/textures/.+', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' }, continue: true },
   { handle: 'filesystem' },
   { src: '/(?:assets|pictures)/.*', headers: { 'Cache-Control': 'no-store' }, status: 404 },
   { src: '/.*', dest: '/index.html' },
@@ -297,6 +300,8 @@ async function migrate(push) {
 
 function buildPage() {
   if (!existsSync(file('apps/web/public/assets/people'))) stop('This computer has no apps/web/public/assets/people (they are not in git): people would be simple figures.')
+  // the bodies' photos in WebP (does nothing when they already are)
+  run(['pnpm', 'people:webp'])
   const into = { VITE_SERVER_URL: hosted.SERVER_URL, VITE_SUPABASE_URL: hosted.SUPABASE_URL, VITE_SUPABASE_ANON_KEY: hosted.SUPABASE_ANON_KEY, VITE_SITE_URL: hosted.PAGE_URL }
   run(['pnpm', '--filter', '@office/web', 'build'], { env: { ...process.env, ...into } })
   // .env.local holds the addresses of this computer, and would win if one of these went missing.

@@ -3,6 +3,9 @@
 ## Lighter office, steady tests, decisions written down (2026-12-28)
 
 - **The office loads LiveKit only when a call connects:** its script goes from 419 kB to 254 kB (compressed); the call library (171 kB) comes with the first call.
+- **Furniture a third of the size:** `pnpm models:squeeze` turns the pipeline's 258 .glb files (18 MB) into compressed .gltf copies in `assets/models/office` (6.3 MB) that share 21 photos instead of carrying them 196 times. Same look on side-by-side screenshots; a test fails when a copy is behind its .glb. The shared photos are cached for a year, the other models revalidate for a week.
+- **People a fifth lighter:** `pnpm people:webp` (and the bake, and `pnpm hosted page`) keeps the bodies' photos as WebP at the same 1024 pixels: 16.1 MB to 12.7 MB. The bodies are not in git, so it runs where the deploy runs; the originals stay in `apps/web/.people-originals/`. Adds `sharp` as a dev package of the web app.
+- **Loading screen:** the site's warm paper instead of grey, and the office's buttons and tabs wait until it has gone.
 - **Tests:** the check that outsiders read nothing now covers `visitor_notes` and `site_counts`; the meetings test waits until both people see the call as business before speaking (a line said earlier was dropped, which made it flaky).
 - **Docs:** QUESTIONNAIRE section O (Q65 to Q69: requests instead of self-serve offices, Google sign-in, trials parked, the operator's page, the contact address) and ROADMAP "After M12".
 

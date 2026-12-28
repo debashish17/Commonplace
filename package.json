@@ -22,6 +22,8 @@
     "demo:seed": "node apps/server/scripts/seed.mjs --history",
     "demo:record": "playwright test -c playwright.demo.config.ts",
     "hosted": "node apps/server/scripts/hosted.mjs",
+    "models:squeeze": "node apps/web/scripts/models/squeeze.mjs",
+    "people:webp": "node apps/web/scripts/people/webp.mjs",
     "office:new": "node apps/server/scripts/office-new.mjs"
   },
   "devDependencies": {

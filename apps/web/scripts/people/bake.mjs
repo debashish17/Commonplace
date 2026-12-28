@@ -23,6 +23,7 @@ import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { dedup, meshopt, prune, resample } from '@gltf-transform/functions'
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'
+import { toWebp } from './webpTextures.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repo = path.resolve(here, '../../../..')
@@ -182,6 +183,8 @@ try {
       const moves = name.startsWith('moves')
       await doc.transform(resample({ tolerance: moves ? 1e-3 : 1e-4 }), dedup(), prune(),
         meshopt({ encoder: MeshoptEncoder, level: moves ? 'high' : 'medium' }))
+      // bodies' photos as WebP at the same size: a fifth lighter, no difference on screen (2026-12-28)
+      if (!moves) await toWebp(doc)
       await io.write(file, doc)
       sizes[name] = [before, fs.statSync(file).size]
       console.log(`${name.padEnd(18)} ${kb(before).padStart(9)} -> ${kb(sizes[name][1]).padStart(8)}`)

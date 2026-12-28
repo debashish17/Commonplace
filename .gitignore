@@ -24,6 +24,7 @@ apps/web/public/assets/trial/
 
 # stock people (baked by apps/web/scripts/people/bake.mjs; licence forbids redistributing them)
 apps/web/public/assets/people/
+apps/web/.people-originals/
 
 # M11: demo recordings (large videos, kept locally)
 recordings/

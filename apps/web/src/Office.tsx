@@ -39,6 +39,7 @@ function SignedIn() {
     if (phase === 'name' && name) return stayIn(async () => ({ displayName: name }))
   }, [phase, name])
   const shown = useLoading((s) => s.gone)
+  const floorUp = useLoading((s) => s.shown)
   const online = useNet((s) => s.status === 'online')
   useEffect(() => {
     if (shown && online) send.onScreen()
@@ -59,7 +60,8 @@ function SignedIn() {
   return (
     <>
       <OfficeScene />
-      {full ? <MeetingView /> : <>{mode === 'office' ? <OfficeOverlay /> : <Workspace />}<TopBar /></>}
+      {/* the office's own buttons and tabs come with the office, not over its loading screen */}
+      {full ? <MeetingView /> : mode === 'office' && !floorUp ? null : <>{mode === 'office' ? <OfficeOverlay /> : <Workspace />}<TopBar /></>}
       <Connection />
       <Alerts />
       <Attention />

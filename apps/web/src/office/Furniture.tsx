@@ -10,7 +10,8 @@ import { FIRST } from './state'
 /** Every placed catalogue part, drawn instanced: one draw call per mesh of each distinct part,
  * however many times it is placed. Chairs stand where whoever sits down on them has them (chairs.ts). */
 
-const modelUrl = (id: string) => `/assets/models/catalogue/${id}.glb`
+/** The light copy `pnpm models:squeeze` makes of the pipeline's .glb (2026-12-28): same look, a third of the bytes. */
+const modelUrl = (id: string) => `/assets/models/office/${id}.gltf`
 
 /** Part of the floor, in metres: x0, z0, x1, z1. */
 export type Region = readonly [number, number, number, number]
