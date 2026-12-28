@@ -1,12 +1,26 @@
-# Commonplace
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/pals-hello-loop-on-dark.svg">
+    <img src="docs/readme/pals-hello-loop.svg" alt="The Commonplace pals, the logo: a tall dark one and a small orange one, peeking out to say hello" width="220">
+  </picture>
+</p>
 
-A shared 3D office for client-services teams: walk up to people and call them, meet in client
-rooms, and let meetings update the team's records and company brain, with an AI coworker that
-cites its sources.
+<h1 align="center">Commonplace</h1>
 
-Online: https://commonplace-office.vercel.app
+<p align="center">
+  <b>The office that remembers.</b><br>
+  A shared 3D office for client-services teams: walk up to people and call them, meet in client rooms, and let
+  meetings update the team's records and company brain, with an AI coworker that cites its sources.
+</p>
 
-![The office](apps/web/public/pictures/share.jpg)
+<p align="center">
+  <a href="https://commonplace-office.vercel.app"><b>Open it</b></a> ·
+  <a href="https://commonplace-office.vercel.app/demo">Try the demo</a> (no account) ·
+  <a href="https://commonplace-office.vercel.app/engineering">Under the hood</a> ·
+  <a href="https://commonplace-office.vercel.app/security">Security</a>
+</p>
+
+![The office: desks, a meeting room, the lounge and reception, with Maya walking in and Ada at her desk](docs/readme/office.webp)
 
 ## What it does
 
@@ -22,6 +36,49 @@ Online: https://commonplace-office.vercel.app
 - **In Claude and ChatGPT:** connect the office to your own assistant and work in it from there.
 - **People who look like people:** 13 characters (7 women, 6 men) to pick and recolour; they walk, sit down at any chair
   without going through the table, type at desks, wave, clap, nod and shrug.
+
+## A look around
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/meeting.webp" alt="The Acme room: Theo, Priya and Maya at a round table, the client's screen on the wall"></td>
+    <td width="50%"><img src="docs/readme/client.webp" alt="A client page: where things stand with numbered sources, a change waiting for approval, the project's milestones and tasks"></td>
+  </tr>
+  <tr>
+    <td><b>A room per client.</b> Its screen shows the next milestone, open tasks and promises; a business call there is written down for the meeting's notes.</td>
+    <td><b>Clients and projects.</b> "Where things stand" cites the record behind each line, and a change from a meeting waits for a person to approve it.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/readme/ask.webp" alt="Asking the office what was promised to Acme: two answers, each with its source record"></td>
+    <td><img src="docs/readme/brain.webp" alt="The company brain as a graph of clients, projects, people and decisions"></td>
+  </tr>
+  <tr>
+    <td><b>Ask the office.</b> Answers come only from records the person asking may see, and name them. (Taken offline, without the live model: the sources are quoted as they are.)</td>
+    <td><b>The company brain.</b> Pages the office writes from its records, meetings, documents and decisions, as a graph you can drag.</td>
+  </tr>
+</table>
+
+## The pals
+
+The logo moves. It bumps in on the front page, goes round and round while the office loads, peeks out on the
+sign-in page, sneezes when it is clicked, naps where nothing is waiting, dances when something worked, and melts
+down when a page is not there. Each animation is an SVG that ends on the still logo and shows only the still logo
+with reduced motion turned on.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/pals-sneeze-loop-on-dark.svg">
+    <img src="docs/readme/pals-sneeze-loop.svg" alt="The pals sneezing" width="200">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/pals-nap-loop-on-dark.svg">
+    <img src="docs/readme/pals-nap-loop.svg" alt="The pals taking a nap" width="200">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/pals-dance-loop-on-dark.svg">
+    <img src="docs/readme/pals-dance-loop.svg" alt="The pals dancing" width="200">
+  </picture>
+</p>
 
 ## How it works
 
@@ -44,7 +101,7 @@ TypeScript throughout: React with Three.js in `apps/web`, one Node process in `a
 | ------------------------------------------------- | -------------------------------- |
 | `docs/rethink/DEMO.md`                          | The demo, step by step           |
 | `docs/rethink/eval/README.md`                   | How well the AI does, in numbers |
-| `docs/rethink/REVIEW.md`, `PRODUCT_REVIEW.md` | What two critical reviews found  |
+| `docs/rethink/REVIEW.md`                        | What a critical review found     |
 | `docs/rethink/DEPLOY.md`                        | How it is put on the internet    |
 | `docs/rethink/ROADMAP.md`, `CHANGELOG.md`     | How it came to be                |
 
@@ -72,4 +129,12 @@ pnpm test:e2e      # the browser tests: lines are typed, not spoken, and the AI 
 pnpm test:spoken   # one real meeting: three Chromes talk over LiveKit (Windows voices, keys in .env.local; two minutes)
 pnpm test:rules    # breaks 25 access rules of the local database, one at a time: do the tests notice? (five minutes)
 pnpm test:seats    # with pnpm dev running: does anybody sitting or greeting go through furniture? (needs the character files)
+```
+
+After changing what the office looks like:
+
+```
+pnpm models:squeeze   # the furniture the office loads: compressed copies of the pipeline's models, photos shared
+pnpm people:webp      # the people's photos as WebP (the people are not in git; pnpm hosted page runs it too)
+pnpm pals:sheet       # the loading screen's pals as a sheet of frames, after its SVG changes
 ```
