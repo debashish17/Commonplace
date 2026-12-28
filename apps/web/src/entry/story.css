@@ -155,22 +155,5 @@
 .front.sec .way-in { margin-top: var(--row-gap); }
 @media (max-width: 520px) { .front .eng-snippet pre { font-size: 12.5px; padding: 16px; } .front .eng-tools, .front .eng-keys { grid-template-columns: 1fr; row-gap: 14px; } }
 
-/* One section, one screen (2026-12-28): on a laptop or desktop each row is at least as tall as the
-   window and its content sits in the middle, so a scroll lands on a whole section. Taller sections
-   grow; phones and short windows keep the plain flow. --bar is the site's top bar. */
-@media (min-width: 980px) and (min-height: 640px) {
-  .front.eng, .front.sec { --bar: 80px; --pad: clamp(48px, 7vh, 96px); }
-  .front .eng-row, .front .eng-screen, .front .sec-who, .front.eng .exam {
-    min-height: 100svh; box-sizing: border-box; padding-top: var(--pad); padding-bottom: var(--pad); margin-top: 0;
-  }
-  .front .eng-row { align-content: center; }
-  .front .eng-row.eng-top { min-height: calc(100svh - var(--bar)); padding-top: 0; }
-  .front .eng-screen { display: flex; flex-direction: column; justify-content: center; gap: clamp(24px, 4vh, 48px); }
-  .front .eng-screen > .eng-decision { min-height: 0; padding: 0 var(--edge); }
-  .front .eng-screen > .eng-decisions-head { padding: 0 var(--edge); }
-  .front .sec-who, .front.eng .exam { display: flex; flex-direction: column; justify-content: center; }
-  .front .sec-who > .eng-row { min-height: 0; padding-top: 0; padding-bottom: 0; }
-  .front .eng-sticky { top: calc(50svh - 8rem); }
-  .front .eng-last { padding-bottom: var(--pad); }
-  .front.sec .way-in { margin-top: 0; padding-top: var(--pad); padding-bottom: var(--pad); }
-}
+/* These two pages flow on (owner, 2026-12-28): a screen for each section left them looking empty,
+   since most sections are shorter than a window. The front page keeps its screens (entry.css). */

@@ -5,6 +5,10 @@
 - **The soft logo everywhere:** the site, the workspace rail and the tab icon use the kit's soft pals (`public/pals/`); the animations end exactly on it (`pals/Pal.tsx` lays each one over the still logo by its frame).
 - **Where they move:** the front page's logo bumps in, then every 20 seconds takes a turn (peekaboo, sneeze, dance; not with reduced motion or a hidden tab); any logo sneezes when clicked; round and round on the office's loading screen; peekaboo on the sign-in page; size swap while Ada works on an answer or a document is read; nap where approvals or a chat is empty and nobody else is in; a dance when a note to the developer is sent or a document is in the brain; a meltdown when the office did not load or the connection is lost.
 - **No such page:** an unknown address now says so ("There is no page here", not indexed) instead of quietly showing the front page; "/pricing/" goes to "/pricing", and every unknown address counts as one "/not-found" visit.
+- **Loading screen, smoother:** the pals are a sheet of 85 frames (`pnpm pals:sheet`, 177 kB) stepped through by the compositor, so building the office no longer makes them stutter; centred; the screen stays for at least one loop (3.4 s), then fades over 0.6 s while the office's buttons fade in.
+- **Sign-in:** one logo, the header's, peeking out, instead of a second one under it.
+- **Security and Under the hood flow on:** no screen per section there any more (they looked empty); the front page keeps its screens.
+- **Leaving the demo:** "Leave?" opens in a box under the button instead of inside the top bar, which squeezed the name onto two lines and cut the role badge; the name, role and status no longer shrink.
 - **Contact:** the form no longer covers the end of the intro on the centred page.
 
 ## Lighter office, steady tests, decisions written down (2026-12-28)

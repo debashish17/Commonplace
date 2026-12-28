@@ -10,10 +10,11 @@ const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matche
 /**
  * The logo and name at the top of the site's pages, a way home. On the front page it bumps in, then
  * every 20 seconds or so takes a turn (only while the tab is in view, and never with reduced motion).
- * Clicked, it sneezes.
+ * Clicked, it sneezes. `first`: what it does when the page opens, on a page other than the front one.
  */
-export default function Wordmark({ home = false }: { home?: boolean }) {
-  const [play, setPlay] = useState<{ name: PalName | null; key: number }>({ name: home ? 'bump' : null, key: 0 })
+export default function Wordmark({ home = false, first }: { home?: boolean; first?: PalName }) {
+  // the front page bumps in; a page can ask for its own first move (sign-in: peekaboo, owner 2026-12-28)
+  const [play, setPlay] = useState<{ name: PalName | null; key: number }>({ name: first ?? (home ? 'bump' : null), key: 0 })
   useEffect(() => {
     if (!home || still()) return
     let turn = 0

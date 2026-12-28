@@ -276,7 +276,9 @@ button.it:hover { background: var(--line-soft); }
 .role-badge.guest { background: #fbeedd; color: #8a4b0f; }
 .account { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 10px; background: var(--white); border: 1px solid var(--line); border-radius: 18px; }
 .account select { border: 0; background: none; font: inherit; font-size: 12px; color: var(--mut); cursor: pointer; }
-.account { gap: 4px; padding: 0 4px 0 8px; }
+.account { gap: 4px; padding: 0 4px 0 8px; position: relative; }
+/* the name, role and status keep their size; the search box gives way first */
+.me-chip, .account, .role-badge { flex-shrink: 0; white-space: nowrap; }
 .icon-btn { width: 28px; height: 28px; border: 0; border-radius: 14px; background: none; color: var(--mut); display: grid; place-items: center; cursor: pointer; }
 .icon-btn:hover { background: var(--bg); color: var(--ink); }
 .bell { display: grid; place-items: center; position: relative; }
@@ -639,5 +641,6 @@ h2 .as-text-edit, h3 .as-text-edit { font: inherit; height: auto; width: min(420
 table.records td.end { white-space: nowrap; }
 table.records td.end .confirm { display: inline-flex; margin-left: 6px; }
 .waiting { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 9px; background: #f3e6d3; color: var(--oak-ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.leave-ask { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-radius: 10px; background: #fbeee2; color: var(--ink); font-size: 13px; }
+.leave-ask { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; display: grid; gap: 10px; width: min(300px, calc(100vw - 24px)); white-space: normal; padding: 12px 14px; border: 1px solid #ecd9c4; border-radius: 12px; background: #fbeee2; color: var(--ink); font-size: 13px; line-height: 1.4; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); }
+.leave-ask-do { display: flex; gap: 8px; }
 .no-notes { padding: 1px 8px; border-radius: 9px; background: #fbeee2; color: #8a3f1f; font-size: 12px; font-weight: 600; white-space: nowrap; }

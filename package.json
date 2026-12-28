@@ -24,6 +24,7 @@
     "hosted": "node apps/server/scripts/hosted.mjs",
     "models:squeeze": "node apps/web/scripts/models/squeeze.mjs",
     "people:webp": "node apps/web/scripts/people/webp.mjs",
+    "pals:sheet": "node apps/web/scripts/pals/sheet.mjs",
     "office:new": "node apps/server/scripts/office-new.mjs"
   },
   "devDependencies": {

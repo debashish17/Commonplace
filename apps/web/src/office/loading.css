@@ -9,12 +9,12 @@
   background: #f4f3ef;
   color: #1f1f1f;
   font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
-  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
 }
 .office-loading.leaving { opacity: 0; pointer-events: none; }
 .office-loading-body { width: min(300px, calc(100vw - 48px)); }
-.office-loading-pal { display: block; margin: 0 0 18px; }
-.office-loading-name { margin: 0 0 16px; font-size: 24px; font-weight: 650; letter-spacing: -0.01em; }
+.office-loading-name { margin: 0 0 16px; text-align: center; font-size: 24px; font-weight: 650; letter-spacing: -0.01em; }
 .office-loading-track { height: 4px; border-radius: 999px; background: rgba(31, 31, 31, 0.1); overflow: hidden; }
 .office-loading-track > span {
   display: block;
@@ -28,4 +28,22 @@
 .office-loading-pct { color: #5f5d57; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
   .office-loading, .office-loading-track > span { transition: none; }
+}
+
+/* The pals going round (LoadingPals.tsx): one 77 x 70 frame of a 17 x 5 sheet, centred. The rows step
+ * down every 0.68 s and the frames across every 0.04 s, both on the compositor, so the busy page does
+ * not hold them up. */
+.loading-pals { position: relative; display: block; width: 77px; height: 70px; margin: 0 auto 14px; overflow: hidden; }
+.loading-pals-rows { position: absolute; left: 0; top: 0; width: 1309px; height: 350px; animation: loading-rows 3.4s steps(5) infinite; will-change: transform; }
+.loading-pals-rows > img { display: block; width: 1309px; height: 350px; max-width: none; animation: loading-frames 0.68s steps(17) infinite; will-change: transform; }
+.loading-pals-still { display: none; }
+@keyframes loading-rows { to { transform: translateY(-350px); } }
+@keyframes loading-frames { to { transform: translateX(-1309px); } }
+/* the office's buttons come in as the screen goes, not before */
+.office-chrome { animation: chrome-in 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@keyframes chrome-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .loading-pals-rows { display: none; }
+  .loading-pals-still { display: block; position: absolute; left: 0; top: 0; width: 77px; height: 70px; object-fit: contain; }
+  .office-chrome { animation: none; }
 }
