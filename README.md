@@ -1,13 +1,5 @@
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/pals-bump-loop-on-dark.svg"><img src="docs/readme/pals-bump-loop.svg" alt="The pals bumping into each other" height="96"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/pals-loading-loop-on-dark.svg"><img src="docs/readme/pals-loading-loop.svg" alt="The pals going round and round" height="96"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/pals-hello-loop-on-dark.svg"><img src="docs/readme/pals-hello-loop.svg" alt="The pals peeking out" height="96"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/pals-sneeze-loop-on-dark.svg"><img src="docs/readme/pals-sneeze-loop.svg" alt="The pals sneezing" height="96"></picture>
-  <br>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/pals-size-swap-loop-on-dark.svg"><img src="docs/readme/pals-size-swap-loop.svg" alt="The pals swapping sizes" height="96"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/pals-nap-loop-on-dark.svg"><img src="docs/readme/pals-nap-loop.svg" alt="The pals taking a nap" height="96"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/pals-dance-loop-on-dark.svg"><img src="docs/readme/pals-dance-loop.svg" alt="The pals dancing" height="96"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/pals-meltdown-loop-on-dark.svg"><img src="docs/readme/pals-meltdown-loop.svg" alt="The pals melting down" height="96"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/pals-reel-on-dark.svg"><img src="docs/readme/pals-reel.svg" alt="The pals, the Commonplace logo: they bump, go round, peek out, sneeze, swap sizes, nap, dance and melt down, one after another" height="166"></picture>
 </p>
 
 <h1 align="center">Commonplace</h1>

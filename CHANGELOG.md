@@ -11,6 +11,7 @@
 - **Leaving the demo:** "Leave?" opens in a box under the button instead of inside the top bar, which squeezed the name onto two lines and cut the role badge; the name, role and status no longer shrink.
 - **Shared links:** the picture a link shows (`share.jpg`) has the pals and the current menu.
 - **README:** all eight pals looping at the top (dark-mode versions for GitHub's dark theme), fresh pictures of the office, a client, Ask and the brain (`docs/readme/`), and the whole repository: architecture with a diagram, layout, the AI's numbers, running it, settings, every command, tests, art and people, deployment and the documents.
+- **README, one pal at a time:** the eight animations are one picture now (`docs/readme/pals-reel.svg`, and one for the dark theme): each plays in turn, back to the still logo for a second between them, round in 55 s.
 - **Contact:** the form no longer covers the end of the intro on the centred page.
 
 ## Lighter office, steady tests, decisions written down (2026-12-28)
