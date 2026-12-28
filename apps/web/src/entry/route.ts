@@ -46,12 +46,16 @@ export const link = (to: string) => ({
 export function detour(path: string, hash: string): string | null {
   if (MOVED[path]) return MOVED[path]
   if (inOffice(path)) return null
-  if (!PAGES.includes(path)) return '/'
+  // "/pricing/" is "/pricing"; an address that is no page at all shows so (App, NotFound)
+  if (path.length > 1 && path.endsWith('/') && PAGES.includes(path.replace(/\/+$/, ''))) return path.replace(/\/+$/, '')
   if (path !== '/') return null
   if (hash === '#how-it-works') return '/engineering'   // it was a part of this page until 2026-12-27
   const said = new URLSearchParams(hash.replace(/^#/, ''))
   return said.has('access_token') ? '/office' : said.has('error_description') ? '/login' : null
 }
+
+/** A page of the site or the office; any other address shows that there is no such page (2026-12-28). */
+export const isPage = (path: string): boolean => PAGES.includes(path) || inOffice(path)
 
 /** "/office", or an address inside it. */
 export const inOffice = (path: string): boolean => path === '/office' || path.startsWith('/office/')

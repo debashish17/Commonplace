@@ -16,8 +16,9 @@ describe('the page’s addresses', () => {
     expect(detour('/how-it-works', '')).toBe('/engineering')
     expect(detour('/', '#how-it-works')).toBe('/engineering')
   })
-  it('that nobody knows show the front page', () => {
-    expect(detour('/old/page', '')).toBe('/')
+  it('that nobody knows stay, to say there is no such page', () => {
+    expect(detour('/old/page', '')).toBeNull() // shows "no such page" (2026-12-28), it used to go home
+    expect(detour('/pricing/', '')).toBe('/pricing')
   })
 })
 

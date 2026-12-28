@@ -5,6 +5,7 @@ import { useApp } from '../app/store'
 import { canOpen, openSource } from '../ask/sources'
 import { useAuth } from '../auth/store'
 import { closeAda, tellAda, useAda } from './store'
+import Pal from '../pals/Pal'
 
 /**
  * Talking with Ada (M8). She answers from the records you may see, cites them, writes drafts
@@ -89,7 +90,7 @@ export default function AdaChat() {
         {turns.map((t, i) => t.role === 'user'
           ? <div key={i} className="you"><span>{t.text}</span></div>
           : <AdaTurn key={i} reply={t.reply} onPick={i === turns.length - 1 && !busy ? send : undefined} />)}
-        {busy && <div className="mut small">Ada is working…</div>}
+        {busy && <div className="mut small pal-line"><Pal size={20} play="sizeSwap" />Ada is working…</div>}
         {error && <p className="error" role="alert">{error}</p>}
         <div ref={end} />
       </div>

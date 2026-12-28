@@ -4,6 +4,7 @@ import { loadPeople, useRecords } from '../../access/data'
 import { browserUserId, myCall, othersHere, roomName, send, useNet } from '../../net/room'
 import { useApp } from '../store'
 import { channelLabel, dmEntries, openTo, useMayEnter } from './channels'
+import Pal from '../../pals/Pal'
 
 const DMS_SHOWN = 8
 
@@ -69,7 +70,7 @@ function DirectMessages({ channel, guest }: { channel: string | null; guest: boo
   return (
     <>
       <div className="lbl">Direct messages</div>
-      {list.length === 0 && <div className="it muted">Nobody else is here yet</div>}
+      {list.length === 0 && <div className="it muted pal-line"><Pal size={16} play="nap" />Nobody else is here yet</div>}
       {shown.map((e) => <Row key={e.userId} channel={e.channel} label={e.name} on={channel === e.channel} away={!e.here} />)}
       {list.length > shown.length && <button className="it muted" onClick={() => setAll(true)}>Show all {list.length}</button>}
     </>

@@ -16,7 +16,8 @@ const Operator = lazy(() => import('./operator/Operator'))
 import Security from './entry/Security'
 import UnderTheHood from './entry/HowItWorks'
 import { Office, prepareOffice } from './entry/office'
-import { CONSENT_PAGE, afterSignIn, detour, go, inOffice, keepForSignIn, usePath } from './entry/route'
+import { CONSENT_PAGE, afterSignIn, detour, go, inOffice, isPage, keepForSignIn, usePath } from './entry/route'
+import NotFound from './entry/NotFound'
 import LoadingCard from './office/LoadingCard'
 import OfficeFailed from './OfficeFailed'
 import { OVERVIEW, TRIAL } from './view'
@@ -42,6 +43,7 @@ export default function App() {
   if (path === '/terms') return <Terms />
   if (path === '/operator') return <Suspense fallback={null}><Operator /></Suspense>
   if (path === '/login' || inOffice(path)) return <PhoneFirst><Inside /></PhoneFirst>
+  if (!isPage(path)) return <NotFound />
   return <Landing />
 }
 

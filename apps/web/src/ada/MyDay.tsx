@@ -8,6 +8,8 @@ import { useApp } from '../app/store'
 import { notify } from '../net/room'
 import { Draft } from './AdaChat'
 import { call, openAda } from './store'
+import Pal from '../pals/Pal'
+import Dance from '../pals/Dance'
 
 /**
  * My day (M8): the morning brief from Ada with what to do first, your open tasks to tick off,
@@ -103,6 +105,7 @@ function Upload() {
   const [client, setClient] = useState('')
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
+  const [danced, setDanced] = useState(0)
   const upload = async (file: File) => {
     if (!supabase || !me) return
     setBusy(true)
@@ -116,6 +119,7 @@ function Upload() {
       try {
         const out = await call<{ chars: number }>('/documents', { path, name: file.name.slice(0, 200), clientId: client || null })
         setNote(`Read ${out.chars.toLocaleString()} characters from ${file.name}; it is in the brain now.`)
+        setDanced((n) => n + 1)
         changed()
       } catch (e) {
         setNote(e instanceof Error ? e.message : 'Could not read that file.')
@@ -130,12 +134,12 @@ function Upload() {
         {clients.map((c) => <option key={c.id} value={c.id}>For {c.name}</option>)}
       </select>
       <label className="chip">
-        {busy ? 'Reading…' : 'Upload a document'}
+        {busy ? <><Pal size={14} play="sizeSwap" />Reading…</> : 'Upload a document'}
         <input type="file" hidden aria-label="Upload a document" accept=".pdf,.docx,.txt,.md" disabled={busy}
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f) }} />
       </label>
       <span className="mut">PDF, Word .docx or text, up to 10 MB.</span>
-      {note && <p className="mut" role="status">{note}</p>}
+      {note && <p className="mut pal-line" role="status">{danced > 0 && <Dance key={danced} size={22} />}{note}</p>}
     </div>
   )
 }

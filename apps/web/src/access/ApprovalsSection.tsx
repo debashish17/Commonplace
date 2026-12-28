@@ -3,6 +3,7 @@ import { useAuth } from '../auth/store'
 import ChangeCard, { mayDecide } from './ChangeCard'
 import { loadChanges, loadClients, loadMeetings, useRecords, type ClientRow } from './data'
 import { TopicPlacer } from './MeetingsSection'
+import Pal from '../pals/Pal'
 
 /** Approvals (M4): the changes you may decide, the ones waiting on others, and the history. */
 type Filter = 'mine' | 'others' | 'topics' | 'history'
@@ -73,7 +74,7 @@ export function ApprovalsMain() {
       <h2>{title}</h2>
       <p className="mut">Everyday changes (task status, notes, promises, owners) are approved by anyone on the team; dates, milestones, client status and deletions by the Lead or an admin.</p>
       {changes === null ? <p className="mut">Loading…</p> : shown.length === 0 ? (
-        <p className="mut">{filter === 'mine' ? 'Nothing needs you right now.' : filter === 'others' ? 'Nothing is waiting on anyone else.' : 'No decisions yet.'}</p>
+        <p className="mut pal-line"><Pal size={30} play="nap" />{filter === 'mine' ? 'Nothing needs you right now.' : filter === 'others' ? 'Nothing is waiting on anyone else.' : 'No decisions yet.'}</p>
       ) : shown.map((c) => <ChangeCard key={c.id} change={c} />)}
     </div>
   )

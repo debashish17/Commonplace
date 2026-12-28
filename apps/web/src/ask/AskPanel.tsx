@@ -4,6 +4,7 @@ import { loadClients, ownClient, useRecords } from '../access/data'
 import { useAuth } from '../auth/store'
 import { canOpen, openSource, SOURCE_KIND } from './sources'
 import { ask, closeAsk, NO_RECORD, openAsk, QUESTION_MAX, useAsk } from './store'
+import Pal from '../pals/Pal'
 
 /** Questions about a client of yours; none before there is one. */
 function useExamples(): string[] {
@@ -116,7 +117,7 @@ export default function AskPanel() {
           <button type="submit" disabled={busy || question.trim().length < 2}>{busy ? 'Thinking…' : 'Ask'}</button>
         </form>
         {error && <p className="error" role="alert">{error}</p>}
-        {busy && !answer && <p className="mut" role="status">Looking through the records you may see…</p>}
+        {busy && !answer && <p className="mut pal-line" role="status"><Pal size={22} play="sizeSwap" />Looking through the records you may see…</p>}
         {!busy && !answer && !error && <Examples onPick={submit} />}
         {answer && <Answer answer={answer} busy={busy} onPick={(about) => void ask(answer.question, about)} />}
       </section>

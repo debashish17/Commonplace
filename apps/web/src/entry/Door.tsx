@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
+import Wordmark from '../pals/Wordmark'
 import Picture from './Picture'
-import { link } from './route'
 import { usePage } from './usePage'
 import './entry.css'
 
@@ -14,7 +14,7 @@ export default function Door({ place, title, children }: { place: keyof typeof P
   usePage(`${title} · Commonplace`)
   return (
     <div className="entry">
-      <header className="top"><a className="wordmark" {...link('/')}>Commonplace</a></header>
+      <header className="top"><Wordmark /></header>
       <main className="entry-words">{children}</main>
       <Picture name={place} first sizes="(min-width: 900px) 60vw, 100vw" {...PLACES[place]} />
     </div>

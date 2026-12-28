@@ -1,5 +1,12 @@
 # Changelog
 
+## The pals move (2026-12-28)
+
+- **The soft logo everywhere:** the site, the workspace rail and the tab icon use the kit's soft pals (`public/pals/`); the animations end exactly on it (`pals/Pal.tsx` lays each one over the still logo by its frame).
+- **Where they move:** the front page's logo bumps in, then every 20 seconds takes a turn (peekaboo, sneeze, dance; not with reduced motion or a hidden tab); any logo sneezes when clicked; round and round on the office's loading screen; peekaboo on the sign-in page; size swap while Ada works on an answer or a document is read; nap where approvals or a chat is empty and nobody else is in; a dance when a note to the developer is sent or a document is in the brain; a meltdown when the office did not load or the connection is lost.
+- **No such page:** an unknown address now says so ("There is no page here", not indexed) instead of quietly showing the front page; "/pricing/" goes to "/pricing", and every unknown address counts as one "/not-found" visit.
+- **Contact:** the form no longer covers the end of the intro on the centred page.
+
 ## Lighter office, steady tests, decisions written down (2026-12-28)
 
 - **The office loads LiveKit only when a call connects:** its script goes from 419 kB to 254 kB (compressed); the call library (171 kB) comes with the first call.

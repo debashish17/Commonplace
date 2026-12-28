@@ -1,3 +1,4 @@
+import Pal from '../pals/Pal'
 import { useEffect, useState } from 'react'
 import type { MyRequest } from '@office/shared'
 import { DEMO_PEOPLE, DISPLAY_NAME_MAX, ROLE_LABEL } from '@office/shared'
@@ -157,6 +158,8 @@ export default function SignInScreen() {
   const error = useAuth((s) => s.error)
   return (
     <Door place="entrance" title="Sign in">
+      {/* the pals peek out to say hello (owner, 2026-12-28) */}
+      <Pal size={64} play="hello" className="door-pal" />
       {phase === 'naming' ? <YourName />
         : phase === 'refused' ? <Refused />
         : phase === 'noOffice' ? <NoOffice />

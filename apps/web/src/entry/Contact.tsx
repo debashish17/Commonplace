@@ -3,6 +3,7 @@ import { NOTE_KINDS, NOTE_LABEL, NOTE_MAX, type NoteKind } from '@office/shared'
 import { sentence, serverUrl } from '../net/server'
 import { link } from './route'
 import Site from './Site'
+import Dance from '../pals/Dance'
 
 const REPO = 'https://github.com/debashish17/Commonplace'
 const MAIL = 'hello@dibyadebashish.com'
@@ -68,7 +69,7 @@ export default function Contact() {
       <section className="contact" aria-label="Send a note to the developer">
         {state === 'sent' ? (
           <div className="contact-sent" role="status">
-            <p>{ASK[kind].sent}</p>
+            <p className="pal-line"><Dance size={40} />{ASK[kind].sent}</p>
             <p className="contact-next"><a className="btn-dark" {...link('/demo')}>Back to the demo</a> <button className="btn-text" onClick={() => setState('writing')}>Send another</button></p>
           </div>
         ) : (

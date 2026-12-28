@@ -3,6 +3,7 @@ import { DemoOver } from '../demo/DemoScreen'
 import { useInCopy } from '../demo/door'
 import { useNet } from '../net/room'
 import { tryNow } from '../net/stay'
+import Pal from '../pals/Pal'
 
 /** Says when you are out of the office, and offers the way back in (or out). */
 export default function Connection() {
@@ -38,6 +39,7 @@ export default function Connection() {
   if (!lost) return null
   return (
     <div className="net-lost" role="status">
+      {status !== 'reconnecting' && <Pal size={20} play="meltdown" />}
       {status === 'reconnecting' ? 'Connection lost. Getting you back in…' : "You're not connected to the office. Calls and chat are off until it answers."}
       {status === 'offline' && <button className="mini" onClick={tryNow}>Try now</button>}
       {status === 'connecting' && <span className="mut">Trying…</span>}

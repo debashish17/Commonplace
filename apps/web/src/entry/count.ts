@@ -1,5 +1,6 @@
 import type { SiteEvent } from '@office/shared'
 import { serverUrl } from '../net/server'
+import { isPage } from './route'
 
 /**
  * How the site is used, for the operator's page (2026-12-28): a page visited, a button clicked, a
@@ -11,7 +12,8 @@ export function count(event: SiteEvent): void {
 }
 
 /** The page's own part of its address: "/office/clients/<id>" counts as "/office". */
-const pageOf = (path: string) => (path.startsWith('/office') ? '/office' : path.replace(/\/+$/, '') || '/')
+// any address that is no page counts as one: made-up addresses do not each become a row
+const pageOf = (path: string) => (path.startsWith('/office') ? '/office' : isPage(path) ? path.replace(/\/+$/, '') || '/' : '/not-found')
 
 let last = ''
 /** One visit for each page come to (not for every render of it). */

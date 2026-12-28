@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useAuth } from '../auth/store'
+import Wordmark from '../pals/Wordmark'
 import { link, usePath } from './route'
 import { usePage } from './usePage'
 import './entry.css'
@@ -30,7 +31,7 @@ function Header() {
   const path = usePath()
   return (
     <header className="top">
-      <a className="wordmark" {...link('/')}>Commonplace</a>
+      <Wordmark home={path === '/'} />
       <nav className="site-nav" aria-label="Product">
         {SITE.map((p) => <a key={p.to} {...link(p.to)} aria-current={path === p.to ? 'page' : undefined}>{p.label}</a>)}
       </nav>

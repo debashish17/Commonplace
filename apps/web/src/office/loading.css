@@ -13,6 +13,7 @@
 }
 .office-loading.leaving { opacity: 0; pointer-events: none; }
 .office-loading-body { width: min(300px, calc(100vw - 48px)); }
+.office-loading-pal { display: block; margin: 0 0 18px; }
 .office-loading-name { margin: 0 0 16px; font-size: 24px; font-weight: 650; letter-spacing: -0.01em; }
 .office-loading-track { height: 4px; border-radius: 999px; background: rgba(31, 31, 31, 0.1); overflow: hidden; }
 .office-loading-track > span {

@@ -65,7 +65,7 @@ button:disabled { cursor: default; opacity: .5; }
 /* M11 rail: brand, grouped icon items, a red count in each item's top-right corner */
 .rail { width: 72px; flex-shrink: 0; background: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0; }
 .rail-brand { width: 36px; height: 36px; display: grid; place-items: center; margin-bottom: 6px; }
-.rail-brand img { width: 32px; height: auto; display: block; }
+.rail-brand { cursor: default; }
 .rail-group { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid #34332f; }
 .ri { position: relative; width: 60px; padding: 7px 0 6px; border: 0; border-radius: 12px; background: none; color: #a9a69c; font-size: 10.5px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; transition: background .15s, color .15s; }
 .ri:hover { background: #2e2d2a; color: #e6e3da; }

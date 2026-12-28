@@ -36,8 +36,9 @@ test("each address leads to the page it should", async ({ browser }) => {
   const page = await visitor(browser);
   await page.goto("/office");
   await expect(page).toHaveURL(/\/login$/);
-  await page.goto("/no-such-page");
-  await expect(page).toHaveURL(/:\d+\/$/);
+  await page.goto("/no-such-page"); // says so, and stays (2026-12-28; it used to go to the front page)
+  await expect(page).toHaveURL(/\/no-such-page$/);
+  await expect(page.getByRole("heading", { name: "There is no page here" })).toBeVisible();
   await page.goto("about:blank"); // an emailed link opens a page of its own
   await page.goto("/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired");
   await expect(page).toHaveURL(/\/login/);

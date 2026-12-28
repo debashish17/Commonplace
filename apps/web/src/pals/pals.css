@@ -1,0 +1,5 @@
+/* The pals (Pal.tsx): the logo's box, with the animation's room spilling over it. */
+.pal { position: relative; display: inline-block; flex: none; vertical-align: middle; }
+.door-pal { display: block; margin: 0 0 22px; }
+.pal-line { display: flex; align-items: center; gap: 10px; }
+.pal > img { position: absolute; max-width: none; pointer-events: none; user-select: none; }

@@ -5,6 +5,7 @@ import { browserUserId, send, useNet, viewChannel } from '../../net/room'
 import { useApp } from '../store'
 import { channelLabel, openTo, useNames } from './channels'
 import RoomRecordLink from './RoomRecordLink'
+import Pal from '../../pals/Pal'
 
 const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 /** "Today", "Yesterday" or "19 Dec": chat is kept, so a time alone does not say when. */
@@ -35,7 +36,7 @@ export function Channel({ channel, label }: { channel: string; label: string }) 
     <>
       <div className="chat-list" role="log">
         {messages === undefined && <p className="mut">{online ? 'Loading…' : 'Messages show once you are back in the office.'}</p>}
-        {messages?.length === 0 && <p className="mut">No messages yet. Say hello.</p>}
+        {messages?.length === 0 && <p className="mut pal-line"><Pal size={30} play="nap" />No messages yet. Say hello.</p>}
         {messages?.map((m, i) => {
           const day = dayLabel(m.at)
           return (

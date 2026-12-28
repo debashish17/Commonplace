@@ -18,6 +18,7 @@ import ChatView from './home/ChatView'
 import HomeSidebar from './home/HomeSidebar'
 import MembersPanel from './home/MembersPanel'
 import RailIcon from './RailIcon'
+import RailPal from '../pals/RailPal'
 import { openSection, sectionsFor } from './sections'
 import { useApp, type Section } from './store'
 
@@ -71,7 +72,7 @@ export default function Workspace() {
   return (
     <div className="workspace">
       <nav className="rail" aria-label="Sections">
-        <div className="rail-brand" aria-hidden="true"><img src="/pals-mark-on-dark.svg" alt="" /></div>
+        <RailPal />
         {groups.filter((g) => !g.includes('admin')).map((g, i) => <div key={i} className="rail-group">{g.map(item)}</div>)}
         <div className="rail-gap" />
         {groups.flat().includes('admin') && item('admin')}
