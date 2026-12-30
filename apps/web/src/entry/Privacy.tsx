@@ -12,6 +12,7 @@ const PARTS: { id: string; title: string; items: { what: string; how: string }[]
       { what: 'In your office', how: 'What you and your team put there: messages, clients and their records, meeting notes, pages, documents, and what the AI was asked. Only the people of that office see it, as their roles allow.' },
       { what: 'When you write to us', how: 'What you send on the contact page or ask for after signing in: your name, address and message. Only the developer reads it.' },
       { what: 'Counts of use', how: 'How much the AI was used, by office and by person, so that each office stays within its allowance.' },
+      { what: 'Counts of visits', how: 'Vercel Web Analytics counts visits to each page, with the site you came from, your country, and your kind of browser and device. It uses no cookies, and gets only the page’s name: never your name or email, or what is open in your office.' },
     ],
   },
   {
@@ -27,7 +28,7 @@ const PARTS: { id: string; title: string; items: { what: string; how: string }[]
     items: [
       { what: 'The demo', how: 'A copy of the demo office, with everything done in it, is deleted when it closes, within an hour.' },
       { what: 'Your office', how: 'Kept while it is used. Ask, and your account, or your whole office, is deleted.' },
-      { what: 'Who helps to run it', how: 'Supabase keeps the data (in Singapore), Fly.io runs the server, Vercel serves the pages, LiveKit carries calls, and the AI model the office uses answers questions. Each gets only what its part needs.' },
+      { what: 'Who helps to run it', how: 'Supabase keeps the data (in Singapore), Fly.io runs the server, Vercel serves the pages and counts visits to them, LiveKit carries calls, and the AI model the office uses answers questions. Each gets only what its part needs.' },
     ],
   },
 ]
@@ -46,7 +47,7 @@ export default function Privacy() {
           <dl className="doc-list">{p.items.map((it) => <div key={it.what}><dt>{it.what}</dt><dd>{it.how}</dd></div>)}</dl>
         </section>
       ))}
-      <p className="doc-foot small">How the office is kept safe: <a {...link('/security')}>Security</a>. The rules for using it: <a {...link('/terms')}>Terms</a>. Last changed 28 December 2026.</p>
+      <p className="doc-foot small">How the office is kept safe: <a {...link('/security')}>Security</a>. The rules for using it: <a {...link('/terms')}>Terms</a>. Last changed 30 December 2026.</p>
     </Site>
   )
 }

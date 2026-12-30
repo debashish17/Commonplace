@@ -102,7 +102,8 @@ room in the office and a record in the workspace.
 - **Costs have ceilings.** The AI has daily token and request limits, for the team and for demo visitors; past them it
   answers with offline rules until the next day.
 - **The site counts, it does not track.** Page visits and clicks are one number per day, page and label, for the
-  operator's page. No cookie, no address, no person.
+  operator's page. No cookie, no address, no person. Vercel Web Analytics counts page visits too, also without cookies;
+  it is given only the page's name, never a record's address or a sign-in link.
 
 ## Architecture
 

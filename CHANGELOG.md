@@ -1,5 +1,10 @@
 # Changelog
 
+## Visits in Vercel Web Analytics (2026-12-30)
+
+- **`@vercel/analytics`** counts visits to each page in the published build (`entry/SiteAnalytics.tsx`), beside the operator's own counts. It is given only the page's name: `/office/clients/<id>` is "/office", nothing after `?` or `#` (sign-in links, consent requests), and `/operator` is left out. No cookies. /privacy says so. It has to be turned on once in the Vercel project, under Analytics.
+- A page opened with a slash at the end ("/pricing/") no longer counts as "/not-found" before it goes to "/pricing".
+
 ## The pals move (2026-12-28)
 
 - **The soft logo everywhere:** the site, the workspace rail and the tab icon use the kit's soft pals (`public/pals/`); the animations end exactly on it (`pals/Pal.tsx` lays each one over the still logo by its frame).
