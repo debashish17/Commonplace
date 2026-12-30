@@ -22,7 +22,7 @@ blender-asset-pipeline/generated/catalog/*
 # M2 character trial files (third-party models; not committed)
 apps/web/public/assets/trial/
 
-# stock people (baked by apps/web/scripts/people/bake.mjs; licence forbids redistributing them)
+# The stock people (baked by apps/web/scripts/people/bake.mjs; licence forbids redistributing them)
 apps/web/public/assets/people/
 apps/web/.people-originals/
 

@@ -72,8 +72,8 @@ rate check, and scores.
 
 ## Decision (2026-12-23)
 
-**stock characters + stock animations** (owner's choice). The trial showed the scripted and free options look
-too simple or wrong for the office, and Meshy needs a paid plan to download. stock gives artist-made people
+**Stock characters + stock animations** (owner's choice). The trial showed the scripted and free options look
+too simple or wrong for the office, and Meshy needs a paid plan to download. The stock library gives artist-made people
 and the everyday moves Q27 asks for (sitting, typing, talking, idles, emotes) on one shared skeleton.
 Next: a bigger cast (the old repo had three bodies) and optimised animations, through a ported bake
 pipeline (`apps/web/scripts/people/`). The trial stage stays for comparing new bodies.
@@ -81,7 +81,7 @@ pipeline (`apps/web/scripts/people/`). The trial stage stays for comparing new b
 ## Bake (2026-12-24)
 
 `node apps/web/scripts/people/bake.mjs --src <folder with characters/ and animations/>` (raw FBX stays out
-of the repo; output in `apps/web/public/assets/people/`, git-ignored for the stock licence, and the
+of the repo; output in `apps/web/public/assets/people/`, git-ignored for its licence, and the
 manifest `packages/shared/src/people/bodies.generated.json`). `--preview <folder>` renders check sheets.
 Build-only packages added with the owner's approval: `@gltf-transform/{core,extensions,functions}`, `meshoptimizer`.
 

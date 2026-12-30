@@ -1,6 +1,5 @@
 /* global process, setTimeout, fetch, WebSocket, Buffer, console */
-// Bake the office's people: stock characters and moves (FBX, downloaded by the owner from
-// the character library; the raw files are not kept in the repo) into
+// Bake the office's people: stock characters and moves (FBX, downloaded by the owner; the raw files are not kept in the repo) into
 //   apps/web/public/assets/people/<body>.glb, moves.glb, moves-extra.glb, LICENSE.txt
 //   packages/shared/src/people/bodies.generated.json
 //
@@ -194,7 +193,7 @@ try {
     console.log(`\ncharacters: FBX ${kb(sizeOf(path.join(src, 'characters')))} -> GLB ${kb(total(0, (n) => !isMoves(n)))} -> compressed ${kb(total(1, (n) => !isMoves(n)))}`)
     console.log(`moves:      FBX ${kb(sizeOf(path.join(src, 'animations')))} -> GLB ${kb(total(0, isMoves))} -> compressed ${kb(total(1, isMoves))}`)
     fs.writeFileSync(path.join(outAssets, 'LICENSE.txt'), [
-      'People and moves: stock (the character library), Adobe. stock characters and animations are',
+      'People and moves: stock characters and animations, licensed for use in this project. They are',
       'royalty-free to use in projects; they may not be redistributed or sold as standalone assets.',
       'Eric: Renderpeople (https://renderpeople.com), "rp_eric_rigged_001", free model, rigged on the same skeleton; the',
       'same terms: used in this project, not to be handed out as a standalone asset.',

@@ -1,6 +1,6 @@
 // pnpm people:webp: the people's photos (skin, clothes, hair) as WebP, at the same 1024 pixels (2026-12-28).
 //
-// The bodies in public/assets/people/ are not in git (the library's licence), so this runs on the computer
+// The bodies in public/assets/people/ are not in git (their licence), so this runs on the computer
 // that deploys, after a bake (bake.mjs does it too). A body already in WebP is left alone, so running it
 // twice changes nothing. Before a body changes, its file is kept in apps/web/.people-originals/ (ignored by
 // git): WebP drops a little detail no screenshot showed (compared 2026-12-28), and that is the way back.

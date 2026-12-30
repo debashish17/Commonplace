@@ -163,7 +163,7 @@ connectors on under Admin → Office settings; in Claude, add a custom connector
 ## Not in the build
 
 - `assets/catalogue` and `assets/trial`: the furniture review sheet and the character trial, 49 MB.
-- The people come from stock. They may be part of the running office, but may not be handed out as files, so they are
+- The people are stock characters. They may be part of the running office, but may not be handed out as files, so they are
   not in the repository. Only a computer that has `apps/web/public/assets/people` can put up the page.
 
 ## What it may cost each month

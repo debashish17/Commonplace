@@ -64,7 +64,7 @@
 ## Polish · People, moves and one front page (2026-12-27)
 
 - **A new person, Eric** (Renderpeople's free scan, rigged on the same skeleton): 13 bodies, 7 women and 6 men. He wears a suit and waistcoat and cannot be recoloured (one mesh).
-- **Waving** raises the arm, waves and lowers it, played once (stock "Standing Greeting", 3.7 s); before, a half-second loop. Sitting, the hand goes up from the table into the same wave and back down onto it.
+- **Waving** raises the arm, waves and lowers it, played once (a stock "Standing Greeting" move, 3.7 s); before, a half-second loop. Sitting, the hand goes up from the table into the same wave and back down onto it.
 - **Clapping**: the hands now meet (they stopped 8 cm apart); the arms are closed in as the clip plays.
 - **No accessories.** Glasses, headset and cap are gone from the character creator; a look saved with one loads without it.
 - **One front page, for the people who buy it.** Features is a part of the front page now; Pricing and Security stay pages of their own. How it is built (the parts, the decisions, the connectors and the full test results) moved to a new page, Under the hood (`/engineering`); the front page keeps one line of it, how often the AI was right, with a link. The old `/features`, `/how-it-works` and `/#how-it-works` addresses lead to the new places.

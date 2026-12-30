@@ -4,7 +4,7 @@ export type SlotId = 'free' | 'own' | 'stock' | 'paid'
 export const SLOTS: { id: SlotId; label: string; note: string }[] = [
   { id: 'free', label: 'Free pack', note: 'Quaternius · CC0' },
   { id: 'own', label: 'Own build', note: 'Blender, our rig' },
-  { id: 'stock', label: 'stock', note: 'Adobe · free, no redistribution' },
+  { id: 'stock', label: 'Stock', note: 'Free to use, no redistribution' },
   { id: 'paid', label: 'Paid kit', note: 'not trialled' },
 ]
 /** Where each candidate and the shared animations are served from (not committed: see .gitignore). */

@@ -32,7 +32,7 @@ reference/      art boards (never modify)
 ## Rules
 - Ask before: adding a dependency or service, changing a locked item, deploying, anything destructive.
 - Never print, log or commit secrets. Only `.env.example` is committed; real values live in `.env.local`.
-- The repository is public. Never commit `apps/web/public/assets/people/`: the library's licence forbids handing out the
+- The repository is public. Never commit `apps/web/public/assets/people/`: their licence forbids handing out the
   files. Without them people are simple figures (`Figure.tsx`), and everything must still work.
 - Never force-push or rewrite `main`'s history. Don't change tests to make them pass.
 - Done means: `pnpm typecheck`, `pnpm lint`, `pnpm test` pass; the change was run in `pnpm dev`;

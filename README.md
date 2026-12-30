@@ -247,7 +247,7 @@ committed; real values stay in `.env.local` (and `.env.hosted.local` for the onl
 - **Furniture** comes from `blender-asset-pipeline/`, which reads the eleven boards in `reference/` (OCR on every
   label), builds each part in Blender sized from them, checks it and has it reviewed. The office loads compressed copies
   of those models (`pnpm models:squeeze`).
-- **People** are stock characters with stock moves, baked by `apps/web/scripts/people/bake.mjs`. the library's licence
+- **People** are stock characters with stock moves, baked by `apps/web/scripts/people/bake.mjs`. Their licence
   forbids handing the files out, so `apps/web/public/assets/people/` is not in this repository. Without it, everybody
   is a simple figure (`Figure.tsx`) and everything else works the same.
 - **The pals**, the moving logo, are SVGs that end on the still logo and show only the still logo with reduced motion.

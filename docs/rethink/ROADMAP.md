@@ -34,7 +34,7 @@ Status key: [ ] not started, [>] in progress, [x] done
 - About 4 days. One character from each source: a paid modular kit, our own Blender build, a free/open pack, AI-generated 3D.
 - Each is scored on: fits the `/reference` look, swappable parts, rig works with shared animations, face/mouth shapes, runs well with 15 people, licence, cost and time.
 - **Outcome:** you pick the source. Any purchase is approved first.
-- **Decided:** stock characters and stock animations, optimised. 12 characters (7 women, 5 men) and 32 moves baked
+- **Decided:** Stock characters and stock animations, optimised. 12 characters (7 women, 5 men) and 32 moves baked
   to 14.1 MB and 1.2 MB; 15 people cost about 6 fps over capsules. Details in `CHARACTER_TRIAL.md`.
 
 ## M3. Roles, sign-in and access [x] (2026-12-24)
@@ -103,7 +103,7 @@ Status key: [ ] not started, [>] in progress, [x] done
 **You can try:** the full demo script from start to finish, recorded.
 - Demo script, seed data, performance pass, deployment (deployment needs your approval).
 - **Done 2026-12-24:** `docs/rethink/DEMO.md`: a 14-step, two-person script (setup, what to point out, fallbacks). `pnpm demo:seed` adds last week's Acme and Globex check-in (transcript, topics, timeline lines) to the seed; tests seed without it. `pnpm demo:record` plays the script with two scripted people in headed Chrome and keeps a video per person (copies in the git-ignored `recordings/`). Performance: SMAA instead of the composer's 4x MSAA took the office from 42 to 60 fps (vsync) at DPR 1.5, and 15 people from 35 to 45 fps; numbers in DEMO.md. Owner's remarks (2026-12-24): the room door and the action buttons share one row (no overlap); a pulsing ring instead of a capsule while a body loads, and the loading screen waits for the bodies of everyone already in; sit-down and stand-up moves play between standing and seated; the hint line is gone; the Office | Workspace toggle no longer moves between modes; the rail has a brand mark, icons, groups and a red count in each item's corner (also on the bell and Messages); the account controls are compact icon buttons; people ease round to their heading and walking blends in and out instead of snapping. Screens: `screens/m11-*.png`.
-- **Not done, still open:** the sit-down move plays in place, so the body does not slide from beside the chair into it. The video files are not in git (size; stock licence). Quieter inner pages came after M11.
+- **Not done, still open:** the sit-down move plays in place, so the body does not slide from beside the chair into it. The video files are not in git (size; the characters’ licence). Quieter inner pages came after M11.
 
 ## After M11 [x]
 - Quieter inner pages and a seat on every chair (2026-12-24).

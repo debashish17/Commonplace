@@ -8,10 +8,10 @@
 <body>
 <script type="module">
 // Runs in headless Chrome, driven by bake.mjs. Loads the stock characters and moves (FBX), which
-// all share the library's skeleton, and exports one GLB per character (metres, facing +z, textures shrunk)
+// all share one skeleton, and exports one GLB per character (metres, facing +z, textures shrunk)
 // and two GLBs of moves: the core set every visitor loads, and the extra set loaded on demand.
 //
-// Moves are trimmed to what the bodies need: bone names lose the library's "mixamorig" prefix; only
+// Moves are trimmed to what the bodies need: bone names lose their rig's prefix; only
 // rotations are kept, plus the hips' position (bone positions would stretch every body to the
 // proportions of the character the moves were exported on, and scale is constant); travelling moves
 // are pinned in place with their speed measured; sitting down ends on the seat (the origin), getting
@@ -199,7 +199,7 @@ async function loadBody(file) {
 }
 
 /**
- * stock rigs a hand whose fingers lie together with one finger: the index. The office lays hands
+ * The stock rig gives a hand whose fingers lie together with one finger: the index. The office lays hands
  * flat on tables and keys by the knuckles of all five (limbs.ts), so such a hand gets the other
  * four as bones beside the index, skinning nothing: the mesh moves with the index as it did.
  * The body faces +z in T-pose, palms down, so the fingers lie side by side along z.
@@ -233,7 +233,7 @@ function addFingers(root) {
     }
   }
   root.updateMatrixWorld(true)
-  // Every bone a joint of the skin, these and the ends stock leaves out of a rig of its own (toe
+  // Every bone a joint of the skin, these and the ends the stock rig leaves out of a rig of its own (toe
   // and head tips, which limbs.ts measures), weighing nothing: else the file's clean-up drops them
   // as empty leaves.
   const all = []
