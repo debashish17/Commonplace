@@ -337,6 +337,7 @@ async function deploy(part) {
     run([...FLY, 'deploy', '--ha=false', '--remote-only', '--yes'])
     const health = await get(`${hosted.SERVER_URL.replace(/\/$/, '')}/health`).then((r) => r.json()).catch(() => null)
     say(health?.ok, `the server answers (AI: ${health?.ai})`, 'its log says why: fly logs')
+    say(health?.database === 'ok', 'and reaches its database', 'look at the project at Supabase: is it paused?')
   }
   if (all || part === 'page') {
     buildPage()

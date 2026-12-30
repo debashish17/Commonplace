@@ -44,6 +44,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 /**
  * One office's chat in the database: "office" and "room:…" name a channel in each of them. A guest
  * reads a room's chat from when they were given the room (REVIEW.md S20); others have no such date.
+ * What was written while a room was another client's stays with that client (chat_of_client).
  */
 export function databaseChat(sql: postgres.Sql, office: string): ChatStore {
   return {
@@ -54,7 +55,9 @@ export function databaseChat(sql: postgres.Sql, office: string): ChatStore {
     async history(channel, personId) {
       const rows = await sql`
         select id, channel, from_id, from_name, text, at, via from public.chat_messages
-        where office_id = ${office} and channel = ${channel} and at >= coalesce((
+        where office_id = ${office} and channel = ${channel}
+          and (client_id is null or client_id = public.channel_client(${office}::uuid, ${channel}))
+          and at >= coalesce((
           select g.since from public.guest_rooms g join public.people p on p.id = g.person_id and p.role = 'guest'
           where g.person_id::text = ${personId} and 'room:' || g.zone_id = ${channel}), '-infinity')
         order by at desc limit ${CHAT_KEEP}`;
@@ -69,6 +72,7 @@ export function databaseChat(sql: postgres.Sql, office: string): ChatStore {
         left join public.chat_reads r on r.person_id = p.id and r.channel = m.channel
         left join public.guest_rooms g on p.role = 'guest' and g.person_id = p.id and m.channel = 'room:' || g.zone_id
         where p.id = ${personId} and p.office_id = ${office} and m.at > greatest(r.read_at, g.since, p.created_at)
+          and (m.client_id is null or m.client_id = public.channel_client(m.office_id, m.channel))
         group by m.channel`;
       return Object.fromEntries(rows.map((r) => [r.channel as string, r.n as number]));
     },

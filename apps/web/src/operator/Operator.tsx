@@ -220,6 +220,7 @@ const STEPS: { kind: CountedKind; label: string }[] = [
   { kind: 'signin', label: 'Sign-ins' },
   { kind: 'request', label: 'Office requests' },
   { kind: 'office', label: 'Offices made' },
+  { kind: 'error', label: 'Faults' },
 ]
 
 function Use({ view }: { view: OperatorView }) {
@@ -242,6 +243,7 @@ function Use({ view }: { view: OperatorView }) {
       <div className="op-two">
         <Top title="Most visited pages" rows={view.pages.map((p) => ({ key: p.path, label: p.path, count: p.count }))} />
         <Top title="Most clicked" rows={view.clicks.map((c) => ({ key: `${c.path} ${c.label}`, label: `${c.label}`, sub: c.path, count: c.count }))} />
+        <Top title="What broke" rows={view.faults.map((f) => ({ key: `${f.path} ${f.label}`, label: f.label, sub: f.path, count: f.count }))} />
       </div>
       {days.length > 0 && (
         <div className="op-table-wrap">

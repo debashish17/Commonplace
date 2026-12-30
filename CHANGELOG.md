@@ -1,5 +1,16 @@
 # Changelog
 
+## Steadier: chat, faults, tests, tools (2026-12-31)
+
+- **A room's chat goes with its client:** when a room is given to somebody else, what was written there stays with the client it was written for, and is back when the room is. What was written while the room was nobody's stays for all. Messages from before a room's present client are hidden, not deleted (whose they were was never kept). Migration `20261231000000`; open pages let go of the old messages too.
+- **What broke, on /operator:** faults in the page and in the server are counted per day like visits: what kind and on which page, never who or a record's words. Migration `20261231010000`.
+- **`/health` says how the database is, `/ready` is 503 without it.** `.github/workflows/watch.yml` asks for `/ready` and the page every half hour; when it fails, GitHub emails the owner.
+- **Without a graphics card the office is drawn plainly** (`office/graphics.ts`): no shadows, effects, reflections or street, fewer pixels and frames. A second person used to wait over a minute, now about 13 s. With a graphics card nothing changes.
+- **Notices** last their six seconds of a page that runs: on a slow computer one could be over before it was ever seen.
+- **Browser tests on GitHub** run in four parts side by side and name each test as it ends; in one part, drawn in full, they never finished within 45 minutes.
+- **The seed removes uploaded files** that the browser tests leave, which made a later `pnpm test` fail.
+- **Tools:** pnpm 12.31, Vitest 4.1, and fixed versions of semver, minimatch and esbuild. `pnpm audit` finds nothing.
+
 ## Visits in Vercel Web Analytics (2026-12-30)
 
 - **`@vercel/analytics`** counts visits to each page in the published build (`entry/SiteAnalytics.tsx`), beside the operator's own counts. It is given only the page's name: `/office/clients/<id>` is "/office", nothing after `?` or `#` (sign-in links, consent requests), and `/operator` is left out. No cookies. /privacy says so. It has to be turned on once in the Vercel project, under Analytics.

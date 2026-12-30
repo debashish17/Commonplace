@@ -34,7 +34,7 @@ describe.runIf(seeded)("review: changes stay inside what you may see", () => {
   });
 
   it("R18: a record cannot be moved to another project or client by an update", async () => {
-    const [task] = await sql!`select t.id from public.tasks t join public.projects p on p.id = t.project_id where p.name = 'Website relaunch' limit 1`;
+    const [task] = await sql!`select t.id from public.tasks t join public.projects p on p.id = t.project_id where p.name = 'Website relaunch' and p.client_id in (select id from public.clients where office_id = ${office}) limit 1`;
     const other = await projectOf(await clientId("Initech"));
     await expect(as(demo.lead, (tx) => tx`select public.propose_change('task', 'update', ${task.id}, ${json({ project_id: other })}::jsonb, 'x')`)).rejects.toThrow(/stays with/);
   });
@@ -90,7 +90,7 @@ describe.runIf(seeded)("review: mixed meetings", () => {
     await as(null, async (tx) => {
       const id = await meeting(tx, [demo.lead.id], [null]);
       const [topic] = await tx`select id from public.meeting_topics where meeting_id = ${id}`;
-      const acme = (await tx`select id from public.clients where name = 'Acme Co'`)[0].id;
+      const acme = (await tx`select id from public.clients where name = 'Acme Co' and office_id = ${office}`)[0].id;
       await become(tx, "member");
       expect((await sees(tx, id)).topics).toBe(0);
       await expect(tx.savepoint((s) => s`select public.assign_topic(${topic.id}, ${acme})`)).rejects.toThrow(/forbidden/);
@@ -105,7 +105,7 @@ describe.runIf(seeded)("review: mixed meetings", () => {
       const id = await meeting(tx, [demo.lead.id], []);
       const proposals = [{ target: "task", action: "update", targetId: "task-12", fields: { status: "done" }, summary: "Done" }, { target: "promise", action: "create", targetId: null, fields: { text: "Send the report" }, summary: "Promise: send the report" }];
       const [topic] = await tx`insert into public.meeting_topics (meeting_id, title, summary, proposals) values (${id}, 'b', 's', ${json(proposals)}::jsonb) returning id`;
-      const acme = (await tx`select id from public.clients where name = 'Acme Co'`)[0].id;
+      const acme = (await tx`select id from public.clients where name = 'Acme Co' and office_id = ${office}`)[0].id;
       await become(tx, "lead");
       await tx`select public.assign_topic(${topic.id}, ${acme})`;
       expect((await tx`select summary from public.changes where meeting_id = ${id}`).map((r) => r.summary)).toEqual(["Promise: send the report"]);
@@ -221,6 +221,59 @@ describe.runIf(seeded)("review: guests, and people who have left", () => {
   });
 });
 
+describe.runIf(seeded)("a room that changes hands", () => {
+  const room = "room:project_room_9"; // nobody's in the seed
+  const open = async (tx: Tx) => {
+    const chat = databaseChat(tx as unknown as postgres.Sql, office);
+    await tx`update public.people set created_at = now() - interval '9 days' where is_demo`;
+    let at = Date.now();
+    return {
+      say: (text: string) => chat.add({ id: randomUUID(), channel: room, fromUserId: demo.admin.id, fromName: "Maya Patel", text, at: (at += 1000) }),
+      texts: async () => (await chat.history(room, demo.member.id)).map((m) => m.text),
+      unread: async () => (await chat.unread(demo.member.id))[room] ?? 0,
+      give: async (client: string | null, project: string | null = null) => {
+        await become(tx, "admin");
+        await tx`select public.assign_room('project_room_9', ${client}, ${project})`;
+        await superuser(tx);
+      },
+    };
+  };
+
+  it("keeps its chat with the client it was written for, and gives it back with the room", async () => {
+    await as(null, async (tx) => {
+      const { say, texts, unread, give } = await open(tx);
+      const [globex, initech] = [await clientId("Globex"), await clientId("Initech")];
+      await say("Whose room is this?");
+      await give(globex);
+      await say("Globex may leave us.");
+      expect(await texts()).toEqual(["Whose room is this?", "Globex may leave us."]);
+      await give(initech);
+      expect(await texts()).toEqual(["Whose room is this?"]);
+      expect(await unread()).toBe(1);
+      await say("Welcome, Initech.");
+      expect(await texts()).toEqual(["Whose room is this?", "Welcome, Initech."]);
+      await give(null);
+      expect(await texts()).toEqual(["Whose room is this?"]);
+      await give(globex);
+      expect(await texts()).toEqual(["Whose room is this?", "Globex may leave us."]);
+    });
+  });
+
+  it("counts a project's room as its client's, and shows nothing of a client that was deleted", async () => {
+    await as(null, async (tx) => {
+      const { say, texts, give } = await open(tx);
+      const globex = await clientId("Globex");
+      const [project] = await tx`select id from public.projects where client_id = ${globex} limit 1`;
+      await give(null, project.id as string);
+      await say("The migration is late.");
+      await give(globex);
+      expect(await texts()).toEqual(["The migration is late."]);
+      await tx`delete from public.clients where id = ${globex}`;
+      expect(await texts()).toEqual([]);
+    });
+  });
+});
+
 describe.runIf(seeded)("review: people and sign-in", () => {
   it("S11: the last admin cannot step down", async () => {
     await expect(as(demo.admin, (tx) => tx`select public.set_role(${demo.admin.id}, 'member')`)).rejects.toThrow(/last admin/);
@@ -265,7 +318,8 @@ describe.runIf(seeded)("review: people and sign-in", () => {
 describe.runIf(seeded)("review: a change holds only what it changes (R23)", () => {
   const openTask = async () => (await sql!`
     select t.id, t.title, t.status, t.due_date::text as due from public.tasks t join public.projects p on p.id = t.project_id
-    where p.name = 'Website relaunch' and t.status <> 'done' and t.due_date is not null order by t.title limit 1`)[0] as { id: string; title: string; status: string; due: string };
+    where p.name = 'Website relaunch' and p.client_id in (select id from public.clients where office_id = ${office})
+      and t.status <> 'done' and t.due_date is not null order by t.title limit 1`)[0] as { id: string; title: string; status: string; due: string };
 
   it("leaves out what the record already says, so an everyday change does not wait for the Lead", async () => {
     const t = await openTask();

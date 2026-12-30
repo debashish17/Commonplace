@@ -5,12 +5,12 @@ import { z } from "zod";
  * requests and notes sent from the site, and how the site is used. Counted, not tracked: a visit or
  * a click adds one to that day's count for that page and label, with nothing about who.
  */
-export const SITE_EVENT_KINDS = ["visit", "click", "demo", "signin"] as const;
+export const SITE_EVENT_KINDS = ["visit", "click", "demo", "signin", "error"] as const;
 export const SiteEvent = z.object({
   kind: z.enum(SITE_EVENT_KINDS),
   /** The page: "/", "/pricing", "/demo". */
   path: z.string().max(120).regex(/^\/[\w\-/]*$/),
-  /** What was clicked ("Walk in"), or how somebody signed in ("google"). */
+  /** What was clicked ("Walk in"), how somebody signed in ("google"), or what broke ("TypeError: x is not a function"). */
   label: z.string().trim().max(60).default(""),
 });
 export type SiteEvent = z.infer<typeof SiteEvent>;
@@ -60,6 +60,8 @@ export type OperatorView = {
   days: OperatorDay[];
   pages: OperatorTop[];
   clicks: OperatorTop[];
+  /** What broke, by page: in the browser, or an answer the server could not give. */
+  faults: OperatorTop[];
 };
 
 export const OperatorNewOffice = z.object({ name: z.string().trim().min(1).max(60), email: z.string().trim().max(200).pipe(z.email()) });

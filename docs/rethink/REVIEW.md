@@ -107,10 +107,8 @@ while anyone walked, and offline drafts to a client that quoted an internal note
 
 ## Found and not fixed
 
-- **The chat of a room that changes hands** stays in the room. What was written there while a private client had it can
-  be read by everyone who may enter afterwards. (Guests are safe: they read a room's chat from when they were given it.)
-  It could go with the client instead. That changes what people see in a room, so it is the owner's decision. Until
-  then: do not give a private client's room to anybody else.
+- Nothing open. **The chat of a room that changes hands** stayed in the room, for everyone who may enter afterwards. Since
+  2026-12-31 it goes with the client it was written for (`review.test.ts`, "a room that changes hands").
 
 ## Not proven
 

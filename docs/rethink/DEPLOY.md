@@ -143,9 +143,19 @@ registration and the consent page `/oauth/consent`, and lets a sign-in link sent
 `PUBLIC_SERVER_URL` in `fly.toml` is the address Claude and ChatGPT are given. To use it: in the office, an admin turns
 connectors on under Admin → Office settings; in Claude, add a custom connector with the address `<server>/mcp`.
 
+## When it breaks
+
+- **`/health`** answers as long as the server runs, and says whether the database does (`database: ok` or `down`). Fly asks
+  it. It stays 200 without a database on purpose: a server that fails it gets no visitors, and there is only one.
+- **`/ready`** is 503 when the database does not answer.
+- **GitHub asks** for `/ready` and the page every half hour (`.github/workflows/watch.yml`). A failed run sends the owner an
+  email, if GitHub's settings allow it: Settings, Notifications, Actions. GitHub stops the schedule after 60 days
+  without a commit; it can be turned on again under Actions.
+- **`/operator`** lists what broke in the page and the server, per kind and page. Nothing about who.
+
 ## Check after every deploy
 
-1. `/health` says ok, and `pnpm hosted` finds nothing wrong.
+1. `/health` says ok, for the database too, and `pnpm hosted` finds nothing wrong.
 2. In a private window: "Try the demo", hold the meeting, approve a change, ask why it was made.
 3. Two people in two Chromes see each other walk.
 4. They hold a short business call in a client's room: they hear each other, captions appear, and after both leave

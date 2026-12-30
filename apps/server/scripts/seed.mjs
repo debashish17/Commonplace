@@ -67,6 +67,14 @@ try {
     }
     await writeDemo(tx, { office, ids, days: SEED_DAYS, lived })
   })
+  // The files of documents that went above: a path starts with who uploaded it.
+  const left = await sql`select o.name from storage.objects o where o.bucket_id = 'documents'
+    and split_part(o.name, '/', 1) in (select id::text from public.people where office_id = ${office})
+    and not exists (select 1 from public.documents d where d.path = o.name)`
+  if (left.length) {
+    const { error } = await admin.storage.from('documents').remove(left.map((f) => f.name))
+    if (error) throw error
+  }
   console.log(`seed: ${DEMO_PEOPLE.length} demo people, 3 clients with projects, records, 2 waiting changes and 2 rooms${lived ? ', 1 past meeting, 1 document and some chat' : ''}`)
 } finally {
   await sql.end()

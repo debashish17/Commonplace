@@ -16,7 +16,7 @@ import {
   type TaskStatus,
 } from '@office/shared'
 import { supabase, useAuth } from '../auth/store'
-import { recordListeners, roomName, send, useNet } from '../net/room'
+import { changedHands, forgetChannel, recordListeners, roomName, send, useNet } from '../net/room'
 import { sentence } from '../net/server'
 import { lastAnswer, sharedAnswer, watchAnswers } from './kept'
 
@@ -122,10 +122,14 @@ export async function loadGuestRooms(): Promise<GuestRoom[]> {
   return rows.map((r) => ({ personId: String(r.person_id), zoneId: String(r.zone_id) }))
 }
 
+let lastRooms: RoomRecord[] | null = null
 export async function loadRooms(): Promise<RoomRecord[]> {
   if (!supabase) return []
   const rows = must(await supabase.from('room_records').select('zone_id, client_id, project_id, since')) as Raw[]
-  return rows.map((r) => ({ zoneId: String(r.zone_id), clientId: s(r.client_id), projectId: s(r.project_id), since: String(r.since) }))
+  const rooms = rows.map((r) => ({ zoneId: String(r.zone_id), clientId: s(r.client_id), projectId: s(r.project_id), since: String(r.since) }))
+  if (lastRooms) for (const zone of changedHands(lastRooms, rooms)) forgetChannel(`room:${zone}`)
+  lastRooms = rooms
+  return rooms
 }
 
 /** Whose room it is, as far as you may see: `client` is missing for one that is private to others. */

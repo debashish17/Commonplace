@@ -12,7 +12,7 @@ const PARTS: { id: string; title: string; items: { what: string; how: string }[]
       { what: 'In your office', how: 'What you and your team put there: messages, clients and their records, meeting notes, pages, documents, and what the AI was asked. Only the people of that office see it, as their roles allow.' },
       { what: 'When you write to us', how: 'What you send on the contact page or ask for after signing in: your name, address and message. Only the developer reads it.' },
       { what: 'Counts of use', how: 'How much the AI was used, by office and by person, so that each office stays within its allowance.' },
-      { what: 'Counts of visits', how: 'Vercel Web Analytics counts visits to each page, with the site you came from, your country, and your kind of browser and device. It uses no cookies, and gets only the page’s name: never your name or email, or what is open in your office.' },
+      { what: 'Counts of visits', how: 'Vercel Web Analytics counts visits to each page, with the site you came from, your country, and your kind of browser and device. It uses no cookies, and gets only the page’s name: never your name or email, or what is open in your office. The site itself counts clicks on its buttons and faults (what kind, on which page), one number a day, with nothing about who.' },
     ],
   },
   {

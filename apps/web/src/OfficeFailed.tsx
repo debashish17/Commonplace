@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { countFault } from './entry/count'
 import Pal from './pals/Pal'
 
 /**
@@ -9,6 +10,9 @@ export default class OfficeFailed extends Component<{ children: ReactNode }, { f
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+  componentDidCatch(fault: unknown) {
+    countFault(fault)
   }
   render() {
     if (!this.state.failed) return this.props.children

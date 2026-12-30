@@ -80,6 +80,7 @@ const gameServer = createServer({
   people: supabase && dev ? demoSignIn(supabase) : null,
   notes: sql && supabase ? visitorNotes(sql, tokenVerifier(supabase.url)) : null,
   operator: sql && supabase ? { desk: operatorDesk(sql), verify: tokenVerifier(supabase.url) } : null,
+  database: sql ? () => sql`select 1` : null,
   proxies: Number(process.env.TRUST_PROXY ?? 0) || 0,
   connector: sql && supabase ? {
     sql, embedder, verify: tokenVerifier(supabase.url), person: personLookup(sql), supabaseUrl: supabase.url, publicUrl: process.env.PUBLIC_SERVER_URL || undefined,

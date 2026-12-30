@@ -1,0 +1,21 @@
+# Is the live office there? Asked every half hour from outside. When it is not, this run fails and
+# GitHub sends an email to the owner of the repository (Settings > Notifications > Actions).
+name: Watch the live site
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # /ready is 503 when the database does not answer. Several tries: a restart takes a moment.
+      - name: The server and its database
+        run: curl --fail --silent --show-error --max-time 15 --retry 5 --retry-delay 20 --retry-all-errors https://commonplace-office.fly.dev/ready
+      - name: The page
+        run: curl --fail --silent --show-error --max-time 15 --retry 5 --retry-delay 20 --retry-all-errors https://commonplace-office.vercel.app/ | grep -q 'id="root"'

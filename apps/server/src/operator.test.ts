@@ -52,6 +52,18 @@ describe.skipIf(!seeded)("the operator", () => {
     });
   });
 
+  it("lists what broke, most often first, and does not count it as a click", async () => {
+    await inside(async (tx) => {
+      const desk = operatorDesk(tx);
+      await tx`delete from public.site_counts`;
+      await desk.seen({ kind: "error", path: "/office", label: "RangeError" });
+      for (let i = 0; i < 2; i++) await desk.seen({ kind: "error", path: "/office", label: "TypeError: x is not a function" });
+      const v = await desk.view();
+      expect(v.faults.map((f) => [f.label, f.count])).toEqual([["TypeError: x is not a function", 2], ["RangeError", 1]]);
+      expect(v.clicks).toEqual([]);
+    });
+  });
+
   it("counts visits and clicks by page and label, with nothing about who", async () => {
     await inside(async (tx) => {
       const desk = operatorDesk(tx);

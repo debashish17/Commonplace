@@ -240,7 +240,8 @@ committed; real values stay in `.env.local` (and `.env.hosted.local` for the onl
   the offline one.
 - **Access rules:** `pnpm test:rules` removes the rules one at a time and checks the tests fail each time.
 - **CI** on every push: typecheck, lint, unit tests and build; the server's tests and the browser tests each with a
-  fresh local Supabase. Nothing is deployed by CI.
+  fresh local Supabase, the browser tests in four parts side by side. Nothing is deployed by CI.
+- **The live site** is asked every half hour whether it and its database are there (`.github/workflows/watch.yml`).
 
 ## Art and people
 

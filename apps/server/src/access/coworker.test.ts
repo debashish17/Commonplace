@@ -76,7 +76,8 @@ describe.runIf(seeded)("Ada, the AI coworker (seeded demo office)", () => {
     expect(out.proposed).toEqual([{ summary: "Fix the checkout redirect: done", status: "pending", kind: "everyday" }]);
     const [row] = await sql!`select source, status from public.changes where source = 'ai' order by created_at desc limit 1`;
     expect(row).toEqual({ source: "ai", status: "pending" });
-    const [task] = await sql!`select status from public.tasks where title = 'Fix the checkout redirect'`;
+    const [task] = await sql!`select t.status from public.tasks t join public.projects p on p.id = t.project_id join public.clients c on c.id = p.client_id
+      where t.title = 'Fix the checkout redirect' and c.office_id = ${office}`;
     expect(task.status).toBe("blocked");
     const guest = await as(demo.guest, (tx) => tx`select public.propose_ai_change('task', 'update', gen_random_uuid(), '{}'::jsonb, 'x')`.then(() => "allowed", (e: Error) => e.message));
     expect(guest).toMatch(/forbidden/);

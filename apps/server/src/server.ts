@@ -37,6 +37,8 @@ export type ServerOptions = {
   } | null;
   /** The operator's page (/operator) and the site's counts (POST /events). `verify` reads a sign-in. Absent: 503. */
   operator?: { desk: OperatorDesk; verify: (token: string) => Promise<{ userId: string; clientId?: string }> } | null;
+  /** Whether the database answers, for /health and /ready. Absent: there is none to ask. */
+  database?: (() => Promise<unknown>) | null;
   /** How many proxies stand in front, so that limits count visitors and not the proxy. */
   proxies?: number;
 };
@@ -45,13 +47,14 @@ type Parsed<T> = { success: true; data: T } | { success: false };
 type Check<T> = (body: unknown) => Parsed<T>;
 const nothing: Check<null> = () => ({ success: true, data: null });
 
-/** Send what the work gives, or say plainly what went wrong. */
-function answer(res: Response, path: string, work: Promise<unknown>): void {
+/** Send what the work gives, or say plainly what went wrong (and `broke` hears of it). */
+function answer(res: Response, path: string, work: Promise<unknown>, broke: (path: string, fault: string) => void): void {
   work.then(
     (out) => res.json(out),
     (e: unknown) => {
       if (e instanceof AskError) return void res.status(e.status).json({ error: e.message });
       console.warn(`[http] ${path} failed:`, faultOf(e));
+      broke(path, faultOf(e));
       res.status(500).json({ error: "that did not work right now: try again" });
     },
   );
@@ -65,6 +68,21 @@ function answer(res: Response, path: string, work: Promise<unknown>): void {
 export const MAX_MESSAGE_BYTES = Math.max(16 * 1024, CHAT_MAX * 3 + 1024);
 export const officeTransport = (): WebSocketTransport => new WebSocketTransport({ maxPayload: MAX_MESSAGE_BYTES });
 
+const CHECK_EVERY = 10_000, CHECK_WAIT = 3_000;
+/** Asks the database whether it is there, at most every ten seconds however often it is called. */
+export function databaseCheck(ask: () => Promise<unknown>, now: () => number = Date.now): () => Promise<boolean> {
+  let asked = -Infinity;
+  let answer: Promise<boolean> = Promise.resolve(true);
+  return () => {
+    if (now() - asked < CHECK_EVERY) return answer;
+    asked = now();
+    let timer: NodeJS.Timeout;
+    const late = new Promise<boolean>((done) => { timer = setTimeout(() => done(false), CHECK_WAIT); });
+    answer = Promise.race([Promise.resolve().then(ask).then(() => true, () => false), late]).finally(() => clearTimeout(timer));
+    return answer;
+  };
+}
+
 /** The one Node process: the Colyseus office room plus a small HTTP API. Builds, never listens. */
 export function createServer(options: ServerOptions): Server {
   const demoSignIns = new RateLimit(10, 60_000);
@@ -72,6 +90,8 @@ export function createServer(options: ServerOptions): Server {
   const demoVisits = new RateLimit(30, 60_000);
   const notesSent = new RateLimit(5, 15 * 60_000);
   const eventsSeen = new RateLimit(120, 60_000);
+  const databaseUp = options.database ? databaseCheck(options.database) : null;
+  const broke = (path: string, fault: string) => void options.operator?.desk.count("error", path, `server: ${fault}`.slice(0, 60)).catch(() => undefined);
 
   const gameServer = new Server({
     transport: officeTransport(),
@@ -85,8 +105,15 @@ export function createServer(options: ServerOptions): Server {
         res.header("Vary", "Origin");
         next();
       });
-      app.get("/health", (_req, res) => {
-        res.json({ ok: true, ai: options.ai ?? "fixture" });
+      // Whether this process is up. Always 200 while it is: Fly sends nobody to a server that fails
+      // this, and people in the office can still walk and talk while the database is away.
+      app.get("/health", async (_req, res) => {
+        res.json({ ok: true, ai: options.ai ?? "fixture", ...(databaseUp && { database: (await databaseUp()) ? "ok" : "down" }) });
+      });
+      // Whether everything it needs is there: for whoever watches the site (.github/workflows/watch.yml).
+      app.get("/ready", async (_req, res) => {
+        const ready = databaseUp ? await databaseUp() : true;
+        res.status(ready ? 200 : 503).json({ ready });
       });
       app.get("/auth/config", (_req, res) => {
         const config: AuthConfig = { signIn: Boolean(options.signIn), demo: Boolean(options.demo), people: Boolean(options.people) };
@@ -101,7 +128,7 @@ export function createServer(options: ServerOptions): Server {
           if (!token) return void res.status(401).json({ error: "sign in first" });
           const parsed = parse(req.body);
           if (!parsed.success) return void res.status(400).json({ error: wrong });
-          answer(res, path, run(options.api, token, parsed.data));
+          answer(res, path, run(options.api, token, parsed.data), broke);
         });
       };
       route("post", "/ask", (b) => AskRequest.safeParse(b), "ask a question of 2 to 300 characters", (api, token, b) => api.ask(token, b.question, b.about));
@@ -118,7 +145,7 @@ export function createServer(options: ServerOptions): Server {
           const parsed = parse(req.body);
           if (!parsed.success) return void res.status(400).json({ error: wrong });
           if (!limit.allow(req.ip ?? "")) return void res.status(429).json({ error: "that is a lot at once: wait a few minutes and try again" });
-          answer(res, path, run(options.demo, parsed.data, tokenOf(req.header("Authorization")) ?? ""));
+          answer(res, path, run(options.demo, parsed.data, tokenOf(req.header("Authorization")) ?? ""), broke);
         });
       };
       visit("post", "/demo", nothing, "", demoStarts, (door) => door.start().then((started) => { void options.operator?.desk.count("demo").catch(() => undefined); return started; }));
@@ -163,7 +190,7 @@ export function createServer(options: ServerOptions): Server {
         const token = tokenOf(req.header("Authorization"));
         const from = token ? await options.notes.who(token).catch(() => null) : null;
         if (!from) return void res.status(401).json({ error: "sign in first" });
-        answer(res, "/notes/mine", options.notes.mine(from.personId));
+        answer(res, "/notes/mine", options.notes.mine(from.personId), broke);
       });
 
       // How the site is used: a page says it was visited, or a button clicked. One more for that day; nothing about who.

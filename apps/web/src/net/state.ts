@@ -86,13 +86,30 @@ export function mergeMessages(kept: readonly ChatMessage[], live: readonly ChatM
   return [...kept, ...live.filter((m) => !ids.has(m.id))].sort((a, b) => a.at - b.at).slice(-200);
 }
 
+type Given = { zoneId: string; clientId: string | null; projectId: string | null };
+/** The rooms that are not whose they were: their chat is another client's now. */
+export function changedHands(before: readonly Given[], now: readonly Given[]): string[] {
+  const whose = (rooms: readonly Given[], zone: string) => {
+    const r = rooms.find((x) => x.zoneId === zone);
+    return r ? `${r.clientId} ${r.projectId}` : "";
+  };
+  return [...new Set([...before, ...now].map((r) => r.zoneId))].filter((z) => whose(before, z) !== whose(now, z));
+}
+
 let noticeSeq = 0;
 const putAway = (id: number) => useNet.setState((s) => ({ notices: s.notices.filter((n) => n.id !== id) }));
 export function notify(text: string, seconds = 6, action?: { label: string; go: () => void }): void {
   const id = (noticeSeq += 1);
   const item: NoticeItem = { id, text, ...(action && { action: { label: action.label, go: () => { putAway(id); action.go(); } } }) };
   useNet.setState((s) => ({ notices: [...s.notices, item].slice(-4) }));
-  setTimeout(() => putAway(id), seconds * 1000);
+  // Counted in steps: while a slow computer is stuck (a new layout), nobody can read it, and no time passes.
+  let left = seconds * 4;
+  const timer = setInterval(() => {
+    left -= 1;
+    if (left > 0) return;
+    clearInterval(timer);
+    putAway(id);
+  }, 250);
 }
 
 /** You as the others see you, or undefined before joining. */

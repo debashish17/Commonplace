@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { WORLD } from '@office/shared'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { plainDrawing } from './graphics'
 import { view } from './state'
 import { useTheme } from './theme'
 import { OVERVIEW } from '../view'
@@ -107,14 +108,18 @@ function Environment() {
   return null
 }
 
+/** More light from the sky, in place of the environment's, when drawing plainly. */
+const PLAIN_SKY = 0.9
+
 export default function Lighting() {
   const theme = useTheme()
   const [sky, ground, strength] = theme.hemisphere
+  const plain = plainDrawing()
   return (
     <>
-      <hemisphereLight key={theme.id} args={[sky, ground, strength]} />
+      <hemisphereLight key={theme.id} args={[sky, ground, plain ? strength + PLAIN_SKY : strength]} />
       <directionalLight color={theme.fill.color} intensity={theme.fill.intensity} position={[-30, 40, -30]} />   {/* cool fill from the north-west, no shadows */}
-      <Environment />
+      {!plain && <Environment />}
       <Sun />
       <Shafts />
     </>

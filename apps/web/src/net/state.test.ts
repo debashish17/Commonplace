@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ChatMessage, PlayerView } from "@office/shared";
-import { mergeMessages, othersHere, withPerson, type Person } from "./state";
+import { changedHands, mergeMessages, othersHere, withPerson, type Person } from "./state";
 
 const view = (id: string, more: Partial<PlayerView> = {}): PlayerView => ({
   id, userId: `user-${id}`, name: id, x: 1, z: 1, facing: 0, pose: "stand", speed: 0, lastSeq: 0,
@@ -19,6 +19,14 @@ describe("what lists show of people", () => {
     const p = (id: string, userId: string): Person => ({ id, userId, name: id, status: "available", role: "member", callId: "" });
     const people = { a: p("a", "maya"), b: p("b", "theo"), c: p("c", "theo"), d: p("d", "maya") };
     expect(othersHere({ people, selfId: "a" }).map((x) => x.id)).toEqual(["b"]);
+  });
+});
+
+describe("rooms that change hands", () => {
+  const room = (zoneId: string, clientId: string | null, projectId: string | null = null) => ({ zoneId, clientId, projectId });
+  it("are those given, taken back or given to another, and no others", () => {
+    expect(changedHands([room("a", "acme"), room("b", "globex"), room("c", "initech")], [room("a", "acme"), room("b", "acme"), room("d", null, "site")])).toEqual(["b", "c", "d"]);
+    expect(changedHands([room("a", "acme")], [room("a", "acme")])).toEqual([]);
   });
 });
 

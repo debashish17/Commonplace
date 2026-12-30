@@ -5,3 +5,9 @@ packages:
 allowBuilds:
   esbuild: true
   msgpackr-extract: true
+
+# Fixed versions of what other packages bring along (pnpm audit, 2026-12-31). Drop a line once they ask for it themselves.
+overrides:
+  "semver@>=7.0.0 <7.8.6": "^7.8.6"
+  "minimatch@>=11.0.0 <11.0.25": "^11.0.25"
+  "esbuild@>=0.27.3 <0.28.1": "^0.28.1"

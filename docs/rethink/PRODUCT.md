@@ -83,4 +83,4 @@ ends by itself (2026-12-25).
 ## Not doing (for now)
 
 Screen-share work, 50+ clients, imports and integrations (other than Claude and ChatGPT as connectors, M12), several AIs, editing furniture
-freely, several floors, camera rotation, deals and pipeline, Google sign-in.
+freely, several floors, camera rotation, deals and pipeline.

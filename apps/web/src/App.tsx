@@ -11,7 +11,7 @@ import Contact from './entry/Contact'
 import { PhoneFirst } from './entry/PhoneScreen'
 import Privacy from './entry/Privacy'
 import Terms from './entry/Terms'
-import { countClicks, countVisit } from './entry/count'
+import { countClicks, countFaults, countVisit } from './entry/count'
 const Operator = lazy(() => import('./operator/Operator'))
 import Security from './entry/Security'
 import UnderTheHood from './entry/HowItWorks'
@@ -29,7 +29,8 @@ export default function App() {
     const elsewhere = detour(window.location.pathname, window.location.hash)
     if (elsewhere) go(elsewhere.includes('#') ? elsewhere : elsewhere + window.location.hash, { replace: true }) // the hash is read a moment later
     void startAuth()
-    return countClicks()
+    const stops = [countClicks(), countFaults()]
+    return () => stops.forEach((stop) => stop())
   }, [])
   useEffect(() => { if (!OVERVIEW && !TRIAL) countVisit(path) }, [path])
   if (OVERVIEW || TRIAL) return <TheOffice />

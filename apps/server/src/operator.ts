@@ -74,6 +74,7 @@ export function operatorDesk(sql: postgres.Sql | postgres.TransactionSql) {
       days: [...byDay].map(([day, counts]) => ({ day, counts })),
       pages: tops(await top("visit")),
       clicks: tops(await top("click")),
+      faults: tops(await top("error")),
     };
   }
 

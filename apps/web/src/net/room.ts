@@ -310,6 +310,17 @@ export function viewChannel(channel: string | null): void {
   seenSoon(channel);
 }
 
+/** Let go of a channel's messages, and ask again if it is on screen: its room was given to somebody else. */
+export function forgetChannel(channel: string): void {
+  loaded.delete(channel);
+  useNet.setState((s) => {
+    const chat = { ...s.chat };
+    delete chat[channel];
+    return { chat };
+  });
+  if (viewing === channel) viewChannel(channel);
+}
+
 // Back at this window: what arrived in the open channel meanwhile is read now.
 if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (viewing && onScreen()) viewChannel(viewing); });
 

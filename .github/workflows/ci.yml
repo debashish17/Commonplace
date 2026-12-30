@@ -51,10 +51,15 @@ jobs:
         env:
           DB_TESTS: required
 
-  # In a real Chrome, but drawn without a graphics card, and with simple figures: the characters are not in git.
+  # In a real Chrome, but drawn without a graphics card (plainly: office/graphics.ts), and with simple figures:
+  # the characters are not in git. In four parts side by side, each with a database of its own.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,4 +69,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:start
       - run: pnpm db:seed
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --reporter=list,github --shard=${{ matrix.part }}/4
